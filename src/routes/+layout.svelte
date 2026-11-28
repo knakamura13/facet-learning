@@ -1,7 +1,6 @@
 <script lang="ts">
 	import '../app.css';
 	import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
-	import { shellLayout } from '$lib/ui/layout';
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, type Snippet } from 'svelte';
@@ -51,21 +50,11 @@
 	});
 
 	onMount(() => {
-		const root = document.documentElement;
-		function resize() {
-			const { layout, dialog, view } = shellLayout(window.innerWidth, window.innerHeight);
-			root.dataset.layout = layout;
-			root.dataset.dialog = dialog;
-			root.dataset.view = view;
-		}
-		resize();
-		window.addEventListener('resize', resize);
 		initPreferences();
 		registerServiceWorker();
 		watchInstall();
 		loadShortcuts();
 		void initSync();
-		return () => window.removeEventListener('resize', resize);
 	});
 
 	// Page changes cross-fade where the browser supports it. Reduced motion skips the fade.

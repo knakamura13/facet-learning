@@ -225,7 +225,9 @@
 		background: var(--accent);
 	}
 
+	/* The thumb takes the filled-button label color so it stands out on the accent track. */
 	.switch:has(input:checked) .track::after {
+		background: var(--on-color);
 		transform: translateX(20px);
 	}
 
