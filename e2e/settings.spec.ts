@@ -159,3 +159,31 @@ test.describe('settings', () => {
 		});
 	}
 });
+
+// The thumb of an on switch must stand out from its track (3:1 for non-text contrast), in both themes.
+test('an on switch shows its thumb', async ({ page }) => {
+	await page.goto('/settings');
+	const sound = page.getByRole('switch', { name: 'Sound effects' });
+	if (!(await sound.isChecked())) await sound.click();
+	await expect(sound).toBeChecked();
+	for (const theme of ['dark', 'light']) {
+		const ratio = await sound.evaluate((input, theme) => {
+			document.documentElement.dataset.theme = theme;
+			const track = input.parentElement!.querySelector('.track')!;
+			const context = document.createElement('canvas').getContext('2d')!;
+			function luminance(color: string) {
+				context.fillStyle = color;
+				context.fillRect(0, 0, 1, 1);
+				const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3), (byte) => {
+					const value = byte / 255;
+					return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+				});
+				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+			}
+			const thumb = luminance(getComputedStyle(track, '::after').backgroundColor);
+			const fill = luminance(getComputedStyle(track).backgroundColor);
+			return (Math.max(thumb, fill) + 0.05) / (Math.min(thumb, fill) + 0.05);
+		}, theme);
+		expect(ratio, theme).toBeGreaterThanOrEqual(3);
+	}
+});
