@@ -13,8 +13,9 @@
  * Graph line rules (approved 2026-11-28): every node has an outward direction, pointing away from
  * the radar. The trunk is straight. Branch to path and path to path is a cubic that leaves along
  * the parent's direction and arrives along the child's, handles at 0.42 of the distance, so it is
- * straight when the child lies straight out. Lines inside a path are straight. A prerequisite from
- * another branch is dashed, with one gentle bow toward the center. Never curve a line for looks.
+ * straight when the child lies straight out. Lines inside a path are straight. Every other
+ * prerequisite (from another branch, or a second one in the same branch) is dashed, with one gentle
+ * bow toward the center. Never curve a line for looks.
  */
 
 export type Point = readonly [number, number];
@@ -39,7 +40,7 @@ export interface TreeNode {
 
 /**
  * `trunk` radar to branch, `link` branch or path to path, `inPath` inside a path, `prerequisite` a
- * path's prerequisite in another branch (drawn dashed). Points run from `from` to `to`, node center
+ * path's prerequisite that is not its parent (drawn dashed). Points run from `from` to `to`, node center
  * to node center: two for a straight line, four for a cubic. Nodes are drawn over the ends.
  */
 export interface TreeEdge {
@@ -191,12 +192,12 @@ export function layoutTree(source: TreeSource): TreeLayout {
 		for (const path of branch.paths) fanOut(path, byKey.get(keyOf('path', path.id))!, add, edges);
 	}
 
-	// Prerequisites from another branch, after every node exists.
+	// Every prerequisite that is not the path's parent, after every node exists.
 	for (const branch of source.branches) {
 		for (const path of branch.paths) {
+			const parent = path.after.find((id) => branchOfPath.get(id) === branch.id);
 			for (const id of path.after) {
-				const from = branchOfPath.get(id);
-				if (from === undefined || from === branch.id) continue;
+				if (id === parent || !branchOfPath.has(id)) continue;
 				edges.push(prerequisite(byKey.get(keyOf('path', id))!, byKey.get(keyOf('path', path.id))!));
 			}
 		}

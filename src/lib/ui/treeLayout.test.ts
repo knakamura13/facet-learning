@@ -211,8 +211,11 @@ describe('edges', () => {
 		}
 	});
 
-	it('draws one prerequisite per prerequisite in another branch, with one gentle bow toward the center', () => {
-		const expected = paths.flatMap((path) => path.after.filter((id) => branchOf(id) !== path.branchId).map((id) => `path:${id} -> path:${path.id}`));
+	it('draws a dashed line for every prerequisite but the parent, with one gentle bow toward the center', () => {
+		const parentOf = (path: (typeof paths)[number]) => path.after.find((id) => branchOf(id) === path.branchId);
+		const expected = paths.flatMap((path) => path.after.filter((id) => id !== parentOf(path)).map((id) => `path:${id} -> path:${path.id}`));
+		// A second prerequisite in the same branch gets a line too, e.g. Interval merging into Event sweeps.
+		expect(expected).toContain('path:interval-merging -> path:event-sweeps');
 		const prerequisites = edgesOf('prerequisite');
 		expect(prerequisites.map((e) => `${e.from} -> ${e.to}`).sort()).toEqual(expected.sort());
 		for (const edge of prerequisites) {
