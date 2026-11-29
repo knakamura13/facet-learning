@@ -1,0 +1,287 @@
+import { describe, expect, it } from 'vitest';
+import { loadCurriculum } from '$lib/content/loadCurriculum';
+import {
+	BRANCH_DISTANCE,
+	HOME_ZOOM,
+	LINK_HANDLE,
+	NODE_RADIUS,
+	PLANNED_BRANCH,
+	PREREQUISITE_BOW,
+	RADAR_GAP_PX,
+	RADAR_RADIUS,
+	layoutTree,
+	screenRadius,
+	withPlanned,
+	type Point,
+	type TreeEdge,
+	type TreeNode
+} from './treeLayout';
+
+const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+const tree = layoutTree(withPlanned(curriculum));
+const node = (key: string) => tree.byKey.get(key)!;
+const paths = curriculum.branches.flatMap((branch) => branch.paths);
+const overview = tree.nodes.filter((n) => n.kind === 'branch' || n.kind === 'path');
+const edgesOf = (kind: TreeEdge['kind']) => tree.edges.filter((e) => e.kind === kind);
+
+/** Phone and desktop whole-tree zooms, the zoom past which paths are labeled, and the path zooms. */
+const ZOOMS = [HOME_ZOOM, 0.38, 0.525, 1, 1.6, 2.4];
+
+function at(points: readonly Point[], t: number): Point {
+	if (points.length === 2) return [points[0][0] + (points[1][0] - points[0][0]) * t, points[0][1] + (points[1][1] - points[0][1]) * t];
+	const u = 1 - t;
+	const f = (i: 0 | 1) => u * u * u * points[0][i] + 3 * u * u * t * points[1][i] + 3 * u * t * t * points[2][i] + t * t * t * points[3][i];
+	return [f(0), f(1)];
+}
+
+/** Signed distance of a point from the line through a and b (positive on the left of a to b). */
+function offLine([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number {
+	return ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / Math.hypot(bx - ax, by - ay);
+}
+
+function closest(edge: TreeEdge, n: TreeNode): number {
+	let min = Infinity;
+	for (let i = 0; i <= 400; i++) {
+		const [x, y] = at(edge.points, i / 400);
+		min = Math.min(min, Math.hypot(x - n.x, y - n.y));
+	}
+	return min;
+}
+
+/** A node's drawn radius in world units at a zoom, never less than its size at zoom 1. */
+const drawn = (n: TreeNode, zoom: number) => Math.max(NODE_RADIUS[n.kind], screenRadius(n.kind, zoom) / zoom);
+
+function crossings(edges: readonly TreeEdge[], nodes: readonly TreeNode[], zoom: number): string[] {
+	const out: string[] = [];
+	for (const edge of edges) {
+		for (const n of nodes) {
+			if (n.key === edge.from || n.key === edge.to) continue;
+			const d = closest(edge, n);
+			if (d < drawn(n, zoom)) out.push(`${edge.from} -> ${edge.to} crosses ${n.key} (${d.toFixed(1)})`);
+		}
+	}
+	return out;
+}
+
+function overlaps(nodes: readonly TreeNode[], zoom: number): string[] {
+	const out: string[] = [];
+	for (const [i, a] of nodes.entries()) {
+		for (const b of nodes.slice(i + 1)) {
+			if (Math.hypot(a.x - b.x, a.y - b.y) < drawn(a, zoom) + drawn(b, zoom)) out.push(`${a.key} and ${b.key}`);
+		}
+	}
+	return out;
+}
+
+const branchOf = (pathId: string) => curriculum.branches.find((branch) => branch.paths.some((p) => p.id === pathId))?.id;
+
+describe('nodes', () => {
+	it('has one node for every branch, path, skill and checkpoint, plus the planned branch', () => {
+		const expected = [
+			...curriculum.branches.map((b) => `branch:${b.id}`),
+			...paths.map((p) => `path:${p.id}`),
+			...paths.flatMap((p) => p.skills.map((s) => `skill:${s.id}`)),
+			...paths.flatMap((p) => p.checkpoints.map((c) => `checkpoint:${c.id}`)),
+			`branch:${PLANNED_BRANCH.id}`,
+			...PLANNED_BRANCH.paths.map((p) => `path:${p.id}`)
+		];
+		expect(tree.nodes.map((n) => n.key).sort()).toEqual(expected.sort());
+		expect(tree.byKey.size).toBe(tree.nodes.length);
+	});
+
+	it('marks only the planned branch and its paths as planned', () => {
+		const planned = tree.nodes.filter((n) => n.planned).map((n) => n.key);
+		expect(planned.sort()).toEqual([`branch:${PLANNED_BRANCH.id}`, ...PLANNED_BRANCH.paths.map((p) => `path:${p.id}`)].sort());
+	});
+
+	it('puts the first branch at the top and the rest clockwise in curriculum order', () => {
+		const branches = tree.nodes.filter((n) => n.kind === 'branch');
+		expect(branches[0].x).toBeCloseTo(0, 6);
+		expect(branches[0].y).toBeLessThan(0);
+		const turns = branches.map((b) => (b.dir + Math.PI / 2 + 4 * Math.PI) % (2 * Math.PI));
+		expect(turns).toEqual([...turns].sort((a, b) => a - b));
+	});
+
+	it('points every node away from the radar, and branches and paths straight out', () => {
+		for (const n of tree.nodes) expect(Math.cos(n.dir) * n.x + Math.sin(n.dir) * n.y, n.key).toBeGreaterThan(0);
+		for (const n of overview) expect(Math.cos(n.dir) * n.y - Math.sin(n.dir) * n.x, n.key).toBeCloseTo(0, 6);
+	});
+
+	it('keeps branch and path nodes apart at every zoom', () => {
+		for (const zoom of ZOOMS) expect(overlaps(overview, zoom), `zoom ${zoom}`).toEqual([]);
+	});
+
+	it("keeps an open path's skills and checkpoints off each other and off every branch and path", () => {
+		for (const path of paths) {
+			const visible = [...overview, ...tree.nodes.filter((n) => n.pathId === path.id && n.kind !== 'path')];
+			for (const zoom of [1.6, 2.4]) expect(overlaps(visible, zoom), `${path.id} at ${zoom}`).toEqual([]);
+		}
+	});
+});
+
+describe('radar gap', () => {
+	// On screen: the radar's 100% ring is RADAR_RADIUS * zoom; a node's nearest point is its
+	// distance * zoom minus its drawn radius.
+	const gap = (n: TreeNode, zoom: number) => Math.hypot(n.x, n.y) * zoom - screenRadius(n.kind, zoom) - RADAR_RADIUS * zoom;
+
+	it('is 24px between the radar and every branch at the whole-tree zoom', () => {
+		for (const n of tree.nodes.filter((n) => n.kind === 'branch')) expect(gap(n, HOME_ZOOM), n.key).toBeCloseTo(RADAR_GAP_PX, 6);
+		expect(Math.hypot(node('branch:foundations').x, node('branch:foundations').y)).toBeCloseTo(BRANCH_DISTANCE, 6);
+	});
+
+	it('holds for every node at every larger zoom', () => {
+		for (const zoom of ZOOMS) {
+			for (const n of tree.nodes) expect(gap(n, zoom), `${n.key} at ${zoom}`).toBeGreaterThanOrEqual(RADAR_GAP_PX - 1e-9);
+		}
+	});
+});
+
+describe('edges', () => {
+	it('runs every edge from node center to node center', () => {
+		for (const edge of tree.edges) {
+			const [from, to] = [edge.from === 'radar' ? { x: 0, y: 0 } : node(edge.from), node(edge.to)];
+			expect(edge.points[0][0]).toBeCloseTo(from.x, 9);
+			expect(edge.points[0][1]).toBeCloseTo(from.y, 9);
+			expect(edge.points.at(-1)![0]).toBeCloseTo(to.x, 9);
+			expect(edge.points.at(-1)![1]).toBeCloseTo(to.y, 9);
+		}
+	});
+
+	it('draws one straight trunk from the radar to each branch', () => {
+		const trunks = edgesOf('trunk');
+		expect(trunks.map((e) => e.to)).toEqual(tree.nodes.filter((n) => n.kind === 'branch').map((n) => n.key));
+		for (const trunk of trunks) {
+			expect(trunk.from).toBe('radar');
+			expect(trunk.points).toHaveLength(2);
+		}
+	});
+
+	it('links each path to its first prerequisite in its branch, or to its branch', () => {
+		const all = [...paths, ...PLANNED_BRANCH.paths.map((p) => ({ ...p, branchId: PLANNED_BRANCH.id }))];
+		for (const path of all) {
+			const inBranch = path.after.find((id) => branchOf(id) === path.branchId);
+			const links = edgesOf('link').filter((e) => e.to === `path:${path.id}`);
+			expect(links.map((e) => e.from), path.id).toEqual([inBranch ? `path:${inBranch}` : `branch:${path.branchId}`]);
+		}
+	});
+
+	it('leaves along the parent and arrives along the child, handles at 0.42 of the distance', () => {
+		for (const link of edgesOf('link')) {
+			expect(link.points).toHaveLength(4);
+			const [p0, p1, p2, p3] = link.points;
+			const [from, to] = [node(link.from), node(link.to)];
+			const handle = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) * LINK_HANDLE;
+			expect(p1[0] - p0[0]).toBeCloseTo(Math.cos(from.dir) * handle, 9);
+			expect(p1[1] - p0[1]).toBeCloseTo(Math.sin(from.dir) * handle, 9);
+			expect(p3[0] - p2[0]).toBeCloseTo(Math.cos(to.dir) * handle, 9);
+			expect(p3[1] - p2[1]).toBeCloseTo(Math.sin(to.dir) * handle, 9);
+		}
+	});
+
+	it('is straight whenever the child lies straight out from its parent', () => {
+		const straightOut = edgesOf('link').filter((link) => {
+			const [from, to] = [node(link.from), node(link.to)];
+			return Math.abs(Math.cos(from.dir) * (to.y - from.y) - Math.sin(from.dir) * (to.x - from.x)) < 1e-6;
+		});
+		expect(straightOut.length).toBeGreaterThan(0);
+		for (const link of straightOut) {
+			const [p0, , , p3] = link.points;
+			for (const p of link.points) expect(offLine(p, p0, p3), `${link.from} -> ${link.to}`).toBeCloseTo(0, 6);
+		}
+	});
+
+	it('draws the lines inside each path straight: main line, forks, then checkpoints', () => {
+		for (const path of paths) {
+			const lines = edgesOf('inPath').filter((e) => node(e.to).pathId === path.id);
+			for (const line of lines) expect(line.points).toHaveLength(2);
+			const into = (id: string) => lines.filter((e) => e.to.endsWith(`:${id}`)).map((e) => e.from);
+			const main = path.skills.filter((s) => s.line === 'main');
+			main.forEach((skill, i) => expect(into(skill.id)).toEqual([i ? `skill:${main[i - 1].id}` : `path:${path.id}`]));
+			for (const fork of path.forks) {
+				fork.skillIds.forEach((id, i) => expect(into(id)).toEqual([i ? `skill:${fork.skillIds[i - 1]}` : fork.after ? `skill:${fork.after}` : `path:${path.id}`]));
+			}
+			for (const checkpoint of path.checkpoints) {
+				const own = checkpoint.requires.filter((id) => path.skills.some((s) => s.id === id));
+				expect(
+					own.map((id) => `skill:${id}`),
+					checkpoint.id
+				).toContain(into(checkpoint.id)[0]);
+			}
+			expect(lines).toHaveLength(path.skills.length + path.checkpoints.length);
+		}
+	});
+
+	it('draws one prerequisite per prerequisite in another branch, with one gentle bow toward the center', () => {
+		const expected = paths.flatMap((path) => path.after.filter((id) => branchOf(id) !== path.branchId).map((id) => `path:${id} -> path:${path.id}`));
+		const prerequisites = edgesOf('prerequisite');
+		expect(prerequisites.map((e) => `${e.from} -> ${e.to}`).sort()).toEqual(expected.sort());
+		for (const edge of prerequisites) {
+			expect(edge.points).toHaveLength(4);
+			const [p0, , , p3] = edge.points;
+			const length = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]);
+			const middle = at(edge.points, 0.5);
+			const bow = offLine(middle, p0, p3);
+			const center = offLine([0, 0], p0, p3);
+			const name = `${edge.from} -> ${edge.to}`;
+			// The middle sits off the line by the bow, on the center's side, and right across from the chord's midpoint.
+			expect(Math.abs(bow), name).toBeCloseTo(PREREQUISITE_BOW * length, 6);
+			if (Math.abs(center) > 1e-6) expect(Math.sign(bow), name).toBe(Math.sign(center));
+			const along = ((middle[0] - p0[0]) * (p3[0] - p0[0]) + (middle[1] - p0[1]) * (p3[1] - p0[1])) / (length * length);
+			expect(along, name).toBeCloseTo(0.5, 6);
+		}
+	});
+});
+
+describe('no edge passes through a node', () => {
+	it('on the whole tree: trunks and path links clear every branch and path, at every zoom', () => {
+		const edges = tree.edges.filter((e) => e.kind === 'trunk' || e.kind === 'link');
+		for (const zoom of ZOOMS) expect(crossings(edges, overview, zoom), `zoom ${zoom}`).toEqual([]);
+	});
+
+	it("on an open path: its lines clear everything in view, and no other path's links cross its skills", () => {
+		for (const path of paths) {
+			const fan = tree.nodes.filter((n) => n.pathId === path.id && n.kind !== 'path');
+			const visible = [...overview, ...fan];
+			const inside = tree.edges.filter((e) => e.kind === 'inPath' && fan.some((n) => n.key === e.to));
+			// The open path's own links to the paths after it leave through its fan: an open question for the renderer.
+			const others = tree.edges.filter((e) => (e.kind === 'trunk' || e.kind === 'link') && e.from !== `path:${path.id}`);
+			for (const zoom of [1.6, 2.4]) {
+				expect(crossings(inside, visible, zoom), `${path.id} at ${zoom}`).toEqual([]);
+				expect(crossings(others, fan, zoom), `${path.id} at ${zoom}`).toEqual([]);
+			}
+		}
+	});
+});
+
+describe('fan spacing', () => {
+	it('spreads a fan until a fork line clears the items it skips', () => {
+		// A fork split from the middle of three main skills skips the last one (monotonic stack's shape).
+		const source = {
+			branches: [
+				{
+					id: 'b',
+					paths: [
+						{
+							id: 'p',
+							after: [],
+							skills: [
+								{ id: 's1', line: 'main' },
+								{ id: 's2', line: 'main' },
+								{ id: 's3', line: 'main' },
+								{ id: 'f1', line: 'f' }
+							],
+							forks: [{ id: 'f', after: 's2', skillIds: ['f1'] }],
+							checkpoints: [{ id: 'c', requires: ['s1', 's2', 's3', 'f1'] }]
+						}
+					]
+				}
+			]
+		};
+		const small = layoutTree(source);
+		const fork = small.edges.find((e) => e.to === 'skill:f1')!;
+		for (const key of ['skill:s3']) {
+			const n = small.byKey.get(key)!;
+			expect(closest(fork, n), key).toBeGreaterThanOrEqual(NODE_RADIUS[n.kind] + 1);
+		}
+	});
+});
