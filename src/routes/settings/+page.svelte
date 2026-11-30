@@ -55,6 +55,14 @@
 		<h1>Settings</h1>
 	</header>
 
+	{#if account.offline}
+		<!-- The first row while offline (issue #222); it goes away on reconnect. -->
+		<section class="offline" aria-labelledby="offline-heading">
+			<h2 id="offline-heading">Offline</h2>
+			<p>Answers are saved on this device and sync when you reconnect.</p>
+		</section>
+	{/if}
+
 	{#if ready}
 		<section aria-label="Preferences">
 			{#each TOGGLES as toggle (toggle.key)}
@@ -288,6 +296,24 @@
 
 	.account {
 		margin-top: 28px;
+	}
+
+	.offline {
+		margin-bottom: 8px;
+		padding: 12px 16px;
+		border: 1px solid var(--line);
+		border-radius: 12px;
+	}
+
+	.offline h2 {
+		margin-bottom: 2px;
+		font-size: 16px;
+	}
+
+	.offline p {
+		color: var(--text-muted);
+		font-size: 13px;
+		line-height: 1.35;
 	}
 
 	.dialog-title {

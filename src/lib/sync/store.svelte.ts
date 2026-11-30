@@ -20,6 +20,10 @@ export const account = $state({
 	syncing: false,
 	/** The last sync attempt failed. It retries on the next trigger. */
 	failed: false,
+	/** Sync attempts in a row that failed while online. Two raise the "Can't sync" notice. */
+	failures: 0,
+	/** Counts outages (a spell offline, or a run of failed syncs) so closing a notice applies to one only. */
+	outage: 0,
 	/** Bumps whenever a sync changes local data, so views can re-read it. */
 	version: 0
 });
@@ -98,9 +102,17 @@ export async function syncNow(): Promise<void> {
 				account.status = 'signedOut';
 				account.user = null;
 				account.failed = false;
+				account.failures = 0;
 				return;
 			}
 			account.failed = outcome.status === 'failed';
+			// An offline failure is expected and shown as Offline, so it does not count toward "Can't sync".
+			if (account.failed && !account.offline) {
+				if (account.failures === 0) account.outage += 1;
+				account.failures += 1;
+			} else {
+				account.failures = 0;
+			}
 			// A failed run may still have applied changes from earlier rounds.
 			if (outcome.changed) account.version += 1;
 		} while (again);
@@ -123,11 +135,14 @@ export function initSync(): Promise<void> {
 		await probe();
 		if (typeof window === 'undefined') return;
 		account.offline = navigator.onLine === false;
+		if (account.offline) account.outage += 1;
 		window.addEventListener('offline', () => {
+			if (!account.offline) account.outage += 1;
 			account.offline = true;
 		});
 		window.addEventListener('online', () => {
 			account.offline = false;
+			account.failures = 0;
 			void syncNow();
 		});
 		document.addEventListener('visibilitychange', () => {
@@ -160,5 +175,6 @@ export async function signOut(): Promise<void> {
 	account.status = 'signedOut';
 	account.user = null;
 	account.failed = false;
+	account.failures = 0;
 	writeHint(null);
 }

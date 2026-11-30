@@ -30,6 +30,8 @@
 	import LessonSummary from './LessonSummary.svelte';
 	import LessonMenu from './LessonMenu.svelte';
 	import LessonTopBar from './LessonTopBar.svelte';
+	import OfflineNotice from './OfflineNotice.svelte';
+	import { noticeOpen } from './noticeState.svelte';
 	import { shift, slide } from './motion';
 	import Prose from './Prose.svelte';
 	import RecapCard from './RecapCard.svelte';
@@ -182,7 +184,7 @@
 <div class="new-ui" data-new-ui>
 <div class="lesson">
 	{#if view}
-		<div class="top">
+		<div class="top" class:noticed={noticeOpen()}>
 			<div class="column">
 				<LessonTopBar {title} total={view.total} done={view.position - 1} onquit={quit}>
 					{#snippet actions()}
@@ -195,6 +197,8 @@
 					{/snippet}
 				</LessonTopBar>
 			</div>
+			<!-- A strip under the top bar on a phone, a box in the column elsewhere (issue #222). -->
+			<div class="notice-slot"><OfflineNotice /></div>
 		</div>
 
 		<!-- One card per question, keyed so a new question or follow-up slides in as the last slides
@@ -345,6 +349,26 @@
 		background: var(--color-surface-page);
 		padding-top: max(var(--space-4), env(safe-area-inset-top));
 		padding-bottom: var(--space-4);
+	}
+
+	/* The notice sits 16px under the progress segments, and the content starts 24px under it. */
+	.top.noticed {
+		padding-bottom: 0;
+	}
+
+	.notice-slot {
+		margin-top: var(--space-4);
+	}
+
+	.notice-slot:empty {
+		display: none;
+	}
+
+	:global(html:not([data-layout='portrait'])) .notice-slot {
+		width: 100%;
+		max-width: 672px;
+		margin: var(--space-4) auto 0;
+		padding: 0 var(--space-screen-edge);
 	}
 
 	/* The leaving and arriving cards overlap in one cell; their 24px slide never widens the page. */
