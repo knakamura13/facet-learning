@@ -85,6 +85,12 @@ describe('tree camera', () => {
 		}
 	});
 
+	it('never opens a branch below the path-label zoom, even where it cannot fit', () => {
+		const camera = branchCamera(layout, 'sequences-and-search', { w: 200, h: 200 })!;
+		expect(camera.zoom).toBeGreaterThan(PATH_LABEL_ZOOM);
+		expect(camera.zoom).toBeLessThan(PATH_LABEL_ZOOM * 1.2);
+	});
+
 	it('blends between two cameras, the zoom on a log scale', () => {
 		const a = { x: 0, y: 0, zoom: 0.36 };
 		const b = { x: 100, y: 50, zoom: 2.4 };

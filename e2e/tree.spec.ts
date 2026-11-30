@@ -99,7 +99,8 @@ for (const screen of SCREENS) {
 	});
 }
 
-test('a drag pans the tree, and a wheel step zooms it', async ({ page }) => {
+test('a drag pans the tree, and a wheel step zooms it', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'a mouse drag and wheel are desktop input');
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await openTree(page);
 	await page.mouse.move(700, 450);
@@ -112,4 +113,37 @@ test('a drag pans the tree, and a wheel step zooms it', async ({ page }) => {
 	await page.mouse.move(720, 450);
 	await page.mouse.wheel(0, -100);
 	await expect(page.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+});
+
+test.describe('camera edge cases', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	test('a tap on the minimap after a touch drag shows the whole tree', async ({ page, isMobile }) => {
+		test.skip(isMobile, 'the drag is dispatched by hand, the same on every engine');
+		await openTree(page);
+		// A touch drag ends without a click, unlike a mouse drag.
+		const map = page.getByRole('region', { name: 'Mastery tree' });
+		const at = (x: number, y: number) => ({ pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true });
+		await map.dispatchEvent('pointerdown', at(700, 450));
+		await map.dispatchEvent('pointermove', at(660, 430));
+		await map.dispatchEvent('pointermove', at(600, 400));
+		await map.dispatchEvent('pointerup', at(600, 400));
+		await expect(title(page)).toHaveCSS('opacity', '0');
+		await page.getByRole('button', { name: 'Show the whole tree' }).click();
+		await expect(title(page)).toHaveCSS('opacity', '1');
+	});
+
+	test.describe('with full effects', () => {
+		test.use({ reducedMotion: 'no-preference' });
+
+		test('a wheel that interrupts a fly still leaves labels placed', async ({ page, isMobile }) => {
+			test.skip(isMobile, 'a mouse wheel is desktop input');
+			await openTree(page);
+			await pathNode(page, 'Arrays and strings').dispatchEvent('click');
+			await page.mouse.move(720, 450);
+			await page.mouse.wheel(0, -100);
+			await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+			await expect(label(page, 'Arrays and strings')).toBeVisible();
+		});
+	});
 });

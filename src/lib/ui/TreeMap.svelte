@@ -40,7 +40,7 @@
 	} from './treeCamera';
 	import { labelTargets, placeTreeLabels, toScreen, TREE_LABEL_FORMS, type Rect, type TreeCamera, type TreeLabelForm } from './treeLabels';
 	import { RADAR_RADIUS, screenRadius, type Point, type TreeLayout, type TreeNode } from './treeLayout';
-	import { edgeOnScreen, paintMinimap, paintTree } from './treePaint';
+	import { labelGeometry, paintMinimap, paintTree } from './treePaint';
 	import { drawRadar, drawRings, glowLayer, glowStrength, radarVertices, Spring, type RadarVertex } from './treeRadar';
 	import { treeScene } from './treeScene';
 
@@ -62,15 +62,18 @@
 	const screen = $derived<ScreenLayout>(box.w >= 1024 ? 'desktop' : box.w > box.h ? 'landscape' : 'portrait');
 	let camera = $state<TreeCamera>({ x: 0, y: 0, zoom: 0.36 });
 	let hover = $state<string | null>(null);
-	let moving = $state(false);
+	let moving = false;
 
 	const scene = $derived(treeScene(layout, view, open, hover));
+	// Labels ignore the dashes a hover adds, so resting the pointer on a path never moves them.
+	const labelScene = $derived(hover === null ? scene : treeScene(layout, view, open));
 	const bounds = $derived(treeBounds(layout));
 	const atHome = $derived(open === null && isHome(camera, screen));
 	const buttons = $derived(layout.nodes.filter((node) => (node.kind === 'branch' || node.kind === 'path') && !node.planned));
 	const planned = $derived(layout.nodes.find((node) => node.kind === 'branch' && node.planned) ?? null);
 
 	let canvas: HTMLCanvasElement;
+	let glowCanvas: HTMLCanvasElement;
 	let minimap: HTMLCanvasElement;
 	let map: HTMLElement;
 	let measurer: HTMLSpanElement;
@@ -81,9 +84,16 @@
 
 	let stopFly: (() => void) | null = null;
 
+	/** Ends a fly where it is, as a touch or a wheel does. */
+	function stopFlying() {
+		stopFly?.();
+		stopFly = null;
+		moving = false;
+	}
+
 	/** Moves to `target`: a fly with full effects, a cut with a short fade under Reduce effects. */
 	function fly(target: TreeCamera) {
-		stopFly?.();
+		stopFlying();
 		if (effects.reduced) {
 			camera = target;
 			canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.duration.state, easing: MOTION.ease });
@@ -113,7 +123,9 @@
 	}
 
 	function select(node: TreeNode) {
-		if (node.kind === 'path') {
+		if (node.kind === 'path' && open === node.id) {
+			goHome();
+		} else if (node.kind === 'path') {
 			open = node.id;
 			const target = pathCamera(layout, node.id);
 			if (target) fly(target);
@@ -150,13 +162,14 @@
 	}
 
 	function onpointerdown(event: PointerEvent) {
-		if (event.button !== 0 || (event.target as Element).closest('.chrome')) return;
-		pointers.set(event.pointerId, localPoint(event));
-		stopFly?.();
-		if (pointers.size === 1) {
+		// A new press anywhere ends the last drag, so a tap on a control after a swipe still works.
+		if (pointers.size === 0) {
 			dragged = false;
 			travel = 0;
 		}
+		if (event.button !== 0 || (event.target as Element).closest('.chrome')) return;
+		pointers.set(event.pointerId, localPoint(event));
+		stopFlying();
 		if (pointers.size === 2) pinch = pinchOf();
 	}
 
@@ -183,7 +196,13 @@
 		travel += Math.hypot(at[0] - last[0], at[1] - last[1]);
 		// A press that moves less than a few px is a tap on whatever it started on.
 		if (!dragged && travel < 6) return;
-		if (!dragged) map.setPointerCapture(event.pointerId);
+		if (!dragged) {
+			try {
+				map.setPointerCapture(event.pointerId);
+			} catch {
+				// A pointer that already ended cannot be captured; the drag still pans.
+			}
+		}
 		dragged = true;
 		moving = true;
 		camera = panBy(camera, at[0] - last[0], at[1] - last[1], bounds, screen);
@@ -211,7 +230,8 @@
 	function onwheel(event: WheelEvent) {
 		if ((event.target as Element).closest('.chrome')) return;
 		event.preventDefault();
-		stopFly?.();
+		stopFlying();
+		moving = true;
 		const wheel = event.deltaMode === 1 || (event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50);
 		if (event.ctrlKey || wheel) {
 			const lines = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
@@ -227,7 +247,10 @@
 			event.preventDefault();
 			const id = open;
 			goHome();
+			// Focus returns to the path without the keyboard reveal, which would pan away from home.
+			revealing = false;
 			map.querySelector<HTMLElement>(`[data-key="path:${id}"]`)?.focus();
+			revealing = true;
 		} else if ((event.key === '+' || event.key === '=') && !event.metaKey && !event.ctrlKey) {
 			zoomBy(ZOOM_STEP);
 		} else if (event.key === '-' && !event.metaKey && !event.ctrlKey) {
@@ -236,8 +259,9 @@
 	}
 
 	// A node reached by keyboard comes into view.
+	let revealing = true;
 	function onfocusnode(node: TreeNode, event: FocusEvent) {
-		if (!(event.target as Element).matches(':focus-visible')) return;
+		if (!revealing || !(event.target as Element).matches(':focus-visible')) return;
 		const [x, y] = toScreen(camera, box, [node.x, node.y]);
 		const margin = 80;
 		if (x < margin || y < margin || x > box.w - margin || y > box.h - margin) fly({ x: node.x, y: node.y, zoom: camera.zoom });
@@ -259,7 +283,10 @@
 		measurer.classList.toggle('wrap', form.wrap !== null);
 		measurer.classList.toggle('small', form.small);
 		measurer.style.maxWidth = form.wrap === null ? '' : `${form.wrap}px`;
-		const size = { w: Math.ceil(measurer.offsetWidth), h: Math.ceil(measurer.offsetHeight) };
+		// The text's own extent: a wrapped label's balanced lines are narrower than its wrap width.
+		const range = document.createRange();
+		range.selectNodeContents(measurer);
+		const size = { w: Math.ceil(range.getBoundingClientRect().width) + 1, h: Math.ceil(measurer.offsetHeight) };
 		sizes.set(id, size);
 		return size;
 	}
@@ -275,22 +302,19 @@
 
 	function solveLabels() {
 		if (!fontsReady || box.w === 0) return;
-		const nodes = scene.nodes.map((one) => {
-			const [x, y] = toScreen(camera, box, [one.node.x, one.node.y]);
-			return { key: one.node.key, x, y, r: screenRadius(one.node.kind, camera.zoom) };
-		});
-		const dimmed = new Set(scene.nodes.filter((one) => one.dimmed).map((one) => one.node.key));
+		const geometry = labelGeometry(labelScene, camera, box, radarNow());
+		const dimmed = new Set(labelScene.nodes.filter((one) => one.dimmed).map((one) => one.node.key));
 		labels = placeTreeLabels({
-			nodes,
-			edges: scene.edges.map((edge) => edgeOnScreen(edge, camera, box)),
+			nodes: geometry.nodes,
+			edges: geometry.edges,
 			targets: labelTargets(
-				scene.nodes.map((one) => one.node),
+				labelScene.nodes.map((one) => one.node),
 				dimmed,
 				camera.zoom
 			),
 			measure,
 			box,
-			blocked: chromeRects()
+			blocked: [...chromeRects(), ...geometry.blocked]
 		});
 		labelCamera = { ...camera };
 	}
@@ -299,13 +323,17 @@
 	function settleSoon() {
 		clearTimeout(settleTimer);
 		settleTimer = setTimeout(() => {
-			if (pointers.size === 0 && !stopFly) solveLabels();
+			if (pointers.size > 0 || stopFly) return;
+			// At rest: the glow is rebuilt at the new zoom, and labels are placed.
+			moving = false;
+			dirty = true;
+			solveLabels();
 		}, 120);
 	}
 
 	// A new scene (progress, an open path) or size relabels once things are still.
 	$effect(() => {
-		void scene;
+		void labelScene;
 		void box.w;
 		void box.h;
 		void fontsReady;
@@ -336,9 +364,18 @@
 	const springs = new Map<string, Spring>();
 	let snapped = false;
 	let fadeFrom: { vertices: RadarVertex[]; at: number } | null = null;
-	let glowCache: { key: string; layer: ReturnType<typeof glowLayer> } | null = null;
+	let glowCache: { key: string; radius: number; layer: ReturnType<typeof glowLayer> } | null = null;
 	let dirty = true;
 	let lastBreath = 0;
+
+	/** The radar's corners now, mid-spring included. */
+	function radarNow(): RadarVertex[] {
+		return radarVertices(
+			scene.radar,
+			scene.radar.map((axis) => springs.get(axis.branchId)?.value ?? axis.value),
+			RADAR_RADIUS * camera.zoom
+		);
+	}
 
 	$effect(() => {
 		void camera;
@@ -352,7 +389,7 @@
 	$effect(() => {
 		const axes = scene.radar;
 		const reduced = effects.reduced;
-		const radius = RADAR_RADIUS * camera.zoom;
+		const radius = untrack(() => RADAR_RADIUS * camera.zoom);
 		const before = radarVertices(
 			axes,
 			axes.map((axis) => springs.get(axis.branchId)?.value ?? 0),
@@ -382,23 +419,9 @@
 		const radius = RADAR_RADIUS * camera.zoom;
 		drawRings(g, cx, cy, radius);
 
-		const axes = scene.radar;
-		const vertices = radarVertices(
-			axes,
-			axes.map((axis) => springs.get(axis.branchId)?.value ?? axis.value),
-			radius
-		);
+		const vertices = radarNow();
 		const fade = fadeFrom ? Math.min(1, (now - fadeFrom.at) / MOTION.duration.morph) : 1;
-		const key = `${vertices.map((vertex) => vertex.r.toFixed(1)).join(',')}|${scale}`;
-		if (glowCache?.key !== key) glowCache = { key, layer: glowLayer(vertices, radius, scale) };
-		const layer = glowCache.layer;
-		if (layer) {
-			g.save();
-			g.globalCompositeOperation = 'lighter';
-			g.globalAlpha = glowStrength(now, effects.reduced) * fade;
-			g.drawImage(layer.canvas, cx - layer.offset, cy - layer.offset, layer.canvas.width / scale, layer.canvas.height / scale);
-			g.restore();
-		}
+		drawGlow(now, vertices, radius, fade);
 		if (fadeFrom && fade < 1) drawRadar(g, cx, cy, radius, fadeFrom.vertices, 1 - fade);
 		drawRadar(g, cx, cy, radius, vertices, fade);
 		if (fade >= 1) fadeFrom = null;
@@ -407,17 +430,41 @@
 		drawMinimap();
 	}
 
+	/**
+	 * The radar's glow, on its own canvas under the tree so its slow breath redraws only itself. The
+	 * blurred bitmap is rebuilt when progress changes or the camera settles on a new zoom; while the
+	 * camera moves it is scaled.
+	 */
+	function drawGlow(now: number, vertices: RadarVertex[], radius: number, fade = 1) {
+		const g = glowCanvas?.getContext('2d');
+		if (!g) return;
+		g.setTransform(1, 0, 0, 1, 0, 0);
+		g.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+		const shares = `${vertices.map((vertex) => (vertex.r / radius).toFixed(3)).join(',')}|${scale}`;
+		const stale = !glowCache || glowCache.key !== shares || (!moving && pointers.size === 0 && Math.abs(glowCache.radius / radius - 1) > 0.01);
+		if (stale) glowCache = { key: shares, radius, layer: glowLayer(vertices, radius, scale) };
+		const layer = glowCache!.layer;
+		if (!layer) return;
+		const [cx, cy] = toScreen(camera, box, [0, 0]);
+		const k = radius / glowCache!.radius;
+		const size = (layer.canvas.width / scale) * k;
+		g.setTransform(scale, 0, 0, scale, 0, 0);
+		g.globalAlpha = glowStrength(now, effects.reduced) * fade;
+		g.drawImage(layer.canvas, cx - layer.offset * k, cy - layer.offset * k, size, size);
+	}
+
 	const MINIMAP_INSET = { portrait: 10, landscape: 6, desktop: 10 } as const;
 	const minimapSize = $derived(screen === 'landscape' ? 56 : 96);
 
 	function drawMinimap() {
 		const g = minimap?.getContext('2d');
 		if (!g) return;
-		const size = minimapSize;
+		// The canvas sits inside the button's 1px border.
+		const size = minimapSize - 2;
 		g.setTransform(1, 0, 0, 1, 0, 0);
 		g.clearRect(0, 0, minimap.width, minimap.height);
 		g.setTransform(scale, 0, 0, scale, 0, 0);
-		const inset = MINIMAP_INSET[screen];
+		const inset = MINIMAP_INSET[screen] - 1;
 		const fit = {
 			scale: (size - 2 * inset) / Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY),
 			cx: (bounds.minX + bounds.maxX) / 2,
@@ -429,7 +476,7 @@
 		const h = (box.h / camera.zoom) * fit.scale;
 		const x = size / 2 + (camera.x - fit.cx) * fit.scale - w / 2;
 		const y = size / 2 + (camera.y - fit.cy) * fit.scale - h / 2;
-		const edge = 6;
+		const edge = 5;
 		const [x0, y0] = [Math.max(edge, x), Math.max(edge, y)];
 		const [x1, y1] = [Math.min(size - edge, x + w), Math.min(size - edge, y + h)];
 		g.strokeStyle = hexA(ROLE['text-primary'], 0.7);
@@ -439,12 +486,12 @@
 
 	function resizeCanvases() {
 		scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
-		for (const target of [canvas, dimLayer]) {
+		for (const target of [canvas, glowCanvas, dimLayer]) {
 			if (!target) continue;
 			target.width = Math.round(box.w * scale);
 			target.height = Math.round(box.h * scale);
 		}
-		if (minimap) minimap.width = minimap.height = Math.round(minimapSize * scale);
+		if (minimap) minimap.width = minimap.height = Math.round((minimapSize - 2) * scale);
 		dirty = true;
 	}
 
@@ -458,8 +505,19 @@
 	onMount(() => {
 		dimLayer = document.createElement('canvas');
 		resizeCanvases();
-		void document.fonts?.ready.then(() => (fontsReady = true));
-		if (!document.fonts) fontsReady = true;
+		// Labels are measured in their own font. `fonts.ready` can settle before Geist starts loading,
+		// so ask for the label weights by name, and measure again whenever more fonts arrive.
+		const fonts = document.fonts;
+		const onfonts = () => {
+			sizes.clear();
+			fontsReady = true;
+			settleSoon();
+		};
+		if (fonts) {
+			const family = getComputedStyle(map).fontFamily;
+			void Promise.all(['500 12px', '500 11px'].map((font) => fonts.load(`${font} ${family}`))).then(onfonts, onfonts);
+			fonts.addEventListener('loadingdone', onfonts);
+		} else fontsReady = true;
 		map.addEventListener('wheel', onwheel, { passive: false });
 		let frame = 0;
 		let last = performance.now();
@@ -468,21 +526,24 @@
 			last = now;
 			let springing = false;
 			for (const spring of springs.values()) springing = spring.step(dt) || springing;
-			// The glow breathes on a slow loop: redraw for it about 20 times a second.
-			const breathing = !effects.reduced && now - lastBreath > 50;
-			if (dirty || springing || fadeFrom || breathing) {
-				if (breathing) lastBreath = now;
+			if (dirty || springing || fadeFrom) {
 				dirty = false;
+				lastBreath = now;
 				draw(now);
+			} else if (!effects.reduced && now - lastBreath > 50) {
+				// The glow breathes on a slow loop: redraw only it, about 20 times a second.
+				lastBreath = now;
+				drawGlow(now, radarNow(), RADAR_RADIUS * camera.zoom);
 			}
 			frame = requestAnimationFrame(loop);
 		};
 		frame = requestAnimationFrame(loop);
 		return () => {
 			cancelAnimationFrame(frame);
-			stopFly?.();
+			stopFlying();
 			clearTimeout(settleTimer);
 			map.removeEventListener('wheel', onwheel);
+			fonts?.removeEventListener('loadingdone', onfonts);
 		};
 	});
 
@@ -495,6 +556,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
 	class="map {screen}"
+	data-new-ui
 	aria-label="Mastery tree"
 	bind:this={map}
 	bind:clientWidth={box.w}
@@ -506,7 +568,8 @@
 	{onclickcapture}
 	{onkeydown}
 >
-	<canvas class="tree" bind:this={canvas} aria-hidden="true"></canvas>
+	<canvas class="layer glow" bind:this={glowCanvas} aria-hidden="true"></canvas>
+	<canvas class="layer tree" bind:this={canvas} aria-hidden="true"></canvas>
 
 	<div class="labels" class:hidden={!labelShift} style:transform={labelShift ? `translate(${labelShift.x}px, ${labelShift.y}px)` : null} aria-hidden="true">
 		{#each [...labels] as [key, place] (key)}
@@ -557,7 +620,7 @@
 	<h1 class="title" class:hidden={!atHome} data-chrome={atHome ? '' : undefined}>{APP_NAME}</h1>
 
 	<button type="button" class="chrome control minimap" data-chrome aria-label="Show the whole tree" onclick={goHome}>
-		<canvas bind:this={minimap} style:width="{minimapSize}px" style:height="{minimapSize}px" aria-hidden="true"></canvas>
+		<canvas bind:this={minimap} style:width="{minimapSize - 2}px" style:height="{minimapSize - 2}px" aria-hidden="true"></canvas>
 	</button>
 
 	<div class="chrome stack" data-chrome>
@@ -572,7 +635,8 @@
 		--edge: 16px;
 		position: fixed;
 		inset: 0;
-		overflow: hidden;
+		/* clip, not hidden: focusing an off-screen node must never scroll the layers off the canvas. */
+		overflow: clip;
 		background: var(--color-surface-page);
 		touch-action: none;
 		user-select: none;
@@ -583,7 +647,7 @@
 		--edge: 40px;
 	}
 
-	canvas.tree {
+	canvas.layer {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -626,6 +690,8 @@
 		visibility: hidden;
 		left: 0;
 		top: 0;
+		/* Measured the moment a form's class changes, so nothing may animate in between. */
+		transition: none;
 	}
 
 	.label.measure.wrap {
@@ -706,6 +772,10 @@
 		width: auto;
 		height: auto;
 		overflow: hidden;
+	}
+
+	.minimap canvas {
+		display: block;
 	}
 
 	.stack {

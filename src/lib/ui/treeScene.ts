@@ -12,9 +12,11 @@
  * - Branches with progress, and started, done or missed paths and skills, glow in their hue.
  * - A path with review cards due gets a ring in its hue at 55%, 3px outside the node. A missed node
  *   gets none: the '!' already says it is due. Rose is never used for due.
- * - With a path open, every other path dims to 30%, with its edges. The open path's links to its
- *   own child paths therefore draw dimmed, under its skills (Kyle, 2026-11-30; spike #231).
- * - Prerequisites that are not a path's parent are dashed and drawn only for the open or hovered path.
+ * - With a path open, everything outside it dims to 30%, with its edges, as the label rules for an
+ *   open path assume (#205). The open path's links to its own child paths therefore draw dimmed,
+ *   under its skills (Kyle, 2026-11-30; spike #231).
+ * - Prerequisites that are not a path's parent are dashed and drawn only for the open or hovered
+ *   path, never dimmed: they are the lines the learner asked to see.
  * - The radar has one corner per branch with lessons: the share of its skills mastered.
  */
 import type { PathView, SkillView, TreeView } from '$lib/domain/mastery';
@@ -88,7 +90,9 @@ function skillState(skill: SkillView, pathLocked: boolean): NodeState {
 function pathState(path: PathView): NodeState {
 	if (path.after.some((prerequisite) => !prerequisite.cleared)) return 'locked';
 	const skills = pathSkills(path);
-	if (skills.length > 0 && skills.every((skill) => skill.state === 'mastered') && path.checkpoints.every((checkpoint) => checkpoint.state === 'passed')) {
+	// A checkpoint with no exam drill at this level cannot be sat, so it counts as passed (as in mastery.ts).
+	const passed = path.checkpoints.every((checkpoint) => checkpoint.state === 'passed' || checkpoint.sitting === 0);
+	if (skills.length > 0 && skills.every((skill) => skill.state === 'mastered') && passed) {
 		return 'mastered';
 	}
 	if (skills.some((skill) => skill.state !== 'unexplored') || path.checkpoints.some((checkpoint) => checkpoint.state === 'passed')) return 'practicing';
@@ -148,8 +152,8 @@ export function treeScene(layout: TreeLayout, view: TreeView, open: string | nul
 		const known = states.get(node.key);
 		const state: SceneState = node.planned ? 'planned' : (known?.state ?? 'open');
 		const due = known?.due ?? 0;
-		const dimmed = open !== null && node.kind === 'path' && node.id !== open;
-		const glow = node.kind === 'branch' ? started.has(node.id) && !node.planned : GLOWS.has(state);
+		const dimmed = open !== null && node.pathId !== open;
+		const glow = node.kind === 'branch' ? started.has(node.id) : GLOWS.has(state);
 		nodes.push({ node, state, due: MISSED.has(state) ? 0 : due, glow, dimmed, label: describe(node, state, due) });
 	}
 	const byKey = new Map(nodes.map((node) => [node.node.key, node]));
@@ -162,18 +166,16 @@ export function treeScene(layout: TreeLayout, view: TreeView, open: string | nul
 		if (!to || (edge.kind !== 'trunk' && !from)) continue;
 		if (edge.kind === 'prerequisite' && !highlighted.has(edge.to)) continue;
 		const style = edgeStyle(edge, to, from, started.has(to.node.branchId));
-		edges.push({ edge, ...style, dimmed: to.dimmed || (from?.dimmed ?? false) });
+		const dimmed = edge.kind !== 'prerequisite' && (to.dimmed || (from?.dimmed ?? false));
+		edges.push({ edge, ...style, dimmed });
 	}
 
-	const radar: RadarAxis[] = view.branches.map((branch) => {
+	// Branches with no lessons yet are left out of the radar.
+	const radar: RadarAxis[] = view.branches.flatMap((branch) => {
 		const skills = branch.paths.flatMap(pathSkills);
 		const node = layout.byKey.get(`branch:${branch.id}`);
-		return {
-			branchId: branch.id,
-			angle: node?.dir ?? 0,
-			value: skills.length ? skills.filter((skill) => skill.state === 'mastered').length / skills.length : 0,
-			color: branchColor(branch.id)
-		};
+		if (skills.length === 0 || !node) return [];
+		return [{ branchId: branch.id, angle: node.dir, value: skills.filter((skill) => skill.state === 'mastered').length / skills.length, color: branchColor(branch.id) }];
 	});
 
 	return { nodes, byKey, edges, radar };

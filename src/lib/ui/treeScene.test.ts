@@ -33,7 +33,7 @@ const path = (id: string, skills: SkillView[], extra: Partial<PathView> = {}) =>
 const gate = (id: string, state: CheckpointView['state']) => ({ id, title: id.toUpperCase(), state }) as CheckpointView;
 const after = (id: string, cleared: boolean) => ({ id, cleared }) as PathView['after'][number];
 const viewOf = (paths: Record<string, PathView[]>): TreeView =>
-	({ branches: Object.entries(paths).map(([id, list]) => ({ id, title: id, paths: list }) as unknown as BranchView) }) as TreeView;
+	({ branches: Object.entries(paths).map(([id, list]) => ({ id, title: id, paths: list }) as unknown as BranchView) }) as unknown as TreeView;
 
 // a done, b started with two cards due, c locked behind z, z untouched.
 const view = viewOf({
@@ -108,13 +108,15 @@ describe('treeScene, whole tree', () => {
 });
 
 describe('treeScene, a path open', () => {
-	it("draws the open path's skills and checkpoint, and dims every other path with its edges", () => {
+	it("draws the open path's skills and checkpoint, and dims everything else with its edges", () => {
 		const scene = treeScene(layout, view, 'a');
 		expect(scene.nodes.filter((one) => one.node.pathId === 'a' && one.node.kind !== 'path').map((one) => one.node.key)).toEqual(['skill:a1', 'skill:a2', 'checkpoint:ax']);
 		expect(scene.byKey.get('checkpoint:ax')!.state).toBe('passed');
 		expect(scene.nodes.filter((one) => one.dimmed).map((one) => one.node.key)).not.toContain('path:a');
 		expect(scene.byKey.get('path:b')!.dimmed).toBe(true);
-		expect(scene.byKey.get('branch:foundations')!.dimmed).toBe(false);
+		expect(scene.byKey.get('branch:foundations')!.dimmed).toBe(true);
+		// An edge with either end dimmed is dimmed: here only its start is.
+		expect(scene.edges.find((edge) => edge.edge.to === 'path:a')!.dimmed).toBe(true);
 		// The open path's links to its own child paths draw dimmed, under its skills (spike #231).
 		expect(scene.edges.find((edge) => edge.edge.to === 'path:b')!.dimmed).toBe(true);
 		expect(scene.edges.filter((edge) => edge.edge.kind === 'inPath').every((edge) => !edge.dimmed)).toBe(true);
@@ -124,7 +126,8 @@ describe('treeScene, a path open', () => {
 		for (const scene of [treeScene(layout, view, 'c'), treeScene(layout, view, null, 'c')]) {
 			const dashes = scene.edges.filter((edge) => edge.edge.kind === 'prerequisite');
 			expect(dashes.map((edge) => [edge.edge.from, edge.edge.to])).toEqual([['path:z', 'path:c']]);
-			expect(dashes[0]).toMatchObject({ color: BRANCH_COLORS['data-structures'], dash: PLANNED_DASH });
+			// Drawn bright even though the other path is dimmed: it is the line the learner asked to see.
+			expect(dashes[0]).toMatchObject({ color: BRANCH_COLORS['data-structures'], alpha: EDGE_ALPHA.done, dash: PLANNED_DASH, dimmed: false });
 		}
 	});
 
@@ -139,6 +142,38 @@ describe('treeScene, a path open', () => {
 	it('seals a checkpoint whose skills are not all mastered yet on an open path', () => {
 		const scene = treeScene(layout, viewOf({ foundations: [path('a', [skill('a1', 'mastered')], { checkpoints: [gate('ax', 'locked')] })] }), 'a');
 		expect(scene.byKey.get('checkpoint:ax')!.state).toBe('sealed');
+	});
+});
+
+describe('treeScene, path and branch rollups', () => {
+	const one = (list: PathView[]) => treeScene(layout, viewOf({ foundations: list }));
+
+	it('counts a path done only once its checkpoint is passed too, or cannot be sat at this level', () => {
+		const skills = () => [skill('a1', 'mastered'), skill('a2', 'mastered')];
+		expect(one([path('a', skills(), { checkpoints: [gate('ax', 'available')] })]).byKey.get('path:a')!.state).toBe('practicing');
+		const unsittable = { ...gate('ax', 'available'), sitting: 0 } as CheckpointView;
+		expect(one([path('a', skills(), { checkpoints: [unsittable] })]).byKey.get('path:a')!.state).toBe('mastered');
+	});
+
+	it('counts a passed checkpoint alone as a started path', () => {
+		const scene = one([path('a', [skill('a1', 'unexplored')], { checkpoints: [gate('ax', 'passed')] })]);
+		expect(scene.byKey.get('path:a')!.state).toBe('practicing');
+	});
+
+	it('marks a branch done only when every path is', () => {
+		const done = (id: string) => path(id, [skill(`${id}1`, 'mastered')]);
+		expect(one([done('a'), done('b')]).byKey.get('branch:foundations')!.label).toBe('Foundations, Done');
+		expect(one([done('a'), path('b', [skill('b1', 'unexplored')])]).byKey.get('branch:foundations')!.label).toBe('Foundations, Started');
+	});
+
+	it('counts fork skills in the radar', () => {
+		const forked = { ...path('a', [skill('a1', 'mastered')]), forks: [{ id: 'f', title: 'F', skills: [skill('a2', 'unexplored')] }] } as PathView;
+		expect(one([forked]).radar[0]!.value).toBe(0.5);
+	});
+
+	it('leaves a branch with no skills out of the radar', () => {
+		const scene = treeScene(layout, viewOf({ foundations: [path('a', [skill('a1', 'mastered')])], 'data-structures': [path('z', [])] }));
+		expect(scene.radar.map((axis) => axis.branchId)).toEqual(['foundations']);
 	});
 });
 

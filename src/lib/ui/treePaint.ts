@@ -5,10 +5,11 @@
  */
 import type { Size } from './labelPlacement';
 import { branchIconShapes } from './branchIcons';
-import { drawShapes, glyphShapes, type CheckpointState, type NodeState } from './glyphs';
+import { drawShapes, glyphExtent, glyphShapes, type CheckpointState, type NodeState } from './glyphs';
 import { branchColor, hexA, ROLE } from './palette';
-import type { TreeCamera } from './treeLabels';
-import { toScreen } from './treeLabels';
+import { toScreen, type Rect, type ScreenNode, type TreeCamera } from './treeLabels';
+import type { RadarVertex } from './treeRadar';
+import { RADAR } from './treeRadar';
 import { RADAR_RADIUS, screenRadius, type Point } from './treeLayout';
 import { DIM_ALPHA, type SceneEdge, type SceneNode, type TreeScene } from './treeScene';
 
@@ -151,4 +152,32 @@ export function paintMinimap(
 		g.stroke();
 	}
 	g.globalAlpha = 1;
+}
+
+/**
+ * What the label solver needs from a drawn scene, in px. Each node at its drawn reach (a checkpoint's
+ * diamond corners, a due ring), every edge, and the radar: its outline as lines and its corner dots
+ * as small blocked squares, so no label crosses the shape. The faint rings stay behind labels.
+ */
+export function labelGeometry(
+	scene: TreeScene,
+	camera: TreeCamera,
+	box: Size,
+	radar: readonly RadarVertex[]
+): { nodes: ScreenNode[]; edges: Point[][]; blocked: Rect[] } {
+	const nodes = scene.nodes.map((one) => {
+		const [x, y] = toScreen(camera, box, [one.node.x, one.node.y]);
+		const r = screenRadius(one.node.kind, camera.zoom);
+		const reach = Math.max(glyphExtent(one.node.kind, one.state, r), one.due > 0 ? r + DUE_RING.gap + DUE_RING.width : 0);
+		return { key: one.node.key, x, y, r: reach };
+	});
+	const [cx, cy] = toScreen(camera, box, [0, 0]);
+	const corners = radar.map((vertex): Point => [cx + Math.cos(vertex.angle) * vertex.r, cy + Math.sin(vertex.angle) * vertex.r]);
+	const outline = corners.length > 1 ? corners.map((corner, index): Point[] => [corner, corners[(index + 1) % corners.length]!]) : [];
+	const dot = RADAR.dot + 1.5;
+	return {
+		nodes,
+		edges: [...scene.edges.map((edge) => edgeOnScreen(edge, camera, box)), ...outline],
+		blocked: corners.map(([x, y]) => ({ x: x - dot, y: y - dot, w: dot * 2, h: dot * 2 }))
+	};
 }

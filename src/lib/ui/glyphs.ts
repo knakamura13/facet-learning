@@ -252,7 +252,9 @@ function nodeShapes(kind: Exclude<GlyphKind, 'checkpoint'>, x: number, y: number
 	if (filled) shapes.push(...checkShapes(x, y, r * 0.5, ON_FILL));
 	else if (alert) shapes.push(...bangShapes(x, y, r * 0.55, MISSED));
 	else if (state === 'locked') shapes.push(...lockShapes(x, y + r * 0.05, r * 0.5, MUTED));
-	else if (state === 'practicing' && kind !== 'path') {
+	// A path with its progress ring shows progress there; without one it takes the started half-disc
+	// like any node (the home tree, frame 26329).
+	else if (state === 'practicing' && (kind !== 'path' || total === 0)) {
 		shapes.push({
 			kind: 'path',
 			segs: [{ k: 'M', x, y }, { k: 'A', cx: x, cy: y, r: r * 0.62, a0: -Math.PI / 2, a1: Math.PI / 2 }, { k: 'Z' }],
