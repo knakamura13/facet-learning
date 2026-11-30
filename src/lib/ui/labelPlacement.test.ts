@@ -54,6 +54,41 @@ describe('placeLabels', () => {
 		expect(placeLabels([label(100, 5, [form(40, 20)], ['above'])], [], box)).toEqual([null]);
 	});
 
+	it('puts a diagonal label off the node at 45 degrees, its near corner the gap from the rim', () => {
+		const [place] = placeLabels([label(150, 100, [form(40, 16)], ['upright'])], [], box);
+		// Reach is the radius plus the gap (18); the corner sits 0.72 of it out on each axis.
+		expect(place).toMatchObject({ side: 'upright', x: 150 + 18 * 0.72, y: 100 - 18 * 0.72 - 16 });
+		const corner = Math.hypot(place!.x - 150, place!.y + 16 - 100);
+		expect(corner - 10).toBeGreaterThanOrEqual(8 - 0.5);
+	});
+
+	it('tries sideways slides only after every side, in 4px steps', () => {
+		const request = { ...label(150, 100, [form(60, 16)], ['above']), slides: true };
+		// A dot under the centered spot's right end (x 120 to 180) blocks it. Sliding left 4, 8, then
+		// 12px moves the label's right edge to 168, the first slide clear of the dot at 170.
+		const dot = { x: 170, y: 74, r: 1 };
+		expect(placeLabels([request], [dot], box, { margin: 0 })[0]).toMatchObject({ side: 'above', x: 108 });
+		// Without slides it has nowhere to go.
+		expect(placeLabels([label(150, 100, [form(60, 16)], ['above'])], [dot], box, { margin: 0 })).toEqual([null]);
+	});
+
+	it('keeps labels apart by their own margin', () => {
+		// Two nodes 40px apart, labels to the right: 20px of space between the two labels.
+		const pair = [label(50, 60, [form(60, 20)], ['right']), label(50, 100, [form(60, 20)], ['right'])];
+		expect(placeLabels(pair, [], box, { margin: 6 }).every(Boolean)).toBe(true);
+		expect(placeLabels(pair, [], box, { margin: 6, labelMargin: 21 }).filter(Boolean)).toHaveLength(1);
+	});
+
+	it('keeps a label nearest its own node when given every node', () => {
+		// Right of the node, the label would sit 8px from its own node and 12px from a dimmed one,
+		// short of the 20px (twice its own gap, and 12px more) that keeps its own node nearest.
+		const own = { x: 120, y: 100, r: 10 };
+		const dimmed = { x: 230, y: 100, r: 10 };
+		const request = label(120, 100, [form(70, 16)], ['right', 'left']);
+		expect(placeLabels([request], [dimmed], box, { margin: 4 })[0]?.side).toBe('right');
+		expect(placeLabels([request], [dimmed], box, { margin: 4, nodes: [own, dimmed] })[0]?.side).toBe('left');
+	});
+
 	it('gives up with null rather than overlap', () => {
 		const [place] = placeLabels([label(50, 100, [form(400, 20)])], [], box);
 		expect(place).toBeNull();

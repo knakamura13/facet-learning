@@ -89,6 +89,22 @@ describe('nodes', () => {
 		expect(tree.byKey.size).toBe(tree.nodes.length);
 	});
 
+	it("titles every node with its curriculum title, and the planned branch with the roadmap's", () => {
+		const titles = new Map<string, string>([
+			[`branch:${PLANNED_BRANCH.id}`, PLANNED_BRANCH.title],
+			...PLANNED_BRANCH.paths.map((p) => [`path:${p.id}`, p.title] as [string, string])
+		]);
+		for (const branch of curriculum.branches) {
+			titles.set(`branch:${branch.id}`, branch.title);
+			for (const path of branch.paths) {
+				titles.set(`path:${path.id}`, path.title);
+				for (const skill of path.skills) titles.set(`skill:${skill.id}`, skill.title);
+				for (const checkpoint of path.checkpoints) titles.set(`checkpoint:${checkpoint.id}`, checkpoint.title);
+			}
+		}
+		expect(new Map(tree.nodes.map((n) => [n.key, n.title]))).toEqual(titles);
+	});
+
 	it('marks only the planned branch and its paths as planned', () => {
 		const planned = tree.nodes.filter((n) => n.planned).map((n) => n.key);
 		expect(planned.sort()).toEqual([`branch:${PLANNED_BRANCH.id}`, ...PLANNED_BRANCH.paths.map((p) => `path:${p.id}`)].sort());
@@ -263,18 +279,20 @@ describe('fan spacing', () => {
 			branches: [
 				{
 					id: 'b',
+					title: 'B',
 					paths: [
 						{
 							id: 'p',
+							title: 'P',
 							after: [],
 							skills: [
-								{ id: 's1', line: 'main' },
-								{ id: 's2', line: 'main' },
-								{ id: 's3', line: 'main' },
-								{ id: 'f1', line: 'f' }
+								{ id: 's1', title: 'S1', line: 'main' },
+								{ id: 's2', title: 'S2', line: 'main' },
+								{ id: 's3', title: 'S3', line: 'main' },
+								{ id: 'f1', title: 'F1', line: 'f' }
 							],
 							forks: [{ id: 'f', after: 's2', skillIds: ['f1'] }],
-							checkpoints: [{ id: 'c', requires: ['s1', 's2', 's3', 'f1'] }]
+							checkpoints: [{ id: 'c', title: 'C', requires: ['s1', 's2', 's3', 'f1'] }]
 						}
 					]
 				}

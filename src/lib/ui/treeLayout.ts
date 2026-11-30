@@ -28,6 +28,8 @@ export interface TreeNode {
 	kind: TreeNodeKind;
 	/** The curriculum id. */
 	id: string;
+	/** What its label says. */
+	title: string;
 	branchId: string;
 	/** The path a skill or checkpoint belongs to, and a path's own id. */
 	pathId: string | null;
@@ -63,16 +65,18 @@ export interface TreeSource {
 
 interface SourceBranch {
 	id: string;
+	title: string;
 	planned?: boolean;
 	paths: readonly SourcePath[];
 }
 
 interface SourcePath {
 	id: string;
+	title: string;
 	after: readonly string[];
-	skills: readonly { id: string; line: string }[];
+	skills: readonly { id: string; title: string; line: string }[];
 	forks: readonly { id: string; after: string | null; skillIds: readonly string[] }[];
-	checkpoints: readonly { id: string; requires: readonly string[] }[];
+	checkpoints: readonly { id: string; title: string; requires: readonly string[] }[];
 }
 
 /**
@@ -81,8 +85,13 @@ interface SourcePath {
  */
 export const PLANNED_BRANCH: SourceBranch = {
 	id: 'role-specific',
+	title: 'Role-specific topics',
 	planned: true,
-	paths: ['practical-python', 'statistics', 'ai-engineering'].map((id) => ({ id, after: [], skills: [], forks: [], checkpoints: [] }))
+	paths: [
+		['practical-python', 'Practical Python'],
+		['statistics', 'Statistics'],
+		['ai-engineering', 'AI engineering']
+	].map(([id, title]) => ({ id: id!, title: title!, after: [], skills: [], forks: [], checkpoints: [] }))
 };
 
 /** Drawn node radii at zoom 1, in world units. */
@@ -102,6 +111,11 @@ export function screenRadius(kind: TreeNodeKind, zoom: number): number {
 export const RADAR_RADIUS = 273;
 /** The smallest whole-tree zoom (the phone frame). The radar gap is set here and grows above it. */
 export const HOME_ZOOM = 0.36;
+/**
+ * The zoom a path opens at (Kyle, 2026-11-30, #205). At the logged 1.6 the fan is too tight for
+ * every skill label to clear the label rules; at 2.4 nearly all fit and the label solver hides the rest.
+ */
+export const PATH_ZOOM = 2.4;
 /** On screen at the whole-tree zoom, between the radar's 100% ring and the nearest point of a branch node. */
 export const RADAR_GAP_PX = 24;
 /** Trunk length: the radar gap at the whole-tree zoom, converted to world units. */
@@ -158,7 +172,7 @@ export function layoutTree(source: TreeSource): TreeLayout {
 		const dir = start + span / 2;
 		const planned = branch.planned === true;
 		const [bx, by] = polar(dir, BRANCH_DISTANCE);
-		const branchNode = add({ key: keyOf('branch', branch.id), kind: 'branch', id: branch.id, branchId: branch.id, pathId: null, x: bx, y: by, dir, planned });
+		const branchNode = add({ key: keyOf('branch', branch.id), kind: 'branch', id: branch.id, title: branch.title, branchId: branch.id, pathId: null, x: bx, y: by, dir, planned });
 		edges.push({ kind: 'trunk', from: 'radar', to: branchNode.key, points: [[0, 0], [bx, by]] });
 
 		// Each path hangs from its first prerequisite in the same branch, or from the branch.
@@ -182,7 +196,7 @@ export function layoutTree(source: TreeSource): TreeLayout {
 				const angle = at + width / 2;
 				const radius = BRANCH_DISTANCE + depth * RING + (kids.length > 1 && index % 2 ? RING * STAGGER : 0);
 				const [x, y] = polar(angle, radius);
-				const node = add({ key: keyOf('path', path.id), kind: 'path', id: path.id, branchId: branch.id, pathId: path.id, x, y, dir: angle, planned });
+				const node = add({ key: keyOf('path', path.id), kind: 'path', id: path.id, title: path.title, branchId: branch.id, pathId: path.id, x, y, dir: angle, planned });
 				edges.push(link(byKey.get(parentKey)!, node));
 				place(node.key, at, at + width, depth + 1);
 				at += width;
@@ -259,11 +273,14 @@ function fanOut(path: SourcePath, pathNode: TreeNode, add: (node: TreeNode) => T
 	const main = path.skills.filter((skill) => skill.line === 'main');
 	const mainIds = new Set(main.map((skill) => skill.id));
 	const gatedByMain = path.checkpoints.filter((checkpoint) => checkpoint.requires.every((id) => mainIds.has(id)));
-	const items: { kind: 'skill' | 'checkpoint'; id: string }[] = [
-		...main.map((skill) => ({ kind: 'skill' as const, id: skill.id })),
-		...gatedByMain.map((checkpoint) => ({ kind: 'checkpoint' as const, id: checkpoint.id })),
-		...path.forks.flatMap((fork) => fork.skillIds.map((id) => ({ kind: 'skill' as const, id }))),
-		...path.checkpoints.filter((checkpoint) => !gatedByMain.includes(checkpoint)).map((checkpoint) => ({ kind: 'checkpoint' as const, id: checkpoint.id }))
+	const skillTitle = new Map(path.skills.map((skill) => [skill.id, skill.title]));
+	const items: { kind: 'skill' | 'checkpoint'; id: string; title: string }[] = [
+		...main.map((skill) => ({ kind: 'skill' as const, id: skill.id, title: skill.title })),
+		...gatedByMain.map((checkpoint) => ({ kind: 'checkpoint' as const, id: checkpoint.id, title: checkpoint.title })),
+		...path.forks.flatMap((fork) => fork.skillIds.map((id) => ({ kind: 'skill' as const, id, title: skillTitle.get(id)! }))),
+		...path.checkpoints
+			.filter((checkpoint) => !gatedByMain.includes(checkpoint))
+			.map((checkpoint) => ({ kind: 'checkpoint' as const, id: checkpoint.id, title: checkpoint.title }))
 	];
 	const rank = new Map(items.map((item, index) => [item.id, index]));
 	const lines = inPathLines(path, rank);
@@ -287,9 +304,9 @@ function fanOut(path: SourcePath, pathNode: TreeNode, add: (node: TreeNode) => T
 
 	const keys = new Map<string | null, TreeNode>([[null, pathNode]]);
 	offsets(step).forEach(([dx, dy], index) => {
-		const { kind, id } = items[index];
+		const { kind, id, title } = items[index];
 		const dir = pathNode.dir + (index - (items.length - 1) / 2) * step;
-		const node = add({ key: keyOf(kind, id), kind, id, branchId: pathNode.branchId, pathId: path.id, x: pathNode.x + dx, y: pathNode.y + dy, dir, planned: pathNode.planned });
+		const node = add({ key: keyOf(kind, id), kind, id, title, branchId: pathNode.branchId, pathId: path.id, x: pathNode.x + dx, y: pathNode.y + dy, dir, planned: pathNode.planned });
 		keys.set(id, node);
 	});
 	for (const [fromId, toId] of lines) {
