@@ -61,7 +61,17 @@
 		});
 		return placeLabels(scene.requests, scene.obstacles, scene.box);
 	});
-	const ALIGN: Record<Side, string> = { right: 'left', left: 'right', below: 'center', lower: 'center', above: 'center' };
+	const ALIGN: Record<Side, string> = {
+		right: 'left',
+		left: 'right',
+		below: 'center',
+		lower: 'center',
+		above: 'center',
+		upleft: 'right',
+		upright: 'left',
+		downleft: 'right',
+		downright: 'left'
+	};
 </script>
 
 <div
