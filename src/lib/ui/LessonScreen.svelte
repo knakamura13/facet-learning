@@ -28,6 +28,7 @@
 	import FeedbackPanel from './FeedbackPanel.svelte';
 	import LessonFooter from './LessonFooter.svelte';
 	import LessonSummary from './LessonSummary.svelte';
+	import LessonMenu from './LessonMenu.svelte';
 	import LessonTopBar from './LessonTopBar.svelte';
 	import { shift, slide } from './motion';
 	import Prose from './Prose.svelte';
@@ -152,6 +153,8 @@
 		if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
 		if (!view || view.verdict || quitOpen || exampleOpen) return;
 		const target = event.target instanceof HTMLElement ? event.target : null;
+		// Keys typed in the menu or in a dialog's field are not the lesson's shortcuts.
+		if (target?.closest('[role="menu"], dialog, textarea')) return;
 		if (shortcuts.enabled && /^[1-9]$/.test(event.key)) {
 			const option = view.options[Number(event.key) - 1];
 			if (!option) return;
@@ -181,7 +184,16 @@
 	{#if view}
 		<div class="top">
 			<div class="column">
-				<LessonTopBar {title} total={view.total} done={view.position - 1} onquit={quit} />
+				<LessonTopBar {title} total={view.total} done={view.position - 1} onquit={quit}>
+					{#snippet actions()}
+						<LessonMenu
+							flagged={lesson.flagged}
+							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ?? lesson.flagLabel)}
+							note={lesson.flagNote}
+							onflag={(note) => lesson.flag(note)}
+						/>
+					{/snippet}
+				</LessonTopBar>
 			</div>
 		</div>
 

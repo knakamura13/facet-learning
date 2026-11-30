@@ -46,6 +46,21 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		return { deckId: planned.deckId, questionId: planned.question.id, stage: state.stage, optionId };
 	}
 
+	function savedFlag() {
+		const target = flagTarget();
+		if (!target) return undefined;
+		void sessionFlags;
+		return getRepository()
+			.flags()
+			.find(
+				(flag) =>
+					flag.deckId === target.deckId &&
+					flag.questionId === target.questionId &&
+					flag.stage === target.stage &&
+					flag.optionId === target.optionId
+			);
+	}
+
 	return {
 		get screen() {
 			return screen;
@@ -84,20 +99,13 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 			const picked = planned.question.options.find((option) => option.id === state.mainPick);
 			return `The follow-up shown after picking "${picked?.text ?? 'an option'}"`;
 		},
+		/** Whether the current screen was flagged before. Reads `sessionFlags` so a new flag updates it. */
+		get flagged() {
+			return savedFlag() !== undefined;
+		},
 		/** The saved note when the current screen was flagged before. */
 		get flagNote() {
-			const target = flagTarget();
-			if (!target) return '';
-			const existing = getRepository()
-				.flags()
-				.find(
-					(flag) =>
-						flag.deckId === target.deckId &&
-						flag.questionId === target.questionId &&
-						flag.stage === target.stage &&
-						flag.optionId === target.optionId
-				);
-			return existing?.note ?? '';
+			return savedFlag()?.note ?? '';
 		},
 		/** `atOnce` lets a screen decide whether this pick is also the answer; otherwise the old UI's rule applies. */
 		select(optionId: string, atOnce?: boolean) {
