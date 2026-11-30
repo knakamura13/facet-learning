@@ -88,7 +88,7 @@ interface Rect {
 
 const gapTo = (rect: Rect, [x, y]: Point) => Math.hypot(x - Math.max(rect.x, Math.min(x, rect.x + rect.w)), y - Math.max(rect.y, Math.min(y, rect.y + rect.h)));
 
-/** Points every px along a line or cubic. */
+/** 401 points along a line or cubic: under 4px apart on the longest lines drawn here. */
 function fine(points: readonly Point[]): Point[] {
 	const out: Point[] = [];
 	for (let i = 0; i <= 400; i += 1) {
@@ -106,8 +106,8 @@ function fine(points: readonly Point[]): Point[] {
 
 /**
  * Checks every placed label against the rules on its own, without the solver: inside the box by 8px,
- * clear of its own node by the gap, of every other node by the margin and of every line (traced every
- * px), its own node nearest, and every other label more than 1.5x the gap plus 4px away.
+ * clear of its own node by the gap, of every other node by the margin and of every line (traced in
+ * small steps), its own node nearest, and every other label more than 1.5x the gap plus 4px away.
  */
 function broken(placed: Map<string, Placement | null>, drawn: TreeLabelScene): string[] {
 	const out: string[] = [];
@@ -188,6 +188,8 @@ describe('path labels past 0.525', () => {
 					const onScreen = new Map([...placed].filter(([key]) => drawn.nodes.some((n) => n.key === key && n.x - n.r >= 0 && n.x + n.r <= box.w && n.y - n.r >= 0 && n.y + n.r <= box.h)));
 					placements.push(onScreen);
 					expect(broken(placed, drawn), `${branch.id} ${box.w}x${box.h}`).toEqual([]);
+					// Branches keep their labels as paths gain theirs.
+					for (const [key, place] of onScreen) if (key.startsWith('branch:')) expect(place, `${key} ${box.w}x${box.h}`).not.toBeNull();
 				}
 			}
 			// Kyle, 2026-11-30: labels appear as soon as they fit; the crowded ones hide until a closer zoom.
@@ -218,6 +220,70 @@ describe('an opened path', () => {
 	}
 });
 
+describe('the spacing pass on a small scene', () => {
+	const box = { w: 400, h: 400 };
+	const path = { x: 200, y: 200, r: 10 };
+	const skill = { key: 'skill', at: { x: 230, y: 200, r: 5 }, path };
+	const size = { w: 60, h: 16 };
+	const base = { nodes: [{ key: 'path', ...path }], targets: [], measure: () => size, box };
+
+	it('moves a skill to the nearest spot around its path that clears every node by 24px', () => {
+		const { positions, unspaced } = spaceAndLabel([skill], { ...base, edges: [] });
+		expect(unspaced).toEqual([]);
+		// The nearest ring is 56px out, and straight out along the layout's direction is nearest of all.
+		expect(positions.get('skill')).toEqual([256, 200]);
+	});
+
+	it('tries farther spots when the nearest leaves its label no room, and keeps the first that labels it', () => {
+		// Lines fill the right side, where the nearest spots are; a node may sit among them, a label not.
+		const lines: Point[][] = Array.from({ length: 21 }, (_, i) => [
+			[232, 100 + i * 10],
+			[392, 100 + i * 10]
+		]);
+		const { positions, labels } = spaceAndLabel([skill], { ...base, edges: lines });
+		expect(labels.get('skill')).not.toBeNull();
+		expect(positions.get('skill')).not.toEqual([256, 200]);
+		const placed = labels.get('skill')!;
+		for (const line of lines) expect(placed.y + placed.h < line[0]![1] || placed.y > line[0]![1] || placed.x + placed.w < 232).toBe(true);
+	});
+
+	it("never draws a skill's line from its path through another node", () => {
+		// A small node sits on the way to the nearest spot (256, 200), 30px short of it: far enough
+		// for the 24px gap, but the line from the path would cross it.
+		const blocker = { key: 'blocker', x: 220, y: 200, r: 3 };
+		const { positions } = spaceAndLabel([skill], { ...base, nodes: [...base.nodes, blocker], edges: [] });
+		const [x, y] = positions.get('skill')!;
+		expect([x, y]).not.toEqual([256, 200]);
+		const near = Math.min(...fine([[path.x, path.y], [x, y]]).map(([px, py]) => Math.hypot(px - blocker.x, py - blocker.y)));
+		expect(near - blocker.r).toBeGreaterThanOrEqual(6 - 0.5);
+	});
+
+	it("never puts a skill on another highlighted skill's line", () => {
+		const first = { key: 'first', at: { x: 256, y: 200, r: 5 }, path };
+		// The second skill's nearest spot, (298, 200), puts the first one on its line. Labels are tiny
+		// so the label retry never runs: the line rule alone must keep the two apart.
+		const second = { key: 'second', at: { x: 300, y: 200, r: 5 }, path };
+		// Both orders: the far one placed first, then the near one, which would land on its line.
+		for (const order of [[first, second], [second, first]]) {
+			const { positions } = spaceAndLabel(order, { ...base, measure: () => ({ w: 4, h: 4 }), edges: [] });
+			const [a, b] = [positions.get('first')!, positions.get('second')!];
+			const nearSecond = Math.min(...fine([[path.x, path.y], a]).map(([px, py]) => Math.hypot(px - b[0], py - b[1])));
+			const nearFirst = Math.min(...fine([[path.x, path.y], b]).map(([px, py]) => Math.hypot(px - a[0], py - a[1])));
+			expect(nearSecond - 5, order[0]!.key).toBeGreaterThanOrEqual(6 - 0.5);
+			expect(nearFirst - 5, order[0]!.key).toBeGreaterThanOrEqual(6 - 0.5);
+		}
+	});
+
+	it('reports a skill with no clear spot and leaves it where the layout put it', () => {
+		// Every ring is at least 56px out, but nothing more than 37px from the center of this box keeps a node inside it.
+		const center = { x: 50, y: 50, r: 10 };
+		const cramped = { key: 'skill', at: { x: 70, y: 50, r: 5 }, path: center };
+		const tight = spaceAndLabel([cramped], { ...base, nodes: [{ key: 'path', ...center }], edges: [], box: { w: 100, h: 100 } });
+		expect(tight.unspaced).toEqual(['skill']);
+		expect(tight.positions.get('skill')).toEqual([70, 50]);
+	});
+});
+
 describe('whole-tree result screens', () => {
 	const paths = curriculum.branches.flatMap((branch) => branch.paths);
 	const sets: [string, string[]][] = [
@@ -232,26 +298,35 @@ describe('whole-tree result screens', () => {
 			const camera = { x: 0, y: 0, zoom: 0.48 };
 			const lit = keys.map((key) => tree.byKey.get(key)!);
 			const drawn = [...overview, ...lit];
-			const base = scene(drawn, new Set(overview.map((n) => n.key)), camera, RESULT_TREE, false);
-			const nodes = new Map(base.nodes.map((n) => [n.key, n]));
+			const nodes = new Map(screenNodes(drawn, camera, RESULT_TREE).map((n) => [n.key, n]));
 			const highlighted = lit.map((n) => {
 				const [at, path] = [nodes.get(n.key)!, nodes.get(`path:${n.pathId}`)!];
 				return { key: n.key, at: { x: at.x, y: at.y, r: at.r }, path: { x: path.x, y: path.y, r: path.r } };
 			});
-			const rest = { ...base, nodes: base.nodes.filter((n) => !keys.includes(n.key)) };
-			const { positions, labels } = spaceAndLabel(highlighted, rest);
+			// The rest of the drawing: the overview, all dimmed, with trunks from the radar center.
+			const rest = { ...scene(overview, new Set(overview.map((n) => n.key)), camera, RESULT_TREE, false), targets: [] };
+			const { positions, labels, unspaced } = spaceAndLabel(highlighted, rest);
 
+			expect(unspaced).toEqual([]);
 			expect(keys.filter((key) => !labels.get(key)).map((key) => tree.byKey.get(key)!.title)).toEqual([]);
-			const moved: ScreenNode[] = highlighted.map((one) => ({ key: one.key, kind: 'skill', x: positions.get(one.key)![0], y: positions.get(one.key)![1], r: one.at.r }));
+			const moved: ScreenNode[] = highlighted.map((one) => ({ key: one.key, x: positions.get(one.key)![0], y: positions.get(one.key)![1], r: one.at.r }));
 			const all = [...rest.nodes, ...moved];
+			const lines = highlighted.map((one, index) => ({ from: one.path, to: moved[index]!, points: [[one.path.x, one.path.y], positions.get(one.key)!] as const }));
 			for (const one of moved) {
 				for (const other of all) {
 					if (other === one) continue;
 					expect(Math.hypot(other.x - one.x, other.y - one.y) - other.r - one.r, `${one.key} to ${other.key}`).toBeGreaterThanOrEqual(SPACING_GAP);
 				}
 			}
-			const lines = highlighted.map((one) => [[one.path.x, one.path.y], positions.get(one.key)!] as const);
-			expect(broken(labels, { ...rest, nodes: all, edges: [...rest.edges, ...lines] })).toEqual([]);
+			// Each moved node's line from its path clears every node but its two ends by 6px.
+			for (const line of lines) {
+				for (const node of all) {
+					if (node === line.to || (node.x === line.from.x && node.y === line.from.y)) continue;
+					const near = Math.min(...fine(line.points).map(([x, y]) => Math.hypot(x - node.x, y - node.y)));
+					expect(near - node.r, `${line.to.key} line past ${node.key}`).toBeGreaterThanOrEqual(6 - 0.5);
+				}
+			}
+			expect(broken(labels, { ...rest, nodes: all, edges: [...rest.edges, ...lines.map((line) => line.points)] })).toEqual([]);
 		});
 	}
 });

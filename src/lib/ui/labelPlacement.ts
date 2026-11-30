@@ -39,6 +39,8 @@ export interface LabelRequest {
 	sides: readonly Side[];
 	/** Try every form on the first side before the next side, rather than every side per form. */
 	sideFirst?: boolean;
+	/** How much placing this label counts against others; 1 when not given. The search places the most weight first. */
+	weight?: number;
 	/** After every side in a form, try above and below (if in `sides`) slid sideways in `SLIDE` steps, up to half the label's width. Not with `sideFirst`. */
 	slides?: boolean;
 }
@@ -80,7 +82,7 @@ export const NEAREST_EXTRA = 12;
 export const SLIDE = 4;
 /** The obstacle grid's cell size, in px. */
 const GRID = 32;
-/** How many arrangements the joint search may visit before it keeps the best one found. */
+/** How many arrangements the search may visit in one group of linked labels before it keeps the best found. */
 const SEARCH_BUDGET = 20_000;
 
 function hitsCircle(rect: Rect, circle: Circle): boolean {
@@ -102,7 +104,7 @@ function hitsRect(a: Rect, b: Rect, margin: number): boolean {
 
 /** How far a staggered label drops below the row. */
 const STAGGER = 24;
-/** A diagonal label's near corner sits this share of the reach out along each axis (the lab's 0.72, about 1/sqrt 2). */
+/** A diagonal label's near corner sits this share of the reach out along each axis, about 1/sqrt 2 (the approved lab's value). */
 const DIAGONAL = 0.72;
 
 function candidate(node: Circle, size: Size, side: Side, gap: number, box: Size, inset: number): Rect {
@@ -195,19 +197,65 @@ export function placeLabels(labels: readonly LabelRequest[], obstacles: readonly
 		return spots;
 	});
 
-	// The best arrangement places the most labels; among those, the lowest cost, where a label's
-	// cost is how far down its own list of spots it had to go. So wrapping one label (a step or two
-	// down) beats dropping its neighbor to a staggered row (past all its spots under the node).
-	// The search's first arrangement is each label's first spot clear of the ones before it. Taking it
-	// up front bounds the search from the start, so a budget cut still keeps a good arrangement.
+	// Labels whose spots can never come within the label margin of each other do not constrain
+	// each other, so each group of linked labels is searched on its own. A small group gets the exact
+	// best arrangement, and a budget cut in one group never costs a label in another.
+	const placements: (Placement | null)[] = labels.map(() => null);
+	for (const group of linkedGroups(options_, labelMargin)) {
+		const found = bestArrangement(
+			group.map((index) => options_[index]!),
+			group.map((index) => labels[index]!.weight ?? 1),
+			labelMargin
+		);
+		group.forEach((index, at) => (placements[index] = found[at]!));
+	}
+	return placements;
+}
+
+/** Labels linked by spots that could come within `margin` of each other, in label order. */
+function linkedGroups(spots: readonly (readonly Placement[])[], margin: number): number[][] {
+	const bounds = spots.map((list) =>
+		list.length === 0
+			? null
+			: list.reduce<Rect>((all, spot) => {
+					const x = Math.min(all.x, spot.x);
+					const y = Math.min(all.y, spot.y);
+					return { x, y, w: Math.max(all.x + all.w, spot.x + spot.w) - x, h: Math.max(all.y + all.h, spot.y + spot.h) - y };
+				}, list[0]!)
+	);
+	const parent = spots.map((_, index) => index);
+	const root = (index: number): number => (parent[index] === index ? index : (parent[index] = root(parent[index]!)));
+	bounds.forEach((a, i) => {
+		bounds.forEach((b, j) => {
+			if (j > i && a && b && hitsRect(a, b, margin)) parent[root(j)] = root(i);
+		});
+	});
+	const groups = new Map<number, number[]>();
+	spots.forEach((_, index) => {
+		const key = root(index);
+		groups.set(key, [...(groups.get(key) ?? []), index]);
+	});
+	return [...groups.values()];
+}
+
+/**
+ * The best arrangement places the most labels (by weight); among those, the lowest cost, where a label's cost
+ * is how far down its own list of spots it had to go. So wrapping one label (a step or two down)
+ * beats dropping its neighbor to a staggered row (past all its spots under the node). The search's
+ * first arrangement is each label's first spot clear of the ones before it; taking it up front
+ * bounds the search from the start, so a budget cut still keeps at least that.
+ */
+function bestArrangement(spots: readonly (readonly Placement[])[], weights: readonly number[], margin: number): (Placement | null)[] {
+	// What the labels from each index on could still add.
+	const rest = weights.map((_, index) => weights.slice(index).reduce((sum, weight) => sum + weight, 0));
 	let best: (Placement | null)[] = [];
 	let bestCount = 0;
 	let bestCost = 0;
-	options_.forEach((spots) => {
-		const rank = spots.findIndex((spot) => best.every((other) => !other || !hitsRect(spot, other, labelMargin)));
-		best.push(rank < 0 ? null : spots[rank]!);
+	spots.forEach((list, index) => {
+		const rank = list.findIndex((spot) => best.every((other) => !other || !hitsRect(spot, other, margin)));
+		best.push(rank < 0 ? null : list[rank]!);
 		if (rank >= 0) {
-			bestCount += 1;
+			bestCount += weights[index]!;
 			bestCost += rank;
 		}
 	});
@@ -216,18 +264,18 @@ export function placeLabels(labels: readonly LabelRequest[], obstacles: readonly
 	const search = (index: number, count: number, cost: number): void => {
 		budget -= 1;
 		if (budget < 0) return;
-		const reachable = count + (labels.length - index);
+		const reachable = count + (rest[index] ?? 0);
 		if (reachable < bestCount || (reachable === bestCount && cost >= bestCost)) return;
-		if (index === labels.length) {
+		if (index === spots.length) {
 			best = [...chosen];
 			bestCount = count;
 			bestCost = cost;
 			return;
 		}
-		options_[index]!.forEach((spot, rank) => {
-			if (chosen.some((other) => other && hitsRect(spot, other, labelMargin))) return;
+		spots[index]!.forEach((spot, rank) => {
+			if (chosen.some((other) => other && hitsRect(spot, other, margin))) return;
 			chosen.push(spot);
-			search(index + 1, count + 1, cost + rank);
+			search(index + 1, count + weights[index]!, cost + rank);
 			chosen.pop();
 		});
 		chosen.push(null);

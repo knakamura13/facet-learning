@@ -89,6 +89,23 @@ describe('placeLabels', () => {
 		expect(placeLabels([request], [dimmed], box, { margin: 4, nodes: [own, dimmed] })[0]?.side).toBe('left');
 	});
 
+	it('solves labels that can never meet on their own, so far-apart groups do not affect each other', () => {
+		const wide = { w: 900, h: 200 };
+		const crowd = (x: number) => [label(x, 60, [form(60, 20)]), label(x, 80, [form(60, 20)]), label(x, 100, [form(60, 20)])];
+		const left = placeLabels(crowd(80), [], wide);
+		const right = placeLabels(crowd(700), [], wide);
+		expect(placeLabels([...crowd(80), ...crowd(700)], [], wide)).toEqual([...left, ...right]);
+	});
+
+	it('places the most weight: one heavy label beats two light ones it would crowd out', () => {
+		// A's only spot touches both B's and C's; B and C fit together.
+		const a = label(50, 100, [form(80, 20)], ['right']);
+		const b = label(60, 122, [form(60, 20)], ['right']);
+		const c = label(60, 78, [form(60, 20)], ['right']);
+		expect(placeLabels([a, b, c], [], box).map(Boolean)).toEqual([false, true, true]);
+		expect(placeLabels([{ ...a, weight: 5 }, b, c], [], box).map(Boolean)).toEqual([true, false, false]);
+	});
+
 	it('gives up with null rather than overlap', () => {
 		const [place] = placeLabels([label(50, 100, [form(400, 20)])], [], box);
 		expect(place).toBeNull();

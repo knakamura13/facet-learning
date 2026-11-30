@@ -14,7 +14,7 @@
  *   that clears every node by 24px, retrying spots until every label places.
  */
 import { placeLabels, type Circle, type LabelForm, type Placement, type Side, type Size } from './labelPlacement';
-import { screenRadius, type Point, type TreeNode, type TreeNodeKind } from './treeLayout';
+import { screenRadius, type Point, type TreeNode } from './treeLayout';
 
 /** Past this zoom, every bright path in view is labeled. */
 export const PATH_LABEL_ZOOM = 0.525;
@@ -39,6 +39,8 @@ export const TREE_LABEL_FORMS = [
 ] as const satisfies readonly Omit<LabelForm, 'w' | 'h'>[];
 export type TreeLabelForm = (typeof TREE_LABEL_FORMS)[number];
 
+/** More than the number of labels any screen shows. */
+const BRANCH_WEIGHT = 1000;
 /** Clearance a highlighted skill keeps from every node on whole-tree result screens. */
 export const SPACING_GAP = 24;
 /** Clearance between a moved skill's line from its path and every other node. */
@@ -59,7 +61,6 @@ export interface TreeCamera {
 
 export interface ScreenNode extends Circle {
 	key: string;
-	kind: TreeNodeKind;
 }
 
 export const toScreen = (camera: TreeCamera, box: Size, [x, y]: Point): Point => [
@@ -71,7 +72,7 @@ export const toScreen = (camera: TreeCamera, box: Size, [x, y]: Point): Point =>
 export function screenNodes(nodes: readonly TreeNode[], camera: TreeCamera, box: Size): ScreenNode[] {
 	return nodes.map((node) => {
 		const [x, y] = toScreen(camera, box, [node.x, node.y]);
-		return { key: node.key, kind: node.kind, x, y, r: screenRadius(node.kind, camera.zoom) };
+		return { key: node.key, x, y, r: screenRadius(node.kind, camera.zoom) };
 	});
 }
 
@@ -109,7 +110,7 @@ export interface TreeLabelScene {
 	box: Size;
 }
 
-/** Each target's placement, or `null` when nothing clear fits (the renderer hides it). Targets off the box get `null`. */
+/** Each target's placement, or `null` when nothing clear fits (the renderer hides it). A target whose node is not wholly in the box gets `null`. */
 export function placeTreeLabels(scene: TreeLabelScene): Map<string, Placement | null> {
 	const { nodes, edges, targets, measure, box } = scene;
 	const byKey = new Map(nodes.map((node) => [node.key, node]));
@@ -118,10 +119,14 @@ export function placeTreeLabels(scene: TreeLabelScene): Map<string, Placement | 
 		...nodes.filter((node) => near(node.x, node.y, node.r)).map((node) => ({ x: node.x, y: node.y, r: node.r + 1 })),
 		...edges.flatMap((edge) => sampleEdge(edge).filter(([x, y]) => near(x, y, EDGE_SAMPLE_R)).map(([x, y]) => ({ x, y, r: EDGE_SAMPLE_R })))
 	];
-	const placeable = targets.filter((key) => {
-		const node = byKey.get(key);
-		return node !== undefined && near(node.x, node.y, -node.r);
-	});
+	const isBranch = (key: string) => key.startsWith('branch:');
+	// Branches first: the search fills labels in order, so a branch is never crowded out by paths it outranks.
+	const placeable = targets
+		.filter((key) => {
+			const node = byKey.get(key);
+			return node !== undefined && near(node.x, node.y, -node.r);
+		})
+		.sort((a, b) => Number(isBranch(b)) - Number(isBranch(a)));
 	const placements = placeLabels(
 		placeable.map((key) => {
 			const node = byKey.get(key)!;
@@ -129,7 +134,9 @@ export function placeTreeLabels(scene: TreeLabelScene): Map<string, Placement | 
 				node: { x: node.x, y: node.y, r: node.r },
 				forms: TREE_LABEL_FORMS.map((form) => ({ ...form, ...measure(key, form) })),
 				sides: TREE_SIDES,
-				slides: true
+				slides: true,
+				// Every branch is labeled: one outranks any number of path and skill labels.
+				weight: isBranch(key) ? BRANCH_WEIGHT : 1
 			};
 		}),
 		obstacles,
@@ -154,6 +161,8 @@ export interface SpacedLabels {
 	/** Where each highlighted node is drawn, in px; it hangs from its path by a straight line. */
 	positions: Map<string, Point>;
 	labels: Map<string, Placement | null>;
+	/** Highlighted nodes with no spot that clears everything: they stay at the layout's spot. */
+	unspaced: string[];
 }
 
 function segmentDistance([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number {
@@ -166,12 +175,15 @@ function segmentDistance([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): num
  * The spacing pass for whole-tree result screens. Each highlighted node moves to the nearest spot
  * around its path that clears every other node by 24px, with its line from the path clearing every
  * node by 6px. Then the labels are placed. A highlighted node whose label finds no spot tries its
- * next spots, up to three rounds, until every label places. `scene.nodes` and `scene.edges` are the
- * rest of the drawing; `targets` must include the highlighted keys.
+ * next spots, up to three rounds, taking a spot only when it adds a label without costing another.
+ * `scene.nodes` and `scene.edges` are the rest of the drawing, without the highlighted nodes or
+ * their lines; the highlighted nodes are always labeled, with `scene.targets` besides.
  */
 export function spaceAndLabel(highlighted: readonly SpacedNode[], scene: TreeLabelScene): SpacedLabels {
 	const fixed = scene.nodes.filter((node) => !highlighted.some((one) => one.key === node.key));
+	const targets = [...new Set([...highlighted.map((one) => one.key), ...scene.targets])];
 	const positions = new Map<string, Point>();
+	const unspaced: string[] = [];
 	const fits = (one: SpacedNode, [x, y]: Point): boolean => {
 		const r = one.at.r;
 		if (x - r < 8 || y - r < 8 || x + r > scene.box.w - 8 || y + r > scene.box.h - 8) return false;
@@ -200,27 +212,29 @@ export function spaceAndLabel(highlighted: readonly SpacedNode[], scene: TreeLab
 		list.sort((a, b) => Math.hypot(a[0] - one.at.x, a[1] - one.at.y) - Math.hypot(b[0] - one.at.x, b[1] - one.at.y));
 		spots.set(one.key, list);
 		const first = list.find((spot) => fits(one, spot));
+		if (!first) unspaced.push(one.key);
 		positions.set(one.key, first ?? [one.at.x, one.at.y]);
 	}
 
-	const kinds = new Map(scene.nodes.map((node) => [node.key, node.kind]));
 	const drawing = () => ({
 		nodes: [
 			...fixed,
 			...highlighted.map((one) => {
 				const [x, y] = positions.get(one.key)!;
-				return { key: one.key, kind: kinds.get(one.key) ?? ('skill' as const), x, y, r: one.at.r };
+				return { key: one.key, x, y, r: one.at.r };
 			})
 		],
 		edges: [...scene.edges, ...highlighted.map((one) => [[one.path.x, one.path.y], positions.get(one.key)!] as const)]
 	});
-	const label = (targets = scene.targets) => placeTreeLabels({ ...scene, ...drawing(), targets });
+	const label = (only = targets) => placeTreeLabels({ ...scene, ...drawing(), targets: only });
 	const placedCount = (all: Map<string, Placement | null>) => [...all.values()].filter(Boolean).length;
 	let labels = label();
 	for (let round = 0; round < 3; round += 1) {
 		const missing = highlighted.filter((one) => labels.get(one.key) === null);
 		if (missing.length === 0) break;
 		for (const one of missing) {
+			// An earlier move this round may have freed room for it already.
+			if (labels.get(one.key)) continue;
 			const kept = positions.get(one.key)!;
 			// Take the nearest next spot that labels this node without costing another label. A spot
 			// where its label has no room even alone is skipped before the joint search runs.
@@ -240,5 +254,5 @@ export function spaceAndLabel(highlighted: readonly SpacedNode[], scene: TreeLab
 			}
 		}
 	}
-	return { positions, labels };
+	return { positions, labels, unspaced };
 }
