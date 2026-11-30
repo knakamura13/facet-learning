@@ -146,9 +146,9 @@ test('a number key picks that answer and Enter checks it', async ({ page }) => {
 
 test('an unknown deck shows the not-found page', async ({ page }) => {
 	await page.goto('/play/does-not-exist');
-	await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible();
-	await page.getByRole('link', { name: 'Home' }).click();
-	await expect(page).toHaveURL('/');
+	await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+	await page.getByRole('link', { name: 'Back to the tree' }).click();
+	await expect(page).toHaveURL('/tree');
 });
 
 test.describe('the summary', () => {

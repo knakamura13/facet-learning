@@ -8,14 +8,21 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
+	// With `href` the button is a link that loads the page afresh, for screens that cannot count on
+	// the client router still working (the error page).
 	let {
 		variant = 'primary',
+		href,
 		children,
 		...rest
-	}: { variant?: 'primary' | 'secondary'; children: Snippet } & HTMLButtonAttributes = $props();
+	}: { variant?: 'primary' | 'secondary'; href?: string; children: Snippet } & HTMLButtonAttributes = $props();
 </script>
 
-<button type="button" class="button {variant}" {...rest}>{@render children()}</button>
+{#if href}
+	<a class="button {variant}" {href} data-sveltekit-reload>{@render children()}</a>
+{:else}
+	<button type="button" class="button {variant}" {...rest}>{@render children()}</button>
+{/if}
 
 <style>
 	.button {
@@ -29,6 +36,7 @@
 		font-size: var(--text-button-size);
 		line-height: var(--text-button-line);
 		font-weight: var(--text-button-weight);
+		text-decoration: none;
 		transition:
 			background-color var(--dur-state) var(--ease),
 			border-color var(--dur-state) var(--ease),

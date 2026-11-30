@@ -40,7 +40,7 @@ test.describe('checkpoint exam', () => {
 
 	test('an unknown checkpoint shows the not-found page', async ({ page }) => {
 		await page.goto('/exam/not-a-checkpoint');
-		await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 	});
 
 	test('once its skills are mastered the tree offers the exam, and sitting it right passes it', async ({ page }) => {
@@ -148,7 +148,7 @@ test.describe('checkpoint exam', () => {
 		await page.goto(`/exam/${CHECKPOINT.id}/review?skills=nonsense`);
 		await currentQuestionAny(page);
 		await page.goto('/exam/not-a-checkpoint/review');
-		await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 	});
 
 	test('a skill with drills due shows how many, and its review sitting holds only that skill', async ({ page }) => {
