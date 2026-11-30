@@ -3,6 +3,7 @@
 	import { decks } from 'virtual:deck-index';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import '$lib/ui/theme.css';
 	import { APP_NAME } from '$lib/config';
 	import { DEFAULT_LEVEL } from '$lib/content/depth';
 	import { localDay } from '$lib/domain/days';

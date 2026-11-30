@@ -33,9 +33,11 @@ export interface OutlineNode {
 export function buildOutline(tree: TreeView, planned: { id: string; title: string } = PLANNED_BRANCH): OutlineNode[] {
 	const branches: OutlineNode[] = tree.branches.map((branch) => {
 		const paths: OutlineNode[] = branch.paths.map((path) => {
+			// A path whose prerequisite paths are not all cleared is locked, and so is everything in it.
+			const pathLocked = path.after.some((before) => !before.cleared);
 			const skills = [...path.main, ...path.forks.flatMap((fork) => fork.skills)].map((skill): OutlineNode => {
 				const deck = skill.decks[0];
-				const locked = skill.lockedBy.length > 0;
+				const locked = pathLocked || skill.lockedBy.length > 0;
 				const open = !locked && deck !== undefined;
 				return {
 					key: `skill:${skill.id}`,
@@ -52,7 +54,7 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 			});
 			const checkpoints = path.checkpoints.map((checkpoint): OutlineNode => {
 				// A checkpoint with no exam item at the learner's level cannot be sat.
-				const open = checkpoint.state !== 'locked' && checkpoint.sitting > 0;
+				const open = !pathLocked && checkpoint.state !== 'locked' && checkpoint.sitting > 0;
 				return {
 					key: `checkpoint:${checkpoint.id}`,
 					kind: 'checkpoint',
@@ -72,9 +74,9 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 				id: path.id,
 				title: path.title,
 				branchId: branch.id,
-				action: 'toggle',
+				action: pathLocked ? 'none' : 'toggle',
 				href: null,
-				status: '',
+				status: pathLocked ? 'locked' : '',
 				pending: false,
 				children: [...skills, ...checkpoints]
 			};
@@ -164,7 +166,9 @@ export function visibleOutline(roots: readonly OutlineNode[], state: OutlineStat
 		const expandable = node.action === 'toggle';
 		const byDefault = matching ? kept.length > 0 : openByDefault.has(node.key);
 		const expanded = expandable ? byDefault !== state.toggled.has(node.key) : null;
-		const children = !expanded ? [] : kept.length > 0 ? kept : node.children.map((child) => project(child, false)!);
+		// A locked path is no control, but a search shows its matching rows under it, as it does under any ancestor.
+		const shown = expandable ? expanded : kept.length > 0;
+		const children = !shown ? [] : kept.length > 0 ? kept : node.children.map((child) => project(child, false)!);
 		return { node, expanded, next: !searching && node.key === state.nextKey, match, children };
 	}
 

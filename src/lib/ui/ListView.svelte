@@ -21,7 +21,8 @@
 	const nextKey = $derived(nextStepKey(outline));
 	const items = $derived(visibleOutline(outline, { query, nextKey, toggled }));
 	const term = $derived(searchTerm(query));
-	const matches = $derived(term === '' ? 0 : matchCount(items));
+	// Counted with every row open, so collapsing rows never turns results into a no-match line.
+	const matches = $derived(term === '' ? 0 : matchCount(visibleOutline(outline, { query, nextKey, toggled: new Set() })));
 
 	function toggle(key: string) {
 		const next = new Set(toggled);
@@ -43,6 +44,12 @@
 	});
 
 	let field = $state<HTMLInputElement>();
+
+	// Opening puts focus on the field where there is a keyboard to type with. On a touch screen it would
+	// raise the on-screen keyboard over the list, so focus stays on the dialog's title there.
+	$effect(() => {
+		if (open && matchMedia('(pointer: fine)').matches) field?.focus();
+	});
 </script>
 
 {#snippet title(item: OutlineItem)}

@@ -36,12 +36,21 @@ test('opens with only the next step\'s branch and path expanded, and the next st
 	const dialog = await openList(page);
 	await expect(dialog.getByRole('button', { name: 'Foundations' })).toHaveAttribute('aria-expanded', 'true');
 	await expect(dialog.getByRole('button', { name: 'Arrays and strings' })).toHaveAttribute('aria-expanded', 'true');
-	await expect(dialog.getByRole('button', { name: 'Names and objects' })).toHaveAttribute('aria-expanded', 'false');
+	// A path whose prerequisites are not cleared is locked: text, no chevron.
+	await expect(dialog.getByRole('button', { name: 'Names and objects' })).toHaveCount(0);
+	await expect(dialog.getByText(named('Names and objects', 'locked'))).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Sequences and search' })).toHaveAttribute('aria-expanded', 'false');
 	await expect(dialog.getByRole('link', { name: named(FIRST_SKILL, 'not started, next step') })).toBeVisible();
 	await expect(dialog.getByRole('link', { name: /next step/ })).toHaveCount(1);
 	// It opens at the top of the list.
 	expect(await dialog.locator('.content').evaluate((node) => node.scrollTop)).toBe(0);
+});
+
+test('opening puts focus on the search field with a mouse and keyboard, and not on a touch screen', async ({ page, isMobile }) => {
+	const dialog = await openList(page);
+	const field = dialog.getByRole('searchbox', { name: 'Search paths and skills' });
+	if (isMobile) await expect(field).not.toBeFocused();
+	else await expect(field).toBeFocused();
 });
 
 test('announces each row\'s state, and the planned branch as not written yet', async ({ page }) => {
@@ -92,7 +101,7 @@ test('Tab visits the field, Close, then each actionable row in order, skipping l
 		expect.stringContaining('Trace a scan'),
 		expect.stringContaining('Read a slice and keep a string unchanged'),
 		// The locked skill is skipped.
-		'Names and objects'
+		'Sequences and search'
 	]);
 	expect(names.join('|')).not.toContain(LOCKED_CHECKPOINT);
 	expect(names.join('|')).not.toContain('Role-specific');
@@ -105,15 +114,19 @@ test('a branch or path row expands and collapses', async ({ page }) => {
 	const sequences = dialog.getByRole('button', { name: 'Sequences and search' });
 	await sequences.click();
 	await expect(sequences).toHaveAttribute('aria-expanded', 'true');
-	const path = dialog.getByRole('button', { name: 'Sort order' });
-	await expect(path).toHaveAttribute('aria-expanded', 'false');
-	await path.click();
-	await expect(path).toHaveAttribute('aria-expanded', 'true');
-	await path.click();
-	await expect(path).toHaveAttribute('aria-expanded', 'false');
+	// Its paths are locked for a new learner: shown, but not controls.
+	await expect(dialog.getByText(named('Exact search', 'locked'))).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Exact search' })).toHaveCount(0);
 	await sequences.click();
 	await expect(sequences).toHaveAttribute('aria-expanded', 'false');
-	await expect(path).toHaveCount(0);
+	await expect(dialog.getByText('Exact search')).toHaveCount(0);
+	const path = dialog.getByRole('button', { name: 'Arrays and strings' });
+	await path.click();
+	await expect(path).toHaveAttribute('aria-expanded', 'false');
+	await expect(dialog.getByRole('link', { name: /Trace a scan/ })).toHaveCount(0);
+	await path.click();
+	await expect(path).toHaveAttribute('aria-expanded', 'true');
+	await expect(dialog.getByRole('link', { name: /Trace a scan/ })).toBeVisible();
 	// Space and Enter work from the keyboard.
 	await dialog.getByRole('button', { name: 'Foundations' }).focus();
 	await page.keyboard.press('Enter');
@@ -138,7 +151,8 @@ test('searching "order" keeps matches and their ancestors, bolds the match and d
 	for (const branch of ['Sequences and search', 'Data structures', 'Trees and graphs', 'Problem-solving patterns']) {
 		await expect(dialog.getByRole('button', { name: branch })).toHaveAttribute('aria-expanded', 'true');
 	}
-	await expect(dialog.getByRole('button', { name: 'Sort order' })).toBeVisible();
+	// Sort order is in a path the new learner has not unlocked: a match shows, as text.
+	await expect(dialog.getByRole('button', { name: 'Sort order' })).toHaveCount(0);
 	await expect(dialog.getByRole('link', { name: /next step/ })).toHaveCount(0);
 	const bold = dialog.locator('strong');
 	expect(await bold.count()).toBeGreaterThanOrEqual(10);

@@ -47,7 +47,8 @@ describe('buildOutline', () => {
 
 	it('makes branch and path rows toggles and leaves skills and checkpoints as links or inert', () => {
 		for (const node of nodes(outline.slice(0, -1))) {
-			if (node.kind === 'branch' || node.kind === 'path') expect(node.action).toBe('toggle');
+			if (node.kind === 'branch') expect(node.action).toBe('toggle');
+			else if (node.kind === 'path') expect(node.action).toBe(node.status === 'locked' ? 'none' : 'toggle');
 			else expect(node.action).not.toBe('toggle');
 		}
 	});
@@ -75,6 +76,7 @@ describe('nextStepKey', () => {
 
 	it('moves on once the learner has mastered earlier skills', () => {
 		const done = buildOutline(project(masterAll()));
+		expect(nextStepKey(done)).not.toBeNull();
 		expect(nextStepKey(done)).not.toBe(next);
 	});
 });
@@ -122,7 +124,7 @@ describe('visibleOutline with a query', () => {
 		const items = view('order');
 		const all = flat(items);
 		expect(all.some((item) => item.next)).toBe(false);
-		for (const item of all) if (item.children.length > 0) expect(item.expanded).toBe(true);
+		for (const item of all) if (item.children.length > 0) expect(item.expanded === true || item.expanded === null).toBe(true);
 		for (const branch of items) expect(branch.children.length).toBeGreaterThan(0);
 	});
 
@@ -145,13 +147,32 @@ describe('visibleOutline with a query', () => {
 	});
 
 	it('shows a matching path closed when none of its skills match, and opens it on toggle', () => {
-		const path = nodes(outline).find((node) => node.kind === 'path' && !node.children.some((child) => child.title.toLowerCase().includes(node.title.toLowerCase())))!;
+		const path = nodes(outline).find((node) => node.key === 'path:' + curriculum.branches[0].paths[0].id)!;
+		expect(path.action).toBe('toggle');
+		const title = path.title.toLowerCase().includes(path.children[0].title.toLowerCase()) ? '' : path.title;
 		const find = (items: readonly OutlineItem[]) => flat(items).find((item) => item.node.key === path.key)!;
-		const closed = find(view(path.title));
-		if (closed.children.length === 0) {
-			expect(closed.expanded).toBe(false);
-			expect(find(view(path.title, [path.key])).children).toHaveLength(path.children.length);
+		const closed = find(view(title));
+		expect(closed.children).toHaveLength(0);
+		expect(closed.expanded).toBe(false);
+		expect(find(view(title, [path.key])).children).toHaveLength(path.children.length);
+	});
+
+	it('locks a path, and every row in it, until its prerequisite paths are cleared', () => {
+		const lockedPaths = nodes(outline).filter((node) => node.kind === 'path' && node.action === 'none');
+		expect(lockedPaths.length).toBeGreaterThan(0);
+		for (const path of lockedPaths) {
+			expect(path.status).toBe('locked');
+			expect(path.children.every((child) => child.action === 'none')).toBe(true);
 		}
+		// Nothing but the first path of a branch is open to a new learner, and the next step is in the first.
+		expect(nodes(outline).find((node) => node.key === next)).toBeDefined();
+		const [locked] = lockedPaths;
+		// No chevron, no control, but a search still shows a match inside it under its open branch.
+		const hits = flat(view('')).find((item) => item.node.key === locked.key)!;
+		expect(hits.expanded).toBeNull();
+		const inside = flat(view(locked.children[0].title)).find((item) => item.node.key === locked.key)!;
+		expect(inside.expanded).toBeNull();
+		expect(inside.children.length).toBeGreaterThan(0);
 	});
 
 	it('lets a learner collapse an open ancestor while searching', () => {
