@@ -4,8 +4,8 @@
 
 	const status = $derived(
 		account.offline
-			? 'Offline. Answers are saved on this device and sync when you reconnect.'
-			: account.failed
+			? 'Waiting to reconnect.'
+			: account.failures >= 2
 				? 'Sync failed. It will retry.'
 				: account.syncing
 					? 'Syncing…'

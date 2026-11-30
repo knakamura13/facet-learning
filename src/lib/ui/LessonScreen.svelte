@@ -87,6 +87,14 @@
 
 	$effect(() => applyBranch(branch));
 
+	// The sticky header grows when the offline notice shows. Focus scrolling keeps clear of its real height.
+	let topHeight = $state(0);
+	$effect(() => {
+		if (!topHeight) return;
+		document.documentElement.style.scrollPaddingTop = `${topHeight + 8}px`;
+		return () => document.documentElement.style.removeProperty('scroll-padding-top');
+	});
+
 	let quitOpen = $state(false);
 	let exampleOpen = $state(false);
 
@@ -184,7 +192,7 @@
 <div class="new-ui" data-new-ui>
 <div class="lesson">
 	{#if view}
-		<div class="top" class:noticed={noticeOpen()}>
+		<div class="top" class:noticed={noticeOpen()} bind:offsetHeight={topHeight}>
 			<div class="column">
 				<LessonTopBar {title} total={view.total} done={view.position - 1} onquit={quit}>
 					{#snippet actions()}
@@ -356,18 +364,14 @@
 		padding-bottom: 0;
 	}
 
-	.notice-slot {
+	.top.noticed .notice-slot :global(.notice) {
 		margin-top: var(--space-4);
-	}
-
-	.notice-slot:empty {
-		display: none;
 	}
 
 	:global(html:not([data-layout='portrait'])) .notice-slot {
 		width: 100%;
 		max-width: 672px;
-		margin: var(--space-4) auto 0;
+		margin: 0 auto;
 		padding: 0 var(--space-screen-edge);
 	}
 

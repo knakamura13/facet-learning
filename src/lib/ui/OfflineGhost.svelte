@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import Icon from './Icon.svelte';
-	import { ghostShown, noticeKind, offlineNotice, reopenNotice } from './noticeState.svelte';
+	import { ghostShown, keepFocus, noticeKind, offlineNotice, reopenNotice } from './noticeState.svelte';
 
 	let button: HTMLButtonElement | undefined = $state();
 
@@ -16,6 +16,10 @@
 			button.focus();
 			offlineNotice.focus = null;
 		}
+	});
+
+	$effect.pre(() => {
+		if (noticeKind() === null) keepFocus(button);
 	});
 </script>
 

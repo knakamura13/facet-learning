@@ -42,6 +42,15 @@ export function ghostShown(): boolean {
 	return noticeKind() !== null && closed();
 }
 
+/**
+ * Call when the notice or the ghost goes away. If that was a reconnect and focus was on it, focus
+ * would fall to the page; it goes to the screen's heading instead.
+ */
+export function keepFocus(element: HTMLElement | undefined): void {
+	if (!element || noticeKind() !== null || document.activeElement !== element) return;
+	document.querySelector<HTMLElement>('h1[tabindex="-1"]')?.focus();
+}
+
 export function closeNotice(): void {
 	offlineNotice.closedOutage = account.outage;
 	offlineNotice.focus = 'ghost';

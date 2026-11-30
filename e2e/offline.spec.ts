@@ -20,7 +20,8 @@ async function goOnline(page: Page) {
 	await page.evaluate(() => window.dispatchEvent(new Event('online')));
 }
 
-const notice = (page: Page) => page.getByRole('status').filter({ hasText: /Answers save on this device/ });
+const notice = (page: Page) => page.locator('.notice');
+const announced = (page: Page) => page.getByRole('status').filter({ hasText: /Answers save on this device/ });
 const close = (page: Page) => page.getByRole('button', { name: 'Close the notice' });
 const ghost = (page: Page) => page.getByRole('button', { name: /^Show the (offline|sync) notice$/ });
 
@@ -28,8 +29,6 @@ async function openLesson(page: Page) {
 	await seenEveryDeck(page);
 	await page.goto(URL);
 	await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
-	// The page is prerendered; the store only listens once it has hydrated.
-	await expect.poll(() => page.evaluate(() => document.documentElement.dataset.layout)).toBeTruthy();
 }
 
 /** Keeps the notice's reaction honest: the offline event is heard only after hydration. */
@@ -46,6 +45,8 @@ test.describe('offline on the lesson', () => {
 	test('shows the notice, closes to a ghost button, reopens from it, and goes away on reconnect', async ({ page }) => {
 		await offlineOnLesson(page);
 		await expect(notice(page)).toHaveText(OFFLINE);
+		await expect(announced(page)).toHaveText(OFFLINE);
+		await expect(close(page)).toHaveAccessibleDescription(OFFLINE);
 		await expect(ghost(page)).toHaveCount(0);
 
 		await close(page).click();
@@ -118,6 +119,28 @@ test.describe('offline on the lesson', () => {
 			expect(frame!.width).toBeCloseTo(bar!.width, 0);
 			// 16px under the progress segments.
 			expect(frame!.y - (bar!.y + bar!.height)).toBeCloseTo(16, 0);
+			// Night fill and Twilight border, and the content starts 24px under the box.
+			const colors = await notice(page).evaluate((node) => {
+				const css = getComputedStyle(node);
+				const probe = (value: string) => {
+					const el = document.createElement('i');
+					el.style.color = value;
+					document.body.append(el);
+					const resolved = getComputedStyle(el).color;
+					el.remove();
+					return resolved;
+				};
+				return {
+					fill: css.backgroundColor,
+					border: css.borderTopColor,
+					night: probe('var(--color-surface-card)'),
+					twilight: probe('var(--color-border-default)')
+				};
+			});
+			expect(colors.fill).toBe(colors.night);
+			expect(colors.border).toBe(colors.twilight);
+			const heading = await page.locator('main h1').first().boundingBox();
+			expect(heading!.y - (frame!.y + frame!.height)).toBeGreaterThanOrEqual(24);
 		}
 	});
 
@@ -125,8 +148,10 @@ test.describe('offline on the lesson', () => {
 		await openLesson(page);
 		await page.setViewportSize({ width: 844, height: 390 });
 		await expect.poll(() => page.evaluate(() => document.documentElement.dataset.layout)).toBe('landscape');
-		await goOffline(page);
-		await expect(notice(page)).toBeVisible();
+		await expect(async () => {
+			await goOffline(page);
+			await expect(notice(page)).toBeVisible({ timeout: 1000 });
+		}).toPass();
 		const frame = await notice(page).boundingBox();
 		const bar = await page.getByRole('progressbar', { name: 'Lesson progress' }).boundingBox();
 		expect(frame!.height).toBe(44);
@@ -164,6 +189,18 @@ test.describe('offline on Settings', () => {
 });
 
 test.describe('sync failed', () => {
+	/** Fails every sync and counts the requests, so a test can wait for each failure to land. */
+	async function failSyncs(page: Page) {
+		const state = { failing: true, hits: 0 };
+		await page.route('**/api/sync', (route) => {
+			if (!state.failing) return route.continue();
+			state.hits++;
+			return route.fulfill({ status: 500, body: '{}' });
+		});
+		return state;
+	}
+	const visible = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
 	test('shows "Can\'t sync" after two failed syncs, leaves a "!" ghost when closed, and clears when a sync works', async ({
 		page,
 		request,
@@ -171,17 +208,15 @@ test.describe('sync failed', () => {
 	}) => {
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
-		let failing = true;
-		await page.route('**/api/sync', (route) => (failing ? route.fulfill({ status: 500, body: '{}' }) : route.continue()));
+		const syncs = await failSyncs(page);
 		await openLesson(page);
 
 		// One failure is not enough. The first sync of the page load is the first failure.
+		await expect.poll(() => syncs.hits).toBe(1);
 		await expect(notice(page)).toHaveCount(0);
-		const visible = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-		await expect(async () => {
-			await visible();
-			await expect(notice(page)).toHaveText(CANT_SYNC, { timeout: 1000 });
-		}).toPass();
+		await visible(page);
+		await expect(notice(page)).toHaveText(CANT_SYNC);
+		await expect(announced(page)).toHaveText(CANT_SYNC);
 		expect(await violations(page)).toEqual([]);
 
 		await close(page).click();
@@ -192,26 +227,41 @@ test.describe('sync failed', () => {
 		await close(page).click();
 
 		// A sync that works takes everything away.
-		failing = false;
+		syncs.failing = false;
 		await expect(async () => {
-			await visible();
+			await visible(page);
 			await expect(ghost(page)).toHaveCount(0, { timeout: 1000 });
 		}).toPass();
 		await expect(notice(page)).toHaveCount(0);
 	});
 
-	test('a failure while offline is shown as offline, not as "Can\'t sync"', async ({ page, request, baseURL }) => {
+	test('failures while offline show as offline, not as "Can\'t sync"', async ({ page, request, baseURL }) => {
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
+		const syncs = await failSyncs(page);
 		await openLesson(page);
+		await expect.poll(() => syncs.hits).toBe(1);
 		await expect(async () => {
 			await goOffline(page);
 			await expect(notice(page)).toHaveText(OFFLINE, { timeout: 1000 });
 		}).toPass();
-		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		// Two syncs fail while offline. The page shows offline, never "Can't sync".
+		await visible(page);
+		await expect.poll(() => syncs.hits).toBeGreaterThanOrEqual(2);
+		await visible(page);
+		await expect.poll(() => syncs.hits).toBeGreaterThanOrEqual(3);
 		await expect(notice(page)).toHaveText(OFFLINE);
+	});
+
+	test('keyboard focus moves to the lesson heading when the connection returns', async ({ page }) => {
+		await openLesson(page);
+		await expect(async () => {
+			await goOffline(page);
+			await expect(close(page)).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await close(page).focus();
 		await goOnline(page);
 		await expect(notice(page)).toHaveCount(0);
+		await expect(page.locator('main h1').first()).toBeFocused();
 	});
 });

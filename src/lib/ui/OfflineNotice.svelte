@@ -9,12 +9,13 @@
 -->
 <script lang="ts">
 	import Icon from './Icon.svelte';
-	import { closeNotice, NOTICE_TEXT, noticeKind, noticeOpen, offlineNotice } from './noticeState.svelte';
+	import { closeNotice, keepFocus, NOTICE_TEXT, noticeKind, noticeOpen, offlineNotice } from './noticeState.svelte';
 
 	let { hug = false }: { hug?: boolean } = $props();
 
 	const kind = $derived(noticeKind());
 	let close: HTMLButtonElement | undefined = $state();
+	const textId = 'offline-notice-text';
 
 	// Reopening from the ghost moves focus to the close control, which takes the ghost's place.
 	$effect(() => {
@@ -22,6 +23,11 @@
 			close.focus();
 			offlineNotice.focus = null;
 		}
+	});
+
+	// Before the DOM updates, while the close control is still there to lose focus.
+	$effect.pre(() => {
+		if (kind === null) keepFocus(close);
 	});
 </script>
 
@@ -31,8 +37,8 @@
 		<span class="icon" class:failed={kind === 'failed'}>
 			<Icon name={kind === 'offline' ? 'cloud-off' : 'cloud-alert'} />
 		</span>
-		<p>{NOTICE_TEXT[kind]}</p>
-		<button type="button" class="close" bind:this={close} aria-label="Close the notice" onclick={closeNotice}>
+		<p id={textId}>{NOTICE_TEXT[kind]}</p>
+		<button type="button" class="close" bind:this={close} aria-label="Close the notice" aria-describedby={textId} onclick={closeNotice}>
 			<Icon name="close" />
 		</button>
 	</div>
@@ -86,11 +92,12 @@
 		padding-left: var(--space-3);
 		border: 1px solid var(--color-border-default);
 		border-radius: var(--radius-control);
-		height: 44px;
+		min-height: 44px;
 	}
 
+	/* The 1px border leaves 42px inside, so the 44px target overlaps it by 1px each way. */
 	:global(html:not([data-layout='portrait'])) .close {
-		margin-right: 0;
+		margin: -1px 0;
 	}
 
 	:global(html:not([data-layout='portrait'])) .notice.hug {
