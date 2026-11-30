@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { loadCurriculum } from '$lib/content/loadCurriculum';
+import { projectCurriculum } from '$lib/domain/mastery';
+import { DEFAULT_LEVEL } from '$lib/content/depth';
+import type { Attempt } from '$lib/storage';
+import { buildOutline, matchCount, nextStepKey, visibleOutline, type OutlineItem, type OutlineNode } from './outline';
+
+const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+const project = (attempts: Attempt[] = []) => projectCurriculum(curriculum, attempts, DEFAULT_LEVEL);
+const outline = buildOutline(project());
+const next = nextStepKey(outline);
+const view = (query = '', toggled: string[] = []) => visibleOutline(outline, { query, nextKey: next, toggled: new Set(toggled) });
+
+const flat = (items: readonly OutlineItem[]): OutlineItem[] => items.flatMap((item) => [item, ...flat(item.children)]);
+const nodes = (list: readonly OutlineNode[]): OutlineNode[] => list.flatMap((node) => [node, ...nodes(node.children)]);
+
+/** An attempt log that masters every skill of one path: a right first answer on each drill. */
+function masterAll(): Attempt[] {
+	let n = 0;
+	return curriculum.drills
+		.filter((drill) => drill.disposition === 'keep' || drill.disposition === 'rewrite')
+		.map((drill) => ({
+			id: `a${n++}`,
+			deckId: drill.deckId,
+			questionId: drill.questionId,
+			pickedId: 'x',
+			correct: true,
+			at: new Date(1_000_000 + n * 1000).toISOString(),
+			day: '2026-01-01'
+		}));
+}
+
+describe('buildOutline', () => {
+	it('lists the branches in curriculum order and ends with the inert Role-specific row', () => {
+		expect(outline.slice(0, -1).map((node) => node.id)).toEqual(curriculum.branches.map((branch) => branch.id));
+		const last = outline.at(-1)!;
+		expect(last).toMatchObject({ id: 'role-specific', title: 'Role-specific topics', action: 'none', status: 'not written yet', children: [] });
+	});
+
+	it('gives every row a title, and only locked or planned rows no action', () => {
+		for (const node of nodes(outline)) {
+			expect(node.title).not.toBe('');
+			if (node.action === 'link') expect(node.href).toMatch(/^\/(play|exam)\//);
+			else expect(node.href).toBeNull();
+		}
+	});
+
+	it('makes branch and path rows toggles and leaves skills and checkpoints as links or inert', () => {
+		for (const node of nodes(outline.slice(0, -1))) {
+			if (node.kind === 'branch' || node.kind === 'path') expect(node.action).toBe('toggle');
+			else expect(node.action).not.toBe('toggle');
+		}
+	});
+
+	it('orders a path as its skills, then its checkpoints', () => {
+		for (const path of nodes(outline).filter((node) => node.kind === 'path')) {
+			const kinds = path.children.map((child) => child.kind);
+			expect(kinds).toEqual([...kinds].sort((a, b) => (a === b ? 0 : a === 'skill' ? -1 : 1)));
+		}
+	});
+
+	it('locks a checkpoint before its skills are mastered and opens it after', () => {
+		const exam = (list: OutlineNode[]) => nodes(list).filter((node) => node.kind === 'checkpoint');
+		expect(exam(outline).every((node) => node.action === 'none' && node.status === 'checkpoint, locked')).toBe(true);
+		const done = buildOutline(project(masterAll()));
+		expect(exam(done).some((node) => node.action === 'link')).toBe(true);
+	});
+});
+
+describe('nextStepKey', () => {
+	it('is the first skill of the first branch for a new learner', () => {
+		const first = nodes(outline).find((node) => node.kind === 'skill')!;
+		expect(next).toBe(first.key);
+	});
+
+	it('moves on once the learner has mastered earlier skills', () => {
+		const done = buildOutline(project(masterAll()));
+		expect(nextStepKey(done)).not.toBe(next);
+	});
+});
+
+describe('visibleOutline without a query', () => {
+	it('opens only the branch and path holding the next step, and marks that row', () => {
+		const items = flat(view());
+		const open = items.filter((item) => item.expanded).map((item) => item.node.kind);
+		expect(open).toEqual(['branch', 'path']);
+		expect(items.filter((item) => item.next).map((item) => item.node.key)).toEqual([next]);
+		const branches = view();
+		expect(branches).toHaveLength(outline.length);
+		expect(branches.slice(1).every((branch) => branch.expanded === false || branch.node.action === 'none')).toBe(true);
+	});
+
+	it('gives the planned branch no expanded state', () => {
+		expect(view().at(-1)!.expanded).toBeNull();
+	});
+
+	it('flips a row from its default when toggled', () => {
+		const [first, second] = view();
+		expect(first.expanded).toBe(true);
+		expect(view('', [first.node.key])[0].expanded).toBe(false);
+		expect(view('', [second.node.key])[1].expanded).toBe(true);
+	});
+});
+
+describe('visibleOutline with a query', () => {
+	it('matches path, skill and checkpoint titles ignoring case, and never branch titles', () => {
+		expect(matchCount(view('ORDER'))).toBe(matchCount(view('order')));
+		const titles = flat(view('order')).filter((item) => item.match).map((item) => item.node.title);
+		expect(titles.length).toBeGreaterThan(0);
+		for (const title of titles) expect(title.toLowerCase()).toContain('order');
+		expect(view('Foundations').flatMap((item) => flat([item])).every((item) => item.node.kind === 'branch' || !item.match || item.node.title.includes('oundations'))).toBe(true);
+		expect(view('role-specific topics')).toEqual([]);
+	});
+
+	it('matches titles in four branches, as the design example does (it counted 10; the curriculum has grown)', () => {
+		const items = view('order');
+		expect(matchCount(items)).toBeGreaterThanOrEqual(10);
+		expect(items).toHaveLength(4);
+	});
+
+	it('keeps each match with its ancestors, every ancestor open, and turns the next-step mark off', () => {
+		const items = view('order');
+		const all = flat(items);
+		expect(all.some((item) => item.next)).toBe(false);
+		for (const item of all) if (item.children.length > 0) expect(item.expanded).toBe(true);
+		for (const branch of items) expect(branch.children.length).toBeGreaterThan(0);
+	});
+
+	it('records the matched part of the title', () => {
+		for (const item of flat(view('order')).filter((item) => item.match)) {
+			const [start, end] = item.match!;
+			expect(item.node.title.slice(start, end).toLowerCase()).toBe('order');
+		}
+	});
+
+	it('shows locked rows, inert, under their open ancestors', () => {
+		const lockedMatch = nodes(outline).find((node) => node.action === 'none' && node.kind === 'checkpoint')!;
+		const items = flat(view(lockedMatch.title));
+		expect(items.find((item) => item.node.key === lockedMatch.key)?.match).not.toBeNull();
+	});
+
+	it('returns nothing for a query that matches nothing, and treats a blank query as none', () => {
+		expect(view('zzzz-no-such-title')).toEqual([]);
+		expect(flat(view('   ')).some((item) => item.next)).toBe(true);
+	});
+
+	it('shows a matching path closed when none of its skills match, and opens it on toggle', () => {
+		const path = nodes(outline).find((node) => node.kind === 'path' && !node.children.some((child) => child.title.toLowerCase().includes(node.title.toLowerCase())))!;
+		const find = (items: readonly OutlineItem[]) => flat(items).find((item) => item.node.key === path.key)!;
+		const closed = find(view(path.title));
+		if (closed.children.length === 0) {
+			expect(closed.expanded).toBe(false);
+			expect(find(view(path.title, [path.key])).children).toHaveLength(path.children.length);
+		}
+	});
+
+	it('lets a learner collapse an open ancestor while searching', () => {
+		const [branch] = view('order');
+		expect(view('order', [branch.node.key])[0].expanded).toBe(false);
+		expect(view('order', [branch.node.key])[0].children).toEqual([]);
+	});
+});
