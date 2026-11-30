@@ -19,6 +19,8 @@
 	const LESSON_ROUTES = new Set(['/play/[deckId]', '/exam/[checkpointId]', '/exam/[checkpointId]/review', '/review', '/weak', '/practice']);
 	// The new UI pieces page brings its own styles and has no old top bar either.
 	const inLesson = $derived(LESSON_ROUTES.has(page.route.id ?? '') || page.route.id === '/ui');
+	// An error screen stands alone: the top bar reads the curriculum and attempt log, which may be what failed.
+	const showBar = $derived(!inLesson && !page.error);
 	const wideBar = $derived(page.route.id === '/tree');
 
 	let menuOpen = $state(false);
@@ -40,6 +42,7 @@
 
 	// Counts are read on mount, after each page change, and when a sync brings new data.
 	$effect(() => {
+		if (page.error) return;
 		void page.url.pathname;
 		void account.version;
 		refreshStatus();
@@ -75,11 +78,11 @@
 
 <a class="skip-link" href="#content">Skip to content</a>
 
-{#if !inLesson}
+{#if showBar}
 	<TopBar {menuOpen} wide={wideBar} onmenu={openMenu} />
 	<SiteMenu open={menuOpen} onclose={closeMenu} />
 {/if}
 
-<div id="content" tabindex="-1" class:bar={!inLesson}>
+<div id="content" tabindex="-1" class:bar={showBar}>
 	{@render children()}
 </div>
