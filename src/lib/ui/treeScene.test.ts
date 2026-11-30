@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { loadCurriculum } from '$lib/content/loadCurriculum';
+import { projectCurriculum, type BranchView, type CheckpointView, type PathView, type SkillState, type SkillView, type TreeView } from '$lib/domain/mastery';
+import { BRANCH_COLORS, ROLE } from './tokens';
+import { layoutTree, withPlanned, type TreeSource } from './treeLayout';
+import { EDGE_ALPHA, EDGE_WIDTH, PLANNED_DASH, TRUNK_WIDTH, treeScene } from './treeScene';
+
+// A small tree: Foundations has a, b (after a) and c (after a, and z from the other branch); the
+// other branch has z.
+const source: TreeSource = {
+	branches: [
+		{
+			id: 'foundations',
+			title: 'Foundations',
+			paths: [
+				{ id: 'a', title: 'A', after: [], skills: [{ id: 'a1', title: 'A1', line: 'main' }, { id: 'a2', title: 'A2', line: 'main' }], forks: [], checkpoints: [{ id: 'ax', title: 'AX', requires: ['a1', 'a2'] }] },
+				{ id: 'b', title: 'B', after: ['a'], skills: [{ id: 'b1', title: 'B1', line: 'main' }], forks: [], checkpoints: [] },
+				{ id: 'c', title: 'C', after: ['a', 'z'], skills: [{ id: 'c1', title: 'C1', line: 'main' }], forks: [], checkpoints: [] }
+			]
+		},
+		{
+			id: 'data-structures',
+			title: 'Data structures',
+			paths: [{ id: 'z', title: 'Z', after: [], skills: [{ id: 'z1', title: 'Z1', line: 'main' }], forks: [], checkpoints: [] }]
+		}
+	]
+};
+const layout = layoutTree(withPlanned(source));
+
+const skill = (id: string, state: SkillState, due = 0) => ({ id, title: id.toUpperCase(), state, due }) as SkillView;
+const path = (id: string, skills: SkillView[], extra: Partial<PathView> = {}) =>
+	({ id, title: id.toUpperCase(), after: [], main: skills, forks: [], checkpoints: [], ...extra }) as unknown as PathView;
+const gate = (id: string, state: CheckpointView['state']) => ({ id, title: id.toUpperCase(), state }) as CheckpointView;
+const after = (id: string, cleared: boolean) => ({ id, cleared }) as PathView['after'][number];
+const viewOf = (paths: Record<string, PathView[]>): TreeView =>
+	({ branches: Object.entries(paths).map(([id, list]) => ({ id, title: id, paths: list }) as unknown as BranchView) }) as TreeView;
+
+// a done, b started with two cards due, c locked behind z, z untouched.
+const view = viewOf({
+	foundations: [
+		path('a', [skill('a1', 'mastered'), skill('a2', 'mastered')], { checkpoints: [gate('ax', 'passed')] }),
+		path('b', [skill('b1', 'practicing', 2)], { after: [after('a', true)] }),
+		path('c', [skill('c1', 'unexplored')], { after: [after('a', true), after('z', false)] })
+	],
+	'data-structures': [path('z', [skill('z1', 'unexplored')])]
+});
+
+const teal = BRANCH_COLORS.foundations;
+
+describe('treeScene, whole tree', () => {
+	const scene = treeScene(layout, view);
+	const node = (key: string) => scene.byKey.get(key)!;
+	const edgeTo = (key: string) => scene.edges.find((edge) => edge.edge.to === key)!;
+
+	it('draws branches and paths only, with the planned branch as planned', () => {
+		expect(new Set(scene.nodes.map((one) => one.node.kind))).toEqual(new Set(['branch', 'path']));
+		expect(node('branch:role-specific').state).toBe('planned');
+		expect(node('path:statistics').state).toBe('planned');
+	});
+
+	it('rolls each path up from its skills, checkpoints and prerequisites', () => {
+		expect(node('path:a').state).toBe('mastered');
+		expect(node('path:b').state).toBe('practicing');
+		expect(node('path:c').state).toBe('locked');
+		expect(node('path:z').state).toBe('open');
+	});
+
+	it('colors an edge by the node it leads to: done 80%, started or open 45%, locked Twilight', () => {
+		expect(edgeTo('path:a')).toMatchObject({ color: teal, alpha: EDGE_ALPHA.done, width: EDGE_WIDTH, dash: null });
+		expect(edgeTo('path:b')).toMatchObject({ color: teal, alpha: EDGE_ALPHA.started });
+		expect(edgeTo('path:z')).toMatchObject({ color: BRANCH_COLORS['data-structures'], alpha: EDGE_ALPHA.started });
+		expect(edgeTo('path:c')).toMatchObject({ color: ROLE['border-default'], alpha: 1 });
+	});
+
+	it('lights a trunk once its branch has progress, at 2px', () => {
+		expect(edgeTo('branch:foundations')).toMatchObject({ alpha: EDGE_ALPHA.done, width: TRUNK_WIDTH });
+		expect(edgeTo('branch:data-structures')).toMatchObject({ alpha: EDGE_ALPHA.started, width: TRUNK_WIDTH });
+	});
+
+	it('dashes the planned branch at 45%', () => {
+		expect(edgeTo('branch:role-specific')).toMatchObject({ dash: PLANNED_DASH, alpha: EDGE_ALPHA.started });
+		expect(edgeTo('path:statistics')).toMatchObject({ dash: PLANNED_DASH });
+	});
+
+	it('glows started and done nodes and branches with progress, never open, locked or planned ones', () => {
+		expect([node('path:a'), node('path:b'), node('branch:foundations')].every((one) => one.glow)).toBe(true);
+		expect([node('path:c'), node('path:z'), node('branch:data-structures'), node('branch:role-specific')].some((one) => one.glow)).toBe(false);
+	});
+
+	it('counts due cards on a path and says so', () => {
+		expect(node('path:b').due).toBe(2);
+		expect(node('path:b').label).toBe('B, Started, 2 to review');
+		expect(node('path:a').label).toBe('A, Done');
+	});
+
+	it('draws no prerequisite and dims nothing', () => {
+		expect(scene.edges.some((edge) => edge.edge.kind === 'prerequisite')).toBe(false);
+		expect(scene.nodes.some((one) => one.dimmed)).toBe(false);
+	});
+
+	it('gives the radar one corner per branch with lessons, at the share of its skills mastered', () => {
+		expect(scene.radar.map((axis) => [axis.branchId, axis.value])).toEqual([
+			['foundations', 0.5],
+			['data-structures', 0]
+		]);
+		expect(scene.radar[0]!.angle).toBe(layout.byKey.get('branch:foundations')!.dir);
+	});
+});
+
+describe('treeScene, a path open', () => {
+	it("draws the open path's skills and checkpoint, and dims every other path with its edges", () => {
+		const scene = treeScene(layout, view, 'a');
+		expect(scene.nodes.filter((one) => one.node.pathId === 'a' && one.node.kind !== 'path').map((one) => one.node.key)).toEqual(['skill:a1', 'skill:a2', 'checkpoint:ax']);
+		expect(scene.byKey.get('checkpoint:ax')!.state).toBe('passed');
+		expect(scene.nodes.filter((one) => one.dimmed).map((one) => one.node.key)).not.toContain('path:a');
+		expect(scene.byKey.get('path:b')!.dimmed).toBe(true);
+		expect(scene.byKey.get('branch:foundations')!.dimmed).toBe(false);
+		// The open path's links to its own child paths draw dimmed, under its skills (spike #231).
+		expect(scene.edges.find((edge) => edge.edge.to === 'path:b')!.dimmed).toBe(true);
+		expect(scene.edges.filter((edge) => edge.edge.kind === 'inPath').every((edge) => !edge.dimmed)).toBe(true);
+	});
+
+	it("shows a path's prerequisites from other branches, dashed in their own hue, while it is open or hovered", () => {
+		for (const scene of [treeScene(layout, view, 'c'), treeScene(layout, view, null, 'c')]) {
+			const dashes = scene.edges.filter((edge) => edge.edge.kind === 'prerequisite');
+			expect(dashes.map((edge) => [edge.edge.from, edge.edge.to])).toEqual([['path:z', 'path:c']]);
+			expect(dashes[0]).toMatchObject({ color: BRANCH_COLORS['data-structures'], dash: PLANNED_DASH });
+		}
+	});
+
+	it("locks a locked path's skills and checkpoints", () => {
+		const locked = viewOf({
+			foundations: [path('a', [skill('a1', 'unexplored'), skill('a2', 'unexplored')], { after: [after('z', false)], checkpoints: [gate('ax', 'locked')] })]
+		});
+		const scene = treeScene(layout, locked, 'a');
+		expect(['skill:a1', 'checkpoint:ax'].map((key) => scene.byKey.get(key)!.state)).toEqual(['locked', 'locked']);
+	});
+
+	it('seals a checkpoint whose skills are not all mastered yet on an open path', () => {
+		const scene = treeScene(layout, viewOf({ foundations: [path('a', [skill('a1', 'mastered')], { checkpoints: [gate('ax', 'locked')] })] }), 'a');
+		expect(scene.byKey.get('checkpoint:ax')!.state).toBe('sealed');
+	});
+});
+
+describe('treeScene, the real curriculum', () => {
+	const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+	const real = treeScene(layoutTree(withPlanned(curriculum)), projectCurriculum(curriculum, [], 'deep'));
+
+	it('starts every path open or locked, with nothing glowing and the radar at zero', () => {
+		const states = new Set(real.nodes.filter((one) => one.node.kind === 'path' && !one.node.planned).map((one) => one.state));
+		expect([...states].every((state) => state === 'open' || state === 'locked')).toBe(true);
+		expect(real.nodes.some((one) => one.glow)).toBe(false);
+		expect(real.radar.every((axis) => axis.value === 0)).toBe(true);
+		expect(real.radar.some((axis) => axis.branchId === 'role-specific')).toBe(false);
+	});
+});
