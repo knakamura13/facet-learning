@@ -134,7 +134,8 @@ export function treeScene(layout: TreeLayout, view: TreeView, open: string | nul
 			states.set(`path:${path.id}`, { state, due: skills.reduce((sum, skill) => sum + skill.due, 0) });
 			for (const skill of skills) states.set(`skill:${skill.id}`, { state: skillState(skill, locked), due: skill.due });
 			for (const checkpoint of path.checkpoints) {
-				const gate: CheckpointState = locked ? 'locked' : checkpoint.state === 'locked' ? 'sealed' : checkpoint.state;
+				// A checkpoint with no exam drill at this level cannot be sat and counts as passed.
+				const gate: CheckpointState = locked ? 'locked' : checkpoint.sitting === 0 ? 'passed' : checkpoint.state === 'locked' ? 'sealed' : checkpoint.state;
 				states.set(`checkpoint:${checkpoint.id}`, { state: gate, due: 0 });
 			}
 		}

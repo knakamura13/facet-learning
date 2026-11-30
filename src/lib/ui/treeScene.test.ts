@@ -153,6 +153,7 @@ describe('treeScene, path and branch rollups', () => {
 		expect(one([path('a', skills(), { checkpoints: [gate('ax', 'available')] })]).byKey.get('path:a')!.state).toBe('practicing');
 		const unsittable = { ...gate('ax', 'available'), sitting: 0 } as CheckpointView;
 		expect(one([path('a', skills(), { checkpoints: [unsittable] })]).byKey.get('path:a')!.state).toBe('mastered');
+		expect(treeScene(layout, viewOf({ foundations: [path('a', skills(), { checkpoints: [unsittable] })] }), 'a').byKey.get('checkpoint:ax')!.state).toBe('passed');
 	});
 
 	it('counts a passed checkpoint alone as a started path', () => {

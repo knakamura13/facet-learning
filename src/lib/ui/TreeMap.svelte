@@ -66,7 +66,7 @@
 
 	const scene = $derived(treeScene(layout, view, open, hover));
 	// Labels ignore the dashes a hover adds, so resting the pointer on a path never moves them.
-	const labelScene = $derived(hover === null ? scene : treeScene(layout, view, open));
+	const labelScene = $derived(treeScene(layout, view, open));
 	const bounds = $derived(treeBounds(layout));
 	const atHome = $derived(open === null && isHome(camera, screen));
 	const buttons = $derived(layout.nodes.filter((node) => (node.kind === 'branch' || node.kind === 'path') && !node.planned));
@@ -508,7 +508,9 @@
 		// Labels are measured in their own font. `fonts.ready` can settle before Geist starts loading,
 		// so ask for the label weights by name, and measure again whenever more fonts arrive.
 		const fonts = document.fonts;
+		let disposed = false;
 		const onfonts = () => {
+			if (disposed) return;
 			sizes.clear();
 			fontsReady = true;
 			settleSoon();
@@ -539,6 +541,7 @@
 		};
 		frame = requestAnimationFrame(loop);
 		return () => {
+			disposed = true;
 			cancelAnimationFrame(frame);
 			stopFlying();
 			clearTimeout(settleTimer);
