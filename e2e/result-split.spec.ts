@@ -190,7 +190,7 @@ for (const size of SIZES) {
 				if (index % 3 === 1) await answerWrong(page, shown);
 				else await answerRight(page, shown);
 			}
-			await expectSplit(page, size, 'Review complete', '4 of 6', 6, ['Done', 'Retry']);
+			await expectSplit(page, size, 'Review complete!', '4 of 6', 6, ['Done', 'Retry']);
 			// Misses are expanded on their cards, naming their path.
 			await expect(cards(page).locator('.question')).toHaveCount(2);
 			await expect(cards(page).locator('.place')).toHaveCount(2);
@@ -211,7 +211,7 @@ for (const size of SIZES) {
 
 		test('Exam passed: the tree moment, the path node with every path it opened, then Done', async ({ page }) => {
 			await sitExam(page, (index) => index === 0);
-			await expectSplit(page, size, 'Exam passed', '4 of 5', 5, ['Done']);
+			await expectSplit(page, size, 'Exam passed!', '4 of 5', 5, ['Done']);
 			// Every path it opened is lit, in its own branch and in the others.
 			expect(opensElsewhere.length).toBeGreaterThan(0);
 			for (const path of opens) await expect(tree(page)).toHaveAccessibleName(new RegExp(path.title));
@@ -227,7 +227,7 @@ for (const size of SIZES) {
 			await seenEveryDeck(page);
 			await playThrough(page, LESSON_DECK, (index) => index === 0);
 			const total = decks.find((deck) => deck.id === LESSON_DECK)!.questions.length;
-			await expectSplit(page, size, 'Lesson complete', `${total - 1} of ${total}`, total, ['Done', 'Retry']);
+			await expectSplit(page, size, 'Lesson complete!', `${total - 1} of ${total}`, total, ['Done', 'Retry']);
 			await expectLabeled(page, [`path:${lessonPath}`]);
 			await page.getByRole('button', { name: 'Retry', exact: true }).click();
 			await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();

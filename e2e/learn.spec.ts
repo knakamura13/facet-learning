@@ -161,7 +161,7 @@ test.describe('the summary', () => {
 		for (let index = 0; index < shown.length; index++) await answerRight(page, await onScreen(page));
 		const heading = page.getByRole('heading', { name: `${shown.length} of ${shown.length} right the first time` });
 		await expect(heading).toBeFocused();
-		await expect(page.getByRole('banner').getByText('Lesson complete')).toBeVisible();
+		await expect(page.getByRole('banner').getByText('Lesson complete!')).toBeVisible();
 		await expect(page.getByRole('progressbar')).toHaveCount(0);
 		await expect(page.getByRole('img', { name: /^Sequences and search, then Exact search, (mastered|not mastered yet), then Boundary search$/ })).toBeVisible();
 		await expect(misses(page)).toHaveCount(0);
@@ -194,7 +194,7 @@ test.describe('the summary', () => {
 		test.skip(isMobile, 'desktop layout only');
 		await page.setViewportSize({ width: 1440, height: 900 });
 		for (let index = 0; index < shown.length; index++) await answerWrong(page, await onScreen(page));
-		await expect(page.getByRole('heading', { name: `Lesson complete 0 of ${shown.length} right the first time` })).toBeFocused();
+		await expect(page.getByRole('heading', { name: `Lesson complete! 0 of ${shown.length} right the first time` })).toBeFocused();
 		await expect(grab(page)).toHaveCount(0);
 		const cards = page.getByRole('list', { name: 'Questions' }).getByRole('listitem');
 		await expect(cards).toHaveCount(shown.length);

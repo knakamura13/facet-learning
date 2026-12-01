@@ -75,7 +75,7 @@
      Desktop and landscape (#220): the split with the path zoomed (frames 42719, 43181). -->
 {#snippet examResult(summary: Summary, { done }: { done: () => void; retry: () => void })}
 	{@const verdict = outcome(summary)}
-	{@const title = verdict.passed ? 'Exam passed' : 'Exam not passed'}
+	{@const title = verdict.passed ? 'Exam passed!' : 'Exam not passed'}
 	{#snippet actions()}
 		{#if verdict.passed}
 			<Button onclick={done}>Done</Button>

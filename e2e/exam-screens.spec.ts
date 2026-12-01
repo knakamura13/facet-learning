@@ -80,7 +80,7 @@ for (const viewport of [
 			// One miss still passes, and sits on the card.
 			await sit(page, (index) => index === 0);
 			if (viewport.width < viewport.height) {
-				await expect(resultTitle(page, 'Exam passed')).toBeVisible();
+				await expect(resultTitle(page, 'Exam passed!')).toBeVisible();
 				await expect(page.getByRole('heading', { level: 1, name: '4 of 5 right the first time' })).toBeFocused();
 				await expect(misses(page)).toHaveCount(1);
 				await expectScoreRing(page);
@@ -96,7 +96,7 @@ for (const viewport of [
 				expect(area!.height).toBeGreaterThanOrEqual(219);
 				await expect(page.getByRole('button', { name: 'Review', exact: true })).toHaveCount(0);
 				expect(await violations(page)).toEqual([]);
-			} else await expect(page.getByRole('heading', { level: 1, name: 'Exam passed 4 of 5 right the first time' })).toBeFocused();
+			} else await expect(page.getByRole('heading', { level: 1, name: 'Exam passed! 4 of 5 right the first time' })).toBeFocused();
 			await page.getByRole('button', { name: 'Done', exact: true }).click();
 			await expect(page).toHaveURL(/\/$/);
 			// Sat today: the exam page sends a second sitting back to the tree.
@@ -113,7 +113,7 @@ test.describe('exam at 390x844, a retake', () => {
 	test('a pass that opens nothing new has no tree: the score, then Done', async ({ page }) => {
 		await ready(page, true);
 		await sit(page, () => false);
-		await expect(resultTitle(page, 'Exam passed')).toBeVisible();
+		await expect(resultTitle(page, 'Exam passed!')).toBeVisible();
 		await expect(page.getByRole('img', { name: /then the paths it opened/ })).toHaveCount(0);
 		await expectScoreRing(page);
 		expect(await violations(page)).toEqual([]);

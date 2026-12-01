@@ -80,7 +80,7 @@ test.describe('checkpoint exam', () => {
 		await openExam(page);
 
 		await sit(page);
-		await expect(resultTitle(page, 'Exam passed')).toBeVisible();
+		await expect(resultTitle(page, 'Exam passed!')).toBeVisible();
 		await nextPathReads(page, 'Not started');
 	});
 
@@ -168,7 +168,7 @@ test.describe('checkpoint exam', () => {
 		expect(total).toBeGreaterThan(0);
 		// Every card is a teaching question: `onScreen` throws on any question outside the pool.
 		for (let index = 0; index < total; index++) await answerRight(page, await onScreen(page, teachingQuestions));
-		await expect(page.getByText('Review complete', { exact: true })).toBeVisible();
+		await expect(page.getByText('Review complete!', { exact: true })).toBeVisible();
 		await openExam(page);
 	});
 
