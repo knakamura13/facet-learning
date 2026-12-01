@@ -24,7 +24,7 @@
 import type { CheckpointView, PathView, SkillView, TreeView } from '$lib/domain/mastery';
 import type { SkipTarget } from '$lib/storage/types';
 import type { CheckpointState, NodeState } from './glyphs';
-import { checkpointNodeState, examReviewHref, retestSkills, skillNodeState } from './nodeStates';
+import { checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 
 export type PrimaryLabel = 'Start' | 'Continue' | 'Review' | 'Take exam' | 'Practice';
 
@@ -66,9 +66,6 @@ export interface PathSheet {
 
 const skillsOf = (path: PathView): SkillView[] => [...path.main, ...path.forks.flatMap((fork) => fork.skills)];
 
-const lessonHref = (skill: SkillView) => (skill.decks[0] ? `/play/${skill.decks[0].deckId}` : null);
-/** A skipped skill's Start: `?skill=` keeps its own questions in deck order, so starting it is the undo (#210). */
-const skippedLessonHref = (skill: SkillView) => (skill.decks[0] ? `/play/${skill.decks[0].deckId}?skill=${skill.id}` : null);
 const reviewSkillHref = (skill: SkillView) => `/review?skill=${skill.id}`;
 const examHref = (checkpoint: CheckpointView) => `/exam/${checkpoint.id}`;
 /** The failed sitting's review, without a skill list when it retests the whole path (as the exam's result screen links it). */
@@ -102,7 +99,7 @@ function actionFor(row: SheetRow, path: PathView, started: boolean): { label: Pr
 		const failed = path.checkpoints.find((one) => one.failedToday && one.retest.includes(skill.id));
 		return { label: 'Review', href: failed ? retestHref(failed, path) : reviewSkillHref(skill) };
 	}
-	const href = row.state === 'skipped' ? skippedLessonHref(skill) : lessonHref(skill);
+	const href = skillLessonHref(skill);
 	if (!href || row.state === 'locked') return null;
 	// A skipped skill was never started, so its lesson starts it, whatever the path has done.
 	return { label: started && row.state !== 'skipped' ? 'Continue' : 'Start', href };

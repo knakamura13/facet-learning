@@ -52,6 +52,10 @@ describe('skips (#210)', () => {
 		const rows = nodes(buildOutline(project([...clearArrays(), skip])));
 		const under = (id: string) => nodes(rows.find((node) => node.id === id)!.children);
 		expect(under('growth-rates').map((node) => node.status)).toEqual(['skipped', 'skipped', 'skipped', 'skipped', 'checkpoint, skipped']);
+		// A skipped skill's row starts its own questions, as the path sheet does.
+		const first = under('growth-rates')[0]!;
+		expect(first.href).toMatch(/^\/play\/[^?]+\?skill=/);
+		expect(first.href!.endsWith(`?skill=${first.id}`)).toBe(true);
 		expect(rows.find((node) => node.id === 'operation-costs')!.status).toBe('');
 		expect(rows.find((node) => node.id === 'operation-costs')!.action).toBe('toggle');
 		const before = nodes(buildOutline(project(clearArrays())));

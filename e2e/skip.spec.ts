@@ -5,6 +5,7 @@ import { addDays, localDay } from '../src/lib/domain/days.ts';
 import { createAccount, serverState, signIn } from './account';
 import { ATTEMPTS_KEY, seed } from './seed';
 import { pathNode } from './helpers';
+import { decks, onScreen } from './learn-helpers';
 
 // Skip a primer (UI build slice 8, #210): 'I know this' on a primer skill and on a whole path, the
 // outlined check on the rows, and undo by starting the skipped row. Frames 19559, 20608, 21400,
@@ -94,7 +95,32 @@ for (const screen of SCREENS) {
 			await expect(primary(page, stack.title)).toHaveText('Start');
 			await expect(iKnow(page, stack.title)).toHaveCount(0);
 			const first = curriculum.drills.find((drill) => drill.pathId === stack.id && drill.skillId === stack.skills[0]!.id);
-			await expect(primary(page, stack.title)).toHaveAttribute('href', `/play/${first?.deckId ?? curriculum.drills.find((drill) => drill.pathId === stack.id && drill.disposition !== 'exam')!.deckId}`);
+			await expect(primary(page, stack.title)).toHaveAttribute('href', `/play/${first!.deckId}?skill=${stack.skills[0]!.id}`);
+		});
+
+		test('carrying on after a primer skip opens on the next skill, and the skipped row starts its own questions', async ({ page }) => {
+			await seed(page, arraysDone());
+			await openPath(page, stack.title);
+			await iKnow(page, stack.title).click();
+			const primerIds = new Set(curriculum.drills.filter((drill) => drill.pathId === stack.id && drill.skillId === stack.skills[0]!.id).map((drill) => drill.questionId));
+			expect(primerIds.size).toBeGreaterThan(0);
+			// The deck the sheet's Continue opens: the next skill's, which also holds the primer's questions.
+			const opened = (await primary(page, stack.title).getAttribute('href'))!.replace('/play/', '');
+			const deck = decks.find((candidate) => candidate.id === opened)!;
+			expect(deck.questions.some((question) => primerIds.has(question.id))).toBe(true);
+
+			// Continue, on the next skill: the lesson does not open on the skipped primer's question.
+			await primary(page, stack.title).click();
+			await expect(page).toHaveURL(new RegExp(`/play/${deck.id}$`));
+			expect(primerIds.has((await onScreen(page, deck.questions)).id)).toBe(false);
+
+			// Back on the tree, the skipped row's own Start opens the primer's questions first (the undo).
+			await page.goto('/tree');
+			await pathNode(page, stack.title).dispatchEvent('click');
+			await panel(page, stack.title).locator('button.row').first().click();
+			await primary(page, stack.title).click();
+			await expect(page).toHaveURL(new RegExp(`/play/${deck.id}\\?skill=${stack.skills[0]!.id}$`));
+			expect(primerIds.has((await onScreen(page, deck.questions)).id)).toBe(true);
 		});
 
 		test('Growth rates skips as a whole: every row outlined, Practice, and the paths after it open', async ({ page }) => {

@@ -26,6 +26,17 @@ export function skillNodeState(skill: SkillView, pathLocked: boolean, retest: Re
 	return skill.state === 'practicing' ? 'practicing' : 'open';
 }
 
+/**
+ * Where a skill's lesson is, or null when its path has no deck for it. A skipped skill's Start
+ * carries `?skill=`, so the lesson keeps its own questions in order instead of saving them for last:
+ * starting it is the undo (#210).
+ */
+export function skillLessonHref(skill: SkillView): string | null {
+	const deck = skill.decks[0];
+	if (!deck) return null;
+	return skill.skipped ? `/play/${deck.deckId}?skill=${skill.id}` : `/play/${deck.deckId}`;
+}
+
 export function checkpointNodeState(checkpoint: CheckpointView, pathLocked: boolean): CheckpointState {
 	if (pathLocked) return 'locked';
 	if (checkpoint.skipped) return 'skipped';

@@ -59,8 +59,11 @@
 	 * panel's heading instead, and the change is announced (WCAG 2.4.3, 4.1.3).
 	 */
 	function skip() {
-		onskip?.(sheet.skip!);
-		announcement = 'Skipped';
+		const target = sheet.skip!;
+		const name = target.kind === 'path' ? sheet.title : (sheet.rows.find((row) => row.kind === 'skill' && row.id === target.id)?.title ?? '');
+		onskip?.(target);
+		// Named, so a second skip changes the text and is read again.
+		announcement = `Skipped ${name}`;
 		heading?.focus();
 	}
 
