@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, localDay } from './days';
+import { addDays, localDay } from './days';
 
 describe('days', () => {
 	it('formats the local date, not the UTC date', () => {
@@ -15,9 +15,4 @@ describe('days', () => {
 		expect(addDays('2026-10-10', 0)).toBe('2026-10-10');
 	});
 
-	it('counts whole days between two days, even across a DST change', () => {
-		expect(daysBetween('2026-10-10', '2026-10-13')).toBe(3);
-		expect(daysBetween('2026-10-13', '2026-10-10')).toBe(-3);
-		expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2);
-	});
 });

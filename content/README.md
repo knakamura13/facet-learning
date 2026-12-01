@@ -241,7 +241,7 @@ A prerequisite only a deeper fork uses belongs on that fork, not on the path: a 
 
 ## Tags
 
-Give every question one to three `tags`. They come from the fixed list in `src/lib/content/tags.ts` (`hash-map`, `sliding-window`, `dp`, and so on), and the build rejects any other value, so near-duplicates such as `queue` and `queues` cannot appear. To add a topic, add it to that list.
+Tags are optional, and no screen shows them since the swap deleted the Progress screen (#224). #257 decides whether to delete them or give them a use, so new questions can leave them out. A question with tags takes one to three. They come from the fixed list in `src/lib/content/tags.ts` (`hash-map`, `sliding-window`, `dp`, and so on), and the build rejects any other value, so near-duplicates such as `queue` and `queues` cannot appear. To add a topic, add it to that list.
 
 ## Rules the build enforces
 

@@ -33,6 +33,20 @@ test.describe('deployment surface', () => {
 		expect((await request.get('/favicon.svg')).status()).toBe(200);
 	});
 
+	// The CSP allows only scripts from this origin and SvelteKit's own hashed ones, so an inline script
+	// in app.html is refused on every page (#224 review).
+	test('no page breaks the content security policy', async ({ page }) => {
+		const refused: string[] = [];
+		page.on('console', (message) => {
+			if (message.text().includes('Content Security Policy')) refused.push(message.text());
+		});
+		for (const path of ['/', '/settings', '/no-such-page']) {
+			await page.goto(path);
+			await page.waitForLoadState('load');
+		}
+		expect(refused).toEqual([]);
+	});
+
 	test('pages declare the home-screen app meta tags', async ({ page }) => {
 		await page.goto('/');
 		// SvelteKit emits asset links relative to the page, so compare the resolved URL.

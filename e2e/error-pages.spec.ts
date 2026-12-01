@@ -37,6 +37,15 @@ const box = async (page: Page, name: string | RegExp, role: 'link' | 'button' = 
 	return rect;
 };
 
+// The old UI's routes are gone (#224): each is the 404 page, with its one way back to the tree.
+test('the old routes are not found', async ({ page }) => {
+	for (const path of ['/tree', '/decks', '/progress', '/weak', '/list']) {
+		const response = await page.goto(path);
+		expect(response?.status(), path).toBe(404);
+		await expect(page.getByRole('link', { name: 'Back to the tree' })).toHaveAttribute('href', '/');
+	}
+});
+
 for (const screen of SCREENS) {
 	test.describe(`${screen.name} ${screen.width}x${screen.height}`, () => {
 		test.use({ viewport: { width: screen.width, height: screen.height } });
