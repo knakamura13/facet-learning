@@ -4,7 +4,7 @@
 	the question's worked example, when it has one), then answer tiles, or a code snippet and a strip
 	of cells (screen 5) to tap or to place pointer tabs on (Drag A), or a code snippet with its steps
 	stacked below (Trace A), and Check. With
-	"Immediate feedback" on, a pick is the answer and there is no Check. After Check the footer
+	"Check on tap" on, a pick is the answer and there is no Check. After Check the footer
 	becomes the feedback panel, and a follow-up opens with a recap of the question. The quit control asks first once anything has been answered. Phone first; from 1024px the same parts sit in a 640px column.
 -->
 <script lang="ts">
@@ -12,12 +12,13 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
-	import type { LessonView } from '$lib/domain/lesson';
+	import { answersOnTap, hintFor, type LessonView } from '$lib/domain/lesson';
+	import type { HintId } from '$lib/domain/hints';
 	import type { LessonTrail } from '$lib/domain/trail';
 	import { createLessonController, type LessonSource } from '$lib/lesson/controller.svelte';
 	import { plainText } from '$lib/markdown/render';
 	import { playAnswerSound, vibrateAnswer } from '$lib/preferences/feedback';
-	import { preferences } from '$lib/preferences/store.svelte';
+	import { initPreferences, markHintSeen, preferences } from '$lib/preferences/store.svelte';
 	import { shortcuts } from '$lib/settings/shortcuts.svelte';
 	import { firstSync } from '$lib/sync/store.svelte';
 	import AnswerTiles from './AnswerTiles.svelte';
@@ -26,6 +27,7 @@
 	import PointerStrip from './PointerStrip.svelte';
 	import CodeBlock from './CodeBlock.svelte';
 	import FeedbackPanel from './FeedbackPanel.svelte';
+	import Hint from './Hint.svelte';
 	import LessonFooter from './LessonFooter.svelte';
 	import LessonSummary from './LessonSummary.svelte';
 	import LessonMenu from './LessonMenu.svelte';
@@ -55,6 +57,9 @@
 		opensExample: (screen: LessonView | null) => boolean;
 	} = $props();
 
+	// Child effects run before the layout's, and the hint rules read the saved choices.
+	initPreferences();
+
 	// The route re-creates this component per lesson, so the initial value is the one that matters.
 	const lesson = createLessonController(untrack(() => source));
 	const view = $derived(lesson.screen);
@@ -64,9 +69,21 @@
 	// included, carries it directly.
 	const explanation = $derived(!view?.verdict ? '' : (view.seeWhy?.pickedExplanation ?? view.verdict.explanation));
 
-	// The "Immediate feedback" setting: a picked answer or a tapped cell is the answer, in a trace's
+	// The "Check on tap" setting: a picked answer or a tapped cell is the answer, in a trace's
 	// steps too. A drag answer has several pointers to place, so it always waits for Check.
-	const atOnce = $derived(preferences.immediateFeedback && view?.format !== undefined && view.format !== 'drag-pointers');
+	const atOnce = $derived(view ? answersOnTap(view.format, preferences.checkOnTap) : false);
+
+	// First-time hints (#214). Chosen when the screen or its verdict changes, then marked seen at
+	// once, so a pick on the same screen never takes the hint away and the next screen never shows it.
+	let hint = $state<HintId | null>(null);
+	$effect(() => {
+		void lesson.stepKey;
+		void Boolean(view?.verdict);
+		void preferences.checkOnTap;
+		const current = untrack(() => view);
+		hint = current ? untrack(() => hintFor(current, preferences.checkOnTap, preferences.hintsSeen)) : null;
+		if (hint) markHintSeen(hint);
+	});
 
 	// Every step of a trace but the last goes on to the next step.
 	const nextAction = $derived(view?.trace && view.trace.step < view.trace.total ? 'Next step' : 'Continue');
@@ -292,6 +309,8 @@
 			{/key}
 		</main>
 
+		{#snippet hintLine()}<Hint id="pickThenCheck" />{/snippet}
+
 		<p class="visually-hidden" role="status">{announcement}</p>
 
 		{#if view.verdict}
@@ -299,13 +318,17 @@
 				correct={view.verdict.correct}
 				{explanation}
 				action={nextAction}
+				hint={hint === 'followUpChecksWhy' ? hint : null}
 				oncontinue={() => lesson.advance()}
 				bind:panel={feedbackPanel}
 			/>
 		{:else if !atOnce}
-			<LessonFooter>
+			<LessonFooter hint={hint === 'pickThenCheck' ? hintLine : undefined}>
 				<Button disabled={!view.canCheck} onclick={() => lesson.check()}>Check</Button>
 			</LessonFooter>
+		{:else if hint === 'tapToCheck'}
+			<!-- Where Check would be: the question answers on tap, so there is no footer. -->
+			<div class="tap-hint"><Hint id="tapToCheck" /></div>
 		{/if}
 	{:else if lesson.summary}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->
@@ -351,6 +374,15 @@
 		max-width: 672px;
 		margin: 0 auto;
 		padding: 0 var(--space-screen-edge);
+	}
+
+	/* The hint stands where Check would be, pinned to the bottom edge like the footer it replaces. */
+	.tap-hint {
+		position: sticky;
+		bottom: 0;
+		z-index: 1;
+		background: var(--color-surface-page);
+		padding: var(--space-4) var(--space-screen-edge) max(var(--space-4), env(safe-area-inset-bottom));
 	}
 
 	.top {

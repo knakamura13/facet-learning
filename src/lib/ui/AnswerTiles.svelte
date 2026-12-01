@@ -1,7 +1,7 @@
 <!--
 	Multiple-choice answers as tiles (lesson Round 3, Tile B; Round 4, Feedback D). Native radio
 	inputs, so arrow keys move between answers and screen readers announce a radio group. With
-	"Immediate feedback" on, a pick is the answer, so the tiles become buttons instead: arrow keys
+	"Check on tap" on, a pick is the answer, so the tiles become buttons instead: arrow keys
 	only move focus, and Enter, Space or a tap answers.
 	Before Check: rest, pressed and selected. After Check: the right answer takes the branch tint and
 	border with a check, a wrong pick a rose border and '!', and every other answer dims to Mist.

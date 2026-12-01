@@ -616,9 +616,9 @@ test.describe('tap the cell', () => {
 	});
 });
 
-test.describe('with Immediate feedback on', () => {
+test.describe('with Check on tap on', () => {
 	test.beforeEach(async ({ page }) => {
-		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ immediateFeedback: true })), PREFERENCES_KEY);
+		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ checkOnTap: true })), PREFERENCES_KEY);
 	});
 
 	test('cells are buttons: arrow keys move focus without answering, and Enter answers', async ({ page }) => {
@@ -915,8 +915,8 @@ test.describe('trace the steps', () => {
 		expect(await violations(page)).toEqual([]);
 	});
 
-	test('with Immediate feedback on, a tap answers the step at once', async ({ page }) => {
-		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ immediateFeedback: true })), PREFERENCES_KEY);
+	test('with Check on tap on, a tap answers the step at once', async ({ page }) => {
+		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ checkOnTap: true })), PREFERENCES_KEY);
 		// The answer helpers check radios, so reload until the trace leads instead of answering up to it.
 		// The first load (in beforeEach) came before the setting, so always load once more.
 		await answeredWholeDeck(page);

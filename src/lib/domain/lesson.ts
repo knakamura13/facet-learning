@@ -1,3 +1,4 @@
+import type { HintId } from './hints.ts';
 import {
 	isChoiceQuestion,
 	isCellStep,
@@ -29,7 +30,7 @@ import { checkStep, parsePicks, positionsBefore, stepCorrectPick, stepOutcome, s
  * The lesson loop as a pure state machine.
  *
  *   question --select--> question --check--> feedback
- *     With immediate feedback, select checks in the same step.
+ *     On a format that answers on tap (`answersOnTap`), select checks in the same step.
  *     feedback (right)  --advance--> next question
  *     feedback (wrong)  --advance--> follow-up (keyed by the wrong option picked)
  *       follow-up --select/check--> feedback --advance--> next question
@@ -752,4 +753,26 @@ export function summarize(state: LessonState): Summary {
 		followUpsCorrect,
 		missed
 	};
+}
+
+/**
+ * Whether a pick on this format is also the answer (#214). Tap-cell and step-trace always answer
+ * on tap. Multiple choice does only with Check on tap. Drag-pointers has several pointers to
+ * place, so it always waits for Check.
+ */
+export function answersOnTap(format: LessonView['format'], checkOnTap: boolean): boolean {
+	return format === 'drag-pointers' ? false : format === 'choice' ? checkOnTap : true;
+}
+
+/**
+ * The hint this screen would show, if the learner has not seen it. It follows the first time the
+ * event appears, not a fixed card: a question that waits for Check shows 'Pick one, then Check',
+ * one that answers on tap shows 'Tap an answer to check it', and a first wrong multiple-choice
+ * pick (the one with a follow-up to come) shows 'A follow-up checks why' in its panel.
+ */
+export function hintFor(screen: LessonView, checkOnTap: boolean, seen: readonly HintId[]): HintId | null {
+	let hint: HintId | null;
+	if (screen.verdict) hint = screen.stage === 'question' && screen.seeWhy && !screen.verdict.correct ? 'followUpChecksWhy' : null;
+	else hint = answersOnTap(screen.format, checkOnTap) ? 'tapToCheck' : 'pickThenCheck';
+	return hint && !seen.includes(hint) ? hint : null;
 }

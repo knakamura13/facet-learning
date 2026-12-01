@@ -1,28 +1,25 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import AccountRow from '$lib/components/AccountRow.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Dialog from '$lib/components/Dialog.svelte';
 	import { APP_NAME } from '$lib/config';
 	import { THEME_CHOICES, type ThemeChoice } from '$lib/preferences/preferences';
 	import { initPreferences, preferences, setPreference } from '$lib/preferences/store.svelte';
 	import { setShortcuts, shortcuts } from '$lib/settings/shortcuts.svelte';
 	import { account, initSync } from '$lib/sync/store.svelte';
 
-	type ToggleKey = 'sound' | 'haptics' | 'immediateFeedback';
+	type ToggleKey = 'sound' | 'haptics' | 'checkOnTap';
 
 	const TOGGLES: readonly { key: ToggleKey; label: string; hint: string }[] = [
 		{ key: 'sound', label: 'Sound effects', hint: 'Short sounds on right and wrong answers.' },
 		{ key: 'haptics', label: 'Haptics', hint: 'Vibration feedback on answer and on correct/wrong.' },
 		{
-			key: 'immediateFeedback',
-			label: 'Immediate feedback',
-			hint: 'Show right or wrong as soon as an answer or a cell is picked.'
+			key: 'checkOnTap',
+			label: 'Check on tap',
+			hint: 'Tapping an answer checks it at once, with no Check button.'
 		}
 	];
 
 	let ready = $state(false);
-	let feedbackOpen = $state(false);
 
 	onMount(() => {
 		initPreferences();
@@ -34,7 +31,6 @@
 		const input = event.currentTarget;
 		if (!(input instanceof HTMLInputElement)) return;
 		setPreference(key, input.checked);
-		if (key === 'immediateFeedback' && input.checked) feedbackOpen = true;
 	}
 
 	function chooseTheme(choice: ThemeChoice) {
@@ -129,19 +125,6 @@
 		</section>
 	{/if}
 </main>
-
-<Dialog open={feedbackOpen} label="Immediate feedback is on" onclose={() => (feedbackOpen = false)}>
-	<h2 class="dialog-title">Immediate feedback is on</h2>
-	<p class="explain">
-		Picking an answer or tapping a cell shows right or wrong at once, with no separate Check step. A wrong answer still opens its follow-up.
-	</p>
-	<ul class="sample">
-		<li class="tile">Unanswered</li>
-		<li class="tile correct">Correct</li>
-		<li class="tile wrong">Wrong</li>
-	</ul>
-	<Button onclick={() => (feedbackOpen = false)}>Got it</Button>
-</Dialog>
 
 <style>
 	.bar {
@@ -314,45 +297,5 @@
 		color: var(--text-muted);
 		font-size: 13px;
 		line-height: 1.35;
-	}
-
-	.dialog-title {
-		font-size: 18px;
-		font-weight: 800;
-		line-height: 1.3;
-	}
-
-	.explain {
-		margin-top: 8px;
-		color: var(--text-muted);
-	}
-
-	.sample {
-		display: grid;
-		gap: 8px;
-		margin: 16px 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.tile {
-		padding: 10px 12px;
-		border: 2px solid var(--line);
-		border-radius: 12px;
-		background: var(--bg);
-		font-weight: 800;
-		text-align: center;
-	}
-
-	.tile.correct {
-		border-color: var(--right-line);
-		background: var(--right-bg);
-		color: var(--right-text);
-	}
-
-	.tile.wrong {
-		border-color: var(--wrong-line);
-		background: var(--wrong-bg);
-		color: var(--wrong-text);
 	}
 </style>

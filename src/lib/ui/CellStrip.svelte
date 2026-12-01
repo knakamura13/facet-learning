@@ -2,7 +2,7 @@
 	A sequence as one joined strip of cells (lesson Round 3, Cells B; Round 4 feedback on cells).
 	Indices sit above in Mist mono, markers below in Frost mono. By default the cells are a native
 	radio group, like the answer tiles: a tap or the arrow keys pick a cell, and Check answers. With
-	"Immediate feedback" on, a tap is the answer, so the cells become buttons whose arrow keys only
+	"Check on tap" on, a tap is the answer, so the cells become buttons whose arrow keys only
 	move focus. After Check: the right cell takes the branch tint and border with a check, a wrong
 	tap a rose border and '!', both inside the cell's top-right corner, and the rest dim to Mist.
 	Cells grow to fit long values, and a strip wider than the screen scrolls sideways.

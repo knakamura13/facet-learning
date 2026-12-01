@@ -32,22 +32,16 @@ test.describe('settings', () => {
 		await page.goto('/settings');
 		await page.getByRole('switch', { name: 'Sound effects' }).click();
 		await page.getByRole('switch', { name: 'Haptics' }).click();
-		await page.getByRole('switch', { name: 'Immediate feedback' }).click();
-		const dialog = page.getByRole('dialog', { name: 'Immediate feedback is on' });
-		await expect(dialog).toBeVisible();
-		await expect(dialog.getByText('Unanswered')).toBeVisible();
-		await expect(dialog.getByText('Correct', { exact: true })).toBeVisible();
-		await expect(dialog.getByText('Wrong', { exact: true })).toBeVisible();
-		await expect(dialog.getByRole('button')).toHaveCount(1);
-		await dialog.getByRole('button', { name: 'Got it' }).click();
-		await expect(dialog).toHaveCount(0);
+		await page.getByRole('switch', { name: 'Check on tap' }).click();
+		// Turning it on opens no dialog (#214).
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 
 		await page.getByRole('radio', { name: 'Dark', exact: true }).check();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Sound effects' })).toBeChecked();
 		await expect(page.getByRole('switch', { name: 'Haptics' })).toBeChecked();
-		await expect(page.getByRole('switch', { name: 'Immediate feedback' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Check on tap' })).toBeChecked();
 		await expect(page.getByRole('radio', { name: 'Dark', exact: true })).toBeChecked();
 		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 		await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -104,11 +98,11 @@ test.describe('settings', () => {
 			.toBeGreaterThan(0);
 	});
 
-	test('immediate feedback checks the pick and still requires the follow-up', async ({ page }) => {
+	test('check on tap checks the pick and still requires the follow-up', async ({ page }) => {
 		await page.addInitScript(() => {
 			localStorage.setItem(
 				'facet:v1:preferences',
-				JSON.stringify({ sound: false, haptics: false, immediateFeedback: true, theme: 'dark' })
+				JSON.stringify({ sound: false, haptics: false, checkOnTap: true, theme: 'dark' })
 			);
 		});
 		await openOldLesson(page);
@@ -127,7 +121,7 @@ test.describe('settings', () => {
 			await page.addInitScript((choice) => {
 				localStorage.setItem(
 					'facet:v1:preferences',
-					JSON.stringify({ sound: false, haptics: false, immediateFeedback: false, theme: choice })
+					JSON.stringify({ sound: false, haptics: false, checkOnTap: false, theme: choice })
 				);
 			}, theme);
 
@@ -146,8 +140,8 @@ test.describe('settings', () => {
 			await page.goto('/settings');
 			await expect(page.getByRole('switch', { name: 'Sound effects' })).toBeVisible();
 			await expectNoViolations(page);
-			await page.getByRole('switch', { name: 'Immediate feedback' }).click();
-			await expect(page.getByRole('dialog', { name: 'Immediate feedback is on' })).toBeVisible();
+			await page.getByRole('switch', { name: 'Check on tap' }).click();
+			await expect(page.getByRole('dialog')).toHaveCount(0);
 			await expectNoViolations(page);
 
 			await page.goto(DECK_URL);

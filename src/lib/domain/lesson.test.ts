@@ -3,12 +3,14 @@ import { loadDecks } from '../content/loadDecks.ts';
 import { isChoiceQuestion, isDragPointersQuestion, isStepTraceQuestion, isTapCellQuestion, type Deck, type DragPointersQuestion, type StepTraceQuestion, type TapCellQuestion } from '../content/schema.ts';
 import {
 	advance,
+	answersOnTap,
 	answeredIn,
 	check,
 	createLesson,
 	createReviewLesson,
 	isFinished,
 	isPristine,
+	hintFor,
 	opensWorkedExample,
 	progress,
 	select,
@@ -899,5 +901,65 @@ describe('step-trace lessons', () => {
 		const wrong = view(select(second, 'ten', true))!;
 		expect(wrong.verdict).toMatchObject({ correct: false, correctText: '12', explanation: '4 + 8 is 12, not 10.' });
 		expect(isPristine(second)).toBe(false);
+	});
+});
+
+describe('answersOnTap', () => {
+	it('answers tap-cell and step-trace on tap whatever the setting', () => {
+		for (const checkOnTap of [false, true]) {
+			expect(answersOnTap('tap-cell', checkOnTap)).toBe(true);
+			expect(answersOnTap('step-trace', checkOnTap)).toBe(true);
+		}
+	});
+
+	it('answers multiple choice on tap only with Check on tap', () => {
+		expect(answersOnTap('choice', false)).toBe(false);
+		expect(answersOnTap('choice', true)).toBe(true);
+	});
+
+	it('always makes drag-pointers wait for Check', () => {
+		expect(answersOnTap('drag-pointers', false)).toBe(false);
+		expect(answersOnTap('drag-pointers', true)).toBe(false);
+	});
+});
+
+describe('hintFor', () => {
+	const screen = (state: LessonState) => view(state)!;
+
+	it("shows 'Pick one, then Check' on a multiple-choice question that waits for Check", () => {
+		expect(hintFor(screen(start()), false, [])).toBe('pickThenCheck');
+		expect(hintFor(screen(start()), false, ['tapToCheck'])).toBe('pickThenCheck');
+	});
+
+	it("shows 'Tap an answer to check it' when the question answers on tap", () => {
+		expect(hintFor(screen(start()), true, [])).toBe('tapToCheck');
+		expect(hintFor(screen(start(tapLesson())), false, [])).toBe('tapToCheck');
+		expect(hintFor(screen(start(traceLesson())), false, [])).toBe('tapToCheck');
+	});
+
+	it("shows 'Pick one, then Check' for drag-pointers even with Check on tap", () => {
+		expect(hintFor(screen(start(dragLesson())), true, [])).toBe('pickThenCheck');
+	});
+
+	it('shows each hint once', () => {
+		expect(hintFor(screen(start()), false, ['pickThenCheck'])).toBeNull();
+		expect(hintFor(screen(start()), true, ['tapToCheck'])).toBeNull();
+	});
+
+	it("shows 'A follow-up checks why' after a wrong multiple-choice pick, not a right one", () => {
+		expect(hintFor(screen(answer(start(), 'a')), false, [])).toBe('followUpChecksWhy');
+		expect(hintFor(screen(answer(start(), 'a')), true, ['tapToCheck', 'pickThenCheck'])).toBe('followUpChecksWhy');
+		expect(hintFor(screen(answer(start(), 'a')), false, ['followUpChecksWhy'])).toBeNull();
+		expect(hintFor(screen(answer(start(), 'right')), false, [])).toBeNull();
+	});
+
+	it('shows no follow-up hint on the follow-up itself or on a missed cell', () => {
+		const followUp = advance(answer(start(), 'a'));
+		expect(screen(followUp).stage).toBe('followUp');
+		expect(hintFor(screen(followUp), false, ['pickThenCheck'])).toBeNull();
+		const wrongAgain = answer(followUp, screen(followUp).options.find((o) => o.id !== 'right')!.id);
+		expect(hintFor(screen(wrongAgain), false, ['pickThenCheck'])).toBeNull();
+		const missed = answer(start(tapLesson()), '0');
+		expect(hintFor(screen(missed), false, [])).toBeNull();
 	});
 });
