@@ -78,16 +78,18 @@ test.describe('installable and offline', () => {
 		await waitForOfflineReady(page, '/practice');
 		await context.setOffline(true);
 
-		// Never answered, so each draws every question in scope: exact search is one deck.
+		// Nothing answered yet, so the branch draws ten from all its skills. The branch comes first:
+		// an answer in path practice would start a skill and narrow the branch's draw to it.
+		await page.goto('/practice?branch=sequences-and-search');
+		await expect(page.getByRole('banner').getByText('Sequences and search practice', { exact: true })).toBeVisible();
+		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuemax', '10');
+
+		// Exact search is one deck, so its questions are the pool.
 		const pool = decks.find((candidate) => candidate.id === 'exact-search')!.questions;
 		await page.goto('/practice?path=exact-search');
 		await expect(page.getByRole('banner').getByText('Exact search practice', { exact: true })).toBeVisible();
 		await answerRight(page, await onScreen(page, pool));
 		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuenow', '1');
-
-		await page.goto('/practice?branch=sequences-and-search');
-		await expect(page.getByRole('banner').getByText('Sequences and search practice', { exact: true })).toBeVisible();
-		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuemax', '10');
 		await context.setOffline(false);
 	});
 
