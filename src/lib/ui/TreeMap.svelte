@@ -431,7 +431,8 @@
 			moving = false;
 			dirty = true;
 			settledCamera = { ...camera };
-			solveLabels();
+			// The card is placed against the settled camera; labels are solved once it has moved.
+			void tick().then(solveLabels);
 		}, 120);
 	}
 
