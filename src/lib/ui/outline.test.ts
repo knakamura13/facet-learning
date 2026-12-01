@@ -181,3 +181,41 @@ describe('visibleOutline with a query', () => {
 		expect(view('order', [branch.node.key])[0].children).toEqual([]);
 	});
 });
+
+describe('missed skills and failed sittings in the list (#207)', () => {
+	const teaching = curriculum.drills.filter((drill) => drill.pathId === 'arrays-and-strings' && (drill.disposition === 'keep' || drill.disposition === 'rewrite'));
+	const exam = curriculum.drills.filter((drill) => drill.pathId === 'arrays-and-strings' && drill.disposition === 'exam');
+	const answer = (drill: (typeof teaching)[number], correct: boolean, day: string, tag: string): Attempt => ({
+		id: `${tag}-${drill.questionId}`,
+		at: `${day}T12:00:00.000Z`,
+		day,
+		deckId: drill.deckId,
+		questionId: drill.questionId,
+		pickedId: 'x',
+		correct
+	});
+	const find = (nodes: readonly OutlineNode[], key: string): OutlineNode | undefined => {
+		for (const node of nodes) {
+			if (node.key === key) return node;
+			const inner = find(node.children, key);
+			if (inner) return inner;
+		}
+		return undefined;
+	};
+
+	it('reads a missed skill as missed, as the tree does', () => {
+		const tree = projectCurriculum(curriculum, [answer(teaching[0]!, false, '2026-03-01', 'm')], DEFAULT_LEVEL, new Map(), '2026-03-01');
+		const skillId = tree.branches[0]!.paths[0]!.main.find((skill) => skill.missed)!.id;
+		expect(find(buildOutline(tree), `skill:${skillId}`)!.status).toBe('missed');
+	});
+
+	it('leads a checkpoint failed today to its review, not to a retake that cannot count', () => {
+		const attempts = [...teaching.map((drill) => answer(drill, true, '2026-03-01', 't')), ...exam.map((drill, index) => answer(drill, index > 1, '2026-03-05', 'x'))];
+		const tree = projectCurriculum(curriculum, attempts, DEFAULT_LEVEL, new Map(), '2026-03-05');
+		const checkpoint = tree.branches[0]!.paths.find((one) => one.id === 'arrays-and-strings')!.checkpoints[0]!;
+		const row = find(buildOutline(tree), `checkpoint:${checkpoint.id}`)!;
+		expect(row.status).toBe('checkpoint, failed, retake tomorrow');
+		expect(row.href).toMatch(new RegExp(`^/exam/${checkpoint.id}/review`));
+		expect(row.pending).toBe(false);
+	});
+});

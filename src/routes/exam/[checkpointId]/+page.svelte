@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { examReviewHref } from '$lib/ui/nodeStates';
 	import { resolve } from '$app/paths';
 	import Lesson from '$lib/components/Lesson.svelte';
 	import { curriculum } from 'virtual:curriculum';
@@ -20,9 +21,7 @@
 		const passed = checkpointPassed(curriculum, data.checkpointId, getRepository().attempts());
 		const missedIds = new Set(summary.missed.map((miss) => miss.questionId));
 		const checked = skillsChecked(data.pool.filter((drill) => missedIds.has(drill.questionId)));
-		const reviewHref = `${resolve('/exam/[checkpointId]/review', { checkpointId: data.checkpointId })}${
-			checked.length > 0 ? `?skills=${checked.join(',')}` : ''
-		}`;
+		const reviewHref = examReviewHref(data.checkpointId, checked);
 		return { passed, skills: checked.map((id) => data.skillTitles[id] ?? id), reviewHref };
 	}
 </script>

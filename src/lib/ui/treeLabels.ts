@@ -110,6 +110,11 @@ export interface TreeLabelScene {
 	box: Size;
 	/** Screen areas labels must keep out of, such as the map's controls, in px. */
 	blocked?: readonly Rect[];
+	/**
+	 * Keys labeled first and ranked with the branches, such as an open path's own node: every name
+	 * its sheet uses appears on the tree (#207).
+	 */
+	first?: readonly string[];
 }
 
 export interface Rect {
@@ -139,7 +144,7 @@ export function placeTreeLabels(scene: TreeLabelScene): Map<string, Placement | 
 		...edges.flatMap((edge) => sampleEdge(edge).filter(([x, y]) => near(x, y, EDGE_SAMPLE_R)).map(([x, y]) => ({ x, y, r: EDGE_SAMPLE_R }))),
 		...(scene.blocked ?? []).flatMap(rectObstacles)
 	];
-	const isBranch = (key: string) => key.startsWith('branch:');
+	const isBranch = (key: string) => key.startsWith('branch:') || (scene.first ?? []).includes(key);
 	// Branches first: the search fills labels in order, so a branch is never crowded out by paths it outranks.
 	const placeable = targets
 		.filter((key) => {

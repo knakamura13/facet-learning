@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { localDay } from '$lib/domain/days';
 import { curriculum } from 'virtual:curriculum';
 import { curriculumAt } from '$lib/domain/depth';
-import { teachingBySkill } from '$lib/domain/mastery';
+import { missedQuestions, teachingBySkill } from '$lib/domain/mastery';
 import { cardKey } from '$lib/domain/srs';
 import { learnerDepth } from '$lib/preferences/store.svelte';
 import { decksAtLearnerLevel } from '$lib/review/level';
@@ -27,8 +27,8 @@ export const load: PageLoad = async ({ url }) => {
 	const level = learnerDepth();
 	const decks = decksAtLearnerLevel(allDecks, level);
 	const shown = curriculumAt(curriculum, level);
-	// `?skill=<id>` limits the sitting to what is due on one skill. An unknown skill, or one deeper
-	// than the level, is ignored.
+	// `?skill=<id>` limits the sitting to what is due on one skill, plus its missed questions even
+	// before they are due (#207). An unknown skill, or one deeper than the level, is ignored.
 	const skill = url.searchParams.get('skill');
 	const bySkill = new Map(
 		shown.branches.flatMap((branch) => branch.paths.flatMap((path) => [...teachingBySkill(path, shown.drills)]))
@@ -39,7 +39,9 @@ export const load: PageLoad = async ({ url }) => {
 	const { entries } = reviewStatus(decks, repository.attempts(), localDay(new Date()), {
 		only,
 		bySkill,
-		saved: repository.saves()
+		saved: repository.saves(),
+		// A skill's missed questions even before they are due, so its Review works the same day (#207).
+		early: only ? missedQuestions(repository.attempts()) : undefined
 	});
 	if (entries.length === 0) redirect(307, only ? '/tree' : '/');
 	return { entries, limited: Boolean(only) };

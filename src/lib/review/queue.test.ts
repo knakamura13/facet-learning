@@ -59,6 +59,16 @@ describe('reviewStatus', () => {
 		expect(reviewStatus(decks, [], '2026-10-10')).toEqual({ dueCount: 0, entries: [], nextInDays: null });
 	});
 
+	it("offers a skill's missed question the day it was missed, only in a sitting limited to that skill (#207)", () => {
+		const missed = [attempt('alpha', 'a1', '2026-10-10', false)];
+		const only = new Set(['alpha/a1', 'alpha/a2']);
+		expect(reviewStatus(decks, missed, '2026-10-10', { only }).entries).toEqual([]);
+		const early = new Set(['alpha/a1']);
+		expect(reviewStatus(decks, missed, '2026-10-10', { only, early }).entries.map((entry) => entry.question.id)).toEqual(['a1']);
+		// The everyday Review queue is unchanged.
+		expect(reviewStatus(decks, missed, '2026-10-10', { early }).entries).toEqual([]);
+	});
+
 	it('is not due on the day of the attempt, and says when the next one is', () => {
 		const status = reviewStatus(decks, [attempt('alpha', 'a1', '2026-10-10')], '2026-10-10');
 		expect(status).toMatchObject({ dueCount: 0, entries: [], nextInDays: 1 });

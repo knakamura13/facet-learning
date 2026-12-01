@@ -68,6 +68,8 @@ export interface ReviewOptions {
 	bySkill?: ReadonlyMap<string, readonly CurriculumDrill[]>;
 	/** Questions saved with 'Review later'. They lead the sitting and are asked as themselves. */
 	saved?: readonly QuestionRef[];
+	/** With `only`: cards to offer even before they are due, after the rest (a missed skill, #207). */
+	early?: ReadonlySet<string>;
 }
 
 /**
@@ -78,7 +80,7 @@ export function reviewStatus(
 	decks: readonly Deck[],
 	attempts: readonly Attempt[],
 	today: string,
-	{ limit = REVIEW_SIZE, only, bySkill = new Map(), saved = [] }: ReviewOptions = {}
+	{ limit = REVIEW_SIZE, only, bySkill = new Map(), saved = [], early = new Set() }: ReviewOptions = {}
 ): ReviewStatus {
 	const questions = new Map<string, LessonEntry>();
 	for (const deck of decks) {
@@ -88,7 +90,10 @@ export function reviewStatus(
 	}
 
 	const { cards, queue, saved: savedKeys } = scheduled(decks, attempts, today, saved);
-	const due = only ? queue.filter((card) => only.has(cardKey(card.deckId, card.questionId))) : queue;
+	const limited = only ? queue.filter((card) => only.has(cardKey(card.deckId, card.questionId))) : queue;
+	const listed = new Set(limited.map((card) => cardKey(card.deckId, card.questionId)));
+	const notDue = only ? cards.filter((card) => only.has(cardKey(card.deckId, card.questionId)) && early.has(cardKey(card.deckId, card.questionId)) && !listed.has(cardKey(card.deckId, card.questionId))) : [];
+	const due = [...limited, ...notDue.map((card) => ({ deckId: card.deckId, questionId: card.questionId }))];
 	const reserved = new Set(queue.map((card) => cardKey(card.deckId, card.questionId)));
 	const lastSeen = new Map(attempts.map((attempt) => [cardKey(attempt.deckId, attempt.questionId), attempt.day]));
 	const correct = new Map(cards.map((card) => [cardKey(card.deckId, card.questionId), card.correct]));

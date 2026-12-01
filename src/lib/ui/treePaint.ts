@@ -18,6 +18,31 @@ const TAU = Math.PI * 2;
 const GLOW_REACH = { branch: 2.4, other: 2.52 } as const;
 /** The due ring: 1.5px in the branch hue at 55%, 3px outside the node. */
 export const DUE_RING = { width: 1.5, gap: 3, alpha: 0.55 } as const;
+/**
+ * The selection ring on the item the sheet highlights (frame 14692): 1.5px dashed 3/3 in the
+ * branch hue, 5px outside the node, with four ticks from 3px to 7px outside the ring.
+ */
+export const SELECTION_RING = { gap: 5, width: 1.5, dash: [3, 3], tickFrom: 3, tickTo: 7 } as const;
+
+function selectionRing(g: CanvasRenderingContext2D, node: SceneNode, x: number, y: number, r: number): void {
+	const ring = r + SELECTION_RING.gap;
+	g.globalAlpha = 1;
+	g.strokeStyle = branchColor(node.node.branchId);
+	g.lineWidth = SELECTION_RING.width;
+	g.setLineDash([...SELECTION_RING.dash]);
+	g.beginPath();
+	g.arc(x, y, ring, 0, TAU);
+	g.stroke();
+	g.setLineDash([]);
+	g.lineCap = 'butt';
+	g.beginPath();
+	for (let quarter = 0; quarter < 4; quarter++) {
+		const [dx, dy] = [Math.cos((quarter * Math.PI) / 2), Math.sin((quarter * Math.PI) / 2)];
+		g.moveTo(x + dx * (ring + SELECTION_RING.tickFrom), y + dy * (ring + SELECTION_RING.tickFrom));
+		g.lineTo(x + dx * (ring + SELECTION_RING.tickTo), y + dy * (ring + SELECTION_RING.tickTo));
+	}
+	g.stroke();
+}
 
 /** An edge's points on screen. A trunk starts at the radar's 100% ring, not its center (#205). */
 export function edgeOnScreen(edge: SceneEdge, camera: TreeCamera, box: Size): Point[] {
@@ -100,6 +125,7 @@ function paintLayer(g: CanvasRenderingContext2D, scene: TreeScene, camera: TreeC
 		.filter(({ x, y, r }) => near(x, y, r * 3));
 	for (const { node, x, y, r } of placed) if (node.glow) glow(g, node, x, y, r);
 	for (const { node, x, y, r } of placed) paintNode(g, node, x, y, r);
+	for (const { node, x, y, r } of placed) if (node.node.key === scene.ring) selectionRing(g, node, x, y, r);
 	g.globalAlpha = 1;
 }
 
@@ -168,7 +194,8 @@ export function labelGeometry(
 	const nodes = scene.nodes.map((one) => {
 		const [x, y] = toScreen(camera, box, [one.node.x, one.node.y]);
 		const r = screenRadius(one.node.kind, camera.zoom);
-		const reach = Math.max(glyphExtent(one.node.kind, one.state, r), one.due > 0 ? r + DUE_RING.gap + DUE_RING.width : 0);
+		const ringed = one.node.key === scene.ring ? r + SELECTION_RING.gap + SELECTION_RING.tickTo + 1 : 0;
+		const reach = Math.max(glyphExtent(one.node.kind, one.state, r), one.due > 0 ? r + DUE_RING.gap + DUE_RING.width : 0, ringed);
 		return { key: one.node.key, x, y, r: reach };
 	});
 	const [cx, cy] = toScreen(camera, box, [0, 0]);

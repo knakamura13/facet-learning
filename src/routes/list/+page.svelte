@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { today } from '$lib/nav/today.svelte';
 	import { curriculum } from 'virtual:curriculum';
 	import { decks } from 'virtual:deck-index';
 	import { goto } from '$app/navigation';
@@ -26,7 +27,7 @@
 	});
 
 	const deckTitles = new Map(decks.map((deck) => [deck.id, deck.title]));
-	const tree = $derived(projectCurriculum(curriculum, ready ? attempts : [], level, deckTitles, localDay(new Date())));
+	const tree = $derived(projectCurriculum(curriculum, ready ? attempts : [], level, deckTitles, today.value));
 
 	// Until the tree's header opens this view (#206), the route shows it open, and closing it leaves.
 	let open = $state(false);
@@ -40,6 +41,9 @@
 			void goto(resolve('/'));
 		}
 	});
+
+	// The date moves on at midnight while the page stays open.
+	$effect(() => today.watch());
 </script>
 
 <svelte:head>

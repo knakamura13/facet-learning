@@ -103,6 +103,26 @@ export function examPassed(drills: readonly CurriculumDrill[], mix: readonly str
 }
 
 /**
+ * Today's sitting, when it reached a full sitting and did not pass: the drills it missed on the
+ * first try (the path sheet's 'Retake tomorrow' state, #207). Null when nothing or too little was
+ * sat today, or today's sitting passed. A retake today cannot pass, because a drill counts once a day.
+ */
+export function failedToday(
+	drills: readonly CurriculumDrill[],
+	mix: readonly string[],
+	attempts: readonly Attempt[],
+	today: string
+): CurriculumDrill[] | null {
+	const needed = sittingSize(drills.length);
+	if (needed === 0) return null;
+	const byKey = new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
+	const todays = attempts.filter((attempt) => attempt.day === today && byKey.has(cardKey(attempt.deckId, attempt.questionId)));
+	const sitting = countedAttempts(todays.sort(compareAttempts));
+	if (sitting.length < needed || examPassed(drills, mix, sitting)) return null;
+	return sitting.filter((attempt) => !attempt.correct).map((attempt) => byKey.get(cardKey(attempt.deckId, attempt.questionId))!);
+}
+
+/**
  * Puts the drills a learner most needs first: ones whose latest counted attempt
  * was a miss, then ones never answered, then the rest with the longest-ago
  * answer first. A stable order, so a review sitting is the same for the same log.

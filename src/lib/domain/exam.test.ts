@@ -3,7 +3,7 @@ import type { CurriculumDrill } from '$lib/content/curriculum';
 import type { Attempt } from '$lib/storage/types';
 import { curriculum } from 'virtual:curriculum';
 import { examDrills, projectCurriculum } from './mastery';
-import { EXAM_SIZE, PASS_RULE, drawExam, examPassed, orderForReview, passRule } from './exam';
+import { EXAM_SIZE, PASS_RULE, drawExam, examPassed, failedToday, orderForReview, passRule } from './exam';
 import { seededRng } from './shuffle';
 
 function drill(questionId: string, covers: string[] = []): CurriculumDrill {
@@ -147,5 +147,33 @@ describe('passRule', () => {
 			'A sitting is 4 exam items. It passes when at most 1 is wrong on the first try and every kind of item the checkpoint requires was answered right.'
 		);
 		expect(passRule(1)).toBe('A sitting is 1 exam item. It passes when none is wrong on the first try and every kind of item the checkpoint requires was answered right.');
+	});
+});
+
+describe('failedToday', () => {
+	const pool = [drill('a', ['pairs']), drill('b', ['edit']), drill('c', ['edit']), drill('d', ['pairs']), drill('e', ['edit'])];
+	const mix = ['pairs', 'edit'];
+	const today = '2026-02-02';
+	const sat = (wrong: string[], day = today) => pool.map((item) => attempt(item.questionId, !wrong.includes(item.questionId), day));
+
+	it("returns today's first-try misses when a full sitting today did not pass", () => {
+		expect(failedToday(pool, mix, sat(['a', 'b']), today)?.map((item) => item.questionId)).toEqual(['a', 'b']);
+	});
+
+	it('is null when today passed, nothing or too little was sat today, or the failure was another day', () => {
+		expect(failedToday(pool, mix, sat(['a']), today)).toBeNull();
+		expect(failedToday(pool, mix, sat(['a', 'b']).slice(0, 4), today)).toBeNull();
+		expect(failedToday(pool, mix, sat(['a', 'b'], '2026-02-01'), today)).toBeNull();
+		expect(failedToday([], mix, [], today)).toBeNull();
+	});
+
+	it('counts only the first answer to a drill today, so a retake today stays failed', () => {
+		const retake = pool.map((item, index) => attempt(item.questionId, true, today, `retake-${index}`));
+		const attempts = [...sat(['a', 'b']), ...retake.map((one) => ({ ...one, at: `${today}T13:00:00.000Z` }))];
+		expect(failedToday(pool, mix, attempts, today)?.map((item) => item.questionId)).toEqual(['a', 'b']);
+	});
+
+	it('fails a sitting with no misses that leaves a mix kind uncovered', () => {
+		expect(failedToday([drill('a', ['pairs']), drill('b', ['pairs'])], ['edit'], [attempt('a', true, today), attempt('b', true, today)], today)).toEqual([]);
 	});
 });
