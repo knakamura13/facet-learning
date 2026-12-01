@@ -64,6 +64,8 @@ export interface TreeScene {
 	/** Every drawn edge, in layout order. */
 	edges: readonly SceneEdge[];
 	radar: readonly RadarAxis[];
+	/** The node the open path's highlighted row names, ringed on the tree. */
+	ring: string | null;
 }
 
 /** Lit, partly lit, and the planned branch's dashed edges (frame 26329). */
@@ -80,16 +82,21 @@ const GLOWS = new Set<SceneState>(['practicing', 'mastered', 'missed', 'failed',
 
 const pathSkills = (path: PathView): SkillView[] => [...path.main, ...path.forks.flatMap((fork) => fork.skills)];
 
-function skillState(skill: SkillView, pathLocked: boolean): NodeState {
+/** As the path sheet shows it (pathSheet.ts): locked, then missed, then by mastery. */
+function skillState(skill: SkillView, pathLocked: boolean, retest: ReadonlySet<string>): NodeState {
+	if (pathLocked || skill.lockedBy.length > 0) return 'locked';
+	if (skill.missed || retest.has(skill.id)) return 'missed';
 	if (skill.state === 'mastered') return 'mastered';
-	if (skill.state === 'practicing') return 'practicing';
-	return pathLocked ? 'locked' : 'open';
+	return skill.state === 'practicing' ? 'practicing' : 'open';
 }
 
 /** A path stays locked until every checkpoint of each path in its `after` list is passed. */
 function pathState(path: PathView): NodeState {
 	if (path.after.some((prerequisite) => !prerequisite.cleared)) return 'locked';
 	const skills = pathSkills(path);
+	// Needs attention: a sitting failed today, or a missed skill (the sheet's states 3 and 1).
+	if (path.checkpoints.some((checkpoint) => checkpoint.failedToday)) return 'failed';
+	if (skills.some((skill) => skill.missed)) return 'missed';
 	// A checkpoint with no exam drill at this level cannot be sat, so it counts as passed (as in mastery.ts).
 	const passed = path.checkpoints.every((checkpoint) => checkpoint.state === 'passed' || checkpoint.sitting === 0);
 	if (skills.length > 0 && skills.every((skill) => skill.state === 'mastered') && passed) {
@@ -121,7 +128,16 @@ function describe(node: TreeNode, state: SceneState, due: number): string {
  * The scene for a layout and the learner's tree. `open` is the open path's id, `hover` a path the
  * pointer rests on (desktop), whose prerequisites show as well.
  */
-export function treeScene(layout: TreeLayout, view: TreeView, open: string | null = null, hover: string | null = null): TreeScene {
+export function treeScene(
+	layout: TreeLayout,
+	view: TreeView,
+	open: string | null = null,
+	hover: string | null = null,
+	focus: { also?: string | null; ring?: string | null } = {}
+): TreeScene {
+	// A locked path opens its prerequisite instead (E): the locked path stays one bright node,
+	// joined to the prerequisite by its route edge, and everything else dims.
+	const also = focus.also ? `path:${focus.also}` : null;
 	const started = new Set<string>();
 	const states = new Map<string, { state: SceneState; due: number }>();
 
@@ -132,10 +148,19 @@ export function treeScene(layout: TreeLayout, view: TreeView, open: string | nul
 			const skills = pathSkills(path);
 			if (state !== 'open' && state !== 'locked') started.add(branch.id);
 			states.set(`path:${path.id}`, { state, due: skills.reduce((sum, skill) => sum + skill.due, 0) });
-			for (const skill of skills) states.set(`skill:${skill.id}`, { state: skillState(skill, locked), due: skill.due });
+			const retest = new Set(path.checkpoints.flatMap((checkpoint) => (checkpoint.failedToday ? checkpoint.retest : [])));
+			for (const skill of skills) states.set(`skill:${skill.id}`, { state: skillState(skill, locked, retest), due: skill.due });
 			for (const checkpoint of path.checkpoints) {
 				// A checkpoint with no exam drill at this level cannot be sat and counts as passed.
-				const gate: CheckpointState = locked ? 'locked' : checkpoint.sitting === 0 ? 'passed' : checkpoint.state === 'locked' ? 'sealed' : checkpoint.state;
+				const gate: CheckpointState = locked
+					? 'locked'
+					: checkpoint.failedToday
+						? 'failed'
+						: checkpoint.sitting === 0
+							? 'passed'
+							: checkpoint.state === 'locked'
+								? 'sealed'
+								: checkpoint.state;
 				states.set(`checkpoint:${checkpoint.id}`, { state: gate, due: 0 });
 			}
 		}
@@ -153,7 +178,7 @@ export function treeScene(layout: TreeLayout, view: TreeView, open: string | nul
 		const known = states.get(node.key);
 		const state: SceneState = node.planned ? 'planned' : (known?.state ?? 'open');
 		const due = known?.due ?? 0;
-		const dimmed = open !== null && node.pathId !== open;
+		const dimmed = open !== null && node.pathId !== open && node.key !== also;
 		const glow = node.kind === 'branch' ? started.has(node.id) : GLOWS.has(state);
 		nodes.push({ node, state, due: MISSED.has(state) ? 0 : due, glow, dimmed, label: describe(node, state, due) });
 	}
@@ -167,7 +192,8 @@ export function treeScene(layout: TreeLayout, view: TreeView, open: string | nul
 		if (!to || (edge.kind !== 'trunk' && !from)) continue;
 		if (edge.kind === 'prerequisite' && !highlighted.has(edge.to)) continue;
 		const style = edgeStyle(edge, to, from, started.has(to.node.branchId));
-		const dimmed = edge.kind !== 'prerequisite' && (to.dimmed || (from?.dimmed ?? false));
+		const route = also !== null && open !== null && [edge.from, edge.to].includes(also) && [edge.from, edge.to].includes(`path:${open}`);
+		const dimmed = !route && edge.kind !== 'prerequisite' && (to.dimmed || (from?.dimmed ?? false));
 		edges.push({ edge, ...style, dimmed });
 	}
 
@@ -179,5 +205,6 @@ export function treeScene(layout: TreeLayout, view: TreeView, open: string | nul
 		return [{ branchId: branch.id, angle: node.dir, value: skills.filter((skill) => skill.state === 'mastered').length / skills.length, color: branchColor(branch.id) }];
 	});
 
-	return { nodes, byKey, edges, radar };
+	const ring = focus.ring && byKey.has(focus.ring) ? focus.ring : null;
+	return { nodes, byKey, edges, radar, ring };
 }

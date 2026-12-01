@@ -27,7 +27,7 @@ const source: TreeSource = {
 };
 const layout = layoutTree(withPlanned(source));
 
-const skill = (id: string, state: SkillState, due = 0) => ({ id, title: id.toUpperCase(), state, due }) as SkillView;
+const skill = (id: string, state: SkillState, due = 0, missed = false) => ({ id, title: id.toUpperCase(), state, due, missed, lockedBy: [] }) as unknown as SkillView;
 const path = (id: string, skills: SkillView[], extra: Partial<PathView> = {}) =>
 	({ id, title: id.toUpperCase(), after: [], main: skills, forks: [], checkpoints: [], ...extra }) as unknown as PathView;
 const gate = (id: string, state: CheckpointView['state']) => ({ id, title: id.toUpperCase(), state }) as CheckpointView;
@@ -175,6 +175,30 @@ describe('treeScene, path and branch rollups', () => {
 	it('leaves a branch with no skills out of the radar', () => {
 		const scene = treeScene(layout, viewOf({ foundations: [path('a', [skill('a1', 'mastered')])], 'data-structures': [path('z', [])] }));
 		expect(scene.radar.map((axis) => axis.branchId)).toEqual(['foundations']);
+	});
+});
+
+describe('treeScene, needs attention (#207)', () => {
+	it('shows a missed skill and its path with the rose mark, no due ring, and a Shade edge', () => {
+		const scene = treeScene(layout, viewOf({ foundations: [path('a', [skill('a1', 'practicing', 2, true), skill('a2', 'mastered')])] }), 'a');
+		expect(scene.byKey.get('skill:a1')!.state).toBe('missed');
+		expect(scene.byKey.get('path:a')).toMatchObject({ state: 'missed', due: 0 });
+		expect(scene.edges.find((edge) => edge.edge.to === 'path:a')!.color).toBe(ROLE['border-strong']);
+	});
+
+	it('fails a checkpoint failed today, marks the skills it retests, and fails its path', () => {
+		const failed = { ...gate('ax', 'available'), failedToday: true, retest: ['a2'] } as CheckpointView;
+		const scene = treeScene(layout, viewOf({ foundations: [path('a', [skill('a1', 'mastered'), skill('a2', 'mastered')], { checkpoints: [failed] })] }), 'a');
+		expect(['skill:a1', 'skill:a2', 'checkpoint:ax', 'path:a'].map((key) => scene.byKey.get(key)!.state)).toEqual(['mastered', 'missed', 'failed', 'failed']);
+	});
+
+	it('keeps a locked path bright beside its open prerequisite, joined by an undimmed route', () => {
+		const scene = treeScene(layout, view, 'a', null, { also: 'c', ring: 'skill:a1' });
+		expect(scene.byKey.get('path:c')!.dimmed).toBe(false);
+		expect(scene.byKey.get('path:b')!.dimmed).toBe(true);
+		expect(scene.edges.find((edge) => edge.edge.from === 'path:a' && edge.edge.to === 'path:c')!.dimmed).toBe(false);
+		expect(scene.ring).toBe('skill:a1');
+		expect(treeScene(layout, view, 'a', null, { ring: 'skill:z1' }).ring).toBeNull();
 	});
 });
 

@@ -120,6 +120,33 @@ describe('mastery decay', () => {
 	});
 });
 
+describe('missed skills and a failed sitting (#207)', () => {
+	const skills = ['a1q', 'a2q', 'b1q', 'forkq'].map((id, index) => attempt(id, true, `2026-01-0${index + 1}`, id));
+	const path = (attempts: Attempt[], today?: string) => projectCurriculum(tree(), attempts, 'deep', new Map(), today).branches[1]!.paths[0]!;
+	const skillOf = (view: ReturnType<typeof path>, questionDrill: string) =>
+		[...view.main, ...view.forks.flatMap((fork) => fork.skills)].find((one) => one.drills.some((drill) => drill.questionId === questionDrill))!;
+
+	it("marks a skill missed while a drill's latest counted answer is wrong, and clears it when answered right", () => {
+		expect(skillOf(path(skills), 'b1q').missed).toBe(false);
+		const missed = [...skills, attempt('b1q', false, '2026-02-01', 'late-miss')];
+		expect(skillOf(path(missed), 'b1q').missed).toBe(true);
+		expect(skillOf(path(missed), 'forkq').missed).toBe(false);
+		expect(skillOf(path([...missed, attempt('b1q', true, '2026-02-02', 'fixed')]), 'b1q').missed).toBe(false);
+	});
+
+	it('fails a checkpoint for today after a full sitting that did not pass, and lists the skills to review', () => {
+		const sat = [...skills, attempt('beta-exam-q', false, '2026-02-03', 'exam-miss')];
+		const today = path(sat, '2026-02-03').checkpoints[0]!;
+		expect(today.failedToday).toBe(true);
+		const all = [...path(sat).main, ...path(sat).forks.flatMap((fork) => fork.skills)].map((one) => one.id);
+		// Its missed drill names no skill, so every skill of the path is to review.
+		expect([...today.retest].sort()).toEqual([...all].sort());
+		const tomorrow = path(sat, '2026-02-04').checkpoints[0]!;
+		expect([tomorrow.failedToday, tomorrow.retest]).toEqual([false, []]);
+		expect(path(sat).checkpoints[0]!.failedToday).toBe(false);
+	});
+});
+
 describe('labels', () => {
 	it('names each disposition', () => {
 		const names: Disposition[] = ['keep', 'rewrite', 'exam', 'retire'];

@@ -44,7 +44,7 @@ describe('label geometry', () => {
 	const box = { w: 200, h: 200 };
 
 	it("keeps labels off a checkpoint's diamond corners and a path's due ring", () => {
-		const scene = { nodes: [at('checkpoint', 'available'), at('path', 'practicing', 3), at('path', 'open')], edges: [], radar: [], byKey: new Map() } as TreeScene;
+		const scene = { nodes: [at('checkpoint', 'available'), at('path', 'practicing', 3), at('path', 'open')], edges: [], radar: [], byKey: new Map(), ring: null } as TreeScene;
 		const [checkpoint, due, plain] = labelGeometry(scene, camera, box, []).nodes;
 		expect(checkpoint!.r).toBeGreaterThan(screenRadius('checkpoint', 1) * 1.15 * Math.SQRT2);
 		expect(due!.r).toBeGreaterThanOrEqual(screenRadius('path', 1) + 4.5);

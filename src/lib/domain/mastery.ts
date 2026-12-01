@@ -3,7 +3,7 @@ import type { Depth } from '$lib/content/depth';
 import { compareAttempts } from '$lib/storage/guards';
 import type { Attempt } from '$lib/storage/types';
 import { checkpointPassed, curriculumAt } from './depth';
-import { PASS_RULE, sittingSize } from './exam';
+import { failedToday, PASS_RULE, sittingSize } from './exam';
 import { cardKey, countedAttempts, dueCards, replay } from './srs';
 
 /**
@@ -196,6 +196,11 @@ export interface SkillView {
 	lockedBy: readonly { id: string; title: string }[];
 	/** Drills of this skill that are due for review today. Zero when `today` is not given. */
 	due: number;
+	/**
+	 * Any of its drills' latest counted answer was wrong on the first try (Kyle, 2026-11-30, #207).
+	 * Clears when that drill is answered right again. Such a drill is due from the next day.
+	 */
+	missed: boolean;
 	drills: readonly DrillView[];
 	decks: readonly { deckId: string; deckTitle: string }[];
 }
@@ -223,6 +228,13 @@ export interface CheckpointView {
 	sitting: number;
 	remaining: readonly { id: string; title: string; pathTitle: string; branchTitle: string }[];
 	drills: readonly DrillView[];
+	/**
+	 * Today's full sitting did not pass, so a retake counts only tomorrow. Needs `today`. With it,
+	 * `retest` lists the path's skills its first-try misses test: every skill of the path when
+	 * the missed drills name none (`skillsChecked`).
+	 */
+	failedToday: boolean;
+	retest: readonly string[];
 }
 
 export interface ForkView {
@@ -301,9 +313,9 @@ export function projectCurriculum(
 	today?: string
 ): TreeView {
 	const curriculum = curriculumAt(full, level);
-	const dueKeys = new Set(
-		today ? dueCards(replay([...attempts].sort(compareAttempts)).values(), today).map((card) => cardKey(card.deckId, card.questionId)) : []
-	);
+	const cards = replay([...attempts].sort(compareAttempts));
+	const dueKeys = new Set(today ? dueCards(cards.values(), today).map((card) => cardKey(card.deckId, card.questionId)) : []);
+	const missedKeys = new Set([...cards.values()].filter((card) => !card.correct).map((card) => cardKey(card.deckId, card.questionId)));
 	const skillMeta = new Map<string, { title: string; pathTitle: string; branchTitle: string; pathId: string; after: readonly string[] }>();
 	for (const branch of curriculum.branches) {
 		for (const path of branch.paths) {
@@ -372,6 +384,7 @@ export function projectCurriculum(
 			lit,
 			lockedBy: lockedBy(skillId),
 			due: drills.filter((drill) => dueKeys.has(cardKey(drill.deckId, drill.questionId))).length,
+			missed: drills.some((drill) => missedKeys.has(cardKey(drill.deckId, drill.questionId))),
 			drills: views,
 			decks
 		};
@@ -389,7 +402,13 @@ export function projectCurriculum(
 			const checkpoints: CheckpointView[] = path.checkpoints.map((checkpoint) => {
 				const drillViews = (examPaired.get(checkpoint.id) ?? []).map((drill) => toDrillView(drill, deckTitles));
 				const gate = examGate(checkpoint.requires, mastered, passed(checkpoint.id));
+				const pool = examPaired.get(checkpoint.id) ?? [];
+				const failed = today && gate.state !== 'passed' ? failedToday(pool, checkpoint.mix, attempts, today) : null;
+				const ownSkills = path.skills.map((skill) => skill.id);
+				const checked = failed ? skillsChecked(failed).filter((id) => ownSkills.includes(id)) : [];
 				return {
+					failedToday: failed !== null,
+					retest: failed ? (checked.length > 0 ? checked : ownSkills) : [],
 					id: checkpoint.id,
 					title: checkpoint.title,
 					summary: checkpoint.summary,
