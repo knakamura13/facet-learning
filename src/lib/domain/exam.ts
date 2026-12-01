@@ -67,7 +67,8 @@ export function drawExam<T extends { covers: readonly string[] }>(
  * Whether the checkpoint is passed: on some day, the counted first attempts on
  * its exam drills reach a full sitting, with few enough misses, and every kind
  * in `mix` answered right at least once. A drill answered more than once a day
- * counts once, so a retake is a later day.
+ * counts once, so a retake is a later day, and a sitting begun today is the
+ * day's only one (`begunToday`).
  */
 export function examPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[]): boolean {
 	const needed = sittingSize(drills.length);

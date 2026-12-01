@@ -6,7 +6,8 @@
  * - Skipped ('I know this', #210) reads as an outlined check on a skill or checkpoint, and counts as
  *   done for gating; an attempt after the skip lets the log decide again (mastery.ts).
  * - Missed (rose '!') when its latest answer was wrong, or a sitting failed today tests it.
- * - A checkpoint failed today reads failed until tomorrow, when a retake can count.
+ * - A checkpoint failed today, or left partway today (#218), reads failed until tomorrow, when a
+ *   retake can count.
  * - A checkpoint with no exam item at this level cannot be sat and counts as passed.
  */
 import type { CheckpointView, PathView, SkillView } from '$lib/domain/mastery';

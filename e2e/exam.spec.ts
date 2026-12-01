@@ -155,6 +155,20 @@ test.describe('checkpoint exam', () => {
 		await expect(panel.locator('.primary')).toHaveText('Review');
 	});
 
+	// Kyle, 2026-12-01: exam items are answered only on the exam page, so Review never begins the day's sitting.
+	test('the day after a failed sitting, Review holds no exam item, and the exam still opens', async ({ page }) => {
+		test.slow();
+		const failed = attempts(exam, exam.map((_, index) => index > 1), 1);
+		await seed(page, [...masteredPath(), ...failed]);
+		await page.goto('/review');
+		const total = Number(await page.getByRole('progressbar').getAttribute('aria-valuemax'));
+		expect(total).toBeGreaterThan(0);
+		// Every card is a teaching question: `onScreen` throws on any question outside the pool.
+		for (let index = 0; index < total; index++) await answerRight(page, await onScreen(page, teachingQuestions));
+		await expect(page.getByRole('banner').getByText('Review complete', { exact: true })).toBeVisible();
+		await openExam(page);
+	});
+
 	test('a review with no usable skills falls back to the whole path, and an unknown checkpoint is not found', async ({ page }) => {
 		await seed(page, masteredPath());
 		await page.goto(`/exam/${CHECKPOINT.id}/review?skills=nonsense`);
