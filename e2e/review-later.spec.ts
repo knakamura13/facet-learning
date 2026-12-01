@@ -40,6 +40,11 @@ async function expectDue(page: Page, count: number) {
 /** Starts Review from the home screen and answers its one question right. */
 async function answerInReview(page: Page) {
 	await page.getByRole('link', { name: 'Review 1' }).click();
+	await answerReview(page);
+}
+
+/** On /review, answers its one question, the saved one, right. */
+async function answerReview(page: Page) {
 	await expect(page).toHaveURL('/review');
 	const question = await currentQuestion(page);
 	expect(question.id).toBe(first.id);
@@ -98,7 +103,7 @@ test('Remove from Review confirms inside the menu and takes the question out of 
 	await expectDue(page, 0);
 });
 
-test('a save and its clearing reach another device', async ({ browser, page, request, baseURL }) => {
+test('a save reaches Review on another device, and its clearing comes back', async ({ browser, page, request, baseURL }) => {
 	const account = await createAccount(request);
 	await signIn(page.context(), account, baseURL!);
 
@@ -109,14 +114,14 @@ test('a save and its clearing reach another device', async ({ browser, page, req
 		expect.objectContaining({ questionId: first.id })
 	]);
 
-	// Device B: a fresh browser counts it in Review and answers it there.
+	// Device B: a fresh browser opened straight on Review. The sitting waits for the first sync, so
+	// it holds the question saved on device A instead of finding nothing and going home.
 	const other = await browser.newContext({ baseURL });
 	await signIn(other, account, baseURL!);
 	const phone = await other.newPage();
-	await phone.goto('/settings');
-	await expect(phone.getByText(account.email)).toBeVisible();
-	await expectDue(phone, 1);
-	await answerInReview(phone);
+	await phone.goto('/review');
+	await answerReview(phone);
+	await expectDue(phone, 0);
 	await expect.poll(async () => (await serverState(request, account, baseURL!)).saves).toEqual([
 		expect.objectContaining({ questionId: first.id, removed: true })
 	]);

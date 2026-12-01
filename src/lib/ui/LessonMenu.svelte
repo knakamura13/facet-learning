@@ -3,8 +3,9 @@
 	tap area at the top bar's right end, opening a small menu under it, at the column's right edge.
 	'Review later' confirms inside the menu: the item shows a check and 'Added to Review' for about
 	0.8s, then the menu closes, with no toast. Saving is the caller's (`onreview`). A saved question's
-	item reads 'Remove from Review', which confirms the same way with 'Removed from Review'
-	(`onremove`). 'Flag this question' becomes 'Edit flag' once the question is flagged. Escape closes the menu and returns
+	item reads 'Remove from Review' (`onremove`). The log gives no confirmation for removing, so this
+	one mirrors saving with 'Removed from Review'. A status region outside the menu announces either
+	confirmation, since the menu and its item are gone 0.8s later. 'Flag this question' becomes 'Edit flag' once the question is flagged. Escape closes the menu and returns
 	focus to the button; arrow keys move between the items.
 -->
 <script lang="ts">
@@ -68,9 +69,11 @@
 
 	function review() {
 		if (confirmed) return;
-		if (saved) onremove?.();
+		// Read before acting: the caller flips `saved` as soon as it saves or removes.
+		const wasSaved = saved;
+		if (wasSaved) onremove?.();
 		else onreview?.();
-		confirmed = saved ? 'Removed from Review' : 'Added to Review';
+		confirmed = wasSaved ? 'Removed from Review' : 'Added to Review';
 		timer = setTimeout(close, CONFIRM_MS);
 	}
 
@@ -125,7 +128,7 @@
 		<div class="menu" id={menuId} role="menu" aria-label="Question options" bind:this={menu}>
 			<button type="button" role="menuitem" class="item" onclick={review}>
 				<Icon name={confirmed ? 'check' : 'cards'} />
-				<span aria-live="polite">{confirmed ?? (saved ? 'Remove from Review' : 'Review later')}</span>
+				{confirmed ?? (saved ? 'Remove from Review' : 'Review later')}
 			</button>
 			<button type="button" role="menuitem" class="item" onclick={flag}>
 				<Icon name="flag" />
@@ -134,6 +137,8 @@
 		</div>
 	{/if}
 </div>
+
+<p class="visually-hidden" role="status">{confirmed ?? ''}</p>
 
 <!-- Closing the sheet returns focus to the '...' button: the item that opened it is gone with the menu. -->
 <FlagSheet bind:open={flagOpen} {subject} {note} onsave={onflag} onclose={() => button?.focus()} />

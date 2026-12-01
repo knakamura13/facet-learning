@@ -69,6 +69,11 @@ describe('POST /api/sync', () => {
 		['attempts that are not an array', { cursor: 0, attempts: 'x', flags: [], saves: [] }],
 		['a malformed attempt', { cursor: 0, attempts: [{ ...attempt, at: 'yesterday' }], flags: [], saves: [] }],
 		['a malformed flag', { cursor: 0, attempts: [], flags: [{ id: 'f' }], saves: [] }],
+		['saves that are not an array', { cursor: 0, attempts: [], flags: [], saves: 'x' }],
+		['no saves', { cursor: 0, attempts: [], flags: [] }],
+		['a malformed save', { cursor: 0, attempts: [], flags: [], saves: [{ id: 'x' }] }],
+		['a save whose id is not its card key', { cursor: 0, attempts: [], flags: [], saves: [{ id: 'd/other', at: '2026-10-10T12:00:00.000Z', deckId: 'd', questionId: 'q' }] }],
+		['too many saves', { cursor: 0, attempts: [], flags: [], saves: Array.from({ length: 1001 }, (_, i) => ({ id: `d/q${i}`, at: '2026-10-10T12:00:00.000Z', deckId: 'd', questionId: `q${i}` })) }],
 		['too many attempts', { cursor: 0, attempts: Array.from({ length: 1001 }, (_, i) => ({ ...attempt, id: `a${i}` })), flags: [], saves: [] }]
 	])('rejects %s with 400', async (_name, body) => {
 		expect((await call(sync, signedIn(), post(body))).status).toBe(400);

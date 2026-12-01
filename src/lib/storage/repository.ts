@@ -1,4 +1,5 @@
 import { localDay } from '$lib/domain/days';
+import { cardKey } from '$lib/domain/srs';
 import { cleanNote, compareAttempts, parseAttempt, parseSave, readAttempt, readFlag } from './guards';
 import { MAX_CURSOR } from '$lib/sync/protocol';
 import type { Attempt, Flag, FlagStage, QuestionRef, Save } from './types';
@@ -47,9 +48,8 @@ function randomId(): string {
 	return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function saveId(deckId: string, questionId: string): string {
-	return `${deckId}/${questionId}`;
-}
+/** A save's id is its question's card key, so the Review queue matches it to its card. */
+export const saveId = cardKey;
 
 /**
  * Records kept one per id, where the newest copy wins across devices and a
@@ -210,16 +210,28 @@ export class Repository {
 		return this.#all(SAVES);
 	}
 
-	/** Questions saved for the next Review session. */
+	/** Questions saved for the next Review session, oldest save first (ties by id), the same on every device. */
 	saves(): Save[] {
-		return this.allSaves().filter((save) => !save.removed);
+		return this.allSaves()
+			.filter((save) => !save.removed)
+			.sort((a, b) => (a.at === b.at ? (a.id < b.id ? -1 : 1) : a.at < b.at ? -1 : 1));
+	}
+
+	/**
+	 * A change to a save is stamped later than the copy this device holds, even when this clock
+	 * is behind the device that wrote that copy, so the learner's latest action wins the merge.
+	 */
+	#stampAfter(held: Save | undefined): string {
+		const now = this.#now().getTime();
+		return new Date(held ? Math.max(now, Date.parse(held.at) + 1) : now).toISOString();
 	}
 
 	/** Saves the question for the next Review session. Saving a saved question changes nothing. */
 	save({ deckId, questionId }: QuestionRef): void {
 		const id = saveId(deckId, questionId);
-		if (this.saves().some((save) => save.id === id)) return;
-		this.#put(SAVES, { id, at: this.#now().toISOString(), deckId, questionId });
+		const held = this.allSaves().find((save) => save.id === id);
+		if (held && !held.removed) return;
+		this.#put(SAVES, { id, at: this.#stampAfter(held), deckId, questionId });
 	}
 
 	/** Clears a save, after it is answered in Review or removed. Returns whether one was cleared. */
@@ -227,7 +239,7 @@ export class Repository {
 		const id = saveId(deckId, questionId);
 		const existing = this.saves().find((save) => save.id === id);
 		if (!existing) return false;
-		this.#put(SAVES, { ...existing, at: this.#now().toISOString(), removed: true });
+		this.#put(SAVES, { ...existing, at: this.#stampAfter(existing), removed: true });
 		return true;
 	}
 

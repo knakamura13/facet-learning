@@ -71,6 +71,14 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		return planned ? { deckId: planned.deckId, questionId: planned.question.id } : null;
 	}
 
+	// Read again after a save or removal here, a sync, or a move to another question.
+	const saved = $derived.by(() => {
+		void saves;
+		void account.version;
+		const ref = question();
+		return ref !== null && getRepository().saves().some((save) => save.deckId === ref.deckId && save.questionId === ref.questionId);
+	});
+
 	return {
 		get screen() {
 			return screen;
@@ -117,12 +125,9 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		get flagNote() {
 			return savedFlag()?.note ?? '';
 		},
-		/** Whether the question on screen is saved for Review. Re-read after a save here or a sync. */
+		/** Whether the question on screen is saved for Review. */
 		get saved() {
-			void saves;
-			void account.version;
-			const ref = question();
-			return ref !== null && getRepository().saves().some((save) => save.deckId === ref.deckId && save.questionId === ref.questionId);
+			return saved;
 		},
 		/** 'Review later': the question joins the next Review session. */
 		saveForReview() {

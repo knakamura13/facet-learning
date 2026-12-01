@@ -8,6 +8,7 @@ import { learnerDepth } from '$lib/preferences/store.svelte';
 import { decksAtLearnerLevel } from '$lib/review/level';
 import { reviewStatus } from '$lib/review/queue';
 import { getRepository } from '$lib/storage';
+import { firstSync } from '$lib/sync/store.svelte';
 import type { PageLoad } from './$types';
 
 // Which questions are due depends on this device's attempts and today's date,
@@ -17,7 +18,10 @@ export const ssr = false;
 export const prerender = false;
 
 export const load: PageLoad = async ({ url }) => {
-	const { decks: allDecks } = await import('virtual:decks');
+	// The sitting is fixed once planned, so a cold load waits for this page load's first sync:
+	// answers and saves made on another device arrive with it. It settles at once when signed out,
+	// and after a failed sync too.
+	const [{ decks: allDecks }] = await Promise.all([import('virtual:decks'), firstSync()]);
 	// Only what the learner's level shows (#155): a deeper question is never due here, and a
 	// deeper drill is never offered as a fresh variant.
 	const level = learnerDepth();

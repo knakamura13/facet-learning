@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cardKey } from '$lib/domain/srs';
 import { KEYS, MAX_ATTEMPTS, Repository, flagId, saveId, type KeyValueStore } from './repository';
 import { MAX_NOTE_LENGTH, type Attempt, type Flag, type Save } from './types';
 
@@ -392,7 +393,30 @@ describe('saves for Review', () => {
 		repo.save(q1);
 		repo.save(q1);
 		expect(repo.saves()).toEqual([{ id: 'deck/q1', at: AT, ...q1 }]);
-		expect(saveId('deck', 'q1')).toBe('deck/q1');
+		expect(saveId('deck', 'q1')).toBe(cardKey('deck', 'q1'));
+	});
+
+	it('lists saves oldest first, then by id, whatever order storage holds them in', () => {
+		const late: Save = { id: 'deck/a', at: '2026-10-10T13:00:00.000Z', deckId: 'deck', questionId: 'a' };
+		const early: Save = { id: 'deck/z', at: '2026-10-10T12:00:00.000Z', deckId: 'deck', questionId: 'z' };
+		const tie: Save = { ...early, id: 'deck/b', questionId: 'b' };
+		const repo = new Repository(memoryStore({ [KEYS.saves]: JSON.stringify([late, early, tie]) }));
+		expect(repo.saves()).toEqual([tie, early, late]);
+	});
+
+	it('stamps a change after the copy it holds, even when this clock is behind or in the same millisecond', () => {
+		const repo = new Repository(memoryStore(), fixedNow);
+		// Cleared on a device whose clock runs a year ahead.
+		const ahead: Save = { id: 'deck/q1', at: '2027-10-10T12:00:00.000Z', ...q1, removed: true };
+		repo.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [], saves: [ahead] });
+		repo.save(q1);
+		expect(repo.saves()).toEqual([{ id: 'deck/q1', at: '2027-10-10T12:00:00.001Z', ...q1 }]);
+		repo.unsave(q1);
+		expect(repo.allSaves()).toEqual([{ id: 'deck/q1', at: '2027-10-10T12:00:00.002Z', ...q1, removed: true }]);
+		// A held copy older than the clock leaves the clock's time.
+		const fresh = new Repository(memoryStore(), fixedNow);
+		fresh.save(q1);
+		expect(fresh.saves()[0].at).toBe(AT);
 	});
 
 	it('clears a save with a tombstone, so the clearing can sync, and says whether it cleared one', () => {
