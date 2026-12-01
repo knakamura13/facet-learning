@@ -303,6 +303,9 @@ describe('no crossings (#231), over the whole curriculum', () => {
 	}
 	const side = (p: Point, q: Point, r: Point) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
 	function cross(a: Point[], b: Point[]): boolean {
+		const box = (line: Point[]) => [Math.min(...line.map((p) => p[0])), Math.max(...line.map((p) => p[0])), Math.min(...line.map((p) => p[1])), Math.max(...line.map((p) => p[1]))];
+		const [p, q] = [box(a), box(b)];
+		if (p[1] < q[0] || q[1] < p[0] || p[3] < q[2] || q[3] < p[2]) return false;
 		for (let i = 1; i < a.length; i++) {
 			for (let j = 1; j < b.length; j++) {
 				if (side(a[i - 1], a[i], b[j - 1]) * side(a[i - 1], a[i], b[j]) < 0 && side(b[j - 1], b[j], a[i - 1]) * side(b[j - 1], b[j], a[i]) < 0) return true;
@@ -310,11 +313,15 @@ describe('no crossings (#231), over the whole curriculum', () => {
 		}
 		return false;
 	}
-	function pairs(edges: readonly TreeEdge[], zoom: number): string[] {
+	/** Pairs that cross: within `edges`, and between `edges` and `against`. */
+	function pairs(edges: readonly TreeEdge[], zoom: number, against: readonly TreeEdge[] = []): string[] {
 		const lines = edges.map((e) => shown(e, zoom));
+		const others = against.map((e) => shown(e, zoom));
 		const out: string[] = [];
+		const name = (e: TreeEdge) => `${e.from} -> ${e.to}`;
 		for (let i = 0; i < edges.length; i++) {
-			for (let j = i + 1; j < edges.length; j++) if (cross(lines[i], lines[j])) out.push(`${edges[i].from} -> ${edges[i].to} x ${edges[j].from} -> ${edges[j].to}`);
+			for (let j = i + 1; j < edges.length; j++) if (cross(lines[i], lines[j])) out.push(`${name(edges[i])} x ${name(edges[j])}`);
+			for (let j = 0; j < against.length; j++) if (cross(lines[i], others[j])) out.push(`${name(edges[i])} x ${name(against[j])}`);
 		}
 		return out;
 	}
@@ -343,7 +350,8 @@ describe('no crossings (#231), over the whole curriculum', () => {
 		for (const path of paths) {
 			const fan = fanOf(path.id);
 			const inside = inPathOf(path.id);
-			expect(pairs([...structure, ...inside], PATH_ZOOM), path.id).toEqual([]);
+			// Trunks and links against each other are the test above, at the path zoom among others.
+			expect(pairs(inside, PATH_ZOOM, structure), path.id).toEqual([]);
 			expect(near([...structure, ...inside], fan, PATH_ZOOM), path.id).toEqual([]);
 			// Its own lines and its links to the paths after it keep clear of everything in view.
 			const own = [...inside, ...structure.filter((e) => e.from === `path:${path.id}`)];
