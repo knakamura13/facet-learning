@@ -18,7 +18,12 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import type { TreeView } from '$lib/domain/mastery';
 	import { APP_NAME } from '$lib/config';
+	import { status } from '$lib/nav/status.svelte';
+	import HomeNotices from './HomeNotices.svelte';
 	import Icon from './Icon.svelte';
+	import ListView from './ListView.svelte';
+	import { noticeKind, noticeOpen, signInNotice } from './noticeState.svelte';
+	import OfflineGhost from './OfflineGhost.svelte';
 	import { effects } from './effects.svelte';
 	import type { Placement, Side } from './labelPlacement';
 	import { tween } from './motion';
@@ -27,6 +32,7 @@
 	import {
 		blend,
 		branchCamera,
+		clampCamera,
 		homeCamera,
 		isHome,
 		MAX_ZOOM,
@@ -63,6 +69,16 @@
 
 	let box = $state({ w: 0, h: 0 });
 	const screen = $derived<ScreenLayout>(box.w >= 1024 ? 'desktop' : box.w > box.h ? 'landscape' : 'portrait');
+
+	// The header (#209): Search opens the list view, Review shows what is due. On a phone a notice is
+	// a strip under the header, and the whole tree refits below it. `topH` is the header plus strip.
+	let searchButton = $state<HTMLButtonElement>();
+	let listOpen = $state(false);
+	let topH = $state(0);
+	const noticeShown = $derived(signInNotice.failure !== null || noticeOpen());
+	const covered = $derived(screen === 'portrait' && noticeShown ? topH : 0);
+	const dueCount = $derived(status.snapshot.review?.dueCount ?? 0);
+	const dueText = $derived(dueCount > 99 ? '99+' : String(dueCount));
 	let camera = $state<TreeCamera>({ x: 0, y: 0, zoom: 0.36 });
 	let hover = $state<string | null>(null);
 	let moving = false;
@@ -77,7 +93,7 @@
 	// Labels ignore the dashes a hover adds, so resting the pointer on a path never moves them.
 	const labelScene = $derived(treeScene(layout, view, treeOpen, null, focus));
 	const bounds = $derived(treeBounds(layout));
-	const atHome = $derived(open === null && isHome(camera, screen));
+	const atHome = $derived(open === null && isHome(camera, screen, covered));
 	const buttons = $derived(layout.nodes.filter((node) => (node.kind === 'branch' || node.kind === 'path') && !node.planned));
 	const planned = $derived(layout.nodes.find((node) => node.kind === 'branch' && node.planned) ?? null);
 
@@ -92,12 +108,20 @@
 	// ---------- camera ----------
 
 	let stopFly: (() => void) | null = null;
+	/** Where the running fly is headed. */
+	let flyingTo: TreeCamera | null = null;
 
 	/** Ends a fly where it is, as a touch or a wheel does. */
 	function stopFlying() {
 		stopFly?.();
 		stopFly = null;
+		flyingTo = null;
 		moving = false;
+	}
+
+	/** The camera is at home, or on its way there: `covered` is the top chrome it was fitted below. */
+	function restingAtHome(layoutNow: ScreenLayout, coveredNow: number): boolean {
+		return isHome(camera, layoutNow, coveredNow) || (flyingTo !== null && isHome(flyingTo, layoutNow, coveredNow));
 	}
 
 	/** Moves to `target`: a fly with full effects, a cut with a short fade under Reduce effects. */
@@ -111,11 +135,13 @@
 		}
 		const from = camera;
 		moving = true;
+		flyingTo = target;
 		stopFly = tween(
 			MOTION.duration.sheet,
 			(t) => (camera = blend(from, target, t)),
 			() => {
 				stopFly = null;
+				flyingTo = null;
 				moving = false;
 				settleSoon();
 			}
@@ -127,11 +153,11 @@
 		selectedRow = null;
 		framed = null;
 		panelSize = { w: 0, h: 0 };
-		fly(homeCamera(screen));
+		fly(homeCamera(screen, covered));
 	}
 
 	function zoomBy(factor: number) {
-		fly(zoomAt(camera, box, [box.w / 2, box.h / 2], factor, bounds, screen));
+		fly(zoomAt(camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
 	}
 
 	function select(node: TreeNode) {
@@ -146,7 +172,7 @@
 			focusPanel = true;
 		} else {
 			open = null;
-			const target = branchCamera(layout, node.id, box);
+			const target = branchCamera(layout, node.id, box, covered);
 			if (target) fly(target);
 		}
 	}
@@ -242,14 +268,25 @@
 	// The first real size puts the camera home; after a rotation or resize, a camera at home stays home.
 	let homed = false;
 	let lastScreen: ScreenLayout | null = null;
+	let lastCovered = 0;
 	$effect(() => {
 		if (box.w === 0 || box.h === 0) return;
 		const now = screen;
+		const hidden = covered;
 		untrack(() => {
-			if (!homed || (lastScreen !== now && open === null && isHome(camera, lastScreen!))) camera = homeCamera(now);
+			if (!homed || (lastScreen !== now && open === null && restingAtHome(lastScreen!, lastCovered))) {
+				// A fly still running would overwrite this on its next frame.
+				stopFlying();
+				camera = homeCamera(now, hidden);
+			}
+			// A notice opening or closing on the phone refits a tree that is resting at home.
+			else if (lastCovered !== hidden && open === null && restingAtHome(now, lastCovered)) fly(homeCamera(now, hidden));
+			// Elsewhere on the tree, the closest zoom out changed: keep the camera inside it.
+			else if (lastCovered !== hidden && !stopFly) camera = clampCamera(camera, bounds, now, hidden);
 		});
 		homed = true;
 		lastScreen = now;
+		lastCovered = hidden;
 	});
 
 	// ---------- gestures ----------
@@ -288,8 +325,8 @@
 		pointers.set(event.pointerId, at);
 		if (pointers.size >= 2 && pinch) {
 			const next = pinchOf();
-			let moved = panBy(camera, next.mid[0] - pinch.mid[0], next.mid[1] - pinch.mid[1], bounds, screen);
-			moved = zoomAt(moved, box, next.mid, next.distance / Math.max(pinch.distance, 1), bounds, screen);
+			let moved = panBy(camera, next.mid[0] - pinch.mid[0], next.mid[1] - pinch.mid[1], bounds, screen, covered);
+			moved = zoomAt(moved, box, next.mid, next.distance / Math.max(pinch.distance, 1), bounds, screen, covered);
 			camera = moved;
 			pinch = next;
 			dragged = true;
@@ -308,7 +345,7 @@
 		}
 		dragged = true;
 		moving = true;
-		camera = panBy(camera, at[0] - last[0], at[1] - last[1], bounds, screen);
+		camera = panBy(camera, at[0] - last[0], at[1] - last[1], bounds, screen, covered);
 	}
 
 	function onpointerup(event: PointerEvent) {
@@ -338,9 +375,9 @@
 		const wheel = event.deltaMode === 1 || (event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50);
 		if (event.ctrlKey || wheel) {
 			const lines = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-			camera = zoomAt(camera, box, localPoint(event), Math.exp(-lines * (event.ctrlKey ? 0.01 : 0.002)), bounds, screen);
+			camera = zoomAt(camera, box, localPoint(event), Math.exp(-lines * (event.ctrlKey ? 0.01 : 0.002)), bounds, screen, covered);
 		} else {
-			camera = panBy(camera, -event.deltaX, -event.deltaY, bounds, screen);
+			camera = panBy(camera, -event.deltaX, -event.deltaY, bounds, screen, covered);
 		}
 		settleSoon();
 	}
@@ -366,7 +403,9 @@
 		if (!revealing || !(event.target as Element).matches(':focus-visible')) return;
 		const [x, y] = toScreen(camera, box, [node.x, node.y]);
 		const margin = 80;
-		if (x < margin || y < margin || x > box.w - margin || y > box.h - margin) fly({ x: node.x, y: node.y, zoom: camera.zoom });
+		// Not under the header, or the strip below it on a phone.
+		const top = Math.max(margin, topH + 16);
+		if (x < margin || y < top || x > box.w - margin || y > box.h - margin) fly({ x: node.x, y: node.y, zoom: camera.zoom });
 	}
 
 	// ---------- labels ----------
@@ -443,6 +482,11 @@
 		void box.h;
 		void fontsReady;
 		void atHome;
+		// The header's buttons and notice are chrome the labels keep out of.
+		void noticeShown;
+		void noticeKind();
+		void dueCount;
+		void open;
 		settleSoon();
 	});
 
@@ -658,7 +702,7 @@
 	const nodeAt = (node: TreeNode) => toScreen(camera, box, [node.x, node.y]);
 	const hitSize = (node: TreeNode) => Math.max(24, screenRadius(node.kind, camera.zoom) * 2 + 8);
 	const zoomedIn = $derived(camera.zoom >= MAX_ZOOM - 1e-6);
-	const zoomedOut = $derived(camera.zoom <= homeZoom(screen) + 1e-6);
+	const zoomedOut = $derived(camera.zoom <= homeZoom(screen, covered) + 1e-6);
 </script>
 
 <svelte:window onkeydown={onwindowkeydown} />
@@ -679,6 +723,33 @@
 	{onclickcapture}
 	{onkeydown}
 >
+	<!-- First in the document, so Search comes before the tree's many nodes for keyboard and screen-reader
+	     users (the list view is their way around it). The header's controls step aside while a path is open. -->
+	<div class="top" bind:clientHeight={topH}>
+		<div class="bar" data-chrome={open === null ? '' : undefined}>
+			{#if screen !== 'portrait'}
+				<div class="slot chrome"><HomeNotices hug onclosed={() => searchButton?.focus()} /></div>
+			{/if}
+			<!-- The sign-in notice owns the slot while it shows, so a ghost would have nothing to reopen. -->
+			{#if !signInNotice.failure}<OfflineGhost />{/if}
+			<button type="button" class="control chrome" bind:this={searchButton} aria-label="Search" aria-haspopup="dialog" onclick={() => (listOpen = true)}>
+				<Icon name="search" />
+			</button>
+			{#if dueCount > 0}
+				<a class="control review chrome" href={resolve('/review')} aria-label="Review, {dueText} due">
+					<Icon name="cards" /><span class="count">{dueText}</span>
+				</a>
+			{:else}
+				<button type="button" class="control review chrome" aria-label="Review, nothing due" disabled>
+					<Icon name="cards" />
+				</button>
+			{/if}
+		</div>
+		{#if screen === 'portrait'}
+			<div class="slot strip chrome" data-chrome={noticeShown ? '' : undefined}><HomeNotices onclosed={() => searchButton?.focus()} /></div>
+		{/if}
+	</div>
+
 	<canvas class="layer glow" bind:this={glowCanvas} aria-hidden="true"></canvas>
 	<canvas class="layer tree" bind:this={canvas} aria-hidden="true"></canvas>
 
@@ -728,7 +799,7 @@
 	</div>
 
 	<!-- Labels keep out of the title only while it shows. -->
-	<h1 class="title" class:hidden={!atHome} data-chrome={atHome ? '' : undefined}>{APP_NAME}</h1>
+	<h1 class="title" tabindex="-1" class:hidden={!atHome} data-chrome={atHome ? '' : undefined}>{APP_NAME}</h1>
 
 	<button type="button" class="chrome control minimap" data-chrome aria-label="Show the whole tree" onclick={goHome}>
 		<canvas bind:this={minimap} style:width="{minimapSize - 2}px" style:height="{minimapSize - 2}px" aria-hidden="true"></canvas>
@@ -760,6 +831,9 @@
 		</div>
 	{/if}
 </section>
+
+<!-- Outside the map: its pointer and wheel handlers would pan the tree behind the list. -->
+<ListView tree={view} opener={searchButton} bind:open={listOpen} />
 
 <style>
 	.map {
@@ -907,6 +981,66 @@
 
 	.minimap canvas {
 		display: block;
+	}
+
+	/* The header: the buttons at the top right with 8px between them, and on a phone the notice strip
+	   under them, full width. The layers are painted behind it. */
+	.top {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 2;
+		pointer-events: none;
+	}
+
+	/* Leaves the title its room on the left; a notice box in the row shrinks to fit what is left. */
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: max-content;
+		min-height: 44px;
+		margin: calc(var(--edge) + env(safe-area-inset-top)) calc(var(--edge) + var(--safe-right)) 0 auto;
+	}
+
+	.slot:empty {
+		display: none;
+	}
+
+	.map:not(.portrait) .bar {
+		max-width: calc(100% - 2 * var(--edge) - var(--safe-left) - var(--safe-right) - 176px);
+	}
+
+	.bar > .slot {
+		min-width: 0;
+	}
+
+	.slot,
+	.bar > :global(button),
+	.bar > a {
+		pointer-events: auto;
+	}
+
+	.strip {
+		margin-top: 12px;
+	}
+
+	.review {
+		display: flex;
+		gap: 6px;
+		width: auto;
+		min-width: 44px;
+		padding: 0 12px;
+	}
+
+	.count {
+		font-size: var(--text-label-size);
+		line-height: var(--text-label-line);
+		font-weight: var(--text-label-weight);
+	}
+
+	/* The header's controls step aside while a path is open; the bar keeps its height so a phone's strip stays put. */
+	.opened .bar > :global(*) {
+		display: none;
 	}
 
 	/* While a path is open, the title, minimap and map controls step aside for its panel. */

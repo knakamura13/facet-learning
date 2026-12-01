@@ -8,14 +8,13 @@
 	set (the home header, where the box takes its text's width). The layout comes from `static/layout.js`.
 -->
 <script lang="ts">
-	import Icon from './Icon.svelte';
+	import NoticeBox from './NoticeBox.svelte';
 	import { closeNotice, keepFocus, NOTICE_TEXT, noticeKind, noticeOpen, offlineNotice } from './noticeState.svelte';
 
 	let { hug = false }: { hug?: boolean } = $props();
 
 	const kind = $derived(noticeKind());
 	let close: HTMLButtonElement | undefined = $state();
-	const textId = 'offline-notice-text';
 
 	// Reopening from the ghost moves focus to the close control, which takes the ghost's place.
 	$effect(() => {
@@ -32,80 +31,6 @@
 </script>
 
 {#if kind && noticeOpen()}
-	<div class="notice" class:hug role="status">
-		<!-- Starlight for offline, Mist for a failed sync (the log). Rose is never used. -->
-		<span class="icon" class:failed={kind === 'failed'}>
-			<Icon name={kind === 'offline' ? 'cloud-off' : 'cloud-alert'} />
-		</span>
-		<p id={textId}>{NOTICE_TEXT[kind]}</p>
-		<button type="button" class="close" bind:this={close} aria-label="Close the notice" aria-describedby={textId} onclick={closeNotice}>
-			<Icon name="close" />
-		</button>
-	</div>
+	<!-- Starlight for offline, Mist for a failed sync (the log). Rose is never used. -->
+	<NoticeBox icon={kind === 'offline' ? 'cloud-off' : 'cloud-alert'} failed={kind === 'failed'} text={NOTICE_TEXT[kind]} {hug} onclose={closeNotice} bind:close />
 {/if}
-
-<style>
-	/* Phone: a strip across the screen. Its icon and X sit 16px from the edges, like the top bar's. */
-	.notice {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-height: 44px;
-		padding-left: var(--space-screen-edge);
-		background: var(--color-surface-card);
-		border-bottom: 1px solid var(--color-border-default);
-		color: var(--color-text-primary);
-	}
-
-	.icon {
-		display: grid;
-		flex: none;
-		color: var(--color-text-primary);
-	}
-
-	.icon.failed {
-		color: var(--color-text-secondary);
-	}
-
-	p {
-		flex: 1;
-		min-width: 0;
-		font-size: var(--text-label-size);
-		line-height: var(--text-label-line);
-		font-weight: var(--text-label-weight);
-		text-wrap: pretty;
-	}
-
-	/* A 44px target around the 24px X, whose glyph then sits 16px from the edge. */
-	.close {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 44px;
-		height: 44px;
-		margin-right: calc(var(--space-screen-edge) - 10px);
-		border-radius: var(--radius-control);
-	}
-
-	/* Desktop and landscape: the compact box, 12px of padding at the left and between parts. */
-	:global(html:not([data-layout='portrait'])) .notice {
-		padding-left: var(--space-3);
-		border: 1px solid var(--color-border-default);
-		border-radius: var(--radius-control);
-		min-height: 44px;
-	}
-
-	/* The 1px border leaves 42px inside, so the 44px target overlaps it by 1px each way. */
-	:global(html:not([data-layout='portrait'])) .close {
-		margin: -1px 0;
-	}
-
-	:global(html:not([data-layout='portrait'])) .notice.hug {
-		display: inline-flex;
-		width: max-content;
-	}
-
-	:global(html:not([data-layout='portrait'])) .notice.hug p {
-		flex: none;
-	}
-</style>

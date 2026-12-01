@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { account } from '$lib/sync/store.svelte';
-import { closeNotice, FAILURES_BEFORE_NOTICE, ghostShown, noticeKind, noticeOpen, offlineNotice, reopenNotice } from './noticeState.svelte';
+import { claimSignInNotice, closeNotice, closeSignInNotice, FAILURES_BEFORE_NOTICE, ghostShown, noticeKind, noticeOpen, offlineNotice, reopenNotice, signInNotice } from './noticeState.svelte';
 
 beforeEach(() => {
 	account.offline = false;
@@ -59,6 +59,32 @@ describe('closing', () => {
 		// The offline event starts the next outage.
 		account.outage += 1;
 		account.offline = true;
+		expect(noticeOpen()).toBe(true);
+	});
+});
+
+describe('the sign-in notice', () => {
+	beforeEach(closeSignInNotice);
+
+	it('reads the two values the server sends', () => {
+		expect(claimSignInNotice('?auth=denied')).toBe(true);
+		expect(signInNotice.failure).toBe('denied');
+		expect(claimSignInNotice('?x=1&auth=failed')).toBe(true);
+		expect(signInNotice.failure).toBe('failed');
+	});
+
+	it('ignores anything else, a retired "misconfigured" included', () => {
+		for (const search of ['', '?auth=', '?auth=misconfigured', '?auth=DENIED', '?other=failed']) {
+			expect(claimSignInNotice(search)).toBe(false);
+		}
+		expect(signInNotice.failure).toBeNull();
+	});
+
+	it('leaves nothing behind once closed, and does not touch the offline notice', () => {
+		account.offline = true;
+		claimSignInNotice('?auth=failed');
+		closeSignInNotice();
+		expect(signInNotice.failure).toBeNull();
 		expect(noticeOpen()).toBe(true);
 	});
 });

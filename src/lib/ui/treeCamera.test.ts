@@ -6,10 +6,12 @@ import {
 	clampCamera,
 	DESKTOP_HOME_ZOOM,
 	homeCamera,
+	homeZoom,
 	isHome,
 	MAX_ZOOM,
 	panBy,
 	pathCamera,
+	STRIP_FIT,
 	toWorld,
 	treeBounds,
 	zoomAt
@@ -29,6 +31,33 @@ describe('tree camera', () => {
 		expect(isHome(homeCamera('desktop'), 'desktop')).toBe(true);
 		expect(isHome({ x: 3, y: 0, zoom: HOME_ZOOM }, 'portrait')).toBe(false);
 		expect(isHome({ x: 0, y: 0, zoom: 0.4 }, 'portrait')).toBe(false);
+	});
+
+	it('refits below a phone strip at 0.88 of the whole-tree zoom, centered in what the strip leaves', () => {
+		const covered = 117;
+		const camera = homeCamera('portrait', covered);
+		expect(camera.zoom).toBeCloseTo(HOME_ZOOM * STRIP_FIT);
+		// The radar's center sits half the strip's height lower than the screen center.
+		const [, y] = toScreen(camera, phone, [0, 0]);
+		expect(y).toBeCloseTo(phone.h / 2 + covered / 2);
+		expect(isHome(camera, 'portrait', covered)).toBe(true);
+		expect(isHome(camera, 'portrait')).toBe(false);
+		// The fit is the new minimum zoom, so Zoom out stops there.
+		expect(homeZoom('portrait', covered)).toBeLessThan(homeZoom('portrait'));
+		expect(zoomAt(camera, phone, [195, 422], 0.5, bounds, 'portrait', covered).zoom).toBeCloseTo(camera.zoom);
+		expect(clampCamera({ x: 0, y: 0, zoom: 0.1 }, bounds, 'portrait', covered).zoom).toBeCloseTo(camera.zoom);
+		// No strip, no change.
+		expect(homeCamera('portrait', 0)).toEqual(homeCamera('portrait'));
+	});
+
+	it('fits a branch below the top chrome', () => {
+		const plain = branchCamera(layout, 'foundations', phone)!;
+		const below = branchCamera(layout, 'foundations', phone, 117)!;
+		expect(below.zoom).toBeLessThanOrEqual(plain.zoom);
+		// The branch's center sits half the chrome's height lower than the screen center.
+		const [, y] = toScreen(below, phone, [plain.x, plain.y]);
+		expect(y).toBeCloseTo(phone.h / 2 + 117 / 2);
+		expect(branchCamera(layout, 'foundations', phone, 0)).toEqual(plain);
 	});
 
 	it('zooms around a point, keeping the world point under it still', () => {

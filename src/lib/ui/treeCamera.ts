@@ -26,17 +26,25 @@ const BRANCH_MAX_ZOOM = 1.2;
 /** Room kept around a branch when it is fitted to the screen, in px. */
 const BRANCH_PADDING = 64;
 
-export function homeZoom(screen: ScreenLayout): number {
-	return screen === 'desktop' ? DESKTOP_HOME_ZOOM : HOME_ZOOM;
+/**
+ * The phone's offline strip (#209) covers the top of the screen, and the whole tree refits below it
+ * at this share of its usual zoom (Lesson decisions log, offline and sync failed: 0.88).
+ */
+export const STRIP_FIT = 0.88;
+
+/** `covered` is the height in px the screen's top chrome takes; zero leaves the usual fit. */
+export function homeZoom(screen: ScreenLayout, covered = 0): number {
+	return (screen === 'desktop' ? DESKTOP_HOME_ZOOM : HOME_ZOOM) * (covered > 0 ? STRIP_FIT : 1);
 }
 
-/** The whole tree, radar centered. */
-export function homeCamera(screen: ScreenLayout): TreeCamera {
-	return { x: 0, y: 0, zoom: homeZoom(screen) };
+/** The whole tree, radar centered in what `covered` leaves. */
+export function homeCamera(screen: ScreenLayout, covered = 0): TreeCamera {
+	const zoom = homeZoom(screen, covered);
+	return { x: 0, y: covered > 0 ? -covered / 2 / zoom : 0, zoom };
 }
 
-export function isHome(camera: TreeCamera, screen: ScreenLayout): boolean {
-	const home = homeCamera(screen);
+export function isHome(camera: TreeCamera, screen: ScreenLayout, covered = 0): boolean {
+	const home = homeCamera(screen, covered);
 	return Math.abs(camera.zoom - home.zoom) < 1e-3 && Math.hypot(camera.x - home.x, camera.y - home.y) * camera.zoom < 0.5;
 }
 
@@ -69,8 +77,8 @@ export const toWorld = (camera: TreeCamera, box: Size, [sx, sy]: Point): Point =
  * Keeps the zoom between the whole tree and `MAX_ZOOM`, and the screen's center over the tree, so
  * the tree can never be panned out of sight.
  */
-export function clampCamera(camera: TreeCamera, bounds: Bounds, screen: ScreenLayout): TreeCamera {
-	const zoom = Math.min(MAX_ZOOM, Math.max(homeZoom(screen), camera.zoom));
+export function clampCamera(camera: TreeCamera, bounds: Bounds, screen: ScreenLayout, covered = 0): TreeCamera {
+	const zoom = Math.min(MAX_ZOOM, Math.max(homeZoom(screen, covered), camera.zoom));
 	return {
 		x: Math.min(bounds.maxX, Math.max(bounds.minX, camera.x)),
 		y: Math.min(bounds.maxY, Math.max(bounds.minY, camera.y)),
@@ -79,15 +87,15 @@ export function clampCamera(camera: TreeCamera, bounds: Bounds, screen: ScreenLa
 }
 
 /** Zooms by `factor` keeping the world point under `at` (screen px) where it is. */
-export function zoomAt(camera: TreeCamera, box: Size, at: Point, factor: number, bounds: Bounds, screen: ScreenLayout): TreeCamera {
+export function zoomAt(camera: TreeCamera, box: Size, at: Point, factor: number, bounds: Bounds, screen: ScreenLayout, covered = 0): TreeCamera {
 	const [wx, wy] = toWorld(camera, box, at);
-	const zoom = Math.min(MAX_ZOOM, Math.max(homeZoom(screen), camera.zoom * factor));
-	return clampCamera({ x: wx - (at[0] - box.w / 2) / zoom, y: wy - (at[1] - box.h / 2) / zoom, zoom }, bounds, screen);
+	const zoom = Math.min(MAX_ZOOM, Math.max(homeZoom(screen, covered), camera.zoom * factor));
+	return clampCamera({ x: wx - (at[0] - box.w / 2) / zoom, y: wy - (at[1] - box.h / 2) / zoom, zoom }, bounds, screen, covered);
 }
 
 /** Moves the camera so the drawing follows a drag of (`dx`, `dy`) px. */
-export function panBy(camera: TreeCamera, dx: number, dy: number, bounds: Bounds, screen: ScreenLayout): TreeCamera {
-	return clampCamera({ x: camera.x - dx / camera.zoom, y: camera.y - dy / camera.zoom, zoom: camera.zoom }, bounds, screen);
+export function panBy(camera: TreeCamera, dx: number, dy: number, bounds: Bounds, screen: ScreenLayout, covered = 0): TreeCamera {
+	return clampCamera({ x: camera.x - dx / camera.zoom, y: camera.y - dy / camera.zoom, zoom: camera.zoom }, bounds, screen, covered);
 }
 
 /** An open path: centered on the path and its fan of skills, at `PATH_ZOOM`. */
@@ -99,18 +107,20 @@ export function pathCamera(layout: TreeLayout, pathId: string): TreeCamera | nul
 	return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, zoom: PATH_ZOOM };
 }
 
-/** A branch: its node and paths fitted to the screen, at a zoom where every path is labeled. */
-export function branchCamera(layout: TreeLayout, branchId: string, box: Size): TreeCamera | null {
+/** A branch: its node and paths fitted to the screen below `covered` px of top chrome, at a zoom where every path is labeled. */
+export function branchCamera(layout: TreeLayout, branchId: string, box: Size, covered = 0): TreeCamera | null {
 	const items = layout.nodes.filter((node) => node.branchId === branchId && (node.kind === 'branch' || node.kind === 'path'));
 	if (items.length === 0) return null;
 	const xs = items.map((node) => node.x);
 	const ys = items.map((node) => node.y);
 	const [w, h] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
-	const fit = Math.min((box.w - 2 * BRANCH_PADDING) / Math.max(w, 1), (box.h - 2 * BRANCH_PADDING) / Math.max(h, 1));
+	const fit = Math.min((box.w - 2 * BRANCH_PADDING) / Math.max(w, 1), (box.h - covered - 2 * BRANCH_PADDING) / Math.max(h, 1));
+	const zoom = Math.min(BRANCH_MAX_ZOOM, Math.max(BRANCH_MIN_ZOOM, fit));
 	return {
 		x: (Math.min(...xs) + Math.max(...xs)) / 2,
-		y: (Math.min(...ys) + Math.max(...ys)) / 2,
-		zoom: Math.min(BRANCH_MAX_ZOOM, Math.max(BRANCH_MIN_ZOOM, fit))
+		// Centered in what the top chrome leaves.
+		y: (Math.min(...ys) + Math.max(...ys)) / 2 - covered / 2 / zoom,
+		zoom
 	};
 }
 
