@@ -46,7 +46,7 @@ const primary = (page: Page, title: string) => panel(page, title).locator('.prim
 const skippedRows = (page: Page, title: string) => panel(page, title).getByRole('img', { name: 'Skipped' });
 
 async function openPath(page: Page, title: string) {
-	await page.goto('/tree');
+	await page.goto('/');
 	const node = pathNode(page, title);
 	await expect(node).toHaveAccessibleName(new RegExp(`^${title}, `));
 	await node.dispatchEvent('click');
@@ -194,7 +194,7 @@ test.describe('across devices', () => {
 		const other = await browser.newContext({ baseURL });
 		await signIn(other, account, baseURL!);
 		const phone = await other.newPage();
-		await phone.goto('/tree');
+		await phone.goto('/');
 		await expect(pathNode(phone, growth.title)).toHaveAccessibleName(`${growth.title}, Skipped`);
 		await expect(pathNode(phone, 'Operation costs')).not.toHaveAccessibleName(/Locked/);
 		await other.close();

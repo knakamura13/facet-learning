@@ -39,7 +39,7 @@ const primary = (page: Page) => panel(page).locator('.primary');
 const highlighted = (page: Page) => panel(page).locator('[aria-current="true"]');
 
 async function openPath(page: Page, title = path.title) {
-	await page.goto('/tree');
+	await page.goto('/');
 	const node = pathNode(page, title);
 	await expect(node).toHaveAccessibleName(new RegExp(`^${title}, `));
 	await node.dispatchEvent('click');

@@ -1,9 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { deck, firstWrongId } from './helpers';
-import { answerRight, current, decks, onScreen, optionLabel, pick, playThrough, primary } from './learn-helpers';
+import { answerRight, current, decks, next, onScreen, optionLabel, pick, playThrough, primary } from './learn-helpers';
+import { history, seed } from './seed';
 
 const DECK_URL = `/play/${deck.id}`;
+
+/** The tree home, once its paths are drawn. */
+const homeTree = (page: Page) => page.getByRole('button', { name: /^Foundations, / });
 
 /** Waits until the service worker controls the page and has cached `path`. */
 async function waitForOfflineReady(page: Page, path: string) {
@@ -24,7 +28,7 @@ test.describe('installable and offline', () => {
 	test('the manifest names the app, its scope, and its shortcuts', async ({ request }) => {
 		const manifest = await (await request.get('/manifest.webmanifest')).json();
 		expect(manifest).toMatchObject({ id: '/', scope: '/', start_url: '/', display: 'standalone' });
-		expect(manifest.shortcuts.map((shortcut: { url: string }) => shortcut.url)).toEqual(['/review', '/weak']);
+		expect(manifest.shortcuts.map((shortcut: { url: string }) => shortcut.url)).toEqual(['/review']);
 		for (const shortcut of manifest.shortcuts) expect((await request.get(shortcut.url)).status()).toBe(200);
 	});
 
@@ -38,12 +42,15 @@ test.describe('installable and offline', () => {
 		await page.goto('/');
 		await waitForOfflineReady(page, '/');
 		await context.setOffline(true);
-		// A fresh document does not get an offline event; the badge has to read navigator.onLine.
+		// A fresh document does not get an offline event; the notice has to read navigator.onLine.
 		await page.reload();
-		await expect(page.getByText('Offline', { exact: true })).toBeVisible();
+		await expect(homeTree(page)).toBeVisible();
+		await expect(page.locator('.notice')).toHaveText('Offline. Answers save on this device.');
 	});
 
 	test('the service worker takes control and the app keeps working with no connection', async ({ page, context }) => {
+		// Questions due, so Review opens a sitting rather than going home.
+		await seed(page, history(3));
 		await page.goto('/');
 		await waitForOfflineReady(page, DECK_URL);
 		await waitForOfflineReady(page, '/review');
@@ -57,16 +64,22 @@ test.describe('installable and offline', () => {
 		await primary(page).click();
 		await primary(page).click();
 		await page.getByText('Follow-up', { exact: true }).waitFor();
-		const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('facet:v1:attempts') ?? '[]').length);
-		expect(saved).toBe(0); // The attempt is written when the follow-up finishes.
+		const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('facet:v1:attempts') ?? '[]').length);
+		// The attempt is written once the follow-up is done with.
+		expect(await saved()).toBe(deck.questions.length);
+		await page.getByRole('radio').first().check();
+		await primary(page).click();
+		await next(page);
+		expect(await saved()).toBe(deck.questions.length + 1);
 
 		// Other pages load from the cache too, and the API is not served from it.
-		await page.goto('/progress');
-		await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
 		await page.goto('/');
-		await expect(page.getByRole('heading', { name: 'Facet Learning', level: 1 })).toBeVisible();
-		await page.goto('/decks');
-		await expect(page.locator(`a[href="/play/${deck.id}"]`)).toBeVisible();
+		await expect(homeTree(page)).toBeVisible();
+		await page.goto('/review');
+		await expect(page.getByRole('banner').getByText('Review', { exact: true })).toBeVisible();
+		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuemax', String(deck.questions.length));
+		await page.goto('/settings');
+		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 		const apiFailed = await page.evaluate(() => fetch('/api/me').then(() => false, () => true));
 		expect(apiFailed).toBe(true);
 

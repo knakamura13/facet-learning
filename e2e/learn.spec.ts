@@ -149,7 +149,7 @@ test('an unknown deck shows the not-found page', async ({ page }) => {
 	await page.goto('/play/does-not-exist');
 	await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 	await page.getByRole('link', { name: 'Back to the tree' }).click();
-	await expect(page).toHaveURL('/tree');
+	await expect(page).toHaveURL('/');
 });
 
 test.describe('the summary', () => {

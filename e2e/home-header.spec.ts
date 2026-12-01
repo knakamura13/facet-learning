@@ -24,7 +24,7 @@ async function violations(page: Page) {
 	return (await new AxeBuilder({ page }).analyze()).violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(', ')}`);
 }
 
-async function openHome(page: Page, path = '/tree') {
+async function openHome(page: Page, path = '/') {
 	await page.goto(path);
 	await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
 }
@@ -181,10 +181,10 @@ for (const screen of SCREENS) {
 		});
 
 		test('the sign-in notice after a failed sign-in: an account that cannot sync, then any other failure', async ({ page }) => {
-			await openHome(page, '/tree?auth=denied');
+			await openHome(page, '/?auth=denied');
 			await expect(notice(page)).toHaveText(DENIED);
 			// The message shows once: the URL is clean, so a reload does not repeat it.
-			await expect(page).toHaveURL('/tree');
+			await expect(page).toHaveURL('/');
 			const frame = (await notice(page).boundingBox())!;
 			if (screen.layout === 'portrait') expect(frame.width).toBe(screen.width);
 			else {
@@ -202,7 +202,7 @@ for (const screen of SCREENS) {
 			await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
 			await expect(notice(page)).toHaveCount(0);
 
-			await openHome(page, '/tree?auth=failed');
+			await openHome(page, '/?auth=failed');
 			await expect(notice(page)).toHaveText(FAILED);
 			expect(await violations(page)).toEqual([]);
 		});
@@ -212,12 +212,12 @@ for (const screen of SCREENS) {
 test('a server that cannot sign in sends the learner home with the failed message', async ({ page }) => {
 	// The e2e server's Google client ID is deliberately not a real one: the misconfigured case.
 	await page.goto('/api/auth/google');
-	await expect(page).toHaveURL('/tree');
+	await expect(page).toHaveURL('/');
 	await expect(notice(page)).toHaveText(FAILED);
 });
 
 test('an unknown ?auth= value shows nothing', async ({ page }) => {
-	await openHome(page, '/tree?auth=misconfigured');
+	await openHome(page, '/?auth=misconfigured');
 	await expect(notice(page)).toHaveCount(0);
 });
 
@@ -255,12 +255,12 @@ test.describe('sync failed on the home', () => {
 });
 
 test('the sign-in notice does not come back when the learner returns to the tree', async ({ page }) => {
-	await openHome(page, '/tree?auth=failed');
+	await openHome(page, '/?auth=failed');
 	await expect(notice(page)).toHaveText(FAILED);
 	await page.getByRole('link', { name: 'Settings' }).click();
 	await expect(page).toHaveURL('/settings');
 	await page.goBack();
-	await expect(page).toHaveURL('/tree');
+	await expect(page).toHaveURL('/');
 	await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
 	await expect(notice(page)).toHaveCount(0);
 });
@@ -303,7 +303,7 @@ test.describe('with full effects', () => {
 
 test('a notice on a short landscape screen gives way instead of running under the title', async ({ page }) => {
 	await page.setViewportSize({ width: 667, height: 375 });
-	await openHome(page, '/tree?auth=denied');
+	await openHome(page, '/?auth=denied');
 	await expect(notice(page)).toHaveText(DENIED);
 	const frame = (await notice(page).boundingBox())!;
 	const heading = (await title(page).boundingBox())!;
@@ -313,7 +313,7 @@ test('a notice on a short landscape screen gives way instead of running under th
 });
 
 test('the sign-in notice owns the slot: no ghost while it shows, and the offline notice returns after it', async ({ page }) => {
-	await openHome(page, '/tree?auth=failed');
+	await openHome(page, '/?auth=failed');
 	await expect(notice(page)).toHaveText(FAILED);
 	await expect(page.getByRole('alert')).toHaveText(FAILED);
 	await expect(async () => {
@@ -383,7 +383,7 @@ test.describe('Settings from the tree', () => {
 		await dialog.getByRole('button', { name: 'Save' }).click();
 		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Deeper fundamentals');
 		await page.goBack();
-		await expect(page).toHaveURL('/tree');
+		await expect(page).toHaveURL('/');
 		await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(1);
 	});
 });

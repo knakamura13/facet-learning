@@ -1,6 +1,6 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { loadDecks } from '../src/lib/content/loadDecks.ts';
-import { isCellStep, isChoiceQuestion, isDragPointersQuestion, isStepTraceQuestion, isTapCellQuestion, type ChoiceQuestion, type Question } from '../src/lib/content/schema.ts';
+import { isChoiceQuestion, isDragPointersQuestion, isStepTraceQuestion, isTapCellQuestion, type ChoiceQuestion, type Question } from '../src/lib/content/schema.ts';
 import { markdownBlocks, plainText } from '../src/lib/markdown/render.ts';
 
 /** The shipped deck is the fixture, so these tests also guard the content. */
@@ -22,33 +22,12 @@ function asChoice(question: Question): ChoiceQuestion {
 	return question;
 }
 
-export function optionOf(question: Question, optionId: string) {
-	const option = asChoice(question).options.find((candidate) => candidate.id === optionId);
-	if (!option) throw new Error(`no option ${optionId} on ${question.id}`);
-	return option;
-}
-
 export function firstWrongId(question: Question): string {
 	return asChoice(question).options.find((option) => option.id !== question.correct)!.id;
 }
 
-/** Finds which deck question is on screen by comparing its option labels. */
-export async function currentQuestion(page: Page): Promise<ChoiceQuestion> {
-	await page.getByRole('radio').first().waitFor();
-	const shown = (await page.locator('fieldset label').allInnerTexts()).map((label) => label.trim()).sort();
-	const matches = (candidate: Question) => {
-		if (!isChoiceQuestion(candidate)) return false;
-		const expected = candidate.options.map((option) => text(option.text)).sort();
-		return JSON.stringify(expected) === JSON.stringify(shown);
-	};
-	// Review can swap a due card for a fresh variant of the same skill from another deck (#41).
-	const match = deck.questions.find(matches) ?? allDecks.flatMap((other) => other.questions).find(matches);
-	if (!match || !isChoiceQuestion(match)) throw new Error(`no deck question has these options: ${shown.join(' | ')}`);
-	return match;
-}
-
 /**
- * Like `currentQuestion`, but across every deck, for sessions that mix them. Questions whose
+ * Finds which question is on screen across every deck, for sessions that mix them. Questions whose
  * options read the same are told apart by their problem text.
  */
 export async function currentQuestionAny(page: Page): Promise<{ question: Question; deckId: string }> {
@@ -108,110 +87,7 @@ export async function currentQuestionAny(page: Page): Promise<{ question: Questi
 	return match ?? candidates[0];
 }
 
-export async function pickAndCheck(page: Page, label: string) {
-	await page.getByRole('radio', { name: label, exact: true }).check();
-	await page.getByRole('button', { name: 'Check', exact: true }).click();
-}
-
-export async function answerMain(page: Page, question: Question, optionId: string | number) {
-	if (isTapCellQuestion(question)) {
-		const index = typeof optionId === 'number' ? optionId : Number(optionId);
-		await page.getByRole('button', { name: new RegExp(`^Index ${index},`) }).click();
-		return;
-	}
-	await pickAndCheck(page, text(optionOf(question, String(optionId)).text));
-}
-
-/** Answers any question right. A drag question moves each pointer that has to move, then checks. */
-export async function answerCorrectly(page: Page, question: Question) {
-	if (isDragPointersQuestion(question)) {
-		for (const pointer of question.pointers) {
-			if (pointer.start === pointer.correct) continue;
-			await page.locator(`[data-pointer="${pointer.name}"]`).click();
-			await page.locator(`[data-index="${pointer.correct}"]`).click();
-		}
-		await page.getByRole('button', { name: 'Check', exact: true }).click();
-		return;
-	}
-	if (isStepTraceQuestion(question)) {
-		// Every step is answered and continued past. The caller continues past the last one.
-		for (const [index, step] of question.steps.entries()) {
-			if (isCellStep(step)) {
-				await page.getByRole('button', { name: new RegExp(`^Index ${step.correct},`) }).click();
-			} else {
-				const option = step.options.find((candidate) => candidate.id === step.correct)!;
-				await page.getByRole('radio', { name: text(option.text), exact: true }).check();
-			}
-			if (index < question.steps.length - 1) await continueButton(page).click();
-		}
-		return;
-	}
-	await answerMain(page, question, question.correct);
-}
-
-export async function answerFollowUp(page: Page, question: Question, mainPick: string, right: boolean) {
-	const followUp = asChoice(question).followUps[mainPick];
-	const target = right
-		? followUp.correct
-		: followUp.options.find((option) => option.id !== followUp.correct)!.id;
-	const option = followUp.options.find((candidate) => candidate.id === target)!;
-	await pickAndCheck(page, text(option.text));
-}
-
-export const continueButton = (page: Page) => page.getByRole('button', { name: 'Continue', exact: true });
-
-/** Leaves a wrong main answer: Why?, Got it, Continue. Does not answer the follow-up. */
-export async function continuePastWrong(page: Page) {
-	await page.getByRole('button', { name: 'Why?', exact: true }).click();
-	await page.getByRole('dialog', { name: 'Why the answers differ' }).getByRole('button', { name: 'Got it' }).click();
-	await continueButton(page).click();
-}
-
-/**
- * Opens the menu from the top bar. A prerendered page ignores a click until it has hydrated, and WebKit can
- * finish that after the load event, so the click is repeated until the drawer is open.
- */
-export async function openMenu(page: Page): Promise<void> {
-	const drawer = page.getByRole('dialog', { name: 'Menu' });
-	await expect(async () => {
-		if (!(await drawer.isVisible())) await page.getByRole('button', { name: /^Menu/ }).click();
-		await expect(drawer).toBeVisible({ timeout: 1000 });
-	}).toPass({ timeout: 15_000 });
-}
-
 /** A path on the tree, by its title. Its accessible name goes on with its status once progress is read. */
 export function pathNode(page: Page, title: string): Locator {
 	return page.getByRole('button', { name: new RegExp(`^${title}(,|$)`) });
-}
-
-export interface Plan {
-	/** Option to pick on the main question: 'right' or a wrong option id. */
-	main: 'right' | string;
-	/** For a wrong main pick: whether the follow-up is answered correctly. */
-	followUpRight?: boolean;
-}
-
-/**
- * Plays the deck, choosing each answer from `plan(question, index)`. Pass
- * `alreadyDone` when some questions were answered by hand first.
- */
-export async function playDeck(
-	page: Page,
-	plan: (question: Question, index: number) => Plan,
-	alreadyDone = 0
-) {
-	for (let index = alreadyDone; index < deck.questions.length; index++) {
-		const question = await currentQuestion(page);
-		const step = plan(question, index);
-		if (step.main === 'right') {
-			await answerMain(page, question, question.correct);
-			await continueButton(page).click();
-		} else {
-			await answerMain(page, question, step.main);
-			await continuePastWrong(page);
-			await page.getByText('Follow-up', { exact: true }).waitFor();
-			await answerFollowUp(page, question, step.main, step.followUpRight ?? false);
-			await continueButton(page).click();
-		}
-	}
 }
