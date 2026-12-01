@@ -241,11 +241,14 @@ export function labelScene(
 	};
 }
 
-/** One arc per question around the leaf, clockwise from the top, with a 5 degree gap between. */
+/**
+ * One arc per question around the leaf, clockwise from the top, with a 5 degree gap between. A long
+ * Review can have dozens of questions, so a gap never takes more than 40% of its question's share.
+ */
 export function ringArcs(r: number, count: number): string[] {
 	if (count === 0) return [];
-	const gap = (5 * Math.PI) / 180;
 	const step = (2 * Math.PI) / count;
+	const gap = Math.min((5 * Math.PI) / 180, step * 0.4);
 	const point = (angle: number) => `${(r * Math.cos(angle)).toFixed(2)} ${(r * Math.sin(angle)).toFixed(2)}`;
 	return Array.from({ length: count }, (_, index) => {
 		const from = -Math.PI / 2 + index * step + (count > 1 ? gap / 2 : 0);

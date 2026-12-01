@@ -710,3 +710,13 @@ export function branchOfDeck(curriculum: Curriculum, deckId: string): string | n
 	}
 	return null;
 }
+
+/** The path a question is mapped to, with its branch. Null for a question no path maps. */
+export function pathOfQuestion(curriculum: Curriculum, deckId: string, questionId: string): { path: CurriculumPath; branchId: string } | null {
+	const pathId = curriculum.drills.find((drill) => drill.deckId === deckId && drill.questionId === questionId)?.pathId;
+	for (const branch of curriculum.branches) {
+		const path = branch.paths.find((item) => item.id === pathId);
+		if (path) return { path, branchId: branch.id };
+	}
+	return null;
+}

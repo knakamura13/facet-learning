@@ -101,6 +101,10 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		get selectedId() {
 			return state.selected;
 		},
+		/** The planned questions in order, one per progress segment. */
+		get cards() {
+			return state.plan.map((planned) => ({ deckId: planned.deckId, questionId: planned.question.id }));
+		},
 		/** Changes whenever the learner reaches a new question or follow-up, or a trace's next step. */
 		get stepKey() {
 			return `${state.cursor}:${state.stage}:${state.picks.length}`;

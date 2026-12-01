@@ -15,6 +15,7 @@
 		onquit,
 		quitLabel = 'Quit lesson',
 		ghost = true,
+		branches,
 		actions
 	}: {
 		title: string;
@@ -24,6 +25,8 @@
 		quitLabel?: string;
 		/** Shows the offline ghost button. A screen that has no `OfflineNotice` to reopen turns it off. */
 		ghost?: boolean;
+		/** Each question's branch, when they differ (a Review). */
+		branches?: readonly (string | null)[];
 		actions?: Snippet;
 	} = $props();
 </script>
@@ -38,7 +41,7 @@
 		</span>
 	</div>
 	{#if total}
-		<ProgressSegments {total} {done} />
+		<ProgressSegments {total} {done} {branches} />
 	{/if}
 </header>
 

@@ -661,6 +661,7 @@ function dragBoardView(question: DragPointersQuestion, selected: string | null, 
 }
 
 export interface MissedQuestion {
+	deckId: string;
 	questionId: string;
 	/** The question's heading, or its deck's default. Null when neither has one. */
 	heading: string | null;
@@ -678,6 +679,8 @@ export interface Summary {
 	total: number;
 	/** Whether each question was right the first time, in the order they were answered. */
 	results: boolean[];
+	/** The question behind each result, in the same order. A Review colors each by its branch (#217). */
+	answered: QuestionRef[];
 	correctFirstTry: number;
 	followUpsAttempted: number;
 	followUpsCorrect: number;
@@ -702,6 +705,7 @@ export function summarize(state: LessonState): Summary {
 			const run = parsePicks(question, done.pickedId);
 			const step = Math.max(0, run ? run.right.indexOf(false) : 0);
 			missed.push({
+				deckId: done.deckId,
 				questionId: question.id,
 				heading,
 				prompt: question.prompt,
@@ -714,6 +718,7 @@ export function summarize(state: LessonState): Summary {
 		if (isDragPointersQuestion(question)) {
 			const placement = parsePlacement(question, done.pickedId) ?? startPlacement(question);
 			missed.push({
+				deckId: done.deckId,
 				questionId: question.id,
 				heading,
 				prompt: question.prompt,
@@ -725,6 +730,7 @@ export function summarize(state: LessonState): Summary {
 		}
 		if (isTapCellQuestion(question)) {
 			missed.push({
+				deckId: done.deckId,
 				questionId: question.id,
 				heading,
 				prompt: question.prompt,
@@ -737,6 +743,7 @@ export function summarize(state: LessonState): Summary {
 		if (done.followUp?.correct) followUpsCorrect += 1;
 		if (done.followUp) followUpsAttempted += 1;
 		missed.push({
+			deckId: done.deckId,
 			questionId: question.id,
 			heading,
 			prompt: question.prompt,
@@ -748,6 +755,7 @@ export function summarize(state: LessonState): Summary {
 	return {
 		total: state.completed.length,
 		results: state.completed.map((done) => done.correct),
+		answered: state.completed.map(({ deckId, questionId }) => ({ deckId, questionId })),
 		correctFirstTry,
 		followUpsAttempted,
 		followUpsCorrect,
