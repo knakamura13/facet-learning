@@ -1,6 +1,7 @@
 import type { Curriculum, CurriculumDrill } from '$lib/content/curriculum';
 import type { Depth } from '$lib/content/depth';
 import type { Deck } from '$lib/content/schema';
+import { curriculumAt } from '$lib/domain/depth';
 import type { LessonEntry } from '$lib/domain/lesson';
 import { projectCurriculum, teachingBySkill } from '$lib/domain/mastery';
 import { shuffled, type Rng } from '$lib/domain/shuffle';
@@ -17,23 +18,36 @@ export const PRACTICE_SIZE = 10;
  */
 export type PracticeScope = { kind: 'path'; id: string } | { kind: 'branch'; id: string };
 
+export interface PracticeSession {
+	/** The drills practice can draw, by skill. */
+	bySkill: Map<string, CurriculumDrill[]>;
+	/** The path's or the branch's title. */
+	title: string;
+	/** The branch the path is on, or the branch itself: the screen's accent. */
+	branchId: string;
+}
+
 /**
- * The drills practice can draw, by skill, for every path in `scope`. Only teaching drills count:
- * exam items stay fresh for the exam, retired drills are gone, and a fresh variant is kept for
- * review to swap in for a due drill. Pass the curriculum at the learner's level (#155). Null when
- * the path or branch does not exist at that level.
+ * What practice for `scope` draws from at a depth `level` (#155), from the unfiltered curriculum
+ * `full`. Only teaching drills count: exam items stay fresh for the exam, retired drills are gone,
+ * and a fresh variant is kept for review to swap in for a due drill. Paths, skills and drills
+ * deeper than the level are left out. Null when the path or branch does not exist at that level.
  */
-export function practiceDrills(curriculum: Curriculum, scope: PracticeScope): Map<string, CurriculumDrill[]> | null {
-	const paths =
+export function practiceSession(full: Curriculum, scope: PracticeScope, level: Depth): PracticeSession | null {
+	const curriculum = curriculumAt(full, level);
+	const branch =
 		scope.kind === 'branch'
-			? curriculum.branches.find((branch) => branch.id === scope.id)?.paths
-			: curriculum.branches.flatMap((branch) => branch.paths).filter((path) => path.id === scope.id);
-	if (!paths || paths.length === 0) return null;
-	return new Map(
+			? curriculum.branches.find((candidate) => candidate.id === scope.id)
+			: curriculum.branches.find((candidate) => candidate.paths.some((path) => path.id === scope.id));
+	if (!branch) return null;
+	const paths = scope.kind === 'branch' ? branch.paths : branch.paths.filter((path) => path.id === scope.id);
+	if (paths.length === 0) return null;
+	const bySkill = new Map(
 		paths.flatMap((path) =>
 			[...teachingBySkill(path, curriculum.drills)].map(([skill, drills]) => [skill, drills.filter((drill) => !drill.variant)] as const)
 		)
 	);
+	return { bySkill, title: scope.kind === 'branch' ? branch.title : paths[0]!.title, branchId: branch.id };
 }
 
 /** Shuffles, then stable-sorts by `day` ascending: the least recent first, ties in random order. */

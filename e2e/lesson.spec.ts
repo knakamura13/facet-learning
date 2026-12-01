@@ -15,7 +15,7 @@ import {
 import { plainText } from '../src/lib/markdown/render.ts';
 import { openOldLesson } from './seed';
 
-// The old lesson screen, which still runs review, weak spots, practice and exams. Deck lessons on
+// The old lesson screen, which still runs review, weak spots and exams. Deck lessons on
 // /play run the new screen (learn.spec.ts).
 
 const text = (markdown: string) => plainText(markdown, 1000);

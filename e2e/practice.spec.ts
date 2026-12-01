@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
+import { PREFERENCES_KEY } from '../src/lib/preferences/preferences.ts';
+import { PRACTICE_SIZE } from '../src/lib/review/practice.ts';
 import { answerRight, decks, onScreen, summaryHeading, violations } from './learn-helpers';
 import { ATTEMPTS_KEY, seed } from './seed';
 
@@ -29,13 +31,14 @@ test.describe('path practice', () => {
 		await expect(page.getByRole('banner').getByText(`${PATH.title} practice`)).toBeVisible();
 		await expect(page).toHaveTitle(new RegExp(`^${PATH.title} practice`));
 
+		const size = Math.min(pool.length, PRACTICE_SIZE);
 		const seen = new Set<string>();
-		for (let index = 0; index < pool.length; index++) {
+		for (let index = 0; index < size; index++) {
 			const question = await onScreen(page, pool);
 			seen.add(question.id);
 			await answerRight(page, question);
 		}
-		expect(seen.size).toBe(pool.length);
+		expect(seen.size).toBe(size);
 		await expect(summaryHeading(page)).toBeVisible();
 		expect(await violations(page)).toEqual([]);
 
@@ -86,10 +89,16 @@ test.describe('branch practice', () => {
 		expect(answered).toHaveLength(10);
 		expect(new Set(answered.map((attempt) => attempt.deckId))).toEqual(new Set(STARTED.map((pathId) => teaching(pathId)[0]!.deckId)));
 	});
-
 });
 
 test.describe('practice links', () => {
+	test('a path deeper than the learner’s level does not exist there (#155)', async ({ page }) => {
+		const deep = paths.find((path) => path.depth === 'deep')!;
+		await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [PREFERENCES_KEY, JSON.stringify({ depth: 'interview' })] as const);
+		await page.goto(`/practice?path=${deep.id}`);
+		await expect(page.getByRole('heading', { name: 'Page not found', level: 1 })).toBeVisible();
+	});
+
 	for (const url of ['/practice', '/practice?path=no-such-path', '/practice?branch=no-such-branch', `/practice?branch=${PATH.id}`]) {
 		test(`${url} is a page that does not exist`, async ({ page }) => {
 			await page.goto(url);

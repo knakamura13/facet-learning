@@ -1,9 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { curriculum } from 'virtual:curriculum';
-import { curriculumAt } from '$lib/domain/depth';
 import { learnerDepth } from '$lib/preferences/store.svelte';
 import { decksAtLearnerLevel } from '$lib/review/level';
-import { practiceDrills, practiceEntries, type PracticeScope } from '$lib/review/practice';
+import { practiceEntries, practiceSession, type PracticeScope } from '$lib/review/practice';
 import { getRepository } from '$lib/storage';
 import type { BranchId } from '$lib/ui/branch';
 import type { PageLoad } from './$types';
@@ -25,20 +24,14 @@ export const load: PageLoad = async ({ url }) => {
 	if (!scope) error(404, 'Not found');
 
 	const level = learnerDepth();
-	const shown = curriculumAt(curriculum, level);
-	const bySkill = practiceDrills(shown, scope);
-	const branch =
-		scope.kind === 'branch'
-			? shown.branches.find((candidate) => candidate.id === scope.id)
-			: shown.branches.find((candidate) => candidate.paths.some((path) => path.id === scope.id));
-	if (!bySkill || !branch) error(404, 'Not found');
+	const session = practiceSession(curriculum, scope, level);
+	if (!session) error(404, 'Not found');
 
 	const { decks: allDecks } = await import('virtual:decks');
 	const decks = decksAtLearnerLevel(allDecks, level);
 	const attempts = getRepository().attempts();
-	const entries = practiceEntries(bySkill, decks, attempts);
+	const entries = practiceEntries(session.bySkill, decks, attempts);
 	if (entries.length === 0) error(404, 'Not found');
 
-	const title = scope.kind === 'branch' ? branch.title : branch.paths.find((path) => path.id === scope.id)!.title;
-	return { entries, drawnWith: attempts.length, bySkill, decks, scope, level, title, branch: branch.id as BranchId };
+	return { entries, drawnWith: attempts.length, bySkill: session.bySkill, decks, scope, level, title: session.title, branch: session.branchId as BranchId };
 };

@@ -140,11 +140,21 @@ test.describe('accounts and sync', () => {
 		// Device B opens branch practice before its first sync. With nothing started on this device it
 		// draws ten from the whole branch; once the sync brings device A's answers, the untouched
 		// sitting is drawn again from the started skills only.
+		// The sync response is held until the first draw is on screen, so the redraw is what is tested.
 		const other = await browser.newContext({ baseURL });
 		await signIn(other, account, baseURL!);
 		const phone = await other.newPage();
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await phone.route('**/api/sync', async (route) => {
+			await held;
+			await route.continue();
+		});
 		await phone.goto('/practice?branch=sequences-and-search');
-		await expect(phone.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuemax', String(started.length));
+		const progress = phone.getByRole('progressbar', { name: 'Lesson progress' });
+		await expect(progress).toHaveAttribute('aria-valuemax', '10');
+		release();
+		await expect(progress).toHaveAttribute('aria-valuemax', String(started.length));
 		await other.close();
 	});
 

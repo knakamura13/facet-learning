@@ -81,12 +81,13 @@ test.describe('installable and offline', () => {
 		// Never answered, so each draws every question in scope: exact search is one deck.
 		const pool = decks.find((candidate) => candidate.id === 'exact-search')!.questions;
 		await page.goto('/practice?path=exact-search');
-		const question = await onScreen(page, pool);
-		await answerRight(page, question);
-		await expect(page.getByRole('banner').getByText(/ practice$/)).toBeVisible();
+		await expect(page.getByRole('banner').getByText('Exact search practice', { exact: true })).toBeVisible();
+		await answerRight(page, await onScreen(page, pool));
+		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuenow', '1');
 
 		await page.goto('/practice?branch=sequences-and-search');
-		await expect(page.locator('fieldset').first()).toBeVisible();
+		await expect(page.getByRole('banner').getByText('Sequences and search practice', { exact: true })).toBeVisible();
+		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuemax', '10');
 		await context.setOffline(false);
 	});
 
