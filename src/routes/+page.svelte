@@ -1,22 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
 	import ActionCard from '$lib/components/ActionCard.svelte';
-	import AuthNotice from '$lib/components/AuthNotice.svelte';
 	import ReviewCard from '$lib/components/ReviewCard.svelte';
 	import BrandMark from '$lib/components/BrandMark.svelte';
 	import { APP_NAME } from '$lib/config';
 	import { status } from '$lib/nav/status.svelte';
 	import { REVIEW_SIZE } from '$lib/review/queue';
 	import { WEAK_SIZE } from '$lib/review/weak';
-
-	let notice = $state('');
-
-	onMount(() => {
-		notice = new URLSearchParams(location.search).get('auth') ?? '';
-		// The message is shown once. Keep the URL clean so a reload or a shared link does not repeat it.
-		if (notice) history.replaceState(history.state, '', location.pathname);
-	});
 
 	const snap = $derived(status.snapshot);
 	const next = $derived(snap.suggested);
@@ -42,8 +32,6 @@
 			{/if}
 		</p>
 	</header>
-
-	<AuthNotice {notice} />
 
 	<div class="cards">
 		<!-- Each slot holds its height before the stored progress arrives, so nothing below it moves. -->

@@ -31,3 +31,22 @@ describe('GET /api/auth/google', () => {
 		}
 	});
 });
+
+describe('GET /api/auth/google when the server cannot start the hop', () => {
+	it('logs the cause and sends the learner home with the failed message, never "misconfigured"', async () => {
+		vi.resetModules();
+		vi.doMock('$app/env/private', () => ({ GOOGLE_CLIENT_ID: 'a-client-secret-pasted-in-the-wrong-slot', GOOGLE_CLIENT_SECRET: 'test-secret' }));
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { GET: misconfigured } = await import('./+server');
+		const thrown = await Promise.resolve()
+			.then(() => misconfigured({ cookies: { set: vi.fn() }, url: new URL('https://facetlearning.app/api/auth/google') } as never))
+			.catch((error: unknown) => error);
+
+		expect((thrown as { location: string }).location).toBe('/tree?auth=failed');
+		expect(log).toHaveBeenCalledWith(expect.stringContaining('GOOGLE_CLIENT_ID'));
+		// The value itself is never logged.
+		expect(JSON.stringify(log.mock.calls)).not.toContain('pasted-in-the-wrong-slot');
+		log.mockRestore();
+		vi.doUnmock('$app/env/private');
+	});
+});

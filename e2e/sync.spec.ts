@@ -26,15 +26,16 @@ test.describe('accounts and sync', () => {
 		await playThrough(page, deck.id);
 	});
 
-	test('a client ID that is not a Google client ID is reported instead of failing at Google', async ({ page }) => {
-		// The e2e server is configured with a bogus ID, so the hop returns straight to the app.
+	test('a client ID that is not a Google client ID shows the failed message instead of failing at Google', async ({ page }) => {
+		// The e2e server is configured with a bogus ID, so the hop returns straight to the app (the server logs
+		// the cause; the learner sees the same message as any failed sign-in).
 		await page.goto('/settings');
 		let loads = 0;
 		page.on('load', () => loads++);
 		await page.getByRole('link', { name: 'Sign in', exact: true }).click();
-		await expect(page.getByText(/GOOGLE_CLIENT_ID should be the Client ID/)).toBeVisible();
+		await expect(page.getByText(/Sign-in didn't finish/)).toBeVisible();
 		// The message is shown once and the URL is cleaned.
-		await expect(page).toHaveURL('/');
+		await expect(page).toHaveURL('/tree');
 		// The service worker, installing since /settings, can take over this page around now. A first
 		// install must not reload it, or the notice is gone a moment after it shows (#191). The race behind
 		// #191 shows up here only some of the time; `src/lib/pwa/register.test.ts` pins it. The page
@@ -45,7 +46,7 @@ test.describe('accounts and sync', () => {
 			.toBe(true);
 		await page.waitForTimeout(VERSION_TIMEOUT_MS + 500);
 		expect(loads).toBe(1);
-		await expect(page.getByText(/GOOGLE_CLIENT_ID should be the Client ID/)).toBeVisible();
+		await expect(page.getByText(/Sign-in didn't finish/)).toBeVisible();
 	});
 
 	test('answers made on one device show up on another with no save step', async ({ browser, page, request, baseURL }) => {

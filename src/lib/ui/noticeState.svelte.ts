@@ -60,3 +60,30 @@ export function reopenNotice(): void {
 	offlineNotice.closedOutage = null;
 	offlineNotice.focus = 'close';
 }
+
+/**
+ * The sign-in notice (#209): what the home says after a Google sign-in that did not finish. The
+ * callback redirects with `?auth=denied` (an account outside ALLOWED_EMAILS) or `?auth=failed` (anything
+ * else, a misconfigured server included, which logs its cause). The message shows once; closing it
+ * leaves nothing behind, since a sign-in can be tried again from Settings.
+ */
+export type SignInFailure = 'denied' | 'failed';
+
+export const SIGN_IN_TEXT: Record<SignInFailure, string> = {
+	denied: "That Google account can't sync here.",
+	failed: "Sign-in didn't finish. Try again from Settings."
+};
+
+export const signInNotice = $state({ failure: null as SignInFailure | null });
+
+/** Reads `?auth=` from a search string. Anything but the two values the server sends is ignored. */
+export function claimSignInNotice(search: string): boolean {
+	const value = new URLSearchParams(search).get('auth');
+	if (value !== 'denied' && value !== 'failed') return false;
+	signInNotice.failure = value;
+	return true;
+}
+
+export function closeSignInNotice(): void {
+	signInNotice.failure = null;
+}

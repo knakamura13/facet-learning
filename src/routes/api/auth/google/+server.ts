@@ -1,6 +1,7 @@
 /**
  * GET /api/auth/google: start the sign-in hop. State and the PKCE verifier
- * ride in short-lived httpOnly cookies; the callback consumes both.
+ * ride in short-lived httpOnly cookies; the callback consumes both. A server that cannot start the
+ * hop logs why and sends the learner home with the same message as any failed sign-in (#209).
  */
 
 import { dev } from '$app/env';
@@ -20,12 +21,13 @@ const TEN_MINUTES = 600;
 
 export const GET: RequestHandler = async ({ cookies, url }) => {
 	if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
-		redirect(302, '/?auth=failed');
+		console.error('[auth] GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set');
+		redirect(302, '/tree?auth=failed');
 	}
 	if (!isGoogleClientId(GOOGLE_CLIENT_ID)) {
 		// Say what is wrong without echoing the value, which may be a secret pasted in the wrong slot.
 		console.error('[auth] GOOGLE_CLIENT_ID does not end in .apps.googleusercontent.com');
-		redirect(302, '/?auth=misconfigured');
+		redirect(302, '/tree?auth=failed');
 	}
 
 	const state = randomToken();

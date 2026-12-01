@@ -59,8 +59,11 @@ for (const screen of SCREENS) {
 			// Branches and paths are buttons in curriculum order, named by title and status. WebKit's Tab
 			// skips buttons unless the user turns that on, as Safari does.
 			if (browserName === 'webkit') return;
-			await page.keyboard.press('Tab');
-			await page.keyboard.press('Tab');
+			// The header's controls come first (Search, then Review when something is due), then the nodes.
+			for (let step = 0; step < 6; step++) {
+				await page.keyboard.press('Tab');
+				if (/^(Foundations|Arrays and strings), /.test((await page.locator(':focus').getAttribute('aria-label')) ?? '')) break;
+			}
 			await expect(page.locator(':focus')).toHaveAccessibleName(/^(Foundations|Arrays and strings), /);
 		});
 

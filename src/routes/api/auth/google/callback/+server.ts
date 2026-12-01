@@ -1,7 +1,8 @@
 /**
  * GET /api/auth/google/callback: finish the sign-in hop. Only the allow-listed
- * Google account gets a session. Every failure lands on /?auth=... with no
- * detail leaked.
+ * Google account gets a session. Every failure lands on the home as ?auth=failed
+ * or ?auth=denied with no detail leaked; a server that is missing its database or
+ * Google credentials logs the cause here instead (#209).
  */
 
 import { dev } from '$app/env';
@@ -19,19 +20,21 @@ export const GET: RequestHandler = async ({ cookies, locals, url }) => {
 	cookies.delete('oauth_state', { path: '/' });
 	cookies.delete('oauth_verifier', { path: '/' });
 
+	if (!locals.repo || !GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
+		console.error(`[auth] sign-in callback: ${locals.repo ? 'the Google credentials are not set' : 'the database is unavailable'}`);
+		redirect(302, '/tree?auth=failed');
+	}
+
 	const code = url.searchParams.get('code');
 	const returnedState = url.searchParams.get('state');
 	if (
-		!locals.repo ||
 		!code ||
 		!state ||
 		!codeVerifier ||
 		!returnedState ||
-		returnedState !== state ||
-		!GOOGLE_CLIENT_ID ||
-		!GOOGLE_CLIENT_SECRET
+		returnedState !== state
 	) {
-		redirect(302, '/?auth=failed');
+		redirect(302, '/tree?auth=failed');
 	}
 
 	const identity = await exchangeGoogleCode({
@@ -41,9 +44,9 @@ export const GET: RequestHandler = async ({ cookies, locals, url }) => {
 		clientSecret: GOOGLE_CLIENT_SECRET,
 		redirectUri: `${url.origin}/api/auth/google/callback`
 	});
-	if (!identity) redirect(302, '/?auth=failed');
+	if (!identity) redirect(302, '/tree?auth=failed');
 	if (!identity.emailVerified || !isAllowedEmail(identity.email, ALLOWED_EMAILS)) {
-		redirect(302, '/?auth=denied');
+		redirect(302, '/tree?auth=denied');
 	}
 
 	const user = await locals.repo.upsertUser(identity.sub, identity.email, identity.name);
