@@ -7,8 +7,9 @@
  * draws the path node alone, its mastered check standing for the pass, and each route starts there
  * (Decision 1D, Kyle 2026-12-01). Each route is the tree's own line to the opened path: a rule 2 link
  * in the branch, a rule 4 dashed bow from another branch. Nothing else is drawn and the camera fits
- * every opened path, with a dash bent further where its own bow is not clear (option 2B, the design
- * round's default while Decision 2 is open). So a route can only meet another route or an opened path.
+ * every opened path, with a dash bent further where its own bow is not clear, up to three times as
+ * deep and either way (Decision 2B, Kyle 2026-12-01, who accepts that bend of rule 4 in this view).
+ * So a route can only meet another route or an opened path.
  */
 import type { TreeView } from '$lib/domain/mastery';
 import { branchColor } from './palette';

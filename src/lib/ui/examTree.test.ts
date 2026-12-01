@@ -72,8 +72,8 @@ describe('the passed exam tree', () => {
 			const scene = clearRoutes(drawn, camera, BOX);
 			for (const route of scene.edges) faults.push(...routeFaults(route.edge, scene, camera, BOX).map((fault) => `${path.id} -> ${route.edge.to} ${fault}`));
 		}
-		// Decision 2 on #219 is open: passing Arrays and strings can open ten paths across four
-		// branches (eight at Interview), which fit only at about the whole-tree zoom, where Pointer
+		// The one fault left under Decision 2B (#219): passing Arrays and strings can open ten paths across
+		// four branches (eight at Interview), which fit only at about the whole-tree zoom, where Pointer
 		// scans sits almost straight behind Exact search. The widest bow tried clears it, not by 8px.
 		expect(faults).toEqual(['arrays-and-strings -> path:pointer-scans passes path:exact-search at 3.5px']);
 	});
