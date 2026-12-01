@@ -11,7 +11,7 @@
 	import { onMount } from 'svelte';
 	import type { Placement, Side } from './labelPlacement';
 	import { branchColor } from './palette';
-	import { LEVEL_OPACITY, placeResult, sceneAt, type PlacedResult, type ResultTree } from './resultTree';
+	import { drawsRadar, LEVEL_OPACITY, placeResult, sceneAt, type PlacedResult, type ResultTree } from './resultTree';
 	import { TREE_LABEL_FORMS, toScreen, type TreeLabelForm } from './treeLabels';
 	import { RADAR_RADIUS, type TreeLayout } from './treeLayout';
 	import { paintTree } from './treePaint';
@@ -121,10 +121,12 @@
 		g.setTransform(scale, 0, 0, scale, 0, 0);
 		const [cx, cy] = toScreen(camera, box, [0, 0]);
 		const radius = RADAR_RADIUS * camera.zoom;
-		// The radar is part of everything else: 33%.
-		g.globalAlpha = LEVEL_OPACITY.dim;
-		drawRings(g, cx, cy, radius);
-		g.globalAlpha = 1;
+		// The radar is part of everything else: 33%. The tree moment draws nothing else (Decision 2B).
+		if (drawsRadar(placed.tree)) {
+			g.globalAlpha = LEVEL_OPACITY.dim;
+			drawRings(g, cx, cy, radius);
+			g.globalAlpha = 1;
+		}
 		drawRadar(
 			g,
 			cx,

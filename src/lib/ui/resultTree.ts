@@ -181,6 +181,11 @@ export function isMoment(focus: ResultFocus): focus is Extract<ResultFocus, { ki
 	return focus.kind === 'path' && focus.pathLit === true && (focus.opened?.length ?? 0) > 0;
 }
 
+/** Whether the radar and its rings are drawn: everywhere but the tree moment, which draws only itself. */
+export function drawsRadar(tree: ResultTree): boolean {
+	return !isMoment(tree.focus);
+}
+
 /** The scene with the nodes `lit` names at full brightness, and every other lit node still at the route's. */
 export function sceneAt(tree: ResultTree, lit: (key: string) => boolean = () => true): TreeScene {
 	const level = (key: string): Level => {

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadCurriculum } from '$lib/content/loadCurriculum';
-import { projectCurriculum } from '$lib/domain/mastery';
+import { curriculumAt } from '$lib/domain/depth';
+import { projectCurriculum, type TreeView } from '$lib/domain/mastery';
+import { placeResult, resultTree } from './resultTree';
 import { clearRoutes, examTreeCamera, examTreeScene, routeFaults, ROUTE_WIDTH } from './examTree';
-import { EDGE_ALPHA, PLANNED_DASH } from './treeScene';
-import { toScreen } from './treeLabels';
-import { layoutTree, PATH_ZOOM, withPlanned } from './treeLayout';
+import { EDGE_ALPHA, PLANNED_DASH, type TreeScene } from './treeScene';
+import { toScreen, type TreeCamera } from './treeLabels';
+import { layoutTree, PATH_ZOOM, withPlanned, type TreeLayout } from './treeLayout';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 const layout = layoutTree(withPlanned(curriculum));
@@ -92,4 +94,47 @@ describe('the passed exam tree', () => {
 		const lone = examTreeScene(layout, view, 'tree-walks', ['bst-order']);
 		expect(clearRoutes(lone, examTreeCamera(lone, BOX, PAD), BOX).edges).toEqual(lone.edges);
 	});
+});
+
+describe('the tree moment on every screen', () => {
+	/** Every route's faults for every path's most crowded pass, with `place` choosing the camera and the bends. */
+	function sweep(curriculumNow: typeof curriculum, place: (layoutNow: TreeLayout, viewNow: TreeView, pathId: string, opened: string[]) => { scene: TreeScene; camera: TreeCamera; box: { w: number; h: number } }) {
+		const layoutNow = layoutTree(withPlanned(curriculumNow));
+		const viewNow = projectCurriculum(curriculumNow, [], 'deep');
+		const ids = new Set(curriculumNow.branches.flatMap((branch) => branch.paths.map((path) => path.id)));
+		const faults: string[] = [];
+		for (const id of ids) {
+			const opened = canOpen(id).filter((one) => ids.has(one));
+			if (opened.length === 0) continue;
+			const { scene, camera, box } = place(layoutNow, viewNow, id, opened);
+			for (const route of scene.edges) faults.push(...routeFaults(route.edge, scene, camera, box).map((fault) => `${id} -> ${route.edge.to} ${fault}`));
+		}
+		return faults;
+	}
+
+	const phone = (layoutNow: TreeLayout, viewNow: TreeView, pathId: string, opened: string[]) => {
+		const drawn = examTreeScene(layoutNow, viewNow, pathId, opened);
+		const camera = examTreeCamera(drawn, BOX, PAD);
+		return { scene: clearRoutes(drawn, camera, BOX), camera, box: BOX };
+	};
+
+	// The one fault left under Decision 2B, as at the Deep level above.
+	it('keeps every route clear on a phone at the Interview level too, but for Pointer scans', () => {
+		expect(sweep(curriculumAt(curriculum, 'interview'), phone)).toEqual(['arrays-and-strings -> path:pointer-scans passes path:exact-search at 4.8px']);
+	});
+
+	// The split result's tree box: the left of a 1440x900 screen, and the clipped left of a landscape phone.
+	for (const [name, box, screen, left] of [
+		['desktop', { w: 1000, h: 800 }, 'desktop', []],
+		['landscape', { w: 440, h: 390 }, 'landscape', ['arrays-and-strings -> path:pointer-scans passes path:exact-search at 6.2px']]
+	] as const) {
+		it(`keeps every route clear in the ${name} split result${left.length > 0 ? ', but for Pointer scans' : ''}`, () => {
+			const faults = sweep(curriculum, (layoutNow, viewNow, pathId, opened) => {
+				const tree = resultTree(layoutNow, viewNow, { kind: 'path', pathId, pathLit: true, opened }, []);
+				const placed = placeResult(tree, layoutNow, box, box, screen, () => ({ w: 60, h: 16 }));
+				return { scene: placed.tree.raw, camera: placed.camera, box };
+			});
+			expect(faults).toEqual(left);
+		});
+	}
 });

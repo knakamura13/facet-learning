@@ -6,6 +6,7 @@
 	in the accessible name.
 -->
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { TreeView } from '$lib/domain/mastery';
 	import type { Placement, Side } from './labelPlacement';
 	import { branchColor } from './palette';
@@ -33,8 +34,21 @@
 		opened.length > 0 ? `${title(pathId)}, then the paths it opened: ${opened.map(title).join(', ')}` : title(pathId)
 	);
 
-	$effect(() => {
-		void document.fonts.ready.then(() => (fontsReady = true));
+	// Labels are measured in the 500 weight, which may not be loaded yet even once fonts.ready settles
+	// (as in ResultTree): load it, then drop any size measured in a fallback.
+	onMount(() => {
+		const fonts = document.fonts;
+		let disposed = false;
+		const onfonts = () => {
+			if (disposed) return;
+			sizes.clear();
+			fontsReady = true;
+		};
+		if (fonts) {
+			const family = getComputedStyle(measurer).fontFamily;
+			void Promise.all(['500 12px', '500 11px'].map((font) => fonts.load(`${font} ${family}`))).then(onfonts, onfonts);
+		} else fontsReady = true;
+		return () => (disposed = true);
 	});
 
 	$effect(() => {

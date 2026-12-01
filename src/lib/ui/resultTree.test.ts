@@ -3,7 +3,7 @@ import { loadCurriculum } from '$lib/content/loadCurriculum';
 import type { AnsweredQuestion } from '$lib/domain/lesson';
 import { examDrills, openedPaths, pathsAwaiting, projectCurriculum, teachingBySkill, type BranchView, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
 import type { Placement } from './labelPlacement';
-import { cardNodes, LEVEL_OPACITY, lessonPath, placeResult, resultCamera, resultTree, sceneAt } from './resultTree';
+import { cardNodes, drawsRadar, LEVEL_OPACITY, lessonPath, placeResult, resultCamera, resultTree, sceneAt } from './resultTree';
 import { BRANCH_MIN_ZOOM } from './treeCamera';
 import { toScreen } from './treeLabels';
 import { nodeRadius } from './treePaint';
@@ -149,6 +149,12 @@ describe('resultTree, the path zoom', () => {
 		// Nothing stands in its way here, so it keeps the tree's own bow, and both ends stay put.
 		expect(placed.tree.raw.edges.find((edge) => edge.edge.to === 'path:z')!.edge).toEqual(dash.edge);
 		expect(placed.labels.get('path:z')).not.toBeNull();
+	});
+
+	it('draws no radar on the tree moment, and the radar everywhere else', () => {
+		expect(drawsRadar(resultTree(layout, view, { kind: 'path', pathId: 'a', pathLit: true, opened: ['b'] }, []))).toBe(false);
+		expect(drawsRadar(resultTree(layout, view, { kind: 'path', pathId: 'a', pathLit: true, opened: [] }, []))).toBe(true);
+		expect(drawsRadar(resultTree(layout, view, { kind: 'whole' }, []))).toBe(true);
 	});
 
 	it('keeps the zoomed path for a pass that opened nothing, a failed sitting and a lesson', () => {
