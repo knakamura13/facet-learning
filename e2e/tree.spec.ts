@@ -82,7 +82,8 @@ for (const screen of SCREENS) {
 			await expect(path).toHaveAttribute('aria-expanded', 'true');
 			await expect(label(page, 'Arrays and strings')).toBeVisible();
 			await expect(page.locator('.labels .label:not(.measure)')).not.toHaveCount(1);
-			await expect(title(page)).toHaveCSS('opacity', '0');
+			// The path's sheet or card takes over; the title and map controls step aside.
+			await expect(title(page)).toBeHidden();
 			expect(await violations(page)).toEqual([]);
 			await page.keyboard.press('Escape');
 			await expect(path).toHaveAttribute('aria-expanded', 'false');

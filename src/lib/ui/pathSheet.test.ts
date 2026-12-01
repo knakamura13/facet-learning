@@ -85,6 +85,30 @@ describe('pathSheet', () => {
 		expect(one.ring).toBe('skill:q2');
 	});
 
+	it('opens the first unlocked path down a chain of locked prerequisites, never a locked one', () => {
+		const root = path('r', [skill('r1', 'unexplored')]);
+		const middle = path('q', [skill('q1', 'unexplored')], { after: [{ id: 'r', title: 'R', cleared: false } as PathView['after'][number]] });
+		const locked = path('p', [skill('a', 'unexplored')], { after: [{ id: 'q', title: 'Q', cleared: false } as PathView['after'][number]] });
+		const one = sheet(viewOf([locked, middle], [root]));
+		expect(one.needs?.pathId).toBe('q');
+		expect(one.opens).toBe('r');
+		expect(one.ring).toBe('skill:r1');
+		expect(one.primary).toEqual({ label: 'Continue', href: '/play/r1-deck' });
+		expect(sheet(viewOf([path('p', [skill('a', 'unexplored')])])).opens).toBe('p');
+	});
+
+	it('starts, not continues, a fresh path whose checkpoint cannot be sat at this level', () => {
+		const one = sheet(viewOf([path('p', [skill('read-binary', 'unexplored')], { checkpoints: [gate('x', 'locked', { sitting: 0 })] })]));
+		expect(one.primary.label).toBe('Start');
+		expect(one.skip).toBe('read-binary');
+	});
+
+	it("links a failed sitting's review without a skill list when it retests the whole path", () => {
+		const failed = gate('x', 'available', { failedToday: true, retest: ['a', 'b'] });
+		const one = sheet(viewOf([path('p', [skill('a', 'mastered'), skill('b', 'mastered')], { checkpoints: [failed] })]));
+		expect(one.primary.href).toBe('/exam/x/review');
+	});
+
 	it('names what blocks a skill that waits on another path', () => {
 		const blocked = skill('b', 'unexplored', { lockedBy: [{ id: 'z', title: 'Hash lookups' }] });
 		const one = sheet(viewOf([path('p', [skill('a', 'mastered'), blocked, skill('c', 'unexplored')])]));

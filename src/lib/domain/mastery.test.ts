@@ -132,6 +132,10 @@ describe('missed skills and a failed sitting (#207)', () => {
 		expect(skillOf(path(missed), 'b1q').missed).toBe(true);
 		expect(skillOf(path(missed), 'forkq').missed).toBe(false);
 		expect(skillOf(path([...missed, attempt('b1q', true, '2026-02-02', 'fixed')]), 'b1q').missed).toBe(false);
+		// The same day too (Kyle, 2026-11-30): a right answer after the miss clears the mark, though
+		// scheduling counts only the day's first answer.
+		const retry = { ...attempt('b1q', true, '2026-02-01', 'retry'), at: '2026-02-01T13:00:00.000Z' };
+		expect(skillOf(path([...missed, retry]), 'b1q').missed).toBe(false);
 	});
 
 	it('fails a checkpoint for today after a full sitting that did not pass, and lists the skills to review', () => {

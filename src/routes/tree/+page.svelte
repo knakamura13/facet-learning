@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { today } from '$lib/nav/today.svelte';
 	import { curriculum } from 'virtual:curriculum';
 	import { decks } from 'virtual:deck-index';
 	import { APP_NAME } from '$lib/config';
@@ -29,7 +30,10 @@
 	const deckTitles = new Map(decks.map((deck) => [deck.id, deck.title]));
 	// The tree shows the paths at the learner's level, plus the planned branch.
 	const layout = $derived(layoutTree(withPlanned(curriculumAt(curriculum, level))));
-	const view = $derived(projectCurriculum(curriculum, ready ? attempts : [], level, deckTitles, localDay(new Date())));
+	const view = $derived(projectCurriculum(curriculum, ready ? attempts : [], level, deckTitles, today.value));
+
+	// The date moves on at midnight while the page stays open.
+	$effect(() => today.watch());
 </script>
 
 <svelte:head>

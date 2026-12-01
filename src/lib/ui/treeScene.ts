@@ -21,6 +21,7 @@
  */
 import type { PathView, SkillView, TreeView } from '$lib/domain/mastery';
 import { statusLabel, type CheckpointState, type NodeState } from './glyphs';
+import { checkpointNodeState, retestSkills, skillNodeState } from './nodeStates';
 import { branchColor } from './palette';
 import { ROLE } from './tokens';
 import type { TreeEdge, TreeLayout, TreeNode } from './treeLayout';
@@ -82,14 +83,6 @@ const GLOWS = new Set<SceneState>(['practicing', 'mastered', 'missed', 'failed',
 
 const pathSkills = (path: PathView): SkillView[] => [...path.main, ...path.forks.flatMap((fork) => fork.skills)];
 
-/** As the path sheet shows it (pathSheet.ts): locked, then missed, then by mastery. */
-function skillState(skill: SkillView, pathLocked: boolean, retest: ReadonlySet<string>): NodeState {
-	if (pathLocked || skill.lockedBy.length > 0) return 'locked';
-	if (skill.missed || retest.has(skill.id)) return 'missed';
-	if (skill.state === 'mastered') return 'mastered';
-	return skill.state === 'practicing' ? 'practicing' : 'open';
-}
-
 /** A path stays locked until every checkpoint of each path in its `after` list is passed. */
 function pathState(path: PathView): NodeState {
 	if (path.after.some((prerequisite) => !prerequisite.cleared)) return 'locked';
@@ -148,21 +141,9 @@ export function treeScene(
 			const skills = pathSkills(path);
 			if (state !== 'open' && state !== 'locked') started.add(branch.id);
 			states.set(`path:${path.id}`, { state, due: skills.reduce((sum, skill) => sum + skill.due, 0) });
-			const retest = new Set(path.checkpoints.flatMap((checkpoint) => (checkpoint.failedToday ? checkpoint.retest : [])));
-			for (const skill of skills) states.set(`skill:${skill.id}`, { state: skillState(skill, locked, retest), due: skill.due });
-			for (const checkpoint of path.checkpoints) {
-				// A checkpoint with no exam drill at this level cannot be sat and counts as passed.
-				const gate: CheckpointState = locked
-					? 'locked'
-					: checkpoint.failedToday
-						? 'failed'
-						: checkpoint.sitting === 0
-							? 'passed'
-							: checkpoint.state === 'locked'
-								? 'sealed'
-								: checkpoint.state;
-				states.set(`checkpoint:${checkpoint.id}`, { state: gate, due: 0 });
-			}
+			const retest = retestSkills(path);
+			for (const skill of skills) states.set(`skill:${skill.id}`, { state: skillNodeState(skill, locked, retest), due: skill.due });
+			for (const checkpoint of path.checkpoints) states.set(`checkpoint:${checkpoint.id}`, { state: checkpointNodeState(checkpoint, locked), due: 0 });
 		}
 		const all = branch.paths.map((path) => states.get(`path:${path.id}`)!.state);
 		states.set(`branch:${branch.id}`, {

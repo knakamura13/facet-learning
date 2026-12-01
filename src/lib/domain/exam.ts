@@ -116,9 +116,8 @@ export function failedToday(
 	const needed = sittingSize(drills.length);
 	if (needed === 0) return null;
 	const byKey = new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
-	const sitting = countedAttempts([...attempts].sort(compareAttempts)).filter(
-		(attempt) => attempt.day === today && byKey.has(cardKey(attempt.deckId, attempt.questionId))
-	);
+	const todays = attempts.filter((attempt) => attempt.day === today && byKey.has(cardKey(attempt.deckId, attempt.questionId)));
+	const sitting = countedAttempts(todays.sort(compareAttempts));
 	if (sitting.length < needed || examPassed(drills, mix, sitting)) return null;
 	return sitting.filter((attempt) => !attempt.correct).map((attempt) => byKey.get(cardKey(attempt.deckId, attempt.questionId))!);
 }

@@ -177,6 +177,17 @@ export function drillsOfSkill(curriculum: Curriculum, skillId: string): Curricul
 	return [];
 }
 
+/**
+ * Questions whose latest answer, same-day retries included, was wrong on the first try: a missed
+ * skill's '!' (Kyle, 2026-11-30, #207). Scheduling still counts only a day's first answer (srs.ts);
+ * this follows the latest one, so a right answer clears the mark at once.
+ */
+export function missedQuestions(attempts: readonly Attempt[]): Set<string> {
+	const latest = new Map<string, Attempt>();
+	for (const attempt of [...attempts].sort(compareAttempts)) latest.set(cardKey(attempt.deckId, attempt.questionId), attempt);
+	return new Set([...latest].filter(([, attempt]) => !attempt.correct).map(([key]) => key));
+}
+
 export interface DrillView {
 	questionId: string;
 	deckId: string;
@@ -197,8 +208,9 @@ export interface SkillView {
 	/** Drills of this skill that are due for review today. Zero when `today` is not given. */
 	due: number;
 	/**
-	 * Any of its drills' latest counted answer was wrong on the first try (Kyle, 2026-11-30, #207).
-	 * Clears when that drill is answered right again. Such a drill is due from the next day.
+	 * Any of its drills was last answered wrong on the first try (Kyle, 2026-11-30, #207). It clears
+	 * as soon as that drill is answered right, even the same day; `/review?skill=` offers it before
+	 * it is due, so Review works on the day of the miss.
 	 */
 	missed: boolean;
 	drills: readonly DrillView[];
@@ -315,7 +327,7 @@ export function projectCurriculum(
 	const curriculum = curriculumAt(full, level);
 	const cards = replay([...attempts].sort(compareAttempts));
 	const dueKeys = new Set(today ? dueCards(cards.values(), today).map((card) => cardKey(card.deckId, card.questionId)) : []);
-	const missedKeys = new Set([...cards.values()].filter((card) => !card.correct).map((card) => cardKey(card.deckId, card.questionId)));
+	const missedKeys = missedQuestions(attempts);
 	const skillMeta = new Map<string, { title: string; pathTitle: string; branchTitle: string; pathId: string; after: readonly string[] }>();
 	for (const branch of curriculum.branches) {
 		for (const path of branch.paths) {

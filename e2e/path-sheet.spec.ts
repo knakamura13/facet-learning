@@ -1,0 +1,179 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
+import { addDays, localDay } from '../src/lib/domain/days.ts';
+import { pathNode } from './helpers';
+import { seed } from './seed';
+
+// The path sheet and card (UI build slice 5, #207) at the three screens the design covers.
+const SCREENS = [
+	{ name: 'phone', width: 390, height: 844 },
+	{ name: 'landscape', width: 844, height: 390 },
+	{ name: 'desktop', width: 1440, height: 900 }
+] as const;
+
+const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+const PATH = 'arrays-and-strings';
+const path = curriculum.branches.flatMap((branch) => branch.paths).find((one) => one.id === PATH)!;
+const CHECKPOINT = path.checkpoints[0]!;
+const teaching = curriculum.drills.filter((drill) => drill.pathId === PATH && (drill.disposition === 'keep' || drill.disposition === 'rewrite'));
+const exam = curriculum.drills.filter((drill) => drill.pathId === PATH && drill.disposition === 'exam');
+
+type Drill = (typeof curriculum.drills)[number];
+function answers(drills: readonly Drill[], correct: (index: number) => boolean, daysAgo: number, tag: string) {
+	const day = addDays(localDay(new Date()), -daysAgo);
+	return drills.map((drill, index) => ({
+		id: `${tag}-${drill.questionId}`,
+		at: `${day}T12:00:00.000Z`,
+		day,
+		deckId: drill.deckId,
+		questionId: drill.questionId,
+		pickedId: 'seeded',
+		correct: correct(index)
+	}));
+}
+const mastered = () => answers(teaching, () => true, 5, 'teach');
+
+const panel = (page: Page) => page.getByRole('dialog', { name: path.title });
+const primary = (page: Page) => panel(page).locator('.primary');
+const highlighted = (page: Page) => panel(page).locator('[aria-current="true"]');
+
+async function openPath(page: Page, title = path.title) {
+	await page.goto('/tree');
+	const node = pathNode(page, title);
+	await expect(node).toHaveAccessibleName(new RegExp(`^${title}, `));
+	await node.dispatchEvent('click');
+	await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+}
+
+async function violations(page: Page) {
+	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	return (await new AxeBuilder({ page }).analyze()).violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(', ')}`);
+}
+
+for (const screen of SCREENS) {
+	test.describe(`${screen.name} ${screen.width}x${screen.height}`, () => {
+		test.use({ viewport: { width: screen.width, height: screen.height } });
+
+		test('a fresh path starts on its first skill, with the controls stepping aside', async ({ page }) => {
+			await openPath(page);
+			await expect(primary(page)).toHaveText('Start');
+			await expect(primary(page)).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
+			await expect(highlighted(page)).toHaveCount(1);
+			await expect(page.getByRole('button', { name: 'Show the whole tree' })).toBeHidden();
+			await expect(page.getByRole('heading', { level: 1 })).toBeHidden();
+			// The panel stays on screen, and labels keep out of it.
+			const box = (await panel(page).boundingBox())!;
+			expect(box.x).toBeGreaterThanOrEqual(0);
+			expect(box.y).toBeGreaterThanOrEqual(0);
+			expect(box.x + box.width).toBeLessThanOrEqual(screen.width + 0.5);
+			expect(box.y + box.height).toBeLessThanOrEqual(screen.height + 0.5);
+			if (screen.name === 'phone') expect(box.height).toBeLessThanOrEqual(screen.height * 0.55 + 1);
+			// Labels are placed once the camera settles on the path, keeping out of the panel.
+			await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+			await expect(page.locator('.labels .label:not(.measure)', { hasText: new RegExp(`^${path.title}$`) })).toBeVisible();
+			const labels = await page.locator('.labels .label:not(.measure)').evaluateAll((all) => all.map((label) => label.getBoundingClientRect().toJSON()));
+			for (const label of labels) {
+				const apart = label.right <= box.x || label.left >= box.x + box.width || label.bottom <= box.y || label.top >= box.y + box.height;
+				expect(apart).toBe(true);
+			}
+			expect(await violations(page)).toEqual([]);
+		});
+
+		test('Escape and the close button close the panel, and focus returns to the path', async ({ page }) => {
+			await openPath(page);
+			await page.keyboard.press('Escape');
+			await expect(panel(page)).toHaveCount(0);
+			await expect(pathNode(page, path.title)).toBeFocused();
+			await pathNode(page, path.title).dispatchEvent('click');
+			await panel(page).getByRole('button', { name: 'Close' }).click();
+			await expect(panel(page)).toHaveCount(0);
+			await expect(page.getByRole('button', { name: 'Show the whole tree' })).toBeVisible();
+		});
+	});
+}
+
+test.describe('path sheet states', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	test('state 1: a missed skill is highlighted and Review goes to it', async ({ page }) => {
+		const miss = answers([teaching[1]!], () => false, 1, 'miss');
+		await seed(page, [...mastered(), ...miss]);
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Review');
+		await expect(primary(page)).toHaveAttribute('href', /^\/review\?skill=/);
+		await expect(highlighted(page).getByRole('img')).toHaveAccessibleName('Missed');
+	});
+
+	test('state 2: a ready checkpoint is highlighted and Take exam opens it', async ({ page }) => {
+		await seed(page, mastered());
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Take exam');
+		await expect(primary(page)).toHaveAttribute('href', `/exam/${CHECKPOINT.id}`);
+		await expect(highlighted(page)).toContainText(CHECKPOINT.title);
+	});
+
+	test('state 3: a sitting failed today says Retake tomorrow and Review retests the skills', async ({ page }) => {
+		await seed(page, [...mastered(), ...answers(exam, (index) => index > 1, 0, 'sat')]);
+		await openPath(page);
+		await expect(panel(page)).toContainText('Retake tomorrow');
+		await expect(primary(page)).toHaveText('Review');
+		await expect(primary(page)).toHaveAttribute('href', new RegExp(`^/exam/${CHECKPOINT.id}/review\\?skills=`));
+	});
+
+	test('state 4: a finished path offers Practice with nothing highlighted', async ({ page }) => {
+		await seed(page, [...mastered(), ...answers(exam, () => true, 2, 'pass')]);
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Practice');
+		await expect(highlighted(page)).toHaveCount(0);
+	});
+
+	test('a locked path names its prerequisite, locks its rows, and continues there', async ({ page }) => {
+		await openPath(page, 'Pointer scans');
+		const locked = page.getByRole('dialog', { name: 'Pointer scans' });
+		await expect(locked).toContainText(`Needs ${path.title}`);
+		await expect(locked.getByRole('img', { name: 'Locked' }).first()).toBeVisible();
+		await expect(locked.locator('button.row')).toHaveCount(0);
+		await expect(locked.locator('.primary')).toHaveText('Continue');
+		await expect(locked.locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
+	});
+
+	test('tapping a row moves the highlight and the button with it', async ({ page }) => {
+		await seed(page, answers(teaching.slice(0, 1), () => true, 3, 'one'));
+		await openPath(page);
+		const rows = panel(page).locator('button.row');
+		const first = rows.first();
+		await first.click();
+		await expect(first).toHaveAttribute('aria-current', 'true');
+		await expect(primary(page)).toHaveText('Continue');
+	});
+});
+
+test.describe('opening paths one after another', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	test('a second path is framed and its card placed for its own size, clear of every label', async ({ page }) => {
+		await seed(page, mastered());
+		await openPath(page);
+		await page.keyboard.press('Escape');
+		await pathNode(page, 'Pointer scans').dispatchEvent('click');
+		const card = page.getByRole('dialog', { name: 'Pointer scans' });
+		await expect(card).toBeVisible();
+		await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+		await expect(page.locator('.labels .label:not(.measure)', { hasText: /^Pointer scans$/ })).toBeVisible();
+		const box = (await card.boundingBox())!;
+		const labels = await page.locator('.labels .label:not(.measure)').evaluateAll((all) => all.map((label) => label.getBoundingClientRect().toJSON()));
+		for (const label of labels) expect(label.right <= box.x || label.left >= box.x + box.width || label.bottom <= box.y || label.top >= box.y + box.height).toBe(true);
+	});
+
+	test('a path behind a chain of locked prerequisites opens the first unlocked one on the tree', async ({ page }) => {
+		// For a new learner Hidden work waits on Operation costs, which waits on Growth rates, which
+		// waits on Arrays and strings: the first path that is open.
+		await openPath(page, 'Hidden work');
+		await expect(page.getByRole('dialog', { name: 'Hidden work' })).toContainText('Needs Operation costs');
+		await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+		await expect(page.locator('.labels .label:not(.measure)', { hasText: new RegExp(`^${path.title}$`) })).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Hidden work' }).locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
+	});
+});
+

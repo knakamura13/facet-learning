@@ -19,6 +19,7 @@
  */
 import type { CheckpointView, PathView, SkillView, TreeView } from '$lib/domain/mastery';
 import type { CheckpointState, NodeState } from './glyphs';
+import { checkpointNodeState, examReviewHref, retestSkills, skillNodeState } from './nodeStates';
 
 /** Approved primer skills (#152, Kyle 2026-11-25): the first skill of a path that teaches reading. */
 export const PRIMER_SKILLS: ReadonlySet<string> = new Set(['read-binary', 'read-set-or-dictionary', 'push-pop-recent', 'name-tree-parts']);
@@ -45,6 +46,11 @@ export interface PathSheet {
 	title: string;
 	/** The prerequisite a locked path waits on, named in its branch hue. */
 	needs: { pathId: string; title: string; branchId: string } | null;
+	/**
+	 * The path the tree opens: this one, or for a locked path the first unlocked path down its chain
+	 * of prerequisites (a locked path never opens on the tree).
+	 */
+	opens: string;
 	rows: SheetRow[];
 	primary: { label: PrimaryLabel; href: string };
 	/** The tree's selection ring, by node key; `null` on a finished path. */
@@ -58,7 +64,9 @@ const skillsOf = (path: PathView): SkillView[] => [...path.main, ...path.forks.f
 const lessonHref = (skill: SkillView) => (skill.decks[0] ? `/play/${skill.decks[0].deckId}` : null);
 const reviewSkillHref = (skill: SkillView) => `/review?skill=${skill.id}`;
 const examHref = (checkpoint: CheckpointView) => `/exam/${checkpoint.id}`;
-const retestHref = (checkpoint: CheckpointView) => `/exam/${checkpoint.id}/review?skills=${checkpoint.retest.join(',')}`;
+/** The failed sitting's review, without a skill list when it retests the whole path (as the exam's result screen links it). */
+const retestHref = (checkpoint: CheckpointView, path: PathView) =>
+	examReviewHref(checkpoint.id, checkpoint.retest.length === skillsOf(path).length ? [] : checkpoint.retest);
 /** Mixed practice for a path (#216). */
 export const practiceHref = (pathId: string) => `/practice?path=${pathId}`;
 
@@ -73,32 +81,18 @@ function findPath(view: TreeView, pathId: string): { path: PathView; branchId: s
 	return null;
 }
 
-function skillState(skill: SkillView, locked: boolean, retest: ReadonlySet<string>): NodeState {
-	if (locked || skill.lockedBy.length > 0) return 'locked';
-	if (skill.missed || retest.has(skill.id)) return 'missed';
-	if (skill.state === 'mastered') return 'mastered';
-	return skill.state === 'practicing' ? 'practicing' : 'open';
-}
-
-function checkpointState(checkpoint: CheckpointView, locked: boolean): CheckpointState {
-	if (locked) return 'locked';
-	if (checkpoint.failedToday) return 'failed';
-	if (passed(checkpoint)) return 'passed';
-	return checkpoint.state === 'available' ? 'available' : 'sealed';
-}
-
 /** What the primary button does for a row. */
 function actionFor(row: SheetRow, path: PathView, started: boolean): { label: PrimaryLabel; href: string } | null {
 	if (row.kind === 'checkpoint') {
 		const checkpoint = path.checkpoints.find((one) => one.id === row.id)!;
-		if (row.state === 'failed') return { label: 'Review', href: retestHref(checkpoint) };
+		if (row.state === 'failed') return { label: 'Review', href: retestHref(checkpoint, path) };
 		if (row.state === 'available') return { label: 'Take exam', href: examHref(checkpoint) };
 		return null;
 	}
 	const skill = skillsOf(path).find((one) => one.id === row.id)!;
 	if (row.state === 'missed') {
 		const failed = path.checkpoints.find((one) => one.failedToday && one.retest.includes(skill.id));
-		return { label: 'Review', href: failed ? retestHref(failed) : reviewSkillHref(skill) };
+		return { label: 'Review', href: failed ? retestHref(failed, path) : reviewSkillHref(skill) };
 	}
 	const href = lessonHref(skill);
 	if (!href || row.state === 'locked') return null;
@@ -116,17 +110,18 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 	const skills = skillsOf(path);
 	const blocker = path.after.find((prerequisite) => !prerequisite.cleared) ?? null;
 	const locked = blocker !== null;
-	const retest = new Set(path.checkpoints.flatMap((checkpoint) => (checkpoint.failedToday ? checkpoint.retest : [])));
-	const started = skills.some((skill) => skill.state !== 'unexplored') || path.checkpoints.some(passed);
+	const retest = retestSkills(path);
+	// Progress is a started skill or a passed exam; a checkpoint that cannot be sat is not progress.
+	const started = skills.some((skill) => skill.state !== 'unexplored') || path.checkpoints.some((checkpoint) => checkpoint.state === 'passed');
 
 	const rows: SheetRow[] = [
 		...skills.map((skill): SheetRow => {
-			const state = skillState(skill, locked, retest);
+			const state = skillNodeState(skill, locked, retest);
 			const blockedBy = !locked && skill.lockedBy[0] ? `Needs ${skill.lockedBy[0].title}` : null;
 			return { kind: 'skill', id: skill.id, key: `skill:${skill.id}`, title: skill.title, state, line: blockedBy, highlighted: false, selectable: state !== 'locked' };
 		}),
 		...path.checkpoints.map((checkpoint): SheetRow => {
-			const state = checkpointState(checkpoint, locked);
+			const state = checkpointNodeState(checkpoint, locked);
 			return {
 				kind: 'checkpoint',
 				id: checkpoint.id,
@@ -148,6 +143,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 			branchId,
 			title: path.title,
 			needs: { pathId: blocker.id, title: blocker.title, branchId: branch },
+			opens: prerequisite?.opens ?? blocker.id,
 			rows,
 			// Continue opens the prerequisite's next step; the tree rings it there.
 			primary: { label: 'Continue', href: prerequisite?.primary.href ?? practiceHref(blocker.id) },
@@ -166,7 +162,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 		pick(rows.find((row) => row.kind === 'skill' && (row.state === 'open' || row.state === 'practicing')));
 
 	if (!chosen) {
-		return { pathId, branchId, title: path.title, needs: null, rows, primary: { label: 'Practice', href: practiceHref(pathId) }, ring: null, skip: null };
+		return { pathId, branchId, title: path.title, needs: null, opens: pathId, rows, primary: { label: 'Practice', href: practiceHref(pathId) }, ring: null, skip: null };
 	}
 	chosen.highlighted = true;
 	const primary = actionFor(chosen, path, started)!;
@@ -175,6 +171,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 		branchId,
 		title: path.title,
 		needs: null,
+		opens: pathId,
 		rows,
 		primary,
 		ring: chosen.key,

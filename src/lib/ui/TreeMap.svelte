@@ -71,7 +71,7 @@
 	// bright node beside it; the ring marks the row the button acts on.
 	let selectedRow = $state<string | null>(null);
 	const sheet = $derived(open ? pathSheet(view, open, selectedRow) : null);
-	const treeOpen = $derived(sheet?.needs ? sheet.needs.pathId : open);
+	const treeOpen = $derived(sheet ? sheet.opens : open);
 	const focus = $derived({ also: sheet?.needs ? open : null, ring: sheet?.ring ?? null });
 	const scene = $derived(treeScene(layout, view, treeOpen, hover, focus));
 	// Labels ignore the dashes a hover adds, so resting the pointer on a path never moves them.
@@ -126,6 +126,7 @@
 		open = null;
 		selectedRow = null;
 		framed = null;
+		panelSize = { w: 0, h: 0 };
 		fly(homeCamera(screen));
 	}
 
@@ -140,6 +141,7 @@
 			open = node.id;
 			selectedRow = null;
 			framed = null;
+			panelSize = { w: 0, h: 0 };
 			// The panel renders first: its size decides the framing. Focus moves into it.
 			void tick().then(() => panelRef?.focus());
 		} else {
@@ -155,9 +157,9 @@
 	let panelSize = $state({ w: 0, h: 0 });
 	const panelMode = $derived<'sheet' | 'card'>(screen === 'portrait' ? 'sheet' : 'card');
 	const branchTitle = $derived(sheet ? (view.branches.find((branch) => branch.id === sheet.branchId)?.title ?? '') : '');
-	/** The camera the open path was framed with; the card is placed against it. */
-	let framedCamera = $state<TreeCamera | null>(null);
 	let framed: string | null = null;
+	/** The camera when it last came to rest. */
+	let settledCamera = $state<TreeCamera | null>(null);
 
 	/**
 	 * The open path at the path zoom, centered in the tree's share of the screen: above the phone's
@@ -178,19 +180,21 @@
 	// Frame each opened path once its panel has a size.
 	$effect(() => {
 		if (!sheet || panelSize.h === 0 || box.w === 0) return;
-		const key = `${treeOpen}|${panelMode}|${box.w}x${box.h}`;
+		// The panel's size is in the key: a path with more rows, or a rotation, reframes.
+		const key = `${treeOpen}|${panelMode}|${box.w}x${box.h}|${Math.round(panelSize.w)}x${Math.round(panelSize.h)}`;
 		if (framed === key) return;
 		framed = key;
 		const target = untrack(openCamera);
 		if (!target) return;
-		framedCamera = target;
 		fly(target);
 	});
 
 	const SAFE = 16;
 	const cardRect = $derived.by(() => {
-		if (panelMode !== 'card' || !sheet || !framedCamera || panelSize.w === 0 || !treeOpen) return null;
-		const geometry = labelGeometry(scene, framedCamera, box, []);
+		// Placed against the camera at rest, so a pan or zoom moves it with the tree once it settles.
+		if (panelMode !== 'card' || !sheet || !settledCamera || panelSize.w === 0 || !treeOpen) return null;
+		const scene = labelScene;
+		const geometry = labelGeometry(scene, settledCamera, box, []);
 		const reach = new Map(geometry.nodes.map((node) => [node.key, node]));
 		const anchor = reach.get(`path:${treeOpen}`);
 		if (!anchor) return null;
@@ -406,6 +410,7 @@
 			// At rest: the glow is rebuilt at the new zoom, and labels are placed.
 			moving = false;
 			dirty = true;
+			settledCamera = { ...camera };
 			solveLabels();
 		}, 120);
 	}
