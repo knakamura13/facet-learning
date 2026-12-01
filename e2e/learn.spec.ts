@@ -370,6 +370,8 @@ test('a deck without headings still gives each question a heading to land on', a
 	);
 	test.skip(!headingless, 'every deck has a heading');
 	const own = headingless!.questions;
+	// Every question of the deck plays only at the Deep level; the default is Interview (#221).
+	await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ depth: 'deep' })), PREFERENCES_KEY);
 	await page.goto(`/play/${headingless!.id}`);
 	const h1 = page.getByRole('heading', { level: 1 });
 	await expect(h1).toHaveText(`Question 1 of ${own.length}`);

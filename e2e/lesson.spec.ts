@@ -8,7 +8,6 @@ import {
 	deck,
 	firstWrongId,
 	markdownParts,
-	openMenu,
 	optionOf,
 	playDeck
 } from './helpers';
@@ -164,7 +163,7 @@ test.describe('the lesson loop', () => {
 });
 
 test.describe('flagging', () => {
-	test('saves a flag, links it to a GitHub issue on the summary, and lists it on /flags', async ({ page }) => {
+	test('saves a flag, links it to a GitHub issue on the summary, and lists it in Settings', async ({ page }) => {
 		await openOldLesson(page);
 		const question = await currentQuestion(page);
 		await answerMain(page, question, question.correct);
@@ -189,14 +188,15 @@ test.describe('flagging', () => {
 		await expect(link).toHaveAttribute('target', '_blank');
 		await expect(link).toHaveAttribute('rel', /noopener/);
 
-		await page.goto('/flags');
-		await expect(page.getByRole('heading', { name: 'Flagged questions' })).toBeVisible();
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'Flagged questions' }).click();
 		await expect(page.getByText('The explanation overclaims.')).toBeVisible();
-		await page.getByRole('button', { name: 'Remove' }).click();
+		await page.getByRole('button', { name: /The explanation overclaims\./ }).click();
+		await page.getByRole('button', { name: 'Remove flag' }).click();
 		await expect(page.getByText('Nothing flagged.')).toBeVisible();
 	});
 
-	test('a follow-up can be flagged separately and the home screen counts flags', async ({ page }) => {
+	test('a follow-up can be flagged separately and Settings lists it', async ({ page }) => {
 		await openOldLesson(page);
 		const question = await currentQuestion(page);
 		const wrongId = firstWrongId(question);
@@ -208,9 +208,9 @@ test.describe('flagging', () => {
 		await expect(dialog).toContainText('The follow-up shown after picking');
 		await dialog.getByRole('button', { name: 'Save flag' }).click();
 
-		await page.goto('/');
-		await openMenu(page);
-		await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: /Flagged questions\s*1/ })).toBeVisible();
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'Flagged questions' }).click();
+		await expect(page.getByRole('list').getByRole('button')).toHaveCount(1);
 	});
 });
 

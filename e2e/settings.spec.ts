@@ -1,13 +1,25 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
-import { continuePastWrong, currentQuestion, deck, firstWrongId, openMenu, optionOf } from './helpers';
-import { current, optionLabel, panel, pick, primary, violations } from './learn-helpers';
-import { openOldLesson } from './seed';
+import { createAccount, serverState, signIn } from './account';
+import { answerMain, continuePastWrong, currentQuestion, deck, firstWrongId, openMenu, optionOf } from './helpers';
+import { current, deck as flagDeck, optionLabel, panel, pick, primary, violations } from './learn-helpers';
+import { openOldLesson, seed } from './seed';
+
+// Settings (UI build 19, #221): the view, its switches, the Depth row and sheet, the Flagged questions
+// list and sheet, and the Account row. The Offline card is #222's; it is checked here in place.
 
 const DECK_URL = `/play/${deck.id}`;
 const choices = deck.questions.filter(isChoiceQuestion);
+const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+
+const SCREENS = [
+	{ name: 'phone', width: 390, height: 844, view: 'fullscreen' },
+	{ name: 'landscape', width: 844, height: 390, view: 'drawer' },
+	{ name: 'desktop', width: 1440, height: 900, view: 'drawer' }
+] as const;
 
 async function expectNoViolations(page: Page) {
 	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
@@ -17,51 +29,199 @@ async function expectNoViolations(page: Page) {
 	).toEqual([]);
 }
 
-test.describe('settings', () => {
-	test('is linked from the menu and has a back control', async ({ page }) => {
-		await page.goto('/');
-		await openMenu(page);
-		await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
-		await expect(page).toHaveURL('/settings');
-		await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
-		await page.getByRole('link', { name: 'Back' }).click();
+/** The browser goes offline: the real switch, plus the event, which not every engine fires. */
+async function goOffline(page: Page) {
+	await page.context().setOffline(true);
+	await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+}
+
+async function goOnline(page: Page) {
+	await page.context().setOffline(false);
+	await page.evaluate(() => window.dispatchEvent(new Event('online')));
+}
+
+/** A device that can vibrate: Chromium on Android has it, WebKit never does. */
+async function withVibration(page: Page) {
+	await page.addInitScript(() => {
+		navigator.vibrate = () => true;
+	});
+}
+
+async function size(page: Page, screen: (typeof SCREENS)[number]) {
+	await page.setViewportSize({ width: screen.width, height: screen.height });
+}
+
+async function openSettings(page: Page, screen?: (typeof SCREENS)[number]) {
+	if (screen) await size(page, screen);
+	await page.goto('/settings');
+	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	if (screen) await expect(page.locator('html')).toHaveAttribute('data-view', screen.view);
+	// The view's own dialog, whatever it is titled: its name follows the nested view (Depth, Flagged questions).
+	return drawer(page);
+}
+
+/** The Settings view's dialog. A sheet opened over it is another dialog. */
+const drawer = (page: Page) => page.locator('dialog:not(.sheet)');
+
+/** One flag on a question the curriculum maps to a path, saved the way the lesson saves it. */
+const flagged = curriculum.drills.find((drill) => drill.deckId === flagDeck.id && drill.disposition !== 'retire')!;
+const flaggedQuestion = flagDeck.questions.find((question) => question.id === flagged.questionId)!;
+const flaggedTitle = flaggedQuestion.heading ?? plainText(flaggedQuestion.prompt, 90);
+const flaggedPath = curriculum.branches.flatMap((branch) => branch.paths).find((path) => path.id === flagged.pathId)!;
+const NOTE = 'The explanation overclaims.';
+
+async function seedFlag(page: Page) {
+	const flag = {
+		id: `${flagDeck.id}/${flagged.questionId}/question`,
+		at: '2026-11-20T12:00:00.000Z',
+		deckId: flagDeck.id,
+		questionId: flagged.questionId,
+		stage: 'question',
+		note: NOTE
+	};
+	await page.addInitScript(
+		([key, value]) => {
+			if (!localStorage.getItem(key)) localStorage.setItem(key, value);
+		},
+		['facet:v1:flags', JSON.stringify([flag])] as const
+	);
+}
+
+test.describe('settings view', () => {
+	for (const screen of SCREENS) {
+		test(`${screen.name} (${screen.width}x${screen.height}): rows, layout and axe, signed out`, async ({ page }) => {
+			await withVibration(page);
+			const dialog = await openSettings(page, screen);
+			// A full-screen view on the phone, the 400px right drawer elsewhere.
+			const box = (await dialog.boundingBox())!;
+			expect(box.width).toBe(screen.view === 'drawer' ? 400 : screen.width);
+			expect(box.height).toBe(screen.height);
+
+			for (const name of ['Sound effects', 'Haptics', 'Check on tap', 'Single-key shortcuts', 'Reduce effects']) {
+				await expect(dialog.getByRole('switch', { name })).toBeVisible();
+			}
+			// Appearance is gone.
+			await expect(dialog.getByText('Appearance')).toHaveCount(0);
+			await expect(dialog.getByRole('radio')).toHaveCount(0);
+			await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');
+			await expect(dialog.getByRole('button', { name: 'Flagged questions' })).toBeVisible();
+			await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
+			await expect(dialog.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', '/api/auth/google');
+			// No sync status line.
+			await expect(dialog.getByText(/Synced|Syncing|Waiting to reconnect|Sync failed/)).toHaveCount(0);
+			await expectNoViolations(page);
+		});
+
+		test(`${screen.name}: signed in shows the email with Sign out, and axe is clean`, async ({ page, request, baseURL }) => {
+			const account = await createAccount(request);
+			await signIn(page.context(), account, baseURL!);
+			const dialog = await openSettings(page, screen);
+			await expect(dialog.getByText(account.email, { exact: true })).toBeVisible();
+			await expect(dialog.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+			await expect(dialog.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
+			await expect(dialog.getByText(/Synced|Syncing|Waiting to reconnect|Sync failed/)).toHaveCount(0);
+			await expectNoViolations(page);
+		});
+
+		test(`${screen.name}: offline puts the Offline card first, and axe is clean`, async ({ page }) => {
+			const dialog = await openSettings(page, screen);
+			await expect(dialog.getByRole('heading', { name: 'Offline', level: 3 })).toHaveCount(0);
+			// The offline event is heard only after hydration.
+			await expect(async () => {
+				await goOffline(page);
+				await expect(dialog.getByRole('heading', { name: 'Offline', level: 3 })).toBeVisible({ timeout: 1000 });
+			}).toPass();
+			const card = dialog.getByRole('region', { name: 'Offline' });
+			await expect(card).toContainText('Answers are saved on this device and sync when you reconnect.');
+			// The first row: nothing in the settings column comes before it.
+			expect(await dialog.locator('.settings > section').first().getAttribute('aria-labelledby')).toBe('offline-heading');
+			await expectNoViolations(page);
+			await goOnline(page);
+			await expect(card).toHaveCount(0);
+		});
+
+		test(`${screen.name}: the Flagged questions list and the flag sheet pass axe`, async ({ page }) => {
+			await seedFlag(page);
+			const dialog = await openSettings(page, screen);
+			await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+			await expect(dialog.getByRole('heading', { name: 'Flagged questions', level: 2 })).toBeVisible();
+			await expect(dialog.getByText(flaggedTitle, { exact: true })).toBeVisible();
+			await expectNoViolations(page);
+			await dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) }).click();
+			await expect(page.getByRole('dialog', { name: flaggedTitle })).toBeVisible();
+			await expectNoViolations(page);
+		});
+
+		test(`${screen.name}: the Depth ${screen.view === 'fullscreen' ? 'sheet' : 'view'} passes axe`, async ({ page }) => {
+			const dialog = await openSettings(page, screen);
+			await dialog.getByRole('button', { name: /^Depth/ }).click();
+			const depth = screen.view === 'fullscreen' ? page.getByRole('dialog', { name: 'Depth' }) : dialog;
+			await expect(depth.getByRole('radio', { name: /Interview/ })).toBeChecked();
+			await expect(depth.getByRole('radio', { name: /Deeper fundamentals/ })).not.toBeChecked();
+			await expectNoViolations(page);
+		});
+	}
+
+	test('Close leaves, back to the home', async ({ page }) => {
+		const dialog = await openSettings(page);
+		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect(page).toHaveURL('/');
 	});
 
-	test('toggles and appearance persist on this device', async ({ page }) => {
-		await page.goto('/settings');
-		await page.getByRole('switch', { name: 'Sound effects' }).click();
-		await page.getByRole('switch', { name: 'Haptics' }).click();
-		await page.getByRole('switch', { name: 'Check on tap' }).click();
-		// Turning it on opens no dialog (#214).
-		await expect(page.getByRole('dialog')).toHaveCount(0);
+	test('is reached from the tree header and from the old menu', async ({ page }) => {
+		await page.goto('/tree');
+		await page.getByRole('link', { name: 'Settings' }).click();
+		await expect(page).toHaveURL('/settings');
+		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 
-		await page.getByRole('radio', { name: 'Dark', exact: true }).check();
-		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+		await page.goto('/decks');
+		await openMenu(page);
+		await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
+		await expect(page).toHaveURL('/settings');
+		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+	});
+});
+
+test.describe('preferences', () => {
+	test('switches persist on this device', async ({ page }) => {
+		await withVibration(page);
+		const dialog = await openSettings(page);
+		const names = ['Sound effects', 'Haptics', 'Check on tap'];
+		for (const name of names) await dialog.getByRole('switch', { name }).click();
+		await dialog.getByRole('switch', { name: 'Single-key shortcuts' }).click();
+		// Turning Check on tap on opens no dialog (#214).
+		await expect(page.getByRole('dialog')).toHaveCount(1);
+
 		await page.reload();
-		await expect(page.getByRole('switch', { name: 'Sound effects' })).toBeChecked();
-		await expect(page.getByRole('switch', { name: 'Haptics' })).toBeChecked();
-		await expect(page.getByRole('switch', { name: 'Check on tap' })).toBeChecked();
-		await expect(page.getByRole('radio', { name: 'Dark', exact: true })).toBeChecked();
-		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-		await expect(page.getByRole('dialog')).toHaveCount(0);
+		const again = drawer(page);
+		for (const name of names) await expect(again.getByRole('switch', { name })).toBeChecked();
+		await expect(again.getByRole('switch', { name: 'Single-key shortcuts' })).not.toBeChecked();
 	});
 
-	test('system appearance follows the device, and an explicit choice does not', async ({ page }) => {
-		await page.emulateMedia({ colorScheme: 'light' });
-		await page.goto('/settings');
-		await expect(page.getByRole('radio', { name: 'System', exact: true })).toBeChecked();
-		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-
-		await page.emulateMedia({ colorScheme: 'dark' });
-		await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-
-		await page.getByRole('radio', { name: 'Light', exact: true }).check();
-		await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-		await expect(page.locator('#theme-color-choice')).toHaveAttribute('content', '#f6f7fb');
+	test('Reduce effects starts from the OS setting, and a saved choice wins', async ({ page }) => {
+		// The suite runs with reduced motion on, so a device with no saved choice shows the switch on.
+		const dialog = await openSettings(page);
+		const reduce = dialog.getByRole('switch', { name: 'Reduce effects' });
+		await expect(reduce).toBeChecked();
+		await reduce.click();
+		await expect(page.locator('html')).toHaveAttribute('data-effects', 'full');
+		await page.reload();
+		await expect(drawer(page).getByRole('switch', { name: 'Reduce effects' })).not.toBeChecked();
+		await expect(page.locator('html')).toHaveAttribute('data-effects', 'full');
+		await drawer(page).getByRole('switch', { name: 'Reduce effects' }).click();
+		await expect(page.locator('html')).toHaveAttribute('data-effects', 'reduced');
 	});
 
-	test('sound and haptics fire only when their toggles are on', async ({ page }) => {
+	test('Haptics shows only on a device that can vibrate', async ({ page }) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(Navigator.prototype, 'vibrate', { value: undefined, configurable: true });
+		});
+		const dialog = await openSettings(page);
+		await expect(dialog.getByRole('switch', { name: 'Sound effects' })).toBeVisible();
+		await expect(dialog.getByRole('switch', { name: 'Haptics' })).toHaveCount(0);
+	});
+
+	test('sound and haptics fire only when their switches are on', async ({ page }) => {
 		await page.addInitScript(() => {
 			const target = window as Window & { __tones: number; __vibrations: number };
 			target.__tones = 0;
@@ -85,9 +245,9 @@ test.describe('settings', () => {
 		await expect.poll(() => page.evaluate(() => (window as Window & { __vibrations: number }).__vibrations)).toBe(0);
 		await primary(page).click();
 
-		await page.goto('/settings');
-		await page.getByRole('switch', { name: 'Sound effects' }).click();
-		await page.getByRole('switch', { name: 'Haptics' }).click();
+		const dialog = await openSettings(page);
+		await dialog.getByRole('switch', { name: 'Sound effects' }).click();
+		await dialog.getByRole('switch', { name: 'Haptics' }).click();
 		await page.goto(DECK_URL);
 		const second = await current(page, choices);
 		await pick(page, optionLabel(second, second.correct));
@@ -100,10 +260,7 @@ test.describe('settings', () => {
 
 	test('check on tap checks the pick and still requires the follow-up', async ({ page }) => {
 		await page.addInitScript(() => {
-			localStorage.setItem(
-				'facet:v1:preferences',
-				JSON.stringify({ sound: false, haptics: false, checkOnTap: true, theme: 'dark' })
-			);
+			localStorage.setItem('facet:v1:preferences', JSON.stringify({ sound: false, haptics: false, checkOnTap: true, theme: 'dark' }));
 		});
 		await openOldLesson(page);
 		await expect(page.getByRole('button', { name: 'Check', exact: true })).toHaveCount(0);
@@ -116,13 +273,11 @@ test.describe('settings', () => {
 		await expect(page.getByRole('button', { name: 'Check', exact: true })).toHaveCount(0);
 	});
 
+	// A saved theme still applies to the old pages until they are replaced (#224); Settings no longer offers it.
 	for (const theme of ['light', 'dark'] as const) {
-		test(`${theme} theme passes the axe scans`, async ({ page }) => {
+		test(`the ${theme} theme passes the axe scans on the old pages`, async ({ page }) => {
 			await page.addInitScript((choice) => {
-				localStorage.setItem(
-					'facet:v1:preferences',
-					JSON.stringify({ sound: false, haptics: false, checkOnTap: false, theme: choice })
-				);
+				localStorage.setItem('facet:v1:preferences', JSON.stringify({ sound: false, haptics: false, checkOnTap: false, theme: choice }));
 			}, theme);
 
 			await page.goto('/');
@@ -131,17 +286,6 @@ test.describe('settings', () => {
 
 			await page.goto('/progress');
 			await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
-			await expectNoViolations(page);
-
-			await page.goto('/flags');
-			await expect(page.getByRole('heading', { name: 'Flagged questions' })).toBeVisible();
-			await expectNoViolations(page);
-
-			await page.goto('/settings');
-			await expect(page.getByRole('switch', { name: 'Sound effects' })).toBeVisible();
-			await expectNoViolations(page);
-			await page.getByRole('switch', { name: 'Check on tap' }).click();
-			await expect(page.getByRole('dialog')).toHaveCount(0);
 			await expectNoViolations(page);
 
 			await page.goto(DECK_URL);
@@ -154,30 +298,167 @@ test.describe('settings', () => {
 	}
 });
 
-// The thumb of an on switch must stand out from its track (3:1 for non-text contrast), in both themes.
+test.describe('depth', () => {
+	for (const screen of [SCREENS[0], SCREENS[2]]) {
+		test(`${screen.name}: choosing Deeper fundamentals and saving changes the row, the tree and survives a reload`, async ({ page }) => {
+			await seed(page, []);
+			const dialog = await openSettings(page, screen);
+			await dialog.getByRole('button', { name: /^Depth/ }).click();
+			const depth = screen.view === 'fullscreen' ? page.getByRole('dialog', { name: 'Depth' }) : dialog;
+			// The two choices, each with its one-line description.
+			await expect(depth.getByRole('radio', { name: 'Interview What coding interviews ask' })).toBeChecked();
+			await depth.getByRole('radio', { name: 'Deeper fundamentals Adds algorithms-course topics' }).check();
+			await depth.getByRole('button', { name: 'Save' }).click();
+			await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Deeper fundamentals');
+
+			await page.reload();
+			await expect(drawer(page).getByRole('button', { name: /^Depth/ })).toContainText('Deeper fundamentals');
+			await page.goto('/tree');
+			await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(1);
+		});
+	}
+
+	test('a view in the drawer has a Back control, and leaving without saving keeps the level', async ({ page }) => {
+		const dialog = await openSettings(page, SCREENS[2]);
+		await dialog.getByRole('button', { name: /^Depth/ }).click();
+		await expect(dialog.getByRole('heading', { name: 'Depth', level: 2 })).toBeFocused();
+		await dialog.getByRole('radio', { name: /Deeper fundamentals/ }).check();
+		await dialog.getByRole('button', { name: 'Back' }).click();
+		await expect(dialog.getByRole('heading', { name: 'Settings', level: 2 })).toBeVisible();
+		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');
+	});
+
+	test('the row and the choices follow the level the app applies, even when another tab changed it', async ({ page }) => {
+		const dialog = await openSettings(page, SCREENS[2]);
+		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');
+		// Another tab saves the deeper level: storage is what the tree and lessons read.
+		await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ depth: 'deep' })), 'facet:v1:preferences');
+		await dialog.getByRole('button', { name: /^Depth/ }).click();
+		await expect(dialog.getByRole('radio', { name: /Deeper fundamentals/ })).toBeChecked();
+		await dialog.getByRole('button', { name: 'Back' }).click();
+		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Deeper fundamentals');
+	});
+
+	test('on the phone the Depth sheet closes without saving', async ({ page }) => {
+		const dialog = await openSettings(page, SCREENS[0]);
+		await dialog.getByRole('button', { name: /^Depth/ }).click();
+		const sheet = page.getByRole('dialog', { name: 'Depth' });
+		await sheet.getByRole('radio', { name: /Deeper fundamentals/ }).check();
+		await page.keyboard.press('Escape');
+		await expect(sheet).toBeHidden();
+		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');
+	});
+});
+
+test.describe('flagged questions', () => {
+	test('lists each flag with its question, path and note, and opens it as a sheet', async ({ page }) => {
+		await seedFlag(page);
+		const dialog = await openSettings(page);
+		await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+		const row = dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) });
+		await expect(row).toContainText(flaggedPath.title);
+		await expect(row).toContainText(NOTE);
+		await row.click();
+
+		const sheet = page.getByRole('dialog', { name: flaggedTitle });
+		await expect(sheet).toContainText(flaggedPath.title);
+		await expect(sheet).toContainText(NOTE);
+		const link = sheet.getByRole('link', { name: 'Open as GitHub issue' });
+		const url = new URL((await link.getAttribute('href'))!);
+		expect(url.origin + url.pathname).toBe('https://github.com/knakamura13/facet-learning/issues/new');
+		expect(url.searchParams.get('title')).toContain(flagged.questionId);
+		expect(url.searchParams.get('body')).toContain(NOTE);
+		await expect(link).toHaveAttribute('target', '_blank');
+		await expect(link).toHaveAttribute('rel', /noopener/);
+
+		await sheet.getByRole('button', { name: 'Remove flag' }).click();
+		await expect(sheet).toBeHidden();
+		await expect(dialog.getByText('Nothing flagged.')).toBeVisible();
+		await expect.poll(() => page.evaluate(() => localStorage.getItem('facet:v1:flags'))).toContain('"removed":true');
+	});
+
+	test('shows Nothing flagged. when there are none', async ({ page }) => {
+		const dialog = await openSettings(page);
+		await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+		await expect(dialog.getByText('Nothing flagged.')).toBeVisible();
+	});
+
+	test('a flag saved in a lesson is listed here', async ({ page }) => {
+		await openOldLesson(page);
+		const question = await currentQuestion(page);
+		await answerMain(page, question, question.correct);
+		await page.getByRole('button', { name: 'Flag this question' }).click();
+		const flag = page.getByRole('dialog', { name: 'Flag this question' });
+		await flag.getByLabel('What looks wrong?').fill(NOTE);
+		await flag.getByRole('button', { name: 'Save flag' }).click();
+
+		const dialog = await openSettings(page);
+		await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+		await expect(dialog.getByText(NOTE)).toBeVisible();
+	});
+});
+
+test('a flag removed on another device closes its open sheet', async ({ browser, page, request, baseURL }) => {
+	const account = await createAccount(request);
+	await signIn(page.context(), account, baseURL!);
+	await seedFlag(page);
+	// Device A opens the flag's sheet; its first sync sends the flag to the server.
+	const dialog = await openSettings(page);
+	await expect.poll(async () => (await serverState(request, account, baseURL!)).flags.length).toBe(1);
+	await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+	await dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) }).click();
+	const sheet = page.getByRole('dialog', { name: flaggedTitle });
+	await expect(sheet).toBeVisible();
+
+	// Device B removes it.
+	const other = await browser.newContext({ baseURL });
+	await signIn(other, account, baseURL!);
+	const phone = await other.newPage();
+	await phone.goto('/settings');
+	await phone.getByRole('button', { name: 'Flagged questions' }).click();
+	await phone.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) }).click();
+	await phone.getByRole('button', { name: 'Remove flag' }).click();
+	await expect.poll(async () => (await serverState(request, account, baseURL!)).flags.some((flag) => flag.removed)).toBe(true);
+	await other.close();
+
+	// Device A hears of it on its next sync: the sheet closes and the list is empty.
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+	await expect(sheet).toBeHidden();
+	await expect(drawer(page).getByText('Nothing flagged.')).toBeVisible();
+});
+
+test.describe('account', () => {
+	test('Sign out returns the row to the signed-out text', async ({ page, request, baseURL }) => {
+		const account = await createAccount(request);
+		await signIn(page.context(), account, baseURL!);
+		const dialog = await openSettings(page);
+		await dialog.getByRole('button', { name: 'Sign out', exact: true }).click();
+		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
+		await expect(dialog.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+	});
+});
+
+// The thumb of an on switch must stand out from its track (3:1 for non-text contrast).
 test('an on switch shows its thumb', async ({ page }) => {
-	await page.goto('/settings');
-	const sound = page.getByRole('switch', { name: 'Sound effects' });
+	const dialog = await openSettings(page);
+	const sound = dialog.getByRole('switch', { name: 'Sound effects' });
 	if (!(await sound.isChecked())) await sound.click();
 	await expect(sound).toBeChecked();
-	for (const theme of ['dark', 'light']) {
-		const ratio = await sound.evaluate((input, theme) => {
-			document.documentElement.dataset.theme = theme;
-			const track = input.parentElement!.querySelector('.track')!;
-			const context = document.createElement('canvas').getContext('2d')!;
-			function luminance(color: string) {
-				context.fillStyle = color;
-				context.fillRect(0, 0, 1, 1);
-				const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3), (byte) => {
-					const value = byte / 255;
-					return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-				});
-				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-			}
-			const thumb = luminance(getComputedStyle(track, '::after').backgroundColor);
-			const fill = luminance(getComputedStyle(track).backgroundColor);
-			return (Math.max(thumb, fill) + 0.05) / (Math.min(thumb, fill) + 0.05);
-		}, theme);
-		expect(ratio, theme).toBeGreaterThanOrEqual(3);
-	}
+	const ratio = await sound.evaluate((input) => {
+		const track = input.parentElement!.querySelector('.track')!;
+		const context = document.createElement('canvas').getContext('2d')!;
+		function luminance(color: string) {
+			context.fillStyle = color;
+			context.fillRect(0, 0, 1, 1);
+			const [r, g, b] = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3), (byte) => {
+				const value = byte / 255;
+				return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		}
+		const thumb = luminance(getComputedStyle(track, '::after').backgroundColor);
+		const fill = luminance(getComputedStyle(track).backgroundColor);
+		return (Math.max(thumb, fill) + 0.05) / (Math.min(thumb, fill) + 0.05);
+	});
+	expect(ratio).toBeGreaterThanOrEqual(3);
 });

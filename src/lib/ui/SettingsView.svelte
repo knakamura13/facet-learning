@@ -1,0 +1,492 @@
+<!--
+	Settings (UI build 19, lesson decisions log 2026-11-26 and 2026-11-28, tree home log 2026-11-27): a
+	full-screen view on the phone and the 400px right drawer elsewhere, both through ViewDrawer. Rows:
+	an 'Offline' card first while offline; Preferences (switches); Content ('Depth' and 'Flagged
+	questions', each opening a view); Account. Depth and Flagged questions replace the drawer's content
+	with a back control, except that Depth is a bottom sheet in phone portrait. A flag opens its own
+	sheet. What each row reads and writes lives in the stores; this file only draws it.
+-->
+<script lang="ts">
+	import { tick, untrack } from 'svelte';
+	import type { Curriculum } from '$lib/content/curriculum';
+	import { DEFAULT_LEVEL, type Depth } from '$lib/content/depth';
+	import type { Deck } from '$lib/content/schema';
+	import { issueUrl } from '$lib/flags/issueUrl';
+	import { refreshStatus } from '$lib/nav/status.svelte';
+	import { learnerDepth, preferences, setPreference } from '$lib/preferences/store.svelte';
+	import { DEPTH_LEVELS, depthTitle } from '$lib/settings/depthLevels';
+	import { flagEntries, type FlagEntry } from '$lib/settings/flagEntries';
+	import { setShortcuts, shortcuts } from '$lib/settings/shortcuts.svelte';
+	import { getRepository, type Flag } from '$lib/storage';
+	import { account, signOut, syncSoon } from '$lib/sync/store.svelte';
+	import Button from './Button.svelte';
+	import { effects } from './effects.svelte';
+	import Icon from './Icon.svelte';
+	import Sheet from './Sheet.svelte';
+	import Switch from './Switch.svelte';
+	import ViewDrawer from './ViewDrawer.svelte';
+
+	let { curriculum, loadDeck, opener, open = $bindable(false) }: {
+		curriculum: Curriculum;
+		/** Loads one deck, for the text of a flagged question. */
+		loadDeck: (deckId: string) => Promise<Deck | undefined>;
+		opener: HTMLButtonElement | undefined;
+		open?: boolean;
+	} = $props();
+
+	type View = 'settings' | 'depth' | 'flags';
+	let view = $state<View>('settings');
+
+	// Phone portrait is the one layout where Depth is a sheet: `layout.js` marks it on <html>.
+	let portrait = $state(false);
+	// Only a device that can vibrate gets the Haptics switch.
+	let canVibrate = $state(false);
+	function measure() {
+		portrait = document.documentElement.dataset.view === 'fullscreen';
+		canVibrate = typeof navigator.vibrate === 'function';
+	}
+	$effect(measure);
+
+	// Closing the drawer ends whatever was open in it.
+	$effect(() => {
+		if (!open) view = 'settings';
+	});
+
+	const title = $derived(view === 'flags' ? 'Flagged questions' : view === 'depth' && !portrait ? 'Depth' : 'Settings');
+
+	// ---- Depth ----
+	// The level the rest of the app applies is read from storage on every use (`learnerDepth`), so the row
+	// reads it the same way: after a change made in another tab, and when storage refuses a write, it
+	// still names the level the tree and lessons use. Read again whenever the view comes into sight.
+	let level = $state<Depth>(DEFAULT_LEVEL);
+	let draft = $state<Depth>(DEFAULT_LEVEL);
+	$effect(() => {
+		if (open && view === 'settings') level = learnerDepth();
+	});
+
+	function openDepth() {
+		level = learnerDepth();
+		draft = level;
+		view = 'depth';
+	}
+
+	function saveDepth() {
+		setPreference('depth', draft);
+		level = learnerDepth();
+		// Counts and suggestions follow the level.
+		refreshStatus();
+		view = 'settings';
+	}
+
+	// ---- Flagged questions ----
+	let flags = $state<Flag[]>([]);
+	let decks = $state<ReadonlyMap<string, Deck>>(new Map());
+	const entries = $derived(flagEntries(flags, curriculum, decks));
+	// The flag's id, not a copy of its entry: the title arrives when its deck loads, and a sync can
+	// change or remove the flag while its sheet is open.
+	let pickedId = $state<string>();
+	const picked = $derived(entries.find((entry) => entry.flag.id === pickedId));
+	let flagSheetOpen = $state(false);
+	$effect(() => {
+		if (flagSheetOpen && !picked) flagSheetOpen = false;
+	});
+	let listRoot = $state<HTMLElement>();
+
+	// The list is read when the view opens, and again when a sync brings flags from another device.
+	$effect(() => {
+		if (view !== 'flags') return;
+		void account.version;
+		// A local copy: reading `flags` back here would make this effect depend on what it writes.
+		const list = getRepository().flags();
+		flags = list;
+		const missing = [...new Set(list.map((flag) => flag.deckId))].filter((id) => !untrack(() => decks).has(id));
+		for (const id of missing) {
+			// A deck that fails to load leaves its flags titled by question id, which still opens.
+			void loadDeck(id).then(
+				(deck) => {
+					if (deck) decks = new Map(untrack(() => decks)).set(id, deck);
+				},
+				() => undefined
+			);
+		}
+	});
+
+	function openFlag(entry: FlagEntry) {
+		pickedId = entry.flag.id;
+		flagSheetOpen = true;
+	}
+
+	async function removeFlag(entry: FlagEntry) {
+		const repository = getRepository();
+		repository.removeFlag(entry.flag.id);
+		flags = repository.flags();
+		syncSoon();
+		flagSheetOpen = false;
+		// The row that opened the sheet is gone, so focus goes to the list instead of the page.
+		await tick();
+		listRoot?.focus();
+	}
+</script>
+
+{#snippet depthChoices()}
+	<fieldset class="levels">
+		<legend class="visually-hidden">Depth</legend>
+		{#each DEPTH_LEVELS as choice (choice.id)}
+			<label class="level">
+				<input type="radio" name="depth" value={choice.id} checked={draft === choice.id} onchange={() => (draft = choice.id)} />
+				<span class="dot" aria-hidden="true"></span>
+				<span class="copy">
+					<span class="name">{choice.title}</span>
+					<span class="hint">{choice.description}</span>
+				</span>
+			</label>
+		{/each}
+	</fieldset>
+{/snippet}
+
+<ViewDrawer {opener} bind:open {title} onback={view === 'settings' || (view === 'depth' && portrait) ? undefined : () => (view = 'settings')}>
+	{#if view === 'flags'}
+		<div class="flags" tabindex="-1" bind:this={listRoot}>
+			{#if entries.length === 0}
+				<p class="empty">Nothing flagged.</p>
+			{:else}
+				<ul class="rows">
+					{#each entries as entry (entry.flag.id)}
+						<li>
+							<button type="button" class="flag" onclick={() => openFlag(entry)}>
+								<span class="question">{entry.title}</span>
+								{#if entry.pathTitle}
+									<span class="path" style:color="var(--branch-{entry.branchId})">{entry.pathTitle}</span>
+								{/if}
+								{#if entry.flag.note}<span class="note">{entry.flag.note}</span>{/if}
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	{:else if view === 'depth' && !portrait}
+		{@render depthChoices()}
+		<div class="save"><Button onclick={saveDepth}>Save</Button></div>
+	{:else}
+		<div class="settings">
+			{#if account.offline}
+				<!-- The first row while offline (#222). It goes away on reconnect. -->
+				<section class="offline" aria-labelledby="offline-heading">
+					<h3 id="offline-heading">Offline</h3>
+					<p>Answers are saved on this device and sync when you reconnect.</p>
+				</section>
+			{/if}
+
+			<section aria-labelledby="preferences-heading">
+				<h3 id="preferences-heading">Preferences</h3>
+				<Switch
+					label="Sound effects"
+					hint="Short sounds on right and wrong answers."
+					checked={preferences.sound}
+					onchange={(on) => setPreference('sound', on)}
+				/>
+				{#if canVibrate}
+					<Switch
+						label="Haptics"
+						hint="A short buzz on right and wrong answers."
+						checked={preferences.haptics}
+						onchange={(on) => setPreference('haptics', on)}
+					/>
+				{/if}
+				<Switch
+					label="Check on tap"
+					hint="Tapping an answer checks it at once, with no Check button."
+					checked={preferences.checkOnTap}
+					onchange={(on) => setPreference('checkOnTap', on)}
+				/>
+				<Switch
+					label="Single-key shortcuts"
+					hint="1 to 9 choose an answer, and / filters the decks."
+					checked={shortcuts.enabled}
+					onchange={setShortcuts}
+				/>
+				<Switch
+					label="Reduce effects"
+					hint="Slides become fades, and ambient motion stops."
+					checked={effects.reduced}
+					onchange={(on) => effects.set(on)}
+				/>
+			</section>
+
+			<section aria-labelledby="content-heading">
+				<h3 id="content-heading">Content</h3>
+				<button type="button" class="nav" onclick={openDepth}>
+					<span class="name">Depth</span>
+					<span class="value">{depthTitle(level)}</span>
+					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
+				</button>
+				<button type="button" class="nav" onclick={() => (view = 'flags')}>
+					<span class="name">Flagged questions</span>
+					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
+				</button>
+			</section>
+
+			{#if account.status === 'signedIn' || account.status === 'signedOut'}
+				<section aria-labelledby="account-heading">
+					<h3 id="account-heading">Account</h3>
+					<div class="account">
+						{#if account.status === 'signedIn'}
+							<p class="who">{account.user?.email}</p>
+							<button type="button" class="link" onclick={() => void signOut()}>Sign out</button>
+						{:else}
+							<p class="who">Progress is on this device only</p>
+							<!-- A full navigation: the sign-in hop leaves the app for Google and returns. -->
+							<a class="link" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
+						{/if}
+					</div>
+				</section>
+			{/if}
+		</div>
+	{/if}
+
+	{#if portrait}
+		<Sheet open={view === 'depth'} title="Depth" onclose={() => (view = 'settings')}>
+			{@render depthChoices()}
+			{#snippet actions()}
+				<Button onclick={saveDepth}>Save</Button>
+			{/snippet}
+		</Sheet>
+	{/if}
+
+	<Sheet bind:open={flagSheetOpen} title={picked?.title ?? 'Flagged question'}>
+		{#if picked}
+			{#if picked.pathTitle}
+				<p class="sheet-path" style:color="var(--branch-{picked.branchId})">{picked.pathTitle}</p>
+			{/if}
+			{#if picked.flag.stage === 'followUp'}<p class="sheet-note">Flagged on the follow-up question.</p>{/if}
+			{#if picked.flag.note}<p class="sheet-note">{picked.flag.note}</p>{/if}
+		{/if}
+		{#snippet actions()}
+			{#if picked}
+				<Button href={issueUrl(picked.flag)} external>Open as GitHub issue</Button>
+				<Button variant="secondary" onclick={() => picked && void removeFlag(picked)}>Remove flag</Button>
+			{/if}
+		{/snippet}
+	</Sheet>
+</ViewDrawer>
+
+<svelte:window onresize={measure} />
+
+<style>
+	.settings {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
+		padding-bottom: var(--space-6);
+	}
+
+	h3 {
+		margin-bottom: var(--space-1);
+		color: var(--color-text-secondary);
+		font-size: var(--text-caption-size);
+		line-height: var(--text-caption-line);
+		font-weight: var(--text-label-weight);
+	}
+
+	/* The Offline card (#222): a bordered row, Mist text. */
+	.offline {
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--color-border-default);
+		border-radius: var(--radius-card);
+		background: var(--color-surface-inset);
+	}
+
+	.offline h3 {
+		margin-bottom: 2px;
+		color: var(--color-text-primary);
+		font-size: var(--text-body-size);
+		line-height: var(--text-body-line);
+	}
+
+	.offline p {
+		color: var(--color-text-secondary);
+		font-size: var(--text-caption-size);
+		line-height: var(--text-caption-line);
+	}
+
+	/* A row that opens a view: name, the current value in Mist, a right chevron. */
+	.nav {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		width: 100%;
+		min-height: 56px;
+		text-align: left;
+	}
+
+	.nav .name {
+		flex: 1;
+	}
+
+	.value {
+		color: var(--color-text-secondary);
+		font-size: var(--text-caption-size);
+	}
+
+	.chevron {
+		display: grid;
+		flex: none;
+		color: var(--color-icon-muted);
+		transform: rotate(-90deg);
+	}
+
+	.account {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		min-height: 56px;
+	}
+
+	.who {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	/* 'Sign in' and 'Sign out' sit at the row's right end as underlined text, a 44px target. */
+	.link {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		min-height: 44px;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		font-weight: var(--text-label-weight);
+	}
+
+	/* The Depth choices: two squared cards with a radio, a title and one line. */
+	.levels {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		min-width: 0;
+		border: 0;
+	}
+
+	.level {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 64px;
+		padding: var(--space-3) var(--space-4);
+		border: 1px solid var(--color-border-default);
+		border-radius: var(--radius-control);
+		background: var(--color-surface-inset);
+		cursor: pointer;
+	}
+
+	.level:has(input:checked) {
+		border-color: var(--color-action-primary);
+	}
+
+	.level:has(input:focus-visible) {
+		outline: 2px solid var(--color-focus-ring);
+		outline-offset: 2px;
+	}
+
+	.level input {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.dot {
+		flex: none;
+		width: 20px;
+		height: 20px;
+		border: 2px solid var(--color-border-strong);
+		border-radius: 50%;
+	}
+
+	.level:has(input:checked) .dot {
+		border: 6px solid var(--color-action-primary);
+	}
+
+	.copy {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.name {
+		font-weight: var(--text-label-weight);
+	}
+
+	.hint {
+		color: var(--color-text-secondary);
+		font-size: var(--text-caption-size);
+		line-height: var(--text-caption-line);
+	}
+
+	.save {
+		padding-top: var(--space-5);
+	}
+
+	/* Flagged questions: a plain list, hairline dividers. */
+	.flags {
+		outline: none;
+	}
+
+	.rows {
+		list-style: none;
+	}
+
+	.rows li + li {
+		border-top: 1px solid var(--color-border-default);
+	}
+
+	.flag {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		width: 100%;
+		padding: var(--space-3) 0;
+		text-align: left;
+	}
+
+	.question {
+		font-weight: var(--text-label-weight);
+	}
+
+	.path {
+		font-size: var(--text-caption-size);
+		line-height: var(--text-caption-line);
+	}
+
+	.note {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		color: var(--color-text-secondary);
+		font-size: var(--text-caption-size);
+		line-height: var(--text-caption-line);
+		overflow-wrap: anywhere;
+	}
+
+	.empty {
+		color: var(--color-text-secondary);
+	}
+
+	.sheet-path,
+	.sheet-note {
+		font-size: var(--text-label-size);
+		line-height: var(--text-label-line);
+		overflow-wrap: anywhere;
+	}
+
+	.sheet-note {
+		color: var(--color-text-secondary);
+	}
+</style>

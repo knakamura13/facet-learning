@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
+import { PREFERENCES_KEY } from '../src/lib/preferences/preferences.ts';
 import { allDecks, deck, openMenu } from './helpers';
 import { current } from './learn-helpers';
 import { failedHistory, history, seed } from './seed';
@@ -25,7 +26,7 @@ test.describe('the menu', () => {
 		await openMenu(page);
 		await expect(drawer(page)).toBeVisible();
 		await expect(page.locator('button[aria-haspopup="dialog"]')).toHaveAttribute('aria-expanded', 'true');
-		for (const name of ['Home', 'All decks', 'Progress', 'Flagged questions']) {
+		for (const name of ['Home', 'All decks', 'Progress', 'Settings']) {
 			await expect(drawer(page).getByRole('link', { name })).toBeVisible();
 		}
 
@@ -78,6 +79,8 @@ test.describe('decks', () => {
 	});
 
 	test('filters by words in the title or description, and "/" moves to the filter', async ({ page }) => {
+		// The page lists every deck at the Deep level; the default, Interview, hides decks with only deep questions.
+		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ depth: 'deep' })), PREFERENCES_KEY);
 		await page.goto('/decks');
 		const filter = page.getByRole('searchbox', { name: 'Filter decks' });
 		// The page is prerendered, so "/" works only once it has hydrated. WebKit can finish that after the load event.
