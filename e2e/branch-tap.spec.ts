@@ -123,3 +123,44 @@ test('Practice opens practice across the branch', async ({ page }) => {
 	await panel(page).getByRole('link', { name: 'Practice' }).click();
 	await expect(page).toHaveURL(new RegExp(`/practice\\?branch=${BRANCH.id}$`));
 });
+
+// Codex on PR 249: a placed card must not keep resettling the camera, which redrew the tree and
+// re-placed every label every 120 ms while the card stayed open.
+test.describe('an open card leaves an idle tree idle', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	async function redrawsWhileIdle(page: Page) {
+		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.waitForTimeout(1000);
+		await page.evaluate(() => ((window as unknown as { __treeDraws: number }).__treeDraws = 0));
+		await page.waitForTimeout(1500);
+		return page.evaluate(() => (window as unknown as { __treeDraws: number }).__treeDraws);
+	}
+
+	test.beforeEach(async ({ page }) => {
+		// Count clears of the tree canvas: it is cleared once per redraw.
+		await page.addInitScript(() => {
+			const counter = window as unknown as { __treeDraws: number };
+			counter.__treeDraws = 0;
+			const clear = CanvasRenderingContext2D.prototype.clearRect;
+			CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+				if (this.canvas.classList.contains('tree')) counter.__treeDraws++;
+				return clear.apply(this, args);
+			};
+		});
+	});
+
+	test('the branch card', async ({ page }) => {
+		await openBranch(page);
+		expect(await redrawsWhileIdle(page)).toBe(0);
+	});
+
+	test('the path card', async ({ page }) => {
+		await page.goto('/tree');
+		const path = BRANCH.paths[0]!;
+		await expect(pathNode(page, path.title)).toBeVisible();
+		await pathNode(page, path.title).dispatchEvent('click');
+		await expect(page.getByRole('dialog', { name: path.title })).toBeVisible();
+		expect(await redrawsWhileIdle(page)).toBe(0);
+	});
+});

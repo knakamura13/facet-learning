@@ -190,6 +190,9 @@
 		}
 	}
 
+	/** Where a card sits, rounded to whole px: equal keys mean the card did not move. */
+	const rectKey = (rect: Rect | null) => (rect ? `${Math.round(rect.x)},${Math.round(rect.y)},${Math.round(rect.w)},${Math.round(rect.h)}` : '');
+
 	// ---------- a tapped branch's bar or card (#208) ----------
 
 	let branchOpen = $state<string | null>(null);
@@ -221,10 +224,14 @@
 		return cornerCard({ box, edge: { top: edge, right: edge, bottom: edge, left: edge }, card: { w: branchSize.w, h: branchSize.h }, anchor, nodes: geometry.nodes });
 	});
 
-	// Labels keep out of the card, so a card that moves relabels once it is placed.
+	// Labels keep out of the card, so a card that moves relabels once it is placed. Only a real move
+	// counts: a settle makes a fresh rectangle in the same place, which must not settle again.
+	let placedBranch = '';
 	$effect(() => {
-		void branchRect;
-		settleSoon();
+		const key = rectKey(branchRect);
+		if (key === placedBranch) return;
+		placedBranch = key;
+		if (key) settleSoon();
 	});
 
 	let focusBranch = $state(false);
@@ -308,10 +315,13 @@
 		});
 	});
 
-	// Labels keep out of the card, so a card that moves relabels once it is placed.
+	// Labels keep out of the card, so a card that moves relabels once it is placed (see the branch card).
+	let placedCard = '';
 	$effect(() => {
-		void cardRect;
-		settleSoon();
+		const key = rectKey(cardRect);
+		if (key === placedCard) return;
+		placedCard = key;
+		if (key) settleSoon();
 	});
 
 	// Focus moves into the panel once it shows: the card stays hidden until it is placed, and a
