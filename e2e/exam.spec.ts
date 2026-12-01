@@ -140,15 +140,23 @@ test.describe('checkpoint exam', () => {
 		await seed(page, attempts(teaching, true, 10));
 		await page.goto('/tree');
 		await expect(pathNode(page, 'Arrays and strings')).toHaveAccessibleName(/^Arrays and strings, Started, \d+ to review$/);
+		await page.goto('/review');
+		await expect(page.getByRole('progressbar')).toBeVisible();
+		const everything = Number(await page.getByRole('progressbar').getAttribute('aria-valuemax'));
 		await page.goto(`/review?skill=${drill.skillId}`);
-		await expect(page.getByText('due today on this skill')).toBeVisible();
-		await currentQuestionAny(page);
+		await expect(page).toHaveURL(/\/review\?skill=/);
+		await expect(page.getByRole('progressbar')).toBeVisible();
+		const one = Number(await page.getByRole('progressbar').getAttribute('aria-valuemax'));
+		expect(one).toBeGreaterThan(0);
+		expect(one).toBeLessThan(everything);
 	});
 
 	test('a review limited to an unknown skill shows the usual queue', async ({ page }) => {
 		await seed(page, attempts(teaching, true, 10));
+		await page.goto('/review');
+		const everything = await page.getByRole('progressbar').getAttribute('aria-valuemax');
 		await page.goto('/review?skill=nonsense');
-		await expect(page.getByText('Questions due today, most overdue first')).toBeVisible();
+		await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuemax', everything!);
 	});
 
 	test('the exam page has no accessibility violations', async ({ page }) => {

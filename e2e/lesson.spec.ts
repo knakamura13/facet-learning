@@ -78,7 +78,7 @@ test.describe('the lesson loop', () => {
 		const question = await currentQuestion(page);
 		const prompts = new Set<string>();
 		for (const option of question.options.filter((candidate) => candidate.id !== question.correct)) {
-			await page.goto('/review');
+			await page.goto('/weak');
 			// The shuffled order differs per load, so look up the same question again.
 			let current = await currentQuestion(page);
 			while (current.id !== question.id) {
@@ -143,7 +143,7 @@ test.describe('the lesson loop', () => {
 
 		const attempts = (
 			await page.evaluate(() => JSON.parse(localStorage.getItem('facet:v1:attempts') ?? '[]'))
-		).filter((attempt: { id: string }) => !attempt.id.startsWith('seed-'));
+		).filter((attempt: { id: string }) => !attempt.id.startsWith('failed-'));
 		expect(attempts).toHaveLength(deck.questions.length);
 		expect(attempts.filter((attempt: { correct: boolean }) => !attempt.correct)).toHaveLength(2);
 		// Review can swap a due card for a variant from another deck (#41), so the deck is not checked.
@@ -234,7 +234,7 @@ test.describe('leaving and keyboard use', () => {
 		await expect(dialog).toBeVisible();
 		await dialog.getByRole('button', { name: 'Keep going' }).click();
 		await expect(dialog).toBeHidden();
-		await expect(page).toHaveURL('/review');
+		await expect(page).toHaveURL('/weak');
 
 		await page.getByRole('button', { name: 'Quit lesson' }).click();
 		await dialog.getByRole('button', { name: 'End session' }).click();

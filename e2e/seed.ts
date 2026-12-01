@@ -50,10 +50,10 @@ export function failedHistory(daysAgo: number) {
 }
 
 /**
- * The old lesson screen still runs review, weak spots and exams. With every question of
- * the deck due, /review plays the whole deck on it.
+ * The old lesson screen still runs weak spots and exams until #224. With every question of the deck
+ * missed, /weak plays the whole deck on it.
  */
 export async function openOldLesson(page: Page) {
-	await seed(page, history(3));
-	await page.goto('/review');
+	await seed(page, failedHistory(3));
+	await page.goto('/weak');
 }
