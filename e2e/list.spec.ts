@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { PREFERENCES_KEY } from '../src/lib/preferences/preferences.ts';
 
 // The outline list and its search (UI build slice 9): the keyboard and screen-reader alternative to the tree.
 
@@ -142,6 +143,8 @@ test('a skill row starts that lesson', async ({ page }) => {
 });
 
 test('searching "order" keeps matches and their ancestors, bolds the match and drops the next-step mark', async ({ page }) => {
+	// The design example counts matches in the whole curriculum, which the Deep level shows (the default is Interview).
+	await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ depth: 'deep' })), PREFERENCES_KEY);
 	const dialog = await openList(page);
 	const field = dialog.getByRole('searchbox', { name: 'Search paths and skills' });
 	await field.fill('order');
