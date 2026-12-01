@@ -3,6 +3,7 @@
 	progress segment per question below. The summary passes no `total`, so it shows only its title.
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import ProgressSegments from './ProgressSegments.svelte';
 
@@ -11,15 +12,16 @@
 		total,
 		done = 0,
 		onquit,
-		quitLabel = 'Quit lesson'
-	}: { title: string; total?: number; done?: number; onquit: () => void; quitLabel?: string } = $props();
+		quitLabel = 'Quit lesson',
+		actions
+	}: { title: string; total?: number; done?: number; onquit: () => void; quitLabel?: string; actions?: Snippet } = $props();
 </script>
 
 <header class="bar">
 	<div class="row">
 		<button type="button" class="quit" aria-label={quitLabel} onclick={onquit}><Icon name="close" /></button>
 		<p class="title">{title}</p>
-		<span class="balance" aria-hidden="true"></span>
+		{#if actions}{@render actions()}{:else}<span class="balance" aria-hidden="true"></span>{/if}
 	</div>
 	{#if total}
 		<ProgressSegments {total} {done} />
