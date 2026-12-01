@@ -47,6 +47,20 @@ for (const screen of SCREENS) {
 				return count;
 			});
 			expect(painted).toBeGreaterThan(1000);
+			// Nothing is drawn under a label: edges by the label rules, the radar's axes by breaking around them.
+			const under = await page.locator('canvas.tree').evaluate((canvas: HTMLCanvasElement) => {
+				const g = canvas.getContext('2d')!;
+				const scale = canvas.width / canvas.clientWidth;
+				return [...document.querySelectorAll('.labels .label:not(.measure)')].map((label) => {
+					const r = label.getBoundingClientRect();
+					const data = g.getImageData(Math.round(r.x * scale), Math.round(r.y * scale), Math.max(1, Math.round(r.width * scale)), Math.max(1, Math.round(r.height * scale))).data;
+					let count = 0;
+					for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) count++;
+					return `${label.textContent}: ${count}`;
+				});
+			});
+			expect(under.length).toBeGreaterThan(0);
+			expect(under.filter((line) => !line.endsWith(': 0'))).toEqual([]);
 			expect(await violations(page)).toEqual([]);
 		});
 

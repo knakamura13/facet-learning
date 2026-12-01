@@ -1161,7 +1161,10 @@
 		dirty = true;
 	});
 
-	/** The pointer as a light on the radar: where it leans its shine and glow. */
+	/** Clear space between a label and an axis that runs under it, in px. */
+	const AXIS_GAP = 3;
+
+	/** The pointer as a light on the radar: where it leans its shine. */
 	const radarLight = (): Point | null => (pointer && pointerLight > 0.05 ? pointer : null);
 
 	function draw(now: number) {
@@ -1175,6 +1178,14 @@
 		const vertices = radarNow();
 		const axisLift = (branchId: string) => motion.lift(axisKey(branchId));
 		drawAxes(g, cx, cy, radius, vertices, axisLift);
+		// Axes are not obstacles to the label solver (a near-empty radar's axes reach almost to its
+		// center, and would leave some branch labels no spot). They break around labels instead:
+		// nothing else is drawn on this canvas yet, so this clears only axis pixels.
+		for (const label of labelMotion.values()) {
+			if (label.opacity < 0.05) continue;
+			const { x, y, w, h } = label.rect;
+			g.clearRect(x - AXIS_GAP, y - AXIS_GAP, w + 2 * AXIS_GAP, h + 2 * AXIS_GAP);
+		}
 
 		const fade = fadeFrom ? Math.min(1, (now - fadeFrom.at) / MOTION.duration.morph) : 1;
 		drawGlow(now, vertices, radius, fade);

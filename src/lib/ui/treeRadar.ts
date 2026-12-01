@@ -8,7 +8,8 @@
  * On the home the 100% and 50% rings gave way to one axis per branch (Kyle, 2026-12-01): a faint
  * line in the branch hue, as wide as a trunk, from the branch's corner out to the 100% mark, where
  * its trunk continues it. Every branch runs into the radar, and a near-empty radar reads as the hub
- * the branches meet at instead of a speck inside an empty ring. The result screens keep the rings.
+ * the branches meet at instead of a speck inside an empty ring. An axis breaks around any label
+ * over it. The result screens keep the rings.
  */
 import { hexA, ROLE } from './palette';
 import type { RadarAxis } from './treeScene';
@@ -104,7 +105,7 @@ export function drawRings(g: CanvasRenderingContext2D, cx: number, cy: number, r
 /**
  * The home's axes, from each branch's corner out to the 100% mark, in its hue. Butt ends, so each
  * meets its trunk without a seam. `lift` (0 to 1, by branch) brightens the one the pointer is on.
- * Labels run over them, as over rings.
+ * They are not label obstacles; the map breaks them around labels instead.
  */
 export function drawAxes(g: CanvasRenderingContext2D, cx: number, cy: number, radius: number, vertices: readonly RadarVertex[], lift: (branchId: string) => number = () => 0): void {
 	g.save();
