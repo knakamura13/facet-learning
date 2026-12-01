@@ -104,4 +104,9 @@
 	.correct .title {
 		color: var(--accent);
 	}
+
+	/* Desktop lesson states (frames 49089, 49090): 24px under the button. */
+	:global([data-layout='desktop']) .panel {
+		padding-bottom: var(--space-6);
+	}
 </style>

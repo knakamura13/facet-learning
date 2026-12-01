@@ -41,4 +41,9 @@
 		max-width: 640px;
 		margin: 0 auto;
 	}
+
+	/* Desktop lesson states (frames 49089, 49090): 24px under the button. */
+	:global([data-layout='desktop']) .footer {
+		padding-bottom: var(--space-6);
+	}
 </style>
