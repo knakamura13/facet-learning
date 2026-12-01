@@ -188,6 +188,9 @@
 					{#snippet actions()}
 						<LessonMenu
 							flagged={lesson.flagged}
+							saved={lesson.saved}
+							onreview={() => lesson.saveForReview()}
+							onremove={() => lesson.removeFromReview()}
 							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ?? lesson.flagLabel)}
 							note={lesson.flagNote}
 							onflag={(note) => lesson.flag(note)}

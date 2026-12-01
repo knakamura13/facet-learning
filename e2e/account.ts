@@ -51,11 +51,12 @@ export async function signIn(context: BrowserContext, account: TestAccount, base
 export async function serverState(request: APIRequestContext, account: TestAccount, baseURL: string) {
 	const response = await request.post('/api/sync', {
 		headers: { cookie: `session=${account.token}`, origin: baseURL },
-		data: { cursor: 0, attempts: [], flags: [] }
+		data: { cursor: 0, attempts: [], flags: [], saves: [] }
 	});
 	if (!response.ok()) throw new Error(`sync failed: ${response.status()}`);
 	return (await response.json()) as {
 		attempts: { questionId: string; correct: boolean }[];
 		flags: { id: string; removed?: boolean }[];
+		saves: { questionId: string; removed?: boolean }[];
 	};
 }

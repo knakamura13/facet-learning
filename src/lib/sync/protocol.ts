@@ -1,4 +1,4 @@
-import type { Attempt, Flag } from '$lib/storage/types';
+import type { Attempt, Flag, Save } from '$lib/storage/types';
 
 /** The wire format of `POST /api/sync`, shared by the browser and the server. */
 
@@ -8,6 +8,8 @@ export const SYNC_BATCH = 500;
 export const SYNC_PAGE = 2000;
 /** Flags per request. More sync over several rounds. */
 export const MAX_FLAGS = 1000;
+/** Review-later saves per request. More sync over several rounds. */
+export const MAX_SAVES = 1000;
 /** Ceiling on a request body, in bytes. */
 export const MAX_SYNC_BODY_BYTES = 1_000_000;
 /** The largest cursor: `attempts.seq` is a Postgres `integer`. */
@@ -20,6 +22,8 @@ export interface SyncRequest {
 	attempts: Attempt[];
 	/** Flags, deletions included, the server has not acknowledged, batched under `MAX_FLAGS` and the body cap. */
 	flags: Flag[];
+	/** Review-later saves, tombstones included, the server has not acknowledged, batched like flags. */
+	saves: Save[];
 }
 
 /** What the store returns for one request. */
@@ -29,6 +33,8 @@ export interface SyncPage {
 	/** Attempts the server holds past the request's cursor. May include ones this device just sent. */
 	attempts: Attempt[];
 	flags: Flag[];
+	/** Every save the server holds, tombstones included. */
+	saves: Save[];
 	/** True when more attempts remain past this page. */
 	more: boolean;
 }

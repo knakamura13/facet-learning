@@ -2,8 +2,9 @@
 	The lesson's '...' menu (lesson decisions log, 2026-11-26 and 2026-11-28): a bare icon with a 44px
 	tap area at the top bar's right end, opening a small menu under it, at the column's right edge.
 	'Review later' confirms inside the menu: the item shows a check and 'Added to Review' for about
-	0.8s, then the menu closes, with no toast. Saving is the caller's (`onreview`). 'Flag this
-	question' becomes 'Edit flag' once the question is flagged. Escape closes the menu and returns
+	0.8s, then the menu closes, with no toast. Saving is the caller's (`onreview`). A saved question's
+	item reads 'Remove from Review', which confirms the same way with 'Removed from Review'
+	(`onremove`). 'Flag this question' becomes 'Edit flag' once the question is flagged. Escape closes the menu and returns
 	focus to the button; arrow keys move between the items.
 -->
 <script lang="ts">
@@ -13,18 +14,24 @@
 
 	let {
 		flagged = false,
+		saved = false,
 		subject,
 		note,
 		onreview,
+		onremove,
 		onflag
 	}: {
 		flagged?: boolean;
+		/** Whether the question is saved for the next Review session. */
+		saved?: boolean;
 		/** The question's title, for the flag sheet. */
 		subject: string;
 		/** The saved flag note, for the flag sheet. */
 		note: string;
 		/** Saves the question for the next Review session. */
 		onreview?: () => void;
+		/** Takes the question out of the next Review session. */
+		onremove?: () => void;
 		/** Saves the flag with its note. */
 		onflag: (note: string) => void;
 	} = $props();
@@ -34,7 +41,8 @@
 
 	let open = $state(false);
 	let flagOpen = $state(false);
-	let confirmed = $state(false);
+	/** The confirmation the Review item shows before the menu closes. */
+	let confirmed = $state<'Added to Review' | 'Removed from Review' | null>(null);
 	let root: HTMLElement | undefined = $state();
 	let button: HTMLButtonElement | undefined = $state();
 	let menu: HTMLElement | undefined = $state();
@@ -46,7 +54,7 @@
 	function close(refocus = true) {
 		clearTimeout(timer);
 		open = false;
-		confirmed = false;
+		confirmed = null;
 		if (refocus) button?.focus();
 	}
 
@@ -60,8 +68,9 @@
 
 	function review() {
 		if (confirmed) return;
-		onreview?.();
-		confirmed = true;
+		if (saved) onremove?.();
+		else onreview?.();
+		confirmed = saved ? 'Removed from Review' : 'Added to Review';
 		timer = setTimeout(close, CONFIRM_MS);
 	}
 
@@ -116,7 +125,7 @@
 		<div class="menu" id={menuId} role="menu" aria-label="Question options" bind:this={menu}>
 			<button type="button" role="menuitem" class="item" onclick={review}>
 				<Icon name={confirmed ? 'check' : 'cards'} />
-				<span aria-live="polite">{confirmed ? 'Added to Review' : 'Review later'}</span>
+				<span aria-live="polite">{confirmed ?? (saved ? 'Remove from Review' : 'Review later')}</span>
 			</button>
 			<button type="button" role="menuitem" class="item" onclick={flag}>
 				<Icon name="flag" />

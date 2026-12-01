@@ -20,5 +20,5 @@ export function getRepository(): Repository {
 	return repository;
 }
 
-export type { Attempt, Flag, FlagStage } from './types';
-export { Repository, flagId } from './repository';
+export type { Attempt, Flag, FlagStage, Save } from './types';
+export { Repository, flagId, saveId } from './repository';

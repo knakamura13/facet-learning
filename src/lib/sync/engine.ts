@@ -1,7 +1,7 @@
 import type { Repository } from '$lib/storage/repository';
-import type { Attempt, Flag } from '$lib/storage/types';
+import type { Attempt, Flag, Save } from '$lib/storage/types';
 import type { SyncApi } from './api';
-import { MAX_FLAGS, MAX_SYNC_BODY_BYTES, SYNC_BATCH, type SyncRequest } from './protocol';
+import { MAX_FLAGS, MAX_SAVES, MAX_SYNC_BODY_BYTES, SYNC_BATCH, type SyncRequest } from './protocol';
 
 export type SyncOutcome =
 	/** `changed` is true when the server brought something new for the UI to show. */
@@ -18,12 +18,18 @@ const jsonBytes = (value: unknown): number => encoder.encode(JSON.stringify(valu
 
 /**
  * The request for one round: the longest prefix of `attempts` (up to
- * `SYNC_BATCH`), then of `flags` (up to `MAX_FLAGS`), that keeps the body
- * within `MAX_SYNC_BODY_BYTES`. These are the caps `POST /api/sync` enforces.
- * Attempts and flags share the byte budget; the rest wait for the next round.
+ * `SYNC_BATCH`), then of `flags` (up to `MAX_FLAGS`), then of `saves` (up to
+ * `MAX_SAVES`), that keeps the body within `MAX_SYNC_BODY_BYTES`. These are the
+ * caps `POST /api/sync` enforces. All three share the byte budget; the rest
+ * wait for the next round.
  */
-export function fitRequest(cursor: number, attempts: readonly Attempt[], flags: readonly Flag[]): SyncRequest {
-	const request: SyncRequest = { cursor, attempts: [], flags: [] };
+export function fitRequest(
+	cursor: number,
+	attempts: readonly Attempt[],
+	flags: readonly Flag[],
+	saves: readonly Save[] = []
+): SyncRequest {
+	const request: SyncRequest = { cursor, attempts: [], flags: [], saves: [] };
 	let size = jsonBytes(request);
 	const fill = <T>(batch: T[], items: readonly T[], max: number) => {
 		for (const item of items) {
@@ -36,6 +42,7 @@ export function fitRequest(cursor: number, attempts: readonly Attempt[], flags: 
 	};
 	fill(request.attempts, attempts, SYNC_BATCH);
 	fill(request.flags, flags, MAX_FLAGS);
+	fill(request.saves, saves, MAX_SAVES);
 	return request;
 }
 
@@ -50,9 +57,11 @@ export async function runSync(repo: Repository, api: SyncApi): Promise<SyncOutco
 		const { cursor } = repo.syncState();
 		const pendingAttempts = repo.pendingAttempts(SYNC_BATCH);
 		const pendingFlags = repo.pendingFlags();
-		const request = fitRequest(cursor, pendingAttempts, pendingFlags);
+		const pendingSaves = repo.pendingSaves();
+		const request = fitRequest(cursor, pendingAttempts, pendingFlags, pendingSaves);
+		const sending = request.attempts.length + request.flags.length + request.saves.length;
 		// Something is waiting but nothing fits: another round would send the same nothing.
-		if (request.attempts.length + request.flags.length === 0 && pendingAttempts.length + pendingFlags.length > 0) {
+		if (sending === 0 && pendingAttempts.length + pendingFlags.length + pendingSaves.length > 0) {
 			return { status: 'failed', changed };
 		}
 		const result = await api.sync(request);
@@ -66,14 +75,21 @@ export async function runSync(repo: Repository, api: SyncApi): Promise<SyncOutco
 			repo.applySync({
 				sent: request.attempts.map((attempt) => attempt.id),
 				sentFlags: request.flags,
+				sentSaves: request.saves,
 				cursor: response.cursor,
 				attempts: response.attempts,
-				flags: response.flags
+				flags: response.flags,
+				saves: response.saves
 			})
 		) {
 			changed = true;
 		}
-		if (!response.more && repo.pendingAttempts(1).length === 0 && repo.pendingFlags().length === 0) {
+		if (
+			!response.more &&
+			repo.pendingAttempts(1).length === 0 &&
+			repo.pendingFlags().length === 0 &&
+			repo.pendingSaves().length === 0
+		) {
 			return { status: 'ok', changed };
 		}
 	}

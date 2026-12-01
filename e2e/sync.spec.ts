@@ -153,7 +153,7 @@ test.describe('accounts and sync', () => {
 		expect(baseURL).toBeTruthy();
 		const response = await request.post('/api/sync', {
 			headers: { cookie: `session=${account.token}`, origin: 'https://evil.example' },
-			data: { cursor: 0, attempts: [], flags: [] }
+			data: { cursor: 0, attempts: [], flags: [], saves: [] }
 		});
 		expect(response.status()).toBe(403);
 	});
@@ -161,7 +161,7 @@ test.describe('accounts and sync', () => {
 	test('rejects an unauthenticated sync', async ({ request, baseURL }) => {
 		const response = await request.post('/api/sync', {
 			headers: { origin: baseURL! },
-			data: { cursor: 0, attempts: [], flags: [] }
+			data: { cursor: 0, attempts: [], flags: [], saves: [] }
 		});
 		expect(response.status()).toBe(401);
 	});

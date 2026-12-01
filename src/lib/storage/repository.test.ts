@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { KEYS, MAX_ATTEMPTS, Repository, flagId, type KeyValueStore } from './repository';
-import { MAX_NOTE_LENGTH, type Attempt, type Flag } from './types';
+import { KEYS, MAX_ATTEMPTS, Repository, flagId, saveId, type KeyValueStore } from './repository';
+import { MAX_NOTE_LENGTH, type Attempt, type Flag, type Save } from './types';
 
 function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { data: Map<string, string> } {
 	const data = new Map(Object.entries(initial));
@@ -117,7 +117,7 @@ describe('sync bookkeeping', () => {
 		const repo = new Repository(memoryStore(), fixedNow, counter());
 		repo.recordAttempt(attempt('q1'));
 		repo.recordAttempt(attempt('q2'));
-		expect(repo.syncState()).toEqual({ account: null, cursor: 0, pending: ['a000001', 'a000002'], pendingFlags: [] });
+		expect(repo.syncState()).toEqual({ account: null, cursor: 0, pending: ['a000001', 'a000002'], pendingFlags: [], pendingSaves: [] });
 		expect(repo.pendingAttempts(1).map((a) => a.id)).toEqual(['a000001']);
 	});
 
@@ -125,7 +125,7 @@ describe('sync bookkeeping', () => {
 		const repo = new Repository(memoryStore(), fixedNow, counter());
 		repo.recordAttempt(attempt('q1'));
 		repo.applySync({ sentFlags: [], sent: ['a000001'], cursor: 4, attempts: [], flags: [] });
-		expect(repo.syncState()).toEqual({ account: null, cursor: 4, pending: [], pendingFlags: [] });
+		expect(repo.syncState()).toEqual({ account: null, cursor: 4, pending: [], pendingFlags: [], pendingSaves: [] });
 		repo.recordAttempt(attempt('q2'));
 		expect(repo.syncState().pending).toEqual(['a000002']);
 	});
@@ -231,12 +231,12 @@ describe('sync bookkeeping', () => {
 	});
 
 	it.each([-1, 1.5, 2 ** 31])('starts over from cursor 0 when the stored cursor is %s', (cursor) => {
-		const store = memoryStore({ [KEYS.sync]: JSON.stringify({ cursor, pending: [], pendingFlags: [] }) });
+		const store = memoryStore({ [KEYS.sync]: JSON.stringify({ cursor, pending: [], pendingFlags: [], pendingSaves: [] }) });
 		expect(new Repository(store).syncState().cursor).toBe(0);
 	});
 
 	it('keeps the largest valid stored cursor', () => {
-		const store = memoryStore({ [KEYS.sync]: JSON.stringify({ cursor: 2 ** 31 - 1, pending: [], pendingFlags: [] }) });
+		const store = memoryStore({ [KEYS.sync]: JSON.stringify({ cursor: 2 ** 31 - 1, pending: [], pendingFlags: [], pendingSaves: [] }) });
 		expect(new Repository(store).syncState().cursor).toBe(2 ** 31 - 1);
 	});
 
@@ -245,21 +245,21 @@ describe('sync bookkeeping', () => {
 		const store = memoryStore({
 			[KEYS.attempts]: JSON.stringify([remote('a1')]),
 			[KEYS.flags]: JSON.stringify([flag]),
-			[KEYS.sync]: JSON.stringify({ account: 1, cursor: 9, pending: [], pendingFlags: [] })
+			[KEYS.sync]: JSON.stringify({ account: 1, cursor: 9, pending: [], pendingFlags: [], pendingSaves: [] })
 		});
 		const repo = new Repository(store);
 		expect(repo.adoptAccount(1)).toBe(false);
 		expect(repo.syncState().cursor).toBe(9);
 		expect(repo.adoptAccount(2)).toBe(true);
-		expect(repo.syncState()).toEqual({ account: 2, cursor: 0, pending: ['a1'], pendingFlags: ['f'] });
+		expect(repo.syncState()).toEqual({ account: 2, cursor: 0, pending: ['a1'], pendingFlags: ['f'], pendingSaves: [] });
 		repo.resetSync();
-		expect(repo.syncState()).toEqual({ account: null, cursor: 0, pending: ['a1'], pendingFlags: ['f'] });
+		expect(repo.syncState()).toEqual({ account: null, cursor: 0, pending: ['a1'], pendingFlags: ['f'], pendingSaves: [] });
 	});
 
 	it('treats every flag as pending when the saved sync state predates pending flags', () => {
 		const flag: Flag = { id: 'f', at: AT, deckId: 'd', questionId: 'q', stage: 'question', note: 'n' };
 		const store = memoryStore({ [KEYS.flags]: JSON.stringify([flag]), [KEYS.sync]: JSON.stringify({ cursor: 3, pending: [] }) });
-		expect(new Repository(store).syncState()).toEqual({ account: null, cursor: 3, pending: [], pendingFlags: ['f'] });
+		expect(new Repository(store).syncState()).toEqual({ account: null, cursor: 3, pending: [], pendingFlags: ['f'], pendingSaves: [] });
 	});
 
 	it('never moves the cursor backwards', () => {
@@ -381,6 +381,96 @@ describe('flags', () => {
 			repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [older] });
 			expect(repo.flags()).toEqual([older]);
 		});
+	});
+});
+
+describe('saves for Review', () => {
+	const q1 = { deckId: 'deck', questionId: 'q1' };
+
+	it('saves a question once under its card key', () => {
+		const repo = new Repository(memoryStore(), fixedNow);
+		repo.save(q1);
+		repo.save(q1);
+		expect(repo.saves()).toEqual([{ id: 'deck/q1', at: AT, ...q1 }]);
+		expect(saveId('deck', 'q1')).toBe('deck/q1');
+	});
+
+	it('clears a save with a tombstone, so the clearing can sync, and says whether it cleared one', () => {
+		let now = new Date('2026-10-10T12:00:00.000Z');
+		const repo = new Repository(memoryStore(), () => now);
+		expect(repo.unsave(q1)).toBe(false);
+		repo.save(q1);
+		now = new Date('2026-10-10T12:05:00.000Z');
+		expect(repo.unsave(q1)).toBe(true);
+		expect(repo.unsave(q1)).toBe(false);
+		expect(repo.saves()).toEqual([]);
+		expect(repo.allSaves()).toEqual([{ id: 'deck/q1', at: '2026-10-10T12:05:00.000Z', ...q1, removed: true }]);
+
+		// Saving again replaces the tombstone.
+		now = new Date('2026-10-10T12:10:00.000Z');
+		repo.save(q1);
+		expect(repo.allSaves()).toEqual([{ id: 'deck/q1', at: '2026-10-10T12:10:00.000Z', ...q1 }]);
+	});
+
+	it('counts every save as pending before the first sync, and only changes after it', () => {
+		let now = new Date('2026-10-10T12:00:00.000Z');
+		const repo = new Repository(memoryStore(), () => now);
+		repo.save(q1);
+		repo.save({ deckId: 'deck', questionId: 'q2' });
+		expect(repo.syncState().pendingSaves).toEqual(['deck/q1', 'deck/q2']);
+		const sent = repo.pendingSaves();
+		repo.applySync({ sent: [], sentFlags: [], sentSaves: sent, cursor: 1, attempts: [], flags: [], saves: sent });
+		expect(repo.pendingSaves()).toEqual([]);
+
+		now = new Date('2026-10-10T12:05:00.000Z');
+		repo.unsave(q1);
+		expect(repo.pendingSaves()).toMatchObject([{ id: 'deck/q1', removed: true }]);
+	});
+
+	it('keeps a save pending when it was cleared in the same millisecond after it was sent', () => {
+		const repo = new Repository(memoryStore(), fixedNow);
+		repo.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [] });
+		repo.save(q1);
+		const sent = repo.pendingSaves();
+		repo.unsave(q1);
+		repo.applySync({ sent: [], sentFlags: [], sentSaves: sent, cursor: 1, attempts: [], flags: [], saves: sent });
+		expect(repo.pendingSaves()).toMatchObject([{ id: 'deck/q1', removed: true }]);
+	});
+
+	it('takes the newer copy from the server, and stops sending a local change it replaced', () => {
+		const repo = new Repository(memoryStore(), fixedNow);
+		repo.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [] });
+		repo.save(q1);
+		const cleared: Save = { id: 'deck/q1', at: '2027-01-01T00:00:00.000Z', ...q1, removed: true };
+		expect(repo.applySync({ sent: [], sentFlags: [], cursor: 2, attempts: [], flags: [], saves: [cleared] })).toBe(true);
+		expect(repo.saves()).toEqual([]);
+		expect(repo.pendingSaves()).toEqual([]);
+
+		const older: Save = { id: 'deck/q1', at: '2026-01-01T00:00:00.000Z', ...q1 };
+		expect(repo.applySync({ sent: [], sentFlags: [], cursor: 2, attempts: [], flags: [], saves: [older, cleared] })).toBe(false);
+		expect(repo.saves()).toEqual([]);
+	});
+
+	it('drops malformed stored and incoming saves', () => {
+		const good: Save = { id: 'deck/q1', at: AT, ...q1 };
+		const raw = JSON.stringify([good, { ...good, id: 'other' }, { ...good, removed: false }, 'x']);
+		const repo = new Repository(memoryStore({ [KEYS.saves]: raw }));
+		expect(repo.saves()).toEqual([good]);
+		const junk = { id: 'deck/q2', at: AT, deckId: 'deck', questionId: 'q2', extra: 1 };
+		expect(repo.applySync({ sent: [], sentFlags: [], cursor: 0, attempts: [], flags: [], saves: [junk, { id: 3 }] as Save[] })).toBe(true);
+		expect(repo.saves()).toEqual([good, { id: 'deck/q2', at: AT, deckId: 'deck', questionId: 'q2' }]);
+	});
+
+	it('sends every save again after signing in to another account', () => {
+		const repo = new Repository(memoryStore(), fixedNow);
+		repo.applySync({ sent: [], sentFlags: [], cursor: 3, attempts: [], flags: [] });
+		repo.adoptAccount(1);
+		repo.save(q1);
+		const sent = repo.pendingSaves();
+		repo.applySync({ sent: [], sentFlags: [], sentSaves: sent, cursor: 3, attempts: [], flags: [], saves: sent });
+		expect(repo.pendingSaves()).toEqual([]);
+		expect(repo.adoptAccount(2)).toBe(true);
+		expect(repo.syncState().pendingSaves).toEqual(['deck/q1']);
 	});
 });
 

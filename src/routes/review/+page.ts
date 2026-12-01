@@ -31,7 +31,12 @@ export const load: PageLoad = async ({ url }) => {
 	);
 	const drills = (skill && bySkill.get(skill)) || [];
 	const only = drills.length > 0 ? new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId))) : undefined;
-	const { entries } = reviewStatus(decks, getRepository().attempts(), localDay(new Date()), undefined, only, bySkill);
+	const repository = getRepository();
+	const { entries } = reviewStatus(decks, repository.attempts(), localDay(new Date()), {
+		only,
+		bySkill,
+		saved: repository.saves()
+	});
 	if (entries.length === 0) redirect(307, only ? '/tree' : '/');
 	return { entries, limited: Boolean(only) };
 };

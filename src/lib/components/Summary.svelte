@@ -30,7 +30,8 @@
 	// What the schedule holds now that this session's answers are in it, at the learner's level (#155).
 	let upcoming = $state<ScheduleCounts | null>(null);
 	onMount(() => {
-		upcoming = scheduleCounts(decksAtLearnerLevel(decks), getRepository().attempts(), localDay(new Date()));
+		const repository = getRepository();
+		upcoming = scheduleCounts(decksAtLearnerLevel(decks), repository.attempts(), localDay(new Date()), repository.saves());
 	});
 </script>
 

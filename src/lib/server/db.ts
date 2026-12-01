@@ -8,7 +8,7 @@
  * first use and everything is gated on `building`.
  *
  * Schema changes are an idempotent bootstrap (CREATE IF NOT EXISTS) run once
- * per process before the first query. Four small tables for one user do not
+ * per process before the first query. Five small tables for one user do not
  * need a migrations framework. If a column is ever altered, add a
  * schema_version table first.
  */
@@ -45,6 +45,16 @@ CREATE INDEX IF NOT EXISTS attempts_user_seq_idx ON attempts(user_id, seq);
 
 -- Last write wins by "at". A deleted flag is a row whose data says removed.
 CREATE TABLE IF NOT EXISTS flags (
+	user_id  integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	id       text NOT NULL,
+	at       text NOT NULL,
+	data     jsonb NOT NULL,
+	PRIMARY KEY (user_id, id)
+);
+
+-- Questions saved for Review ('Review later'). Last write wins by "at", like flags. A save that was
+-- answered in Review or removed is a row whose data says removed.
+CREATE TABLE IF NOT EXISTS saves (
 	user_id  integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	id       text NOT NULL,
 	at       text NOT NULL,

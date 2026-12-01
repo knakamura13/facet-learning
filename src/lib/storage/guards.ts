@@ -1,5 +1,5 @@
 import { DAY_PATTERN, localDay } from '$lib/domain/days';
-import { MAX_NOTE_LENGTH, type Attempt, type Flag } from './types';
+import { MAX_NOTE_LENGTH, type Attempt, type Flag, type Save } from './types';
 
 /**
  * Shape checks shared by the browser store and the sync API. Anything that
@@ -166,6 +166,25 @@ export function parseFlag(value: unknown): Flag | null {
 export function readFlag(value: unknown): Flag | null {
 	if (!isRecord(value) || !isString(value.note)) return null;
 	return parseFlag({ ...value, note: cleanNote(value.note) });
+}
+
+export function isSave(value: unknown): value is Save {
+	if (!isRecord(value)) return false;
+	return (
+		isId(value.id) &&
+		isIsoTime(value.at) &&
+		isId(value.deckId) &&
+		isId(value.questionId) &&
+		value.id === `${value.deckId}/${value.questionId}` &&
+		(value.removed === undefined || value.removed === true)
+	);
+}
+
+/** A well-formed save rebuilt from its known fields only. Null when `isSave` rejects it. */
+export function parseSave(value: unknown): Save | null {
+	if (!isSave(value)) return null;
+	const { id, at, deckId, questionId, removed } = value;
+	return { id, at, deckId, questionId, ...(removed && { removed }) };
 }
 
 /** Orders attempts by time, then id, so every device replays the same sequence. */

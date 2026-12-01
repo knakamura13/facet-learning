@@ -60,7 +60,7 @@ export function refreshStatus(): void {
 	// The level is read again on every refresh, so a change made in another tab shows on the next page.
 	const decks = decksAtLearnerLevel(allDecks);
 	const progress = deckProgress(decks, attempts, today);
-	const schedule = scheduleCounts(decks, attempts, today);
+	const schedule = scheduleCounts(decks, attempts, today, repository.saves());
 	// Attempts are sorted oldest first, so the last one is the most recent answer.
 	const lastStudied = attempts.length > 0 ? attempts[attempts.length - 1].deckId : null;
 	current = {

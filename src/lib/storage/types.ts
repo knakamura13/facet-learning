@@ -44,4 +44,18 @@ export interface Flag {
 	removed?: true;
 }
 
+/**
+ * A question saved with 'Review later': it joins the next Review session until
+ * it is answered there or removed. Answering it in Review, and removing it,
+ * both write a tombstone, so either one reaches other devices.
+ */
+export interface Save extends QuestionRef {
+	/** The question's card key (`deck/question`), so saving the same question again updates one record. */
+	id: string;
+	/** ISO timestamp of the latest change. The newest copy wins when devices disagree. */
+	at: string;
+	/** A tombstone: answered in Review or removed. */
+	removed?: true;
+}
+
 export const MAX_NOTE_LENGTH = 1000;

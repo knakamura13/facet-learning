@@ -8,7 +8,7 @@
  */
 
 import { SYNC_PAGE, type SyncPage, type SyncRequest } from '$lib/sync/protocol';
-import type { Attempt, Flag } from '$lib/storage/types';
+import type { Attempt, Flag, Save } from '$lib/storage/types';
 import type { Sql } from './db';
 
 export interface SessionUser {
@@ -26,9 +26,9 @@ export interface Repo {
 	extendSession(tokenHash: string, expiresAt: Date): Promise<void>;
 	deleteSession(tokenHash: string): Promise<void>;
 	/**
-	 * Stores the request's attempts (ignoring ids already held) and flags (the
-	 * newer copy wins), then returns what the device is missing.
-	 * Precondition: every record has been through `parseAttempt` or `parseFlag`.
+	 * Stores the request's attempts (ignoring ids already held), and flags and
+	 * saves (the newer copy wins), then returns what the device is missing.
+	 * Precondition: every record has been through `parseAttempt`, `parseFlag` or `parseSave`.
 	 */
 	sync(userId: number, request: SyncRequest): Promise<SyncPage>;
 }
@@ -39,12 +39,12 @@ interface UserRow {
 	name: string | null;
 }
 
-/** Keeps the newest copy of each flag id. A tie keeps the first. */
-export function newestFlags(flags: readonly Flag[]): Flag[] {
-	const byId = new Map<string, Flag>();
-	for (const flag of flags) {
-		const held = byId.get(flag.id);
-		if (!held || flag.at > held.at) byId.set(flag.id, flag);
+/** Keeps the newest copy of each record id. A tie keeps the first. */
+export function newestById<T extends { id: string; at: string }>(records: readonly T[]): T[] {
+	const byId = new Map<string, T>();
+	for (const record of records) {
+		const held = byId.get(record.id);
+		if (!held || record.at > held.at) byId.set(record.id, record);
 	}
 	return [...byId.values()];
 }
@@ -106,7 +106,7 @@ export function createRepo(sql: Sql): Repo {
 
 				if (request.flags.length > 0) {
 					const rows = tx.json(
-						newestFlags(request.flags).map((flag) => ({ id: flag.id, at: flag.at, data: flag })) as never
+						newestById(request.flags).map((flag) => ({ id: flag.id, at: flag.at, data: flag })) as never
 					);
 					await tx`
 						INSERT INTO flags (user_id, id, at, data)
@@ -115,6 +115,20 @@ export function createRepo(sql: Sql): Repo {
 						ON CONFLICT (user_id, id)
 						DO UPDATE SET at = EXCLUDED.at, data = EXCLUDED.data
 						WHERE EXCLUDED.at > flags.at
+					`;
+				}
+
+				if (request.saves.length > 0) {
+					const rows = tx.json(
+						newestById(request.saves).map((save) => ({ id: save.id, at: save.at, data: save })) as never
+					);
+					await tx`
+						INSERT INTO saves (user_id, id, at, data)
+						SELECT ${userId}, x.id, x.at, x.data
+						FROM jsonb_to_recordset(${rows}::jsonb) AS x(id text, at text, data jsonb)
+						ON CONFLICT (user_id, id)
+						DO UPDATE SET at = EXCLUDED.at, data = EXCLUDED.data
+						WHERE EXCLUDED.at > saves.at
 					`;
 				}
 
@@ -127,11 +141,13 @@ export function createRepo(sql: Sql): Repo {
 				const more = attempts.length > SYNC_PAGE;
 				const page = more ? attempts.slice(0, SYNC_PAGE) : attempts;
 				const flags = await tx<{ data: Flag }[]>`SELECT data FROM flags WHERE user_id = ${userId}`;
+				const saves = await tx<{ data: Save }[]>`SELECT data FROM saves WHERE user_id = ${userId}`;
 
 				return {
 					cursor: page.length > 0 ? page[page.length - 1].seq : request.cursor,
 					attempts: page.map((row) => row.data),
 					flags: flags.map((row) => row.data),
+					saves: saves.map((row) => row.data),
 					more
 				};
 			}) as Promise<SyncPage>;
