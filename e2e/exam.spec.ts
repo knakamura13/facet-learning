@@ -55,6 +55,7 @@ async function sit(page: Page, miss: (index: number) => boolean = () => false) {
 
 /** The result's title sits in the top bar. */
 // The phone shows the title in the top bar; desktop and landscape in the split's heading (#220).
+// Unscoped: the split's flying copy of the title exists only with motion, and the suite runs reduced.
 const resultTitle = (page: Page, title: string) => page.getByText(title, { exact: true });
 
 /** Pointer scans waits on this checkpoint: the tree names it Locked until it is passed. */

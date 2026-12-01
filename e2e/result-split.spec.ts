@@ -77,13 +77,15 @@ async function expectSplit(page: Page, size: Size, title: string, score: string,
 	// The tree fills the left up to the column's gap, and its canvas is painted.
 	const area = (await page.locator('.tree-area').boundingBox())!;
 	expect(area.x + area.width).toBeCloseTo(size.tree, 0);
-	const painted = await page.locator('.tree canvas').evaluate((canvas: HTMLCanvasElement) => {
-		const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
-		let count = 0;
-		for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) count++;
-		return count;
-	});
-	expect(painted).toBeGreaterThan(1000);
+	// Painted once the label fonts load, so poll.
+	const painted = () =>
+		page.locator('.tree canvas').evaluate((canvas: HTMLCanvasElement) => {
+			const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+			let count = 0;
+			for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) count++;
+			return count;
+		});
+	await expect.poll(painted).toBeGreaterThan(1000);
 	if (size.viewport.width < 1024) await expect(page.locator('.tree')).toHaveCSS('mask-image', /linear-gradient/);
 	// No close control.
 	await expect(page.getByRole('button', { name: 'Close' })).toHaveCount(0);
