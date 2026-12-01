@@ -212,11 +212,11 @@ describe('sync bookkeeping', () => {
 		expect(repo.pendingFlags()).toEqual([edited]);
 	});
 
-	it('keeps a flag pending when it changed in the same millisecond after it was sent', () => {
+	it('keeps a flag pending when it changed in the same millisecond after it was sent, stamped a millisecond later', () => {
 		const repo = new Repository(memoryStore(), fixedNow);
 		const sent = repo.upsertFlag({ deckId: 'd', questionId: 'q1', stage: 'question', note: 'a' });
 		const edited = repo.upsertFlag({ deckId: 'd', questionId: 'q1', stage: 'question', note: 'b' });
-		expect(edited.at).toBe(sent.at);
+		expect(Date.parse(edited.at)).toBe(Date.parse(sent.at) + 1);
 		repo.applySync({ sent: [], sentFlags: [sent], cursor: 1, attempts: [], flags: [sent] });
 		expect(repo.pendingFlags()).toEqual([edited]);
 	});
@@ -327,7 +327,21 @@ describe('flags', () => {
 		const flag = repo.upsertFlag(base);
 		repo.removeFlag(flag.id);
 		expect(repo.flags()).toEqual([]);
-		expect(repo.allFlags()).toEqual([{ ...flag, note: '', removed: true }]);
+		expect(repo.allFlags()).toEqual([{ ...flag, at: new Date(Date.parse(AT) + 1).toISOString(), note: '', removed: true }]);
+	});
+
+	it('stamps an edit or a removal after the copy it holds, even when this clock is behind', () => {
+		const repo = new Repository(memoryStore(), fixedNow);
+		// Written on a device whose clock runs a year ahead.
+		const ahead: Flag = { id: 'deck/q1/question', at: '2027-10-10T12:00:00.000Z', ...base, note: 'seen' };
+		repo.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [ahead] });
+		const edited = repo.upsertFlag({ ...base, note: 'edited' });
+		expect(edited.at).toBe('2027-10-10T12:00:00.001Z');
+		repo.removeFlag(edited.id);
+		expect(repo.allFlags()).toEqual([{ ...edited, at: '2027-10-10T12:00:00.002Z', note: '', removed: true }]);
+		// With nothing held, or a held copy older than the clock, the clock's time stands.
+		const fresh = new Repository(memoryStore(), fixedNow);
+		expect(fresh.upsertFlag(base).at).toBe(AT);
 	});
 
 	it('ignores removing a flag that does not exist', () => {

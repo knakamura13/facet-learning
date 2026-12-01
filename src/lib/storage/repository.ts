@@ -178,6 +178,15 @@ export class Repository {
 		return this.#all(records).filter((record) => pending.has(record.id));
 	}
 
+	/**
+	 * A change to a flag or a save is stamped later than the copy this device holds, even when this
+	 * clock is behind the device that wrote that copy, so the learner's latest action wins the merge.
+	 */
+	#stampAfter(held: { at: string } | undefined): string {
+		const now = this.#now().getTime();
+		return new Date(held ? Math.max(now, Date.parse(held.at) + 1) : now).toISOString();
+	}
+
 	/** Every flag including deletions, which sync needs. */
 	allFlags(): Flag[] {
 		return this.#all(FLAGS);
@@ -189,10 +198,11 @@ export class Repository {
 
 	/** Creates the flag, or replaces the note on an existing flag for the same target. */
 	upsertFlag(input: Omit<Flag, 'id' | 'at' | 'removed'>): Flag {
+		const id = flagId(input.deckId, input.questionId, input.stage, input.optionId);
 		const flag: Flag = {
 			...input,
-			id: flagId(input.deckId, input.questionId, input.stage, input.optionId),
-			at: this.#now().toISOString(),
+			id,
+			at: this.#stampAfter(this.allFlags().find((held) => held.id === id)),
 			note: cleanNote(input.note)
 		};
 		this.#put(FLAGS, flag);
@@ -202,7 +212,7 @@ export class Repository {
 	removeFlag(id: string): void {
 		const existing = this.allFlags().find((flag) => flag.id === id);
 		if (!existing || existing.removed) return;
-		this.#put(FLAGS, { ...existing, at: this.#now().toISOString(), note: '', removed: true });
+		this.#put(FLAGS, { ...existing, at: this.#stampAfter(existing), note: '', removed: true });
 	}
 
 	/** Every save including tombstones, which sync needs. */
@@ -215,15 +225,6 @@ export class Repository {
 		return this.allSaves()
 			.filter((save) => !save.removed)
 			.sort((a, b) => (a.at === b.at ? (a.id < b.id ? -1 : 1) : a.at < b.at ? -1 : 1));
-	}
-
-	/**
-	 * A change to a save is stamped later than the copy this device holds, even when this clock
-	 * is behind the device that wrote that copy, so the learner's latest action wins the merge.
-	 */
-	#stampAfter(held: Save | undefined): string {
-		const now = this.#now().getTime();
-		return new Date(held ? Math.max(now, Date.parse(held.at) + 1) : now).toISOString();
 	}
 
 	/** Saves the question for the next Review session. Saving a saved question changes nothing. */
