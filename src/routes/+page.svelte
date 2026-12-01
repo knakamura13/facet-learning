@@ -5,7 +5,6 @@
 	import BrandMark from '$lib/components/BrandMark.svelte';
 	import { APP_NAME } from '$lib/config';
 	import { status } from '$lib/nav/status.svelte';
-	import { REVIEW_SIZE } from '$lib/review/queue';
 	import { WEAK_SIZE } from '$lib/review/weak';
 
 	const snap = $derived(status.snapshot);
@@ -39,7 +38,6 @@
 			{#if snap.ready}
 				<ReviewCard
 					dueCount={snap.review?.dueCount ?? 0}
-					sitting={REVIEW_SIZE}
 					nextInDays={snap.review?.nextInDays ?? null}
 				/>
 			{/if}

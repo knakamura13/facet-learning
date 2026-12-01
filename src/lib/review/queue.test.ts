@@ -6,7 +6,7 @@ import { teachingBySkill } from '$lib/domain/mastery';
 import { replay } from '$lib/domain/srs';
 import type { Deck } from '$lib/content/schema';
 import type { Attempt } from '$lib/storage/types';
-import { REVIEW_SIZE, deckProgress, reviewStatus, scheduleCounts } from './queue';
+import { deckProgress, reviewStatus, scheduleCounts } from './queue';
 
 function deck(id: string, questionIds: string[], heading?: string): Deck {
 	return {
@@ -59,14 +59,26 @@ describe('reviewStatus', () => {
 		expect(reviewStatus(decks, [], '2026-10-10')).toEqual({ dueCount: 0, entries: [], nextInDays: null });
 	});
 
-	it("offers a skill's missed question the day it was missed, only in a sitting limited to that skill (#207)", () => {
+	it('holds a missed question the day it was missed, in the count too, until it is answered right (#217)', () => {
 		const missed = [attempt('alpha', 'a1', '2026-10-10', false)];
-		const only = new Set(['alpha/a1', 'alpha/a2']);
-		expect(reviewStatus(decks, missed, '2026-10-10', { only }).entries).toEqual([]);
-		const early = new Set(['alpha/a1']);
-		expect(reviewStatus(decks, missed, '2026-10-10', { only, early }).entries.map((entry) => entry.question.id)).toEqual(['a1']);
-		// The everyday Review queue is unchanged.
-		expect(reviewStatus(decks, missed, '2026-10-10', { early }).entries).toEqual([]);
+		expect(reviewStatus(decks, missed, '2026-10-10').entries.map((entry) => entry.question.id)).toEqual(['a1']);
+		expect(scheduleCounts(decks, missed, '2026-10-10')).toEqual({ dueCount: 1, nextInDays: 0 });
+		// A skill's Review holds it as well (#207), and another skill's does not.
+		expect(reviewStatus(decks, missed, '2026-10-10', { only: new Set(['alpha/a1', 'alpha/a2']) }).dueCount).toBe(1);
+		expect(reviewStatus(decks, missed, '2026-10-10', { only: new Set(['beta/b1']) }).dueCount).toBe(0);
+		// A same-day retry answered right clears the miss; the schedule still counts the day's first answer.
+		const retried = [...missed, attempt('alpha', 'a1', '2026-10-10')];
+		expect(reviewStatus(decks, retried, '2026-10-10')).toMatchObject({ dueCount: 0, entries: [], nextInDays: 1 });
+		expect(scheduleCounts(decks, retried, '2026-10-10')).toEqual({ dueCount: 0, nextInDays: 1 });
+	});
+
+	it('holds a question missed on a later same-day retry, after the due cards', () => {
+		const log = [
+			attempt('beta', 'b1', '2026-10-01'),
+			attempt('alpha', 'a1', '2026-10-10'),
+			attempt('alpha', 'a1', '2026-10-10', false)
+		];
+		expect(reviewStatus(decks, log, '2026-10-10').entries.map((entry) => entry.question.id)).toEqual(['b1', 'a1']);
 	});
 
 	it('is not due on the day of the attempt, and says when the next one is', () => {
@@ -91,12 +103,12 @@ describe('reviewStatus', () => {
 		expect(status.entries.map((e) => e.question.id)).toEqual(['a1']);
 	});
 
-	it('limits a sitting to the most overdue, but reports the full count', () => {
+	it('runs every due question, most overdue first, with no sitting limit (#217)', () => {
 		const many = deck('many', Array.from({ length: 14 }, (_, i) => `m${String(i).padStart(2, '0')}`));
 		const attempts = many.questions.map((q, i) => attempt('many', q.id, `2026-09-${String(i + 1).padStart(2, '0')}`));
 		const status = reviewStatus([many], attempts, '2026-10-10');
 		expect(status.dueCount).toBe(14);
-		expect(status.entries).toHaveLength(REVIEW_SIZE);
+		expect(status.entries).toHaveLength(14);
 		expect(status.entries[0].question.id).toBe('m00');
 	});
 
@@ -184,7 +196,6 @@ describe('questions saved with Review later', () => {
 		const status = reviewStatus(decks, attempts, '2026-10-10', { saved: [ref('beta', 'b1'), ref('alpha', 'a2')] });
 		expect(ids(status)).toEqual(['beta/b1', 'alpha/a2', 'alpha/a1']);
 		expect(status.dueCount).toBe(3);
-		expect(reviewStatus(decks, attempts, '2026-10-10', { saved: [ref('beta', 'b1')], limit: 1 }).entries).toHaveLength(1);
 	});
 
 	it('skips a saved question that no longer exists or is outside the sitting', () => {
@@ -293,6 +304,14 @@ describe('fresh review variants', () => {
 		const status = reviewStatus(decks, log, '2026-10-10', { bySkill, saved });
 		expect(status.entries.map((entry) => entry.question.id)).toEqual(['a1', 'fresh']);
 		expect(status.entries.every((entry) => !entry.reviewOf)).toBe(true);
+	});
+
+	it('asks a missed question as itself, so answering it right is what clears the miss', () => {
+		// The day's first answer was right, so the card reads correct, but a retry missed it.
+		const log = [attempt('alpha', 'a1', '2026-10-08'), attempt('alpha', 'a1', '2026-10-10'), attempt('alpha', 'a1', '2026-10-10', false)];
+		const status = reviewStatus(decks, log, '2026-10-10', { bySkill });
+		expect(status.entries.map((entry) => entry.question.id)).toEqual(['a1']);
+		expect(status.entries[0]!.reviewOf).toBeUndefined();
 	});
 
 	it('falls back when siblings are due or have already been seen today', () => {

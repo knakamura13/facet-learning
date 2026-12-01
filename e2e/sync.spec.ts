@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createAccount, serverState, signIn } from './account';
-import { answerMain, continuePastWrong, currentQuestion, deck, firstWrongId, openMenu, playDeck } from './helpers';
-import { URL as learnURL, deck as learnDeck, onScreen, playThrough, seenEveryDeck } from './learn-helpers';
+import { allDecks, answerMain, continuePastWrong, currentQuestion, deck, firstWrongId, openMenu } from './helpers';
+import { URL as learnURL, deck as learnDeck, answerRight, onScreen, playThrough, seenEveryDeck } from './learn-helpers';
 import { openOldLesson, seed } from './seed';
 import { VERSION_TIMEOUT_MS } from '../src/lib/pwa/protocol.ts';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
@@ -9,6 +9,7 @@ import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 
 const TWO_DAYS_MS = 2 * 86_400_000;
+const allQuestions = allDecks.flatMap((candidate) => candidate.questions);
 
 test.describe('accounts and sync', () => {
 	test('signed out, settings offers Google sign-in and everything still works locally', async ({ page }) => {
@@ -73,8 +74,9 @@ test.describe('accounts and sync', () => {
 
 		// Reviewing there syncs back with no save button either.
 		await phone.getByRole('link', { name: `Review ${deck.questions.length}` }).click();
-		await playDeck(phone, () => ({ main: 'right' }));
-		await expect(phone.getByRole('heading', { name: 'Session complete' })).toBeVisible();
+		// Review can swap a due card for a fresh variant from another deck (#41).
+		for (let index = 0; index < deck.questions.length; index++) await answerRight(phone, await onScreen(phone, allQuestions));
+		await expect(phone.getByRole('heading', { name: /right the first time$/ })).toBeVisible();
 		await expect
 			.poll(async () => (await serverState(request, account, baseURL!)).attempts.length)
 			.toBe(deck.questions.length * 2);
@@ -162,7 +164,7 @@ test.describe('accounts and sync', () => {
 	test('a flag made on one device appears on the other', async ({ browser, page, request, baseURL }) => {
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
-		// Flagging is on the old lesson screen only, which review still runs.
+		// Flagging is on the old lesson screen only, which weak spots still run.
 		await openOldLesson(page);
 		const question = await currentQuestion(page);
 		await answerMain(page, question, firstWrongId(question));

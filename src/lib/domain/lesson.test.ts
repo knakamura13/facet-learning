@@ -424,11 +424,16 @@ describe('finishing', () => {
 		expect(summarize(finishedState())).toEqual({
 			total: 2,
 			results: [false, false],
+			answered: [
+				{ deckId: 'tiny', questionId: 'q1' },
+				{ deckId: 'tiny', questionId: 'q2' }
+			],
 			correctFirstTry: 0,
 			followUpsAttempted: 2,
 			followUpsCorrect: 1,
 			missed: [
 				{
+					deckId: 'tiny',
 					questionId: 'q1',
 					heading: 'Deck heading',
 					prompt: 'First problem.',
@@ -437,6 +442,7 @@ describe('finishing', () => {
 					followUpCorrect: true
 				},
 				{
+					deckId: 'tiny',
 					questionId: 'q2',
 					heading: 'Question heading',
 					prompt: 'Second problem.',
@@ -455,6 +461,10 @@ describe('finishing', () => {
 		expect(summarize(state)).toEqual({
 			total: 2,
 			results: [true, true],
+			answered: [
+				{ deckId: 'tiny', questionId: 'q1' },
+				{ deckId: 'tiny', questionId: 'q2' }
+			],
 			correctFirstTry: 2,
 			followUpsAttempted: 0,
 			followUpsCorrect: 0,
@@ -742,6 +752,7 @@ describe('drag-pointers lessons', () => {
 		expect(done.completed[0]).toMatchObject({ pickedId: 'l=2,r=3', correct: false });
 		expect(summarize(done).missed).toEqual([
 			{
+				deckId: 'drag-sample',
 				questionId: 'move-ends',
 				heading: 'Place the pointers',
 				prompt: 'Where do `l` and `r` sit after one step?',
@@ -844,6 +855,7 @@ describe('step-trace lessons', () => {
 		expect(oneWrong.completed[0]).toMatchObject({ pickedId: '1,ten', correct: false });
 		expect(summarize(oneWrong).missed).toEqual([
 			{
+				deckId: 'trace-sample',
 				questionId: 'trace-sum',
 				heading: 'Trace it',
 				prompt: 'Trace the scan.',

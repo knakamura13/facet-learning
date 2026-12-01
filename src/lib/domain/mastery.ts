@@ -209,8 +209,8 @@ export interface SkillView {
 	due: number;
 	/**
 	 * Any of its drills was last answered wrong on the first try (Kyle, 2026-11-30, #207). It clears
-	 * as soon as that drill is answered right, even the same day; `/review?skill=` offers it before
-	 * it is due, so Review works on the day of the miss.
+	 * as soon as that drill is answered right, even the same day. A missed drill is always in Review
+	 * (#217), so `/review?skill=` works on the day of the miss.
 	 */
 	missed: boolean;
 	drills: readonly DrillView[];

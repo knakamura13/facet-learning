@@ -24,7 +24,7 @@ Single-key shortcuts are on by default: 1 to 9 choose an answer in a lesson, and
 
 ## Spaced review
 
-Every question you answer enters a schedule, and the home screen shows a **Review** card with what is due today (the ten most overdue per sitting). A review runs through the same lesson loop, follow-ups included.
+Every question you answer enters a schedule, and the home screen shows a **Review** count of what is due today. A Review session runs every due question, every question saved with 'Review later', and every question whose latest answer was wrong (a miss is always due, so weak spots fold into Review), on the same lesson screen, follow-ups included.
 
 - **Grading is by outcome.** Right first try is *good*. Wrong, then the follow-up right, is *hard*. Wrong twice is *again*. Speed is ignored.
 - **The first attempt of the day counts.** Retaking a deck the same day is logged but does not move the schedule.

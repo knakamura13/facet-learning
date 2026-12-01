@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { branchOfDeck } from './curriculum.ts';
+import { branchOfDeck, pathOfQuestion } from './curriculum.ts';
 import { loadCurriculum } from './loadCurriculum.ts';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
@@ -19,5 +19,20 @@ describe('branchOfDeck', () => {
 		for (const deckId of new Set(curriculum.drills.map((drill) => drill.deckId))) {
 			expect(branches.has(branchOfDeck(curriculum, deckId) ?? '')).toBe(true);
 		}
+	});
+});
+
+describe('pathOfQuestion', () => {
+	it("finds every drilled question's own path and branch, as a Review names a miss (#217)", () => {
+		for (const drill of curriculum.drills) {
+			const found = pathOfQuestion(curriculum, drill.deckId, drill.questionId);
+			expect(found?.path.id).toBe(drill.pathId);
+			expect(curriculum.branches.find((branch) => branch.id === found?.branchId)?.paths).toContain(found?.path);
+		}
+	});
+
+	it('is null for a question no drill maps', () => {
+		expect(pathOfQuestion(curriculum, 'exact-search', 'no-such-question')).toBeNull();
+		expect(pathOfQuestion(curriculum, 'no-such-deck', 'q')).toBeNull();
 	});
 });

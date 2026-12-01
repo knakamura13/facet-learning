@@ -1,20 +1,32 @@
 <!--
 	The summary's misses (lesson Round 6): an open list with hairline dividers and no header. Each
 	row has the question title, the pick with a rose '!', the answer with a branch check, and, when
-	the question had one, a "Follow-up question" line whose icon shows how it went.
+	the question had one, a "Follow-up question" line whose icon shows how it went. A Review spans
+	branches, so it names each miss's path as a second line, and the row takes that branch's hue (#217).
 -->
 <script lang="ts">
 	import type { MissedQuestion } from '$lib/domain/lesson';
 	import { plainText, renderInline } from '$lib/markdown/render';
 	import Icon from './Icon.svelte';
 
-	let { misses, id }: { misses: readonly MissedQuestion[]; id?: string } = $props();
+	let {
+		misses,
+		id,
+		place
+	}: {
+		misses: readonly MissedQuestion[];
+		id?: string;
+		/** Where a miss sits in the tree, shown under its question in the branch hue. */
+		place?: (miss: MissedQuestion) => { title: string; branch: string | null } | null;
+	} = $props();
 </script>
 
 <ul class="misses" {id} aria-label="Missed questions">
-	{#each misses as miss (miss.questionId)}
-		<li class="miss">
+	{#each misses as miss (`${miss.deckId}/${miss.questionId}`)}
+		{@const where = place?.(miss) ?? null}
+		<li class="miss" data-branch={where?.branch ?? undefined}>
 			<p class="question">{miss.heading ?? plainText(miss.prompt, 90)}</p>
+			{#if where}<p class="place">{where.title}</p>{/if}
 			<!-- renderInline escapes HTML first, so the output is safe to inject. -->
 			<p class="line">
 				<Icon name="missed" /><span><span class="visually-hidden">You picked:</span>{' '}{@html renderInline(miss.pickedText)}</span>
@@ -56,6 +68,12 @@
 		line-height: 22px;
 		font-weight: 600;
 		color: var(--color-text-primary);
+	}
+
+	.place {
+		color: var(--accent);
+		font-size: 14px;
+		line-height: 20px;
 	}
 
 	.line {

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createAccount, serverState, signIn } from './account';
-import { answerMain, continueButton, currentQuestion, deck } from './helpers';
-import { violations } from './learn-helpers';
+import { deck } from './helpers';
+import { answerRight, onScreen, violations } from './learn-helpers';
 
 // 'Review later' in the lesson menu saves the question for the next Review session (#213). The deck
 // has no worked examples, so nothing opens over its first card, which is its first question.
@@ -46,11 +46,10 @@ async function answerInReview(page: Page) {
 /** On /review, answers its one question, the saved one, right. */
 async function answerReview(page: Page) {
 	await expect(page).toHaveURL('/review');
-	const question = await currentQuestion(page);
+	const question = await onScreen(page, deck.questions);
 	expect(question.id).toBe(first.id);
-	await answerMain(page, question, question.correct);
-	await continueButton(page).click();
-	await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
+	await answerRight(page, question);
+	await expect(page.getByRole('heading', { name: /right the first time$/ })).toBeVisible();
 }
 
 const storedSaves = (page: Page) =>

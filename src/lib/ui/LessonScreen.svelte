@@ -11,9 +11,9 @@
 	import './theme.css';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { tick, untrack } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { answersOnTap, hintFor, type LessonView } from '$lib/domain/lesson';
+	import { answersOnTap, hintFor, type LessonView, type Summary } from '$lib/domain/lesson';
 	import type { HintId } from '$lib/domain/hints';
 	import type { LessonTrail } from '$lib/domain/trail';
 	import { createLessonController, type LessonSource } from '$lib/lesson/controller.svelte';
@@ -21,6 +21,7 @@
 	import { playAnswerSound, vibrateAnswer } from '$lib/preferences/feedback';
 	import { initPreferences, markHintSeen, preferences } from '$lib/preferences/store.svelte';
 	import { shortcuts } from '$lib/settings/shortcuts.svelte';
+	import type { QuestionRef } from '$lib/storage/types';
 	import { firstSync } from '$lib/sync/store.svelte';
 	import AnswerTiles from './AnswerTiles.svelte';
 	import Button from './Button.svelte';
@@ -47,15 +48,21 @@
 		branch,
 		source,
 		trail,
-		opensExample
+		opensExample,
+		branchOf,
+		result
 	}: {
 		title: string;
 		branch: BranchId | null;
 		source: LessonSource;
-		/** The summary's tree piece, read from saved attempts when the lesson ends. */
-		trail: () => LessonTrail;
+		/** The summary's tree piece, read from saved attempts when the lesson ends. Unused with `result`. */
+		trail?: () => LessonTrail;
 		/** Whether this screen opens its worked example by itself (lesson Round 2), read from saved attempts. */
 		opensExample: (screen: LessonView | null) => boolean;
+		/** Each question's branch, when a session spans branches (Review, #217): its progress segment takes that hue. */
+		branchOf?: (card: QuestionRef) => string | null;
+		/** The screen's own result in place of the lesson summary, such as Review's (#217) or an exam's (#218). */
+		result?: Snippet<[Summary, { retry: () => void; done: () => void }]>;
 	} = $props();
 
 	// Child effects run before the layout's, and the hint rules read the saved choices.
@@ -64,6 +71,7 @@
 	// The route re-creates this component per lesson, so the initial value is the one that matters.
 	const lesson = createLessonController(untrack(() => source));
 	const view = $derived(lesson.screen);
+	const segmentBranches = $derived(branchOf ? lesson.cards.map(branchOf) : undefined);
 
 	// The panel explains the pick (lesson Round 5 dropped the separate Why? step). A wrong
 	// multiple-choice pick carries its own explanation in seeWhy; every other verdict, a missed cell
@@ -251,7 +259,7 @@
 	{#if view}
 		<div class="top" class:noticed={noticeOpen()} bind:offsetHeight={topHeight}>
 			<div class="column">
-				<LessonTopBar {title} total={view.total} done={view.position - 1} onquit={quit}>
+				<LessonTopBar {title} total={view.total} done={view.position - 1} branches={segmentBranches} onquit={quit}>
 					{#snippet actions()}
 						<LessonMenu
 							flagged={lesson.flagged}
@@ -380,7 +388,9 @@
 			<aside class="tap-hint" aria-label="Hint"><Hint id="tapToCheck" /></aside>
 		{/if}
 		</div>
-	{:else if lesson.summary}
+	{:else if lesson.summary && result}
+		{@render result(lesson.summary, { retry: () => lesson.restart(), done: leave })}
+	{:else if lesson.summary && trail}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->
 		<LessonSummary summary={lesson.summary} trail={trail()} ondone={leave} onretry={() => lesson.restart()} />
 	{/if}

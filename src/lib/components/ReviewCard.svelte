@@ -3,15 +3,11 @@
 
 	interface Props {
 		dueCount: number;
-		/** Questions in one sitting. */
-		sitting: number;
 		/** Days until the next question is due, when none is due now. Null when nothing is scheduled. */
 		nextInDays: number | null;
 	}
 
-	let { dueCount, sitting, nextInDays }: Props = $props();
-
-	const taking = $derived(Math.min(dueCount, sitting));
+	let { dueCount, nextInDays }: Props = $props();
 	const nextText = $derived(
 		nextInDays === null
 			? 'Each answer joins the review schedule.'
@@ -26,9 +22,9 @@
 	{#if dueCount > 0}
 		<h2 id="review-heading">{dueCount} {dueCount === 1 ? 'question' : 'questions'} due</h2>
 		<p class="description">
-			{dueCount > taking ? `Today's sitting covers the ${taking} most overdue.` : 'Questions you missed or are due to see again.'}
+			Questions you missed or are due to see again.
 		</p>
-		<div class="start"><Button href="/review">Review {taking}</Button></div>
+		<div class="start"><Button href="/review">Review {dueCount}</Button></div>
 	{:else}
 		<h2 id="review-heading">{nextInDays === null ? 'Nothing scheduled yet' : 'Nothing due'}</h2>
 		<p class="description">{nextText}</p>
