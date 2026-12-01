@@ -54,7 +54,9 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 	function savedFlag() {
 		const target = flagTarget();
 		if (!target) return undefined;
+		// Read again after a flag saved here, or a sync that brought a new, changed or removed flag.
 		void sessionFlags;
+		void account.version;
 		return getRepository()
 			.flags()
 			.find(
@@ -118,7 +120,7 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 			const picked = planned.question.options.find((option) => option.id === state.mainPick);
 			return `The follow-up shown after picking "${picked?.text ?? 'an option'}"`;
 		},
-		/** Whether the current screen was flagged before. Reads `sessionFlags` so a new flag updates it. */
+		/** Whether the current screen was flagged before, here or on another device. */
 		get flagged() {
 			return savedFlag() !== undefined;
 		},
