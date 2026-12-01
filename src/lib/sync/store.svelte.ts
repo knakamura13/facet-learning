@@ -168,6 +168,21 @@ export function firstSync(): Promise<void> {
 	return firstSyncPromise;
 }
 
+/** How long a page that plans from the log waits for the first sync before planning without it. */
+export const FIRST_SYNC_WAIT_MS = 3000;
+
+/**
+ * `firstSync`, or `FIRST_SYNC_WAIT_MS`, whichever comes first. Requests have no timeout of their
+ * own, so a hung connection must not hold a page that waits on this.
+ */
+export function firstSyncOrTimeout(ms = FIRST_SYNC_WAIT_MS): Promise<void> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const waited = new Promise<void>((resolve) => {
+		timer = setTimeout(resolve, ms);
+	});
+	return Promise.race([firstSync(), waited]).finally(() => clearTimeout(timer));
+}
+
 export async function signOut(): Promise<void> {
 	clearTimeout(timer);
 	await api.signOut();

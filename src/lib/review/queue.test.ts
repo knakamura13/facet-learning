@@ -105,13 +105,13 @@ describe('reviewStatus limited to some questions', () => {
 	it('keeps only the named cards, and counts only those as due', () => {
 		const everything = reviewStatus(decks, log, '2026-02-01');
 		expect(everything.dueCount).toBe(3);
-		const some = reviewStatus(decks, log, '2026-02-01', undefined, new Set(['d/a', 'd/c']));
+		const some = reviewStatus(decks, log, '2026-02-01', { only: new Set(['d/a', 'd/c']) });
 		expect(some.dueCount).toBe(2);
 		expect(some.entries.map((entry) => entry.question.id).sort()).toEqual(['a', 'c']);
 	});
 
 	it('is empty when none of the named cards is due', () => {
-		expect(reviewStatus(decks, log, '2026-02-01', undefined, new Set(['d/zzz'])).entries).toEqual([]);
+		expect(reviewStatus(decks, log, '2026-02-01', { only: new Set(['d/zzz']) }).entries).toEqual([]);
 	});
 });
 
@@ -152,6 +152,47 @@ describe('scheduleCounts', () => {
 			dueCount: 0,
 			nextInDays: null
 		});
+	});
+});
+
+describe('questions saved with Review later', () => {
+	const decks = [deck('alpha', ['a1', 'a2', 'a3']), deck('beta', ['b1'])];
+	const ref = (deckId: string, questionId: string) => ({ deckId, questionId });
+	const ids = (status: ReturnType<typeof reviewStatus>) => status.entries.map((e) => `${e.deckId}/${e.question.id}`);
+
+	it('joins the next sitting and the count even when nothing is due, or it was never answered', () => {
+		const attempts = [attempt('alpha', 'a1', '2026-10-10')];
+		const saved = [ref('alpha', 'a1'), ref('beta', 'b1')];
+		const status = reviewStatus(decks, attempts, '2026-10-10', { saved });
+		expect(ids(status)).toEqual(['alpha/a1', 'beta/b1']);
+		expect(status).toMatchObject({ dueCount: 2, nextInDays: 0 });
+		expect(scheduleCounts(decks, attempts, '2026-10-10', saved)).toEqual({ dueCount: 2, nextInDays: 0 });
+	});
+
+	it('leads the sitting in the order saved, ahead of due cards, and counts a due one once', () => {
+		const attempts = [attempt('alpha', 'a1', '2026-10-01'), attempt('alpha', 'a2', '2026-10-02')];
+		const status = reviewStatus(decks, attempts, '2026-10-10', { saved: [ref('beta', 'b1'), ref('alpha', 'a2')] });
+		expect(ids(status)).toEqual(['beta/b1', 'alpha/a2', 'alpha/a1']);
+		expect(status.dueCount).toBe(3);
+		expect(reviewStatus(decks, attempts, '2026-10-10', { saved: [ref('beta', 'b1')], limit: 1 }).entries).toHaveLength(1);
+	});
+
+	it('skips a saved question that no longer exists or is outside the sitting', () => {
+		const saved = [ref('gone', 'x'), ref('alpha', 'zzz'), ref('beta', 'b1')];
+		expect(scheduleCounts(decks, [], '2026-10-10', saved).dueCount).toBe(1);
+		expect(reviewStatus(decks, [], '2026-10-10', { saved, only: new Set(['alpha/a1']) })).toMatchObject({
+			dueCount: 0,
+			entries: []
+		});
+	});
+
+	it('appears in Review while saved and leaves once the save is cleared', () => {
+		const saved = [ref('alpha', 'a3')];
+		const attempts = [attempt('alpha', 'a1', '2026-10-01')];
+		expect(ids(reviewStatus(decks, attempts, '2026-10-10', { saved }))).toEqual(['alpha/a3', 'alpha/a1']);
+		const answered = [...attempts, attempt('alpha', 'a3', '2026-10-10')];
+		expect(ids(reviewStatus(decks, answered, '2026-10-10', { saved: [] }))).toEqual(['alpha/a1']);
+		expect(scheduleCounts(decks, answered, '2026-10-10', [])).toEqual({ dueCount: 1, nextInDays: 0 });
 	});
 });
 
@@ -197,7 +238,7 @@ describe('fresh review variants', () => {
 		]);
 		const legacyDecks = [deck('older-deck', ['retired', 'legacy', 'later']), deck('legacy-review', ['first-variant', 'second-variant'])];
 		const original = attempt('older-deck', 'legacy', '2026-10-09');
-		const status = reviewStatus(legacyDecks, [original], '2026-10-10', undefined, undefined, resolved);
+		const status = reviewStatus(legacyDecks, [original], '2026-10-10', { bySkill: resolved });
 		expect(status.entries[0]).toMatchObject({
 			deckId: 'legacy-review',
 			question: { id: 'first-variant' },
@@ -213,7 +254,7 @@ describe('fresh review variants', () => {
 			attempt('alpha', 'a2', '2026-10-09'),
 			attempt('alpha', 'a3', '2026-10-09', false)
 		];
-		const status = reviewStatus(decks, log, '2026-10-10', undefined, undefined, bySkill);
+		const status = reviewStatus(decks, log, '2026-10-10', { bySkill: bySkill });
 		expect(status.dueCount).toBe(3);
 		expect(status.entries.map((entry) => entry.question.id)).toEqual(['fresh', 'older', 'a3']);
 	});
@@ -223,7 +264,7 @@ describe('fresh review variants', () => {
 			attempt('alpha', 'a1', '2026-10-08'),
 			attempt('beta', 'older', '2026-10-09', false)
 		];
-		const status = reviewStatus(decks, log, '2026-10-10', undefined, new Set(['alpha/a1']), bySkill);
+		const status = reviewStatus(decks, log, '2026-10-10', { only: new Set(['alpha/a1']), bySkill: bySkill });
 		expect(status.entries.map((entry) => entry.question.id)).toEqual(['fresh']);
 		const lesson = createReviewLesson(status.entries);
 		const [completed] = advance(check(select(lesson, 'right'))).completed;
@@ -236,13 +277,21 @@ describe('fresh review variants', () => {
 		expect(replay(reviewed).get('beta/fresh')?.due).toBe('2026-10-11');
 	});
 
+	it('asks a saved question as itself, and never uses it as another card’s variant', () => {
+		const log = [attempt('alpha', 'a1', '2026-10-08')];
+		const saved = [{ deckId: 'alpha', questionId: 'a1' }, { deckId: 'beta', questionId: 'fresh' }];
+		const status = reviewStatus(decks, log, '2026-10-10', { bySkill, saved });
+		expect(status.entries.map((entry) => entry.question.id)).toEqual(['a1', 'fresh']);
+		expect(status.entries.every((entry) => !entry.reviewOf)).toBe(true);
+	});
+
 	it('falls back when siblings are due or have already been seen today', () => {
 		const log = [
 			attempt('beta', 'older', '2026-10-07', false),
 			attempt('alpha', 'a1', '2026-10-08'),
 			attempt('beta', 'fresh', '2026-10-10')
 		];
-		const status = reviewStatus(decks, log, '2026-10-10', undefined, undefined, bySkill);
+		const status = reviewStatus(decks, log, '2026-10-10', { bySkill: bySkill });
 		expect(status.entries.map((entry) => entry.question.id)).toEqual(['older', 'a1']);
 		expect(status.entries.every((entry) => !entry.reviewOf)).toBe(true);
 	});
@@ -250,9 +299,9 @@ describe('fresh review variants', () => {
 	it('offers no deeper card, due or fresh, once the decks are filtered to a level (#155)', () => {
 		const depths = { a2: 'deep', fresh: 'deep' } as const;
 		const log = [attempt('alpha', 'a1', '2026-10-08'), attempt('alpha', 'a2', '2026-10-08')];
-		expect(reviewStatus(decks, log, '2026-10-10', undefined, undefined, bySkill).dueCount).toBe(2);
+		expect(reviewStatus(decks, log, '2026-10-10', { bySkill: bySkill }).dueCount).toBe(2);
 		const shown = decksAt(decks, 'interview', depths);
-		const status = reviewStatus(shown, log, '2026-10-10', undefined, undefined, bySkill);
+		const status = reviewStatus(shown, log, '2026-10-10', { bySkill: bySkill });
 		// a2 is due but deep, and the deep sibling `fresh` would have been a1's variant.
 		expect(status.dueCount).toBe(1);
 		expect(status.entries.map((entry) => entry.question.id)).toEqual(['older']);

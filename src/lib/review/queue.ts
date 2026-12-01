@@ -2,14 +2,14 @@ import type { CurriculumDrill } from '$lib/content/curriculum';
 import type { Deck, DeckSummary } from '$lib/content/schema';
 import type { LessonEntry } from '$lib/domain/lesson';
 import { cardKey, daysUntilNextDue, dueCards, replay } from '$lib/domain/srs';
-import type { Attempt } from '$lib/storage/types';
+import type { Attempt, QuestionRef } from '$lib/storage/types';
 
 /** Questions in one review sitting. */
 export const REVIEW_SIZE = 10;
 
 /** What the schedule holds today. */
 export interface ScheduleCounts {
-	/** Questions due today, before the sitting limit. */
+	/** Questions due today plus questions saved with 'Review later', before the sitting limit. */
 	dueCount: number;
 	/** Days until the next question is due when none is due now. Null when nothing is scheduled. */
 	nextInDays: number | null;
@@ -20,20 +20,54 @@ export interface ReviewStatus extends ScheduleCounts {
 	entries: LessonEntry[];
 }
 
-/** Cards for questions that still exist, and the ones due today, most overdue first. */
-function scheduled(decks: readonly DeckSummary[], attempts: readonly Attempt[], today: string) {
+/**
+ * Cards for questions that still exist, and what the next sitting holds: the
+ * saved questions first, in the order they were saved, then the cards due
+ * today, most overdue first. A saved question that is also due is listed once.
+ */
+function scheduled(
+	decks: readonly DeckSummary[],
+	attempts: readonly Attempt[],
+	today: string,
+	saved: readonly QuestionRef[]
+) {
 	const known = new Set(decks.flatMap((deck) => deck.questions.map((question) => cardKey(deck.id, question.id))));
 	const cards = [...replay(attempts).values()].filter((card) => known.has(cardKey(card.deckId, card.questionId)));
-	return { cards, due: dueCards(cards, today) };
+	const queue: QuestionRef[] = [];
+	const queued = new Set<string>();
+	for (const ref of [...saved, ...dueCards(cards, today)]) {
+		const key = cardKey(ref.deckId, ref.questionId);
+		if (!known.has(key) || queued.has(key)) continue;
+		queued.add(key);
+		queue.push({ deckId: ref.deckId, questionId: ref.questionId });
+	}
+	return { cards, queue, saved: new Set(saved.map((ref) => cardKey(ref.deckId, ref.questionId))) };
 }
 
 /**
  * The schedule's counts, from deck and question ids alone. The menu, the home
  * screen, and the summary use this, so they never load question text.
+ * `saved` are the questions saved with 'Review later'.
  */
-export function scheduleCounts(decks: readonly DeckSummary[], attempts: readonly Attempt[], today: string): ScheduleCounts {
-	const { cards, due } = scheduled(decks, attempts, today);
-	return { dueCount: due.length, nextInDays: due.length > 0 ? 0 : daysUntilNextDue(cards, today) };
+export function scheduleCounts(
+	decks: readonly DeckSummary[],
+	attempts: readonly Attempt[],
+	today: string,
+	saved: readonly QuestionRef[] = []
+): ScheduleCounts {
+	const { cards, queue } = scheduled(decks, attempts, today, saved);
+	return { dueCount: queue.length, nextInDays: queue.length > 0 ? 0 : daysUntilNextDue(cards, today) };
+}
+
+export interface ReviewOptions {
+	/** Questions in the sitting. */
+	limit?: number;
+	/** Card keys to limit the sitting to, such as the drills of one skill. */
+	only?: ReadonlySet<string>;
+	/** Each skill's drills, so a due card answered right can come back as a fresh variant. */
+	bySkill?: ReadonlyMap<string, readonly CurriculumDrill[]>;
+	/** Questions saved with 'Review later'. They lead the sitting and are asked as themselves. */
+	saved?: readonly QuestionRef[];
 }
 
 /**
@@ -44,10 +78,7 @@ export function reviewStatus(
 	decks: readonly Deck[],
 	attempts: readonly Attempt[],
 	today: string,
-	limit = REVIEW_SIZE,
-	/** Card keys to limit the sitting to, such as the drills of one skill. */
-	only?: ReadonlySet<string>,
-	bySkill: ReadonlyMap<string, readonly CurriculumDrill[]> = new Map()
+	{ limit = REVIEW_SIZE, only, bySkill = new Map(), saved = [] }: ReviewOptions = {}
 ): ReviewStatus {
 	const questions = new Map<string, LessonEntry>();
 	for (const deck of decks) {
@@ -56,10 +87,11 @@ export function reviewStatus(
 		}
 	}
 
-	const { cards, due: allDue } = scheduled(decks, attempts, today);
-	const due = only ? allDue.filter((card) => only.has(cardKey(card.deckId, card.questionId))) : allDue;
-	const reserved = new Set(allDue.map((card) => cardKey(card.deckId, card.questionId)));
+	const { cards, queue, saved: savedKeys } = scheduled(decks, attempts, today, saved);
+	const due = only ? queue.filter((card) => only.has(cardKey(card.deckId, card.questionId))) : queue;
+	const reserved = new Set(queue.map((card) => cardKey(card.deckId, card.questionId)));
 	const lastSeen = new Map(attempts.map((attempt) => [cardKey(attempt.deckId, attempt.questionId), attempt.day]));
+	const correct = new Map(cards.map((card) => [cardKey(card.deckId, card.questionId), card.correct]));
 	const skillByQuestion = new Map<string, string>();
 	const variantsBySkill = new Map<string, string[]>();
 	for (const [skill, drills] of bySkill) {
@@ -84,7 +116,8 @@ export function reviewStatus(
 		entries: due.slice(0, limit).map((card) => {
 			const key = cardKey(card.deckId, card.questionId);
 			const skill = skillByQuestion.get(key);
-			const variant = skill && card.correct
+			// A saved question is asked as itself: it is the one the learner chose to see again.
+			const variant = skill && correct.get(key) && !savedKeys.has(key)
 				? variantsBySkill.get(skill)?.find((candidate) => !reserved.has(candidate) && (lastSeen.get(candidate) ?? '') < today)
 				: undefined;
 			if (!variant) return questions.get(key)!;

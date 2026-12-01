@@ -6,8 +6,9 @@
 
 	let { data }: { data: PageData } = $props();
 
-	// The sitting is fixed when the page loads, so retrying replays the same questions.
-	const source = { create: (rng: () => number) => createReviewLesson(data.entries, rng) };
+	// The sitting is fixed when the page loads, so retrying replays the same questions. Answering a
+	// question saved with 'Review later' here clears the save.
+	const source = { create: (rng: () => number) => createReviewLesson(data.entries, rng), clearsSaves: true };
 </script>
 
 <svelte:head>

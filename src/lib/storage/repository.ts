@@ -1,7 +1,8 @@
 import { localDay } from '$lib/domain/days';
-import { cleanNote, compareAttempts, parseAttempt, readAttempt, readFlag } from './guards';
+import { cardKey } from '$lib/domain/srs';
+import { cleanNote, compareAttempts, parseAttempt, parseSave, readAttempt, readFlag } from './guards';
 import { MAX_CURSOR } from '$lib/sync/protocol';
-import type { Attempt, Flag, FlagStage } from './types';
+import type { Attempt, Flag, FlagStage, QuestionRef, Save } from './types';
 
 /** The slice of the Web Storage API this app uses. */
 export interface KeyValueStore {
@@ -12,6 +13,7 @@ export interface KeyValueStore {
 export const KEYS = {
 	attempts: 'facet:v1:attempts',
 	flags: 'facet:v1:flags',
+	saves: 'facet:v1:saves',
 	sync: 'facet:v1:sync'
 } as const;
 
@@ -32,6 +34,8 @@ export interface SyncState {
 	pending: string[];
 	/** Ids of local flags (edits and deletions) the server has not acknowledged yet. */
 	pendingFlags: string[];
+	/** Ids of local saves (and their tombstones) the server has not acknowledged yet. */
+	pendingSaves: string[];
 }
 
 export function flagId(deckId: string, questionId: string, stage: FlagStage, optionId?: string): string {
@@ -44,10 +48,34 @@ function randomId(): string {
 	return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
-/** The newer copy wins. A tie keeps the copy already held. */
-function newerFlag(held: Flag | undefined, incoming: Flag): Flag {
-	return held && held.at >= incoming.at ? held : incoming;
+/** A save's id is its question's card key, so the Review queue matches it to its card. */
+export const saveId = cardKey;
+
+/**
+ * Records kept one per id, where the newest copy wins across devices and a
+ * deletion is a tombstone: flags, and questions saved for Review.
+ */
+interface Records<T extends { id: string; at: string; removed?: true }> {
+	key: string;
+	pending: 'pendingFlags' | 'pendingSaves';
+	read: (raw: unknown) => T | null;
+	/** Whether two copies with the same id say the same thing. */
+	same: (a: T, b: T) => boolean;
 }
+
+const FLAGS: Records<Flag> = {
+	key: KEYS.flags,
+	pending: 'pendingFlags',
+	read: readFlag,
+	same: (a, b) => a.at === b.at && a.note === b.note && a.removed === b.removed
+};
+
+const SAVES: Records<Save> = {
+	key: KEYS.saves,
+	pending: 'pendingSaves',
+	read: parseSave,
+	same: (a, b) => a.at === b.at && a.removed === b.removed
+};
 
 /**
  * Attempts, flags, and sync bookkeeping, stored as JSON in the browser. When
@@ -128,11 +156,31 @@ export class Repository {
 		return attempt;
 	}
 
+	#all<T extends { id: string; at: string; removed?: true }>(records: Records<T>): T[] {
+		const parsed = this.#readJson(records.key);
+		if (!Array.isArray(parsed)) return [];
+		return parsed.map(records.read).filter((record) => record !== null);
+	}
+
+	/** Writes one record in place of any held copy with its id, and marks it for sending. */
+	#put<T extends { id: string; at: string; removed?: true }>(records: Records<T>, record: T): void {
+		this.#write(records.key, [...this.#all(records).filter((held) => held.id !== record.id), record]);
+		// Before the first sync every record counts as pending, so there is nothing to add.
+		const meta = this.#readSyncMeta();
+		if (meta && !meta[records.pending].includes(record.id)) {
+			this.#write(KEYS.sync, { ...meta, [records.pending]: [...meta[records.pending], record.id] });
+		}
+	}
+
+	/** Records, deletions included, that the server has not acknowledged. */
+	#pending<T extends { id: string; at: string; removed?: true }>(records: Records<T>): T[] {
+		const pending = new Set(this.syncState()[records.pending]);
+		return this.#all(records).filter((record) => pending.has(record.id));
+	}
+
 	/** Every flag including deletions, which sync needs. */
 	allFlags(): Flag[] {
-		const parsed = this.#readJson(KEYS.flags);
-		if (!Array.isArray(parsed)) return [];
-		return parsed.map(readFlag).filter((flag) => flag !== null);
+		return this.#all(FLAGS);
 	}
 
 	flags(): Flag[] {
@@ -147,25 +195,52 @@ export class Repository {
 			at: this.#now().toISOString(),
 			note: cleanNote(input.note)
 		};
-		this.#write(KEYS.flags, [...this.allFlags().filter((existing) => existing.id !== flag.id), flag]);
-		this.#markFlagPending(flag.id);
+		this.#put(FLAGS, flag);
 		return flag;
 	}
 
 	removeFlag(id: string): void {
 		const existing = this.allFlags().find((flag) => flag.id === id);
 		if (!existing || existing.removed) return;
-		const tombstone: Flag = { ...existing, at: this.#now().toISOString(), note: '', removed: true };
-		this.#write(KEYS.flags, [...this.allFlags().filter((flag) => flag.id !== id), tombstone]);
-		this.#markFlagPending(id);
+		this.#put(FLAGS, { ...existing, at: this.#now().toISOString(), note: '', removed: true });
 	}
 
-	/** Before the first sync every flag counts as pending, so there is nothing to add. */
-	#markFlagPending(id: string): void {
-		const meta = this.#readSyncMeta();
-		if (meta && !meta.pendingFlags.includes(id)) {
-			this.#write(KEYS.sync, { ...meta, pendingFlags: [...meta.pendingFlags, id] });
-		}
+	/** Every save including tombstones, which sync needs. */
+	allSaves(): Save[] {
+		return this.#all(SAVES);
+	}
+
+	/** Questions saved for the next Review session, oldest save first (ties by id), the same on every device. */
+	saves(): Save[] {
+		return this.allSaves()
+			.filter((save) => !save.removed)
+			.sort((a, b) => (a.at === b.at ? (a.id < b.id ? -1 : 1) : a.at < b.at ? -1 : 1));
+	}
+
+	/**
+	 * A change to a save is stamped later than the copy this device holds, even when this clock
+	 * is behind the device that wrote that copy, so the learner's latest action wins the merge.
+	 */
+	#stampAfter(held: Save | undefined): string {
+		const now = this.#now().getTime();
+		return new Date(held ? Math.max(now, Date.parse(held.at) + 1) : now).toISOString();
+	}
+
+	/** Saves the question for the next Review session. Saving a saved question changes nothing. */
+	save({ deckId, questionId }: QuestionRef): void {
+		const id = saveId(deckId, questionId);
+		const held = this.allSaves().find((save) => save.id === id);
+		if (held && !held.removed) return;
+		this.#put(SAVES, { id, at: this.#stampAfter(held), deckId, questionId });
+	}
+
+	/** Clears a save, after it is answered in Review or removed. Returns whether one was cleared. */
+	unsave({ deckId, questionId }: QuestionRef): boolean {
+		const id = saveId(deckId, questionId);
+		const existing = this.saves().find((save) => save.id === id);
+		if (!existing) return false;
+		this.#put(SAVES, { ...existing, at: this.#stampAfter(existing), removed: true });
+		return true;
 	}
 
 	#readSyncMeta(): SyncState | null {
@@ -176,7 +251,7 @@ export class Repository {
 			typeof (meta as SyncState).cursor === 'number' &&
 			Array.isArray((meta as SyncState).pending)
 		) {
-			const { account, cursor, pending, pendingFlags } = meta as Partial<SyncState> &
+			const { account, cursor, pending, pendingFlags, pendingSaves } = meta as Partial<SyncState> &
 				Pick<SyncState, 'cursor' | 'pending'>;
 			return {
 				account: typeof account === 'number' ? account : null,
@@ -186,7 +261,10 @@ export class Repository {
 				// State saved before flags had a pending list: send every flag once, as the old client did on every sync.
 				pendingFlags: Array.isArray(pendingFlags)
 					? pendingFlags.filter((id) => typeof id === 'string')
-					: this.allFlags().map((flag) => flag.id)
+					: this.allFlags().map((flag) => flag.id),
+				pendingSaves: Array.isArray(pendingSaves)
+					? pendingSaves.filter((id) => typeof id === 'string')
+					: this.allSaves().map((save) => save.id)
 			};
 		}
 		return null;
@@ -202,7 +280,8 @@ export class Repository {
 			account,
 			cursor: 0,
 			pending: this.attempts().map((attempt) => attempt.id),
-			pendingFlags: this.allFlags().map((flag) => flag.id)
+			pendingFlags: this.allFlags().map((flag) => flag.id),
+			pendingSaves: this.allSaves().map((save) => save.id)
 		};
 	}
 
@@ -233,14 +312,18 @@ export class Repository {
 
 	/** Flags, deletions included, that the server has not acknowledged. */
 	pendingFlags(): Flag[] {
-		const pending = new Set(this.syncState().pendingFlags);
-		return this.allFlags().filter((flag) => pending.has(flag.id));
+		return this.#pending(FLAGS);
+	}
+
+	/** Saves, tombstones included, that the server has not acknowledged. */
+	pendingSaves(): Save[] {
+		return this.#pending(SAVES);
 	}
 
 	/**
-	 * Folds one server response into local data. `sent` are the attempt ids and
-	 * `sentFlags` the flags the server just acknowledged. Returns whether
-	 * anything the UI shows changed.
+	 * Folds one server response into local data. `sent` are the attempt ids, and
+	 * `sentFlags` and `sentSaves` the records, the server just acknowledged.
+	 * Returns whether anything the UI shows changed.
 	 *
 	 * An inbound attempt the parser drops is skipped for good once the cursor
 	 * passes it. The server only stores parsed attempts and no users exist yet,
@@ -248,31 +331,26 @@ export class Repository {
 	 */
 	applySync(result: {
 		sent: string[];
-		sentFlags: readonly Pick<Flag, 'id' | 'at' | 'note' | 'removed'>[];
+		sentFlags: readonly Flag[];
+		/** Absent when the request carried none. */
+		sentSaves?: readonly Save[];
 		cursor: number;
 		attempts: Attempt[];
 		flags: Flag[];
+		/** Absent when the response carried none. */
+		saves?: Save[];
 	}): boolean {
 		const before = this.syncState();
 		const acknowledged = new Set(result.sent);
 		const local = this.attempts();
 		const known = new Set(local.map((attempt) => attempt.id));
-		const flags = new Map(this.allFlags().map((flag) => [flag.id, flag]));
-		const sentFlags = new Map(result.sentFlags.map((flag) => [flag.id, flag]));
 		this.#write(KEYS.sync, {
 			account: before.account,
 			cursor: Math.max(before.cursor, result.cursor),
 			// An id whose attempt no longer reads back (dropped as malformed) can never be sent.
 			pending: before.pending.filter((id) => !acknowledged.has(id) && known.has(id)),
-			// Delivered means the held flag is what was sent. One edited while its request was in flight stays pending.
-			pendingFlags: before.pendingFlags.filter((id) => {
-				const held = flags.get(id);
-				const sent = sentFlags.get(id);
-				return (
-					held !== undefined &&
-					(sent === undefined || held.at !== sent.at || held.note !== sent.note || held.removed !== sent.removed)
-				);
-			})
+			pendingFlags: this.#undelivered(FLAGS, before.pendingFlags, result.sentFlags),
+			pendingSaves: this.#undelivered(SAVES, before.pendingSaves, result.sentSaves ?? [])
 		});
 
 		let changed = false;
@@ -288,26 +366,43 @@ export class Repository {
 			changed = true;
 		}
 
-		let flagsChanged = false;
-		const superseded = new Set<string>();
-		for (const remote of result.flags.map(readFlag).filter((flag) => flag !== null)) {
-			const held = flags.get(remote.id);
-			const winner = newerFlag(held, remote);
-			if (winner !== held) {
-				flags.set(remote.id, winner);
-				flagsChanged = true;
-				superseded.add(remote.id);
-			}
-		}
-		if (flagsChanged) {
-			this.#write(KEYS.flags, [...flags.values()]);
-			changed = true;
-			// A local edit that lost to a newer copy from the server has nothing left to send.
-			const meta = this.#readSyncMeta();
-			if (meta && meta.pendingFlags.some((id) => superseded.has(id))) {
-				this.#write(KEYS.sync, { ...meta, pendingFlags: meta.pendingFlags.filter((id) => !superseded.has(id)) });
-			}
-		}
+		if (this.#merge(FLAGS, result.flags)) changed = true;
+		if (this.#merge(SAVES, result.saves ?? [])) changed = true;
 		return changed;
+	}
+
+	/** Delivered means the held record is what was sent. One changed while its request was in flight stays pending. */
+	#undelivered<T extends { id: string; at: string; removed?: true }>(
+		records: Records<T>,
+		pending: readonly string[],
+		sent: readonly T[]
+	): string[] {
+		const held = new Map(this.#all(records).map((record) => [record.id, record]));
+		const sentById = new Map(sent.map((record) => [record.id, record]));
+		return pending.filter((id) => {
+			const mine = held.get(id);
+			const delivered = sentById.get(id);
+			return mine !== undefined && (delivered === undefined || !records.same(mine, delivered));
+		});
+	}
+
+	/** Keeps the newer copy of each record. A tie keeps the copy already held. Returns whether any changed. */
+	#merge<T extends { id: string; at: string; removed?: true }>(records: Records<T>, remote: readonly unknown[]): boolean {
+		const held = new Map(this.#all(records).map((record) => [record.id, record]));
+		const superseded = new Set<string>();
+		for (const copy of remote.map(records.read).filter((record) => record !== null)) {
+			const mine = held.get(copy.id);
+			if (mine && mine.at >= copy.at) continue;
+			held.set(copy.id, copy);
+			superseded.add(copy.id);
+		}
+		if (superseded.size === 0) return false;
+		this.#write(records.key, [...held.values()]);
+		// A local change that lost to a newer copy from the server has nothing left to send.
+		const meta = this.#readSyncMeta();
+		if (meta && meta[records.pending].some((id) => superseded.has(id))) {
+			this.#write(KEYS.sync, { ...meta, [records.pending]: meta[records.pending].filter((id) => !superseded.has(id)) });
+		}
+		return true;
 	}
 }

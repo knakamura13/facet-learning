@@ -56,26 +56,31 @@ describe('POST /api/sync', () => {
 	});
 
 	it('stores attempts and answers with the cursor and flags', async () => {
-		const res = await call(sync, signedIn(), post({ cursor: 0, attempts: [attempt], flags: [] }));
+		const res = await call(sync, signedIn(), post({ cursor: 0, attempts: [attempt], flags: [], saves: [] }));
 		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({ cursor: 1, attempts: [attempt], flags: [], more: false, account: 1 });
+		expect(await res.json()).toEqual({ cursor: 1, attempts: [attempt], flags: [], saves: [], more: false, account: 1 });
 	});
 
 	it.each([
 		['a non-JSON body', 'not json'],
-		['a missing cursor', { attempts: [], flags: [] }],
-		['a negative cursor', { cursor: -1, attempts: [], flags: [] }],
-		['a fractional cursor', { cursor: 1.5, attempts: [], flags: [] }],
-		['attempts that are not an array', { cursor: 0, attempts: 'x', flags: [] }],
-		['a malformed attempt', { cursor: 0, attempts: [{ ...attempt, at: 'yesterday' }], flags: [] }],
-		['a malformed flag', { cursor: 0, attempts: [], flags: [{ id: 'f' }] }],
-		['too many attempts', { cursor: 0, attempts: Array.from({ length: 1001 }, (_, i) => ({ ...attempt, id: `a${i}` })), flags: [] }]
+		['a missing cursor', { attempts: [], flags: [], saves: [] }],
+		['a negative cursor', { cursor: -1, attempts: [], flags: [], saves: [] }],
+		['a fractional cursor', { cursor: 1.5, attempts: [], flags: [], saves: [] }],
+		['attempts that are not an array', { cursor: 0, attempts: 'x', flags: [], saves: [] }],
+		['a malformed attempt', { cursor: 0, attempts: [{ ...attempt, at: 'yesterday' }], flags: [], saves: [] }],
+		['a malformed flag', { cursor: 0, attempts: [], flags: [{ id: 'f' }], saves: [] }],
+		['saves that are not an array', { cursor: 0, attempts: [], flags: [], saves: 'x' }],
+		['no saves', { cursor: 0, attempts: [], flags: [] }],
+		['a malformed save', { cursor: 0, attempts: [], flags: [], saves: [{ id: 'x' }] }],
+		['a save whose id is not its card key', { cursor: 0, attempts: [], flags: [], saves: [{ id: 'd/other', at: '2026-10-10T12:00:00.000Z', deckId: 'd', questionId: 'q' }] }],
+		['too many saves', { cursor: 0, attempts: [], flags: [], saves: Array.from({ length: 1001 }, (_, i) => ({ id: `d/q${i}`, at: '2026-10-10T12:00:00.000Z', deckId: 'd', questionId: `q${i}` })) }],
+		['too many attempts', { cursor: 0, attempts: Array.from({ length: 1001 }, (_, i) => ({ ...attempt, id: `a${i}` })), flags: [], saves: [] }]
 	])('rejects %s with 400', async (_name, body) => {
 		expect((await call(sync, signedIn(), post(body))).status).toBe(400);
 	});
 
 	it('rejects a body that is not declared as JSON', async () => {
-		const res = await call(sync, signedIn(), post({ cursor: 0, attempts: [], flags: [] }, { type: 'text/plain' }));
+		const res = await call(sync, signedIn(), post({ cursor: 0, attempts: [], flags: [], saves: [] }, { type: 'text/plain' }));
 		expect(res.status).toBe(400);
 	});
 });
@@ -101,12 +106,12 @@ describe('the browser client', () => {
 		}) as typeof fetch;
 		const api = createSyncApi(offline);
 		expect(await api.me()).toEqual({ kind: 'failed' });
-		expect(await api.sync({ cursor: 0, attempts: [], flags: [] })).toEqual({ kind: 'failed' });
+		expect(await api.sync({ cursor: 0, attempts: [], flags: [], saves: [] })).toEqual({ kind: 'failed' });
 		await expect(api.signOut()).resolves.toBeUndefined();
 	});
 
 	it('maps sync responses', async () => {
-		const request = { cursor: 0, attempts: [], flags: [] };
+		const request = { cursor: 0, attempts: [], flags: [], saves: [] };
 		expect(await createSyncApi(respond(401)).sync(request)).toEqual({ kind: 'unauthorized' });
 		expect(await createSyncApi(respond(500)).sync(request)).toEqual({ kind: 'failed' });
 		const ok = { cursor: 2, attempts: [], flags: [], more: false };

@@ -7,7 +7,7 @@ import { MAX_FLAGS, SYNC_PAGE, type SyncRequest } from '$lib/sync/protocol';
 import { runSync } from '$lib/sync/engine';
 import type { SyncApi } from '$lib/sync/api';
 import { KEYS, Repository } from '$lib/storage/repository';
-import type { Attempt, Flag } from '$lib/storage/types';
+import type { Attempt, Flag, Save } from '$lib/storage/types';
 import { migrate, type Sql } from './db';
 import { createRepo, type Repo, type SessionUser } from './repo';
 import { POST as syncRoute } from '../../routes/api/sync/+server';
@@ -40,6 +40,14 @@ const flag = (at: string, note: string, over: Partial<Flag> = {}): Flag => ({
 	...over
 });
 
+const save = (at: string, over: Partial<Save> = {}): Save => ({
+	id: 'deck/q1',
+	at,
+	deckId: 'deck',
+	questionId: 'q1',
+	...over
+});
+
 /** Calls `POST /api/sync` as the signed-in user; the handler only reads `locals` and `request`. */
 function callSync(repo: Repo, user: SessionUser, body: unknown): Promise<Response> {
 	const request = new Request('http://localhost/api/sync', {
@@ -69,9 +77,9 @@ function routeApi(repo: Repo, user: SessionUser): SyncApi {
 }
 
 /** A device: its own browser storage, already holding these flags. */
-function deviceStore(flags: Flag[] = []) {
+function deviceStore(flags: Flag[] = [], now?: () => Date) {
 	const data = new Map<string, string>([[KEYS.flags, JSON.stringify(flags)]]);
-	return new Repository({ getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) });
+	return new Repository({ getItem: (key) => data.get(key) ?? null, setItem: (key, value) => void data.set(key, value) }, now);
 }
 
 // Strings Postgres refuses inside jsonb: a null character, and half of a surrogate pair.
@@ -116,92 +124,151 @@ function contract(name: string, make: () => Promise<Repo>) {
 		});
 
 		it('stores attempts once, however often they are sent, and hands them back by cursor', async () => {
-			const first = await repo.sync(userId, { cursor: 0, attempts: [attempt('a1'), attempt('a2')], flags: [] });
+			const first = await repo.sync(userId, { cursor: 0, attempts: [attempt('a1'), attempt('a2')], flags: [], saves: [] });
 			expect(first.attempts.map((a) => a.id)).toEqual(['a1', 'a2']);
 			expect(first.more).toBe(false);
 
-			const repeat = await repo.sync(userId, { cursor: first.cursor, attempts: [attempt('a1'), attempt('a3')], flags: [] });
+			const repeat = await repo.sync(userId, { cursor: first.cursor, attempts: [attempt('a1'), attempt('a3')], flags: [], saves: [] });
 			expect(repeat.attempts.map((a) => a.id)).toEqual(['a3']);
 
-			const fresh = await repo.sync(userId, { cursor: 0, attempts: [], flags: [] });
+			const fresh = await repo.sync(userId, { cursor: 0, attempts: [], flags: [], saves: [] });
 			expect(fresh.attempts.map((a) => a.id)).toEqual(['a1', 'a2', 'a3']);
 			expect(fresh.cursor).toBeGreaterThan(first.cursor);
 
-			const caughtUp = await repo.sync(userId, { cursor: fresh.cursor, attempts: [], flags: [] });
+			const caughtUp = await repo.sync(userId, { cursor: fresh.cursor, attempts: [], flags: [], saves: [] });
 			expect(caughtUp.attempts).toEqual([]);
 			expect(caughtUp.cursor).toBe(fresh.cursor);
 		});
 
 		it('round-trips every attempt field', async () => {
 			const full = attempt('full', { correct: false, followUp: { pickedId: 'x', correct: true } });
-			await repo.sync(userId, { cursor: 0, attempts: [full], flags: [] });
-			const back = await repo.sync(userId, { cursor: 0, attempts: [], flags: [] });
+			await repo.sync(userId, { cursor: 0, attempts: [full], flags: [], saves: [] });
+			const back = await repo.sync(userId, { cursor: 0, attempts: [], flags: [], saves: [] });
 			expect(back.attempts.find((a) => a.id === 'full')).toEqual(full);
 		});
 
 		it('keeps each user data separate', async () => {
-			await repo.sync(otherId, { cursor: 0, attempts: [attempt('o1')], flags: [flag('2026-10-10T12:00:00.000Z', 'theirs', { id: 'other/flag' })] });
-			const mine = await repo.sync(userId, { cursor: 0, attempts: [], flags: [] });
+			await repo.sync(otherId, { cursor: 0, attempts: [attempt('o1')], flags: [flag('2026-10-10T12:00:00.000Z', 'theirs', { id: 'other/flag' })], saves: [] });
+			const mine = await repo.sync(userId, { cursor: 0, attempts: [], flags: [], saves: [] });
 			expect(mine.attempts.some((a) => a.id === 'o1')).toBe(false);
 			expect(mine.flags.some((f) => f.id === 'other/flag')).toBe(false);
-			const theirs = await repo.sync(otherId, { cursor: 0, attempts: [], flags: [] });
+			const theirs = await repo.sync(otherId, { cursor: 0, attempts: [], flags: [], saves: [] });
 			expect(theirs.attempts.map((a) => a.id)).toEqual(['o1']);
 		});
 
 		it('lets the same attempt id exist for two users', async () => {
-			await repo.sync(userId, { cursor: 0, attempts: [attempt('shared')], flags: [] });
-			await repo.sync(otherId, { cursor: 0, attempts: [attempt('shared')], flags: [] });
-			const theirs = await repo.sync(otherId, { cursor: 0, attempts: [], flags: [] });
+			await repo.sync(userId, { cursor: 0, attempts: [attempt('shared')], flags: [], saves: [] });
+			await repo.sync(otherId, { cursor: 0, attempts: [attempt('shared')], flags: [], saves: [] });
+			const theirs = await repo.sync(otherId, { cursor: 0, attempts: [], flags: [], saves: [] });
 			expect(theirs.attempts.filter((a) => a.id === 'shared')).toHaveLength(1);
 		});
 
 		it('keeps the newest copy of a flag, including a deletion', async () => {
 			const older = flag('2026-10-10T10:00:00.000Z', 'old');
 			const newer = flag('2026-10-10T11:00:00.000Z', 'new');
-			await repo.sync(userId, { cursor: 0, attempts: [], flags: [newer] });
-			let result = await repo.sync(userId, { cursor: 0, attempts: [], flags: [older] });
+			await repo.sync(userId, { cursor: 0, attempts: [], flags: [newer], saves: [] });
+			let result = await repo.sync(userId, { cursor: 0, attempts: [], flags: [older], saves: [] });
 			expect(result.flags.find((f) => f.id === newer.id)?.note).toBe('new');
 
 			const tombstone = flag('2026-10-10T12:30:00.000Z', '', { removed: true });
-			result = await repo.sync(userId, { cursor: 0, attempts: [], flags: [tombstone] });
+			result = await repo.sync(userId, { cursor: 0, attempts: [], flags: [tombstone], saves: [] });
 			expect(result.flags.find((f) => f.id === newer.id)).toMatchObject({ removed: true });
 
 			// Duplicate ids within one request must not break the write.
 			result = await repo.sync(userId, {
 				cursor: 0,
 				attempts: [],
-				flags: [flag('2026-10-10T13:00:00.000Z', 'a', { id: 'dupe' }), flag('2026-10-10T14:00:00.000Z', 'b', { id: 'dupe' })]
+				flags: [flag('2026-10-10T13:00:00.000Z', 'a', { id: 'dupe' }), flag('2026-10-10T14:00:00.000Z', 'b', { id: 'dupe' })],
+				saves: []
 			});
 			expect(result.flags.find((f) => f.id === 'dupe')?.note).toBe('b');
+		});
+
+		it('keeps the newest copy of a save, including its tombstone, for its own user only', async () => {
+			const user = await repo.upsertUser(`sub-${name}-saves`, 's@example.com', null);
+			const empty = { cursor: 0, attempts: [], flags: [] };
+			const saved = save('2026-10-10T11:00:00.000Z');
+			await repo.sync(user.id, { ...empty, saves: [saved] });
+			// An older tombstone loses to the save.
+			let result = await repo.sync(user.id, { ...empty, saves: [save('2026-10-10T10:00:00.000Z', { removed: true })] });
+			expect(result.saves).toEqual([saved]);
+
+			const cleared = save('2026-10-10T12:00:00.000Z', { removed: true });
+			result = await repo.sync(user.id, { ...empty, saves: [cleared] });
+			expect(result.saves).toEqual([cleared]);
+			// Saving it again later wins over the tombstone.
+			const again = save('2026-10-10T13:00:00.000Z');
+			result = await repo.sync(user.id, { ...empty, saves: [again] });
+			expect(result.saves).toEqual([again]);
+
+			// Duplicate ids within one request keep the newest.
+			const other = { id: 'deck/q2', questionId: 'q2' };
+			result = await repo.sync(user.id, {
+				...empty,
+				saves: [save('2026-10-10T15:00:00.000Z', { ...other, removed: true }), save('2026-10-10T14:00:00.000Z', other)]
+			});
+			expect(result.saves.find((s) => s.id === 'deck/q2')).toEqual(save('2026-10-10T15:00:00.000Z', { ...other, removed: true }));
+			expect((await repo.sync(otherId, { ...empty, saves: [] })).saves).toEqual([]);
+		});
+
+		it('stores only the known fields of a save sent to the route, and refuses a malformed one', async () => {
+			const user = await repo.upsertUser(`sub-${name}-route-saves`, 'r@example.com', null);
+			const body = (saves: unknown[]) => ({ cursor: 0, attempts: [], flags: [], saves });
+			const clean = save('2026-10-10T12:00:00.000Z');
+			expect(await postSync(repo, user, body([{ ...clean, junk: 'x' }]))).toBe(200);
+			expect((await repo.sync(user.id, { cursor: 0, attempts: [], flags: [], saves: [] })).saves).toEqual([clean]);
+
+			expect(await postSync(repo, user, body([{ ...clean, id: 'deck/other' }]))).toBe(400);
+			expect(await postSync(repo, user, body([{ ...clean, removed: false }]))).toBe(400);
+			expect(await postSync(repo, user, body([{ ...clean, at: 'now' }]))).toBe(400);
+			expect(await postSync(repo, user, { cursor: 0, attempts: [], flags: [] })).toBe(400);
+		});
+
+		it('carries a save, and its clearing, between two devices through the route', async () => {
+			const user = await repo.upsertUser(`sub-${name}-save-devices`, 'd@example.com', null);
+			let now = new Date('2026-10-10T12:00:00.000Z');
+			const phone = deviceStore([], () => now);
+			const laptop = deviceStore([], () => now);
+			phone.save({ deckId: 'deck', questionId: 'q1' });
+			await runSync(phone, routeApi(repo, user));
+			expect(await runSync(laptop, routeApi(repo, user))).toEqual({ status: 'ok', changed: true });
+			expect(laptop.saves()).toEqual([save('2026-10-10T12:00:00.000Z')]);
+
+			now = new Date('2026-10-10T13:00:00.000Z');
+			expect(laptop.unsave({ deckId: 'deck', questionId: 'q1' })).toBe(true);
+			await runSync(laptop, routeApi(repo, user));
+			expect(await runSync(phone, routeApi(repo, user))).toEqual({ status: 'ok', changed: true });
+			expect(phone.saves()).toEqual([]);
+			expect(phone.pendingSaves()).toEqual([]);
 		});
 
 		it.each(UNSTORABLE)('refuses %s in a stored string and keeps nothing from that request', async (_name, bad) => {
 			const user = await repo.upsertUser(`sub-${name}-unstorable-${bad.length}-${bad.charCodeAt(bad.length - 1)}`, 'u@example.com', null);
 			await expect(
-				repo.sync(user.id, { cursor: 0, attempts: [attempt('kept?')], flags: [flag('2026-10-10T12:00:00.000Z', bad)] })
+				repo.sync(user.id, { cursor: 0, attempts: [attempt('kept?')], flags: [flag('2026-10-10T12:00:00.000Z', bad)], saves: [] })
 			).rejects.toThrow();
 			await expect(
-				repo.sync(user.id, { cursor: 0, attempts: [attempt('bad', { pickedId: bad })], flags: [] })
+				repo.sync(user.id, { cursor: 0, attempts: [attempt('bad', { pickedId: bad })], flags: [], saves: [] })
 			).rejects.toThrow();
-			const after = await repo.sync(user.id, { cursor: 0, attempts: [], flags: [] });
-			expect(after).toMatchObject({ attempts: [], flags: [] });
+			const after = await repo.sync(user.id, { cursor: 0, attempts: [], flags: [], saves: [] });
+			expect(after).toMatchObject({ attempts: [], flags: [], saves: [] });
 		});
 
 		it.each(UNSTORABLE)('answers 400, not a server error, to a sync with %s in any string', async (_name, bad) => {
 			const user = { id: userId, email: 'me@example.com', name: 'Me' };
 			const note = flag('2026-10-10T12:00:00.000Z', bad, { id: 'deck/q9/question', questionId: 'q9' });
-			expect(await postSync(repo, user, { cursor: 0, attempts: [], flags: [note] })).toBe(400);
+			expect(await postSync(repo, user, { cursor: 0, attempts: [], flags: [note], saves: [] })).toBe(400);
 			for (const field of ['id', 'deckId', 'questionId', 'pickedId'] as const) {
-				expect(await postSync(repo, user, { cursor: 0, attempts: [attempt('route-bad', { [field]: bad })], flags: [] })).toBe(400);
+				expect(await postSync(repo, user, { cursor: 0, attempts: [attempt('route-bad', { [field]: bad })], flags: [], saves: [] })).toBe(400);
 			}
 			const followUp = attempt('route-bad', { correct: false, followUp: { pickedId: bad, correct: true } });
-			expect(await postSync(repo, user, { cursor: 0, attempts: [followUp], flags: [] })).toBe(400);
+			expect(await postSync(repo, user, { cursor: 0, attempts: [followUp], flags: [], saves: [] })).toBe(400);
 		});
 
 		it('answers 400 to a cursor past the integer seq column, and accepts the largest one', async () => {
 			const user = { id: userId, email: 'me@example.com', name: 'Me' };
-			expect(await postSync(repo, user, { cursor: 2 ** 31, attempts: [], flags: [] })).toBe(400);
-			expect(await postSync(repo, user, { cursor: 2 ** 31 - 1, attempts: [], flags: [] })).toBe(200);
+			expect(await postSync(repo, user, { cursor: 2 ** 31, attempts: [], flags: [], saves: [] })).toBe(400);
+			expect(await postSync(repo, user, { cursor: 2 ** 31 - 1, attempts: [], flags: [], saves: [] })).toBe(200);
 		});
 
 		it('stores only the known fields of an attempt or flag sent to the route', async () => {
@@ -211,10 +278,11 @@ function contract(name: string, make: () => Promise<Repo>) {
 			const status = await postSync(repo, user, {
 				cursor: 0,
 				attempts: [{ ...clean, junk: 'x'.repeat(50), reviewOf: { ...clean.reviewOf, more: 1 } }],
-				flags: [{ ...cleanFlag, junk: true }]
+				flags: [{ ...cleanFlag, junk: true }],
+				saves: []
 			});
 			expect(status).toBe(200);
-			const back = await repo.sync(user.id, { cursor: 0, attempts: [], flags: [] });
+			const back = await repo.sync(user.id, { cursor: 0, attempts: [], flags: [], saves: [] });
 			expect(back.attempts).toEqual([clean]);
 			expect(back.flags).toEqual([cleanFlag]);
 		});
@@ -233,7 +301,7 @@ function contract(name: string, make: () => Promise<Repo>) {
 
 		it('pages a large history and reports when more remains', async () => {
 			const bulk = Array.from({ length: SYNC_PAGE + 5 }, (_, i) => attempt(`bulk${i}`, { questionId: `bq${i}` }));
-			const sent = await repo.sync(userId, { cursor: 0, attempts: bulk, flags: [] });
+			const sent = await repo.sync(userId, { cursor: 0, attempts: bulk, flags: [], saves: [] });
 			expect(sent.attempts).toHaveLength(SYNC_PAGE);
 			expect(sent.more).toBe(true);
 
@@ -241,7 +309,7 @@ function contract(name: string, make: () => Promise<Repo>) {
 			let cursor = sent.cursor;
 			let more = sent.more;
 			while (more) {
-				const next = await repo.sync(userId, { cursor, attempts: [], flags: [] });
+				const next = await repo.sync(userId, { cursor, attempts: [], flags: [], saves: [] });
 				next.attempts.forEach((a) => seen.add(a.id));
 				cursor = next.cursor;
 				more = next.more;

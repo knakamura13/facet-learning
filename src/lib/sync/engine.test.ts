@@ -5,7 +5,7 @@ import { KEYS, Repository, type KeyValueStore } from '$lib/storage/repository';
 import type { Attempt, Flag } from '$lib/storage/types';
 import type { SyncApi, SyncResult } from './api';
 import { fitRequest, runSync } from './engine';
-import { MAX_FLAGS, MAX_SYNC_BODY_BYTES, SYNC_BATCH, SYNC_PAGE, type SyncRequest } from './protocol';
+import { MAX_FLAGS, MAX_SAVES, MAX_SYNC_BODY_BYTES, SYNC_BATCH, SYNC_PAGE, type SyncRequest } from './protocol';
 
 const requestBytes = (request: SyncRequest) => new TextEncoder().encode(JSON.stringify(request)).length;
 
@@ -38,7 +38,13 @@ async function server() {
 			if (state.down) return { kind: 'failed' };
 			if (!state.signedIn) return { kind: 'unauthorized' };
 			// The caps POST /api/sync enforces with a 400.
-			if (request.flags.length > MAX_FLAGS || requestBytes(request) > MAX_SYNC_BODY_BYTES) return { kind: 'failed' };
+			if (
+				request.flags.length > MAX_FLAGS ||
+				request.saves.length > MAX_SAVES ||
+				requestBytes(request) > MAX_SYNC_BODY_BYTES
+			) {
+				return { kind: 'failed' };
+			}
 			const response = { ...(await repo.sync(user.id, request)), account: user.id };
 			if (state.dropResponses) return { kind: 'failed' };
 			return { kind: 'ok', response };
@@ -154,7 +160,7 @@ describe('runSync', () => {
 	it('downloads a long history across pages', async () => {
 		const { api, calls, repo, userId } = await server();
 		const total = SYNC_PAGE + 11;
-		await repo.sync(userId, { cursor: 0, attempts: bulk(total, 'h'), flags: [] });
+		await repo.sync(userId, { cursor: 0, attempts: bulk(total, 'h'), flags: [], saves: [] });
 
 		const b = device('2026-10-11T10:00:00.000Z', 'b');
 		calls.length = 0;
@@ -177,6 +183,37 @@ describe('runSync', () => {
 		await runSync(b.repo, api);
 		await runSync(a.repo, api);
 		expect(a.repo.flags()).toEqual([]);
+	});
+
+	it('syncs Review-later saves and their clearing between devices', async () => {
+		const { api } = await server();
+		const a = device('2026-10-10T10:00:00.000Z', 'a');
+		const b = device('2026-10-10T10:00:00.000Z', 'b');
+		a.repo.save({ deckId: 'deck', questionId: 'q1' });
+		a.repo.save({ deckId: 'deck', questionId: 'q2' });
+		await runSync(a.repo, api);
+		expect(await runSync(b.repo, api)).toEqual({ status: 'ok', changed: true });
+		expect(b.repo.saves().map((save) => save.questionId)).toEqual(['q1', 'q2']);
+
+		// Answered in Review on b, removed by hand on a: both clearings reach the other device.
+		b.clock.now = new Date('2026-10-10T12:00:00.000Z');
+		b.repo.unsave({ deckId: 'deck', questionId: 'q1' });
+		a.clock.now = new Date('2026-10-10T12:00:00.000Z');
+		a.repo.unsave({ deckId: 'deck', questionId: 'q2' });
+		await runSync(b.repo, api);
+		await runSync(a.repo, api);
+		await runSync(b.repo, api);
+		expect(a.repo.saves()).toEqual([]);
+		expect(b.repo.saves()).toEqual([]);
+		expect(a.repo.pendingSaves()).toEqual([]);
+		expect(b.repo.pendingSaves()).toEqual([]);
+
+		// Saving again later wins over the clearing.
+		a.clock.now = new Date('2026-10-11T09:00:00.000Z');
+		a.repo.save({ deckId: 'deck', questionId: 'q1' });
+		await runSync(a.repo, api);
+		await runSync(b.repo, api);
+		expect(b.repo.saves().map((save) => save.questionId)).toEqual(['q1']);
 	});
 
 	it('adopts history recorded before signing in', async () => {
@@ -207,7 +244,7 @@ describe('records stored before #158', () => {
 
 		expect(await runSync(repo, api)).toEqual({ status: 'ok', changed: false });
 		expect(repo.pendingAttempts(10)).toEqual([]);
-		const held = await server_.sync(userId, { cursor: 0, attempts: [], flags: [] });
+		const held = await server_.sync(userId, { cursor: 0, attempts: [], flags: [], saves: [] });
 		expect(held.attempts).toEqual([good]);
 		expect(held.flags.map((flag) => flag.note)).toEqual(['see this\uFFFD']);
 	});
@@ -290,7 +327,7 @@ describe('flags beyond one request', () => {
 			}
 		};
 		expect(await runSync(one.repo, api)).toMatchObject({ status: 'ok' });
-		const held = await backend.repo.sync(backend.userId, { cursor: 0, attempts: [], flags: [] });
+		const held = await backend.repo.sync(backend.userId, { cursor: 0, attempts: [], flags: [], saves: [] });
 		expect(held.flags.map((flag) => flag.note)).toEqual(['second']);
 	});
 
@@ -319,7 +356,7 @@ describe('sync state per account', () => {
 
 		const second = await backend.signInAs('sub-b');
 		expect(await runSync(one.repo, backend.api)).toMatchObject({ status: 'ok' });
-		const held = await backend.repo.sync(second, { cursor: 0, attempts: [], flags: [] });
+		const held = await backend.repo.sync(second, { cursor: 0, attempts: [], flags: [], saves: [] });
 		expect(held.attempts).toEqual([attempt]);
 		expect(held.flags).toEqual([flag]);
 	});
@@ -327,12 +364,28 @@ describe('sync state per account', () => {
 
 describe('rounds that make progress', () => {
 	const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
-	const empty = { cursor: 0, attempts: [], flags: [] };
+	const empty = { cursor: 0, attempts: [], flags: [], saves: [] };
 
-	it('fits exactly SYNC_BATCH attempts and exactly MAX_FLAGS flags', () => {
-		const request = fitRequest(0, bulk(SYNC_BATCH + 1, 'a'), manyFlags(MAX_FLAGS + 1));
+	it('fits exactly SYNC_BATCH attempts, exactly MAX_FLAGS flags and exactly MAX_SAVES saves', () => {
+		const saves = Array.from({ length: MAX_SAVES + 1 }, (_, i) => ({
+			id: `deck/q${i}`,
+			at: '2026-10-10T12:00:00.000Z',
+			deckId: 'deck',
+			questionId: `q${i}`
+		}));
+		const request = fitRequest(0, bulk(SYNC_BATCH + 1, 'a'), manyFlags(MAX_FLAGS + 1), saves);
 		expect(request.attempts).toHaveLength(SYNC_BATCH);
 		expect(request.flags).toHaveLength(MAX_FLAGS);
+		expect(request.saves).toHaveLength(MAX_SAVES);
+	});
+
+	it('sends more than MAX_SAVES saves over several rounds', async () => {
+		const { api, calls, repo, userId } = await server();
+		const a = device('2026-10-10T10:00:00.000Z', 'a');
+		for (let i = 0; i < MAX_SAVES + 5; i++) a.repo.save({ deckId: 'deck', questionId: `q${i}` });
+		expect(await runSync(a.repo, api)).toMatchObject({ status: 'ok' });
+		expect(calls.length).toBeGreaterThan(1);
+		expect((await repo.sync(userId, { cursor: 0, attempts: [], flags: [], saves: [] })).saves).toHaveLength(MAX_SAVES + 5);
 	});
 
 	it('fills the body to exactly the byte cap, and leaves out a record that cannot fit', () => {
@@ -363,7 +416,7 @@ describe('rounds that make progress', () => {
 
 		expect(await runSync(one.repo, api)).toMatchObject({ status: 'ok' });
 		expect(calls.every((call) => bytes(call) <= MAX_SYNC_BODY_BYTES)).toBe(true);
-		const held = await backend.sync(userId, { cursor: 0, attempts: [], flags: [] });
+		const held = await backend.sync(userId, { cursor: 0, attempts: [], flags: [], saves: [] });
 		expect(held.attempts).toHaveLength(SYNC_BATCH);
 		expect(held.flags).toHaveLength(1);
 	});

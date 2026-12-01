@@ -1,7 +1,7 @@
 import type { Repo, SessionUser } from '$lib/server/repo';
-import { newestFlags } from '$lib/server/repo';
+import { newestById } from '$lib/server/repo';
 import { SYNC_PAGE } from '$lib/sync/protocol';
-import type { Attempt, Flag } from '$lib/storage/types';
+import type { Attempt, Flag, Save } from '$lib/storage/types';
 import { isStorableText } from '$lib/storage/guards';
 
 /** Whether Postgres can hold the value as jsonb: no string or key in it has unstorable text. */
@@ -25,6 +25,7 @@ export function createMemoryRepo(): Repo {
 	const sessions = new Map<string, { userId: number; expiresAt: Date }>();
 	const attempts = new Map<number, { seq: number; attempt: Attempt }[]>();
 	const flags = new Map<number, Map<string, Flag>>();
+	const saves = new Map<number, Map<string, Save>>();
 	let seq = 0;
 
 	return {
@@ -53,7 +54,7 @@ export function createMemoryRepo(): Repo {
 		},
 		async sync(userId, request) {
 			// Postgres rejects the jsonb and rolls back the whole transaction, so refuse before changing anything.
-			if (!storable(request.attempts) || !storable(request.flags)) {
+			if (!storable(request.attempts) || !storable(request.flags) || !storable(request.saves)) {
 				throw new Error('invalid input syntax for type json');
 			}
 			const mine = attempts.get(userId) ?? [];
@@ -67,9 +68,16 @@ export function createMemoryRepo(): Repo {
 
 			const myFlags = flags.get(userId) ?? new Map<string, Flag>();
 			flags.set(userId, myFlags);
-			for (const flag of newestFlags(request.flags)) {
+			for (const flag of newestById(request.flags)) {
 				const existing = myFlags.get(flag.id);
 				if (!existing || flag.at > existing.at) myFlags.set(flag.id, flag);
+			}
+
+			const mySaves = saves.get(userId) ?? new Map<string, Save>();
+			saves.set(userId, mySaves);
+			for (const save of newestById(request.saves)) {
+				const existing = mySaves.get(save.id);
+				if (!existing || save.at > existing.at) mySaves.set(save.id, save);
 			}
 
 			const after = mine.filter((entry) => entry.seq > request.cursor).sort((a, b) => a.seq - b.seq);
@@ -79,6 +87,7 @@ export function createMemoryRepo(): Repo {
 				cursor: page.length > 0 ? page[page.length - 1].seq : request.cursor,
 				attempts: page.map((entry) => entry.attempt),
 				flags: [...myFlags.values()],
+				saves: [...mySaves.values()],
 				more
 			};
 		}

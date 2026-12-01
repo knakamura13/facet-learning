@@ -8,6 +8,7 @@ import { learnerDepth } from '$lib/preferences/store.svelte';
 import { decksAtLearnerLevel } from '$lib/review/level';
 import { reviewStatus } from '$lib/review/queue';
 import { getRepository } from '$lib/storage';
+import { firstSyncOrTimeout } from '$lib/sync/store.svelte';
 import type { PageLoad } from './$types';
 
 // Which questions are due depends on this device's attempts and today's date,
@@ -17,7 +18,10 @@ export const ssr = false;
 export const prerender = false;
 
 export const load: PageLoad = async ({ url }) => {
-	const { decks: allDecks } = await import('virtual:decks');
+	// The sitting is fixed once planned, so a cold load waits for this page load's first sync:
+	// answers and saves made on another device arrive with it. It settles at once when signed out,
+	// after a failed sync, and after a few seconds on a connection that hangs.
+	const [{ decks: allDecks }] = await Promise.all([import('virtual:decks'), firstSyncOrTimeout()]);
 	// Only what the learner's level shows (#155): a deeper question is never due here, and a
 	// deeper drill is never offered as a fresh variant.
 	const level = learnerDepth();
@@ -31,7 +35,12 @@ export const load: PageLoad = async ({ url }) => {
 	);
 	const drills = (skill && bySkill.get(skill)) || [];
 	const only = drills.length > 0 ? new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId))) : undefined;
-	const { entries } = reviewStatus(decks, getRepository().attempts(), localDay(new Date()), undefined, only, bySkill);
+	const repository = getRepository();
+	const { entries } = reviewStatus(decks, repository.attempts(), localDay(new Date()), {
+		only,
+		bySkill,
+		saved: repository.saves()
+	});
 	if (entries.length === 0) redirect(307, only ? '/tree' : '/');
 	return { entries, limited: Boolean(only) };
 };
