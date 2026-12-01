@@ -149,7 +149,7 @@ describe('pathSheet', () => {
 		const tapped = sheet(view, 'p', 'skill:read-binary');
 		expect(highlighted(tapped)).toEqual(['skill:read-binary']);
 		expect(tapped.ring).toBe('skill:read-binary');
-		expect(tapped.primary).toEqual({ label: 'Start', href: '/play/read-binary-deck' });
+		expect(tapped.primary).toEqual({ label: 'Start', href: '/play/read-binary-deck?skill=read-binary' });
 		expect(tapped.skip).toBeNull();
 	});
 
@@ -166,7 +166,7 @@ describe('pathSheet', () => {
 		expect(one.ring).toBeNull();
 		expect(one.primary).toEqual({ label: 'Practice', href: practiceHref('p') });
 		expect(one.skip).toBeNull();
-		expect(sheet(view, 'p', 'skill:b').primary).toEqual({ label: 'Start', href: '/play/b-deck' });
+		expect(sheet(view, 'p', 'skill:b').primary).toEqual({ label: 'Start', href: '/play/b-deck?skill=b' });
 		expect(sheet(view, 'p', 'checkpoint:x').primary).toEqual({ label: 'Take exam', href: '/exam/x' });
 	});
 

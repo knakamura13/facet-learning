@@ -135,12 +135,22 @@ function plan(id: string, entries: readonly LessonEntry[], rng: Rng): LessonStat
  * A lesson over one deck. Questions the learner has never answered come first, in the order the
  * deck lists them, so a first exposure follows the authored teaching order (#95). Questions
  * already answered follow in shuffled order, so a deck the learner has seen in full is shuffled.
+ * `skipped` names unanswered questions of a skill the learner skipped with 'I know this' (#210):
+ * they come last, in deck order, so carrying on after a skip does not open on the skipped skill
+ * and answering there lift the skip. The skipped row's own Start leaves the set empty.
  */
-export function createLesson(deck: Deck, rng: Rng = Math.random, answered: ReadonlySet<string> = new Set()): LessonState {
+export function createLesson(
+	deck: Deck,
+	rng: Rng = Math.random,
+	answered: ReadonlySet<string> = new Set(),
+	skipped: ReadonlySet<string> = new Set()
+): LessonState {
 	const entries = deck.questions.map((question) => ({ deckId: deck.id, heading: deck.heading, question }));
-	const fresh = entries.filter((entry) => !answered.has(entry.question.id));
+	const unanswered = entries.filter((entry) => !answered.has(entry.question.id));
+	const fresh = unanswered.filter((entry) => !skipped.has(entry.question.id));
+	const deferred = unanswered.filter((entry) => skipped.has(entry.question.id));
 	const seen = entries.filter((entry) => answered.has(entry.question.id));
-	return plan(deck.id, [...fresh, ...shuffled(seen, rng)], rng);
+	return plan(deck.id, [...fresh, ...shuffled(seen, rng), ...deferred], rng);
 }
 
 /** The ids of the questions in a deck that the learner has answered at least once. */

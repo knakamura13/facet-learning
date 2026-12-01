@@ -536,7 +536,7 @@ describe('skips (#210)', () => {
 		const alpha = alphaOf(curriculum, log);
 		expect(alpha.skipped).toBe(false);
 		expect(alpha.main.map((one) => [one.state, one.skipped])).toEqual([['practicing', false], ['mastered', true]]);
-		// The first skill is no longer mastered, so what waits on it locks again.
+		// Only that skill comes back. The path stays cleared until its exam is answered.
 		expect(alpha.checkpoints[0]).toMatchObject({ skipped: true, state: 'passed' });
 	});
 

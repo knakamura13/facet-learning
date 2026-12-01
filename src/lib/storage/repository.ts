@@ -137,11 +137,6 @@ export class Repository {
 		return this.log().filter(isAnswer);
 	}
 
-	/** The skips in the log, oldest first. */
-	skips(): Skip[] {
-		return this.log().filter(isSkip);
-	}
-
 	#writeLog(entries: LogEntry[]): void {
 		const sorted = [...entries].sort(compareAttempts);
 		const answers = sorted.filter(isAnswer).slice(-MAX_ATTEMPTS);

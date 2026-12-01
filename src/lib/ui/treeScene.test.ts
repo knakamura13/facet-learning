@@ -242,6 +242,19 @@ describe('treeScene, skipped (#210)', () => {
 		expect(scene.byKey.get('path:c')!.glow).toBe(true);
 	});
 
+	it('reads a branch whose paths are all mastered or skipped as done, as the radar counts it', () => {
+		const done = viewOf({
+			foundations: [
+				path('a', [skill('a1', 'mastered')], { checkpoints: [gate('ax', 'passed')] }),
+				path('b', [skill('b1', 'mastered', 0, false, true)], { skipped: true, after: [after('a', true)] })
+			]
+		});
+		const scene = treeScene(layout, done);
+		expect(scene.byKey.get('path:b')!.state).toBe('skipped');
+		expect(scene.byKey.get('branch:foundations')!.state).toBe('mastered');
+		expect(scene.radar.find((axis) => axis.branchId === 'foundations')!.value).toBe(1);
+	});
+
 	it('lets a path that is no longer wholly skipped fall back to the rules for its skills', () => {
 		const partly = viewOf({
 			foundations: [path('a', [skill('a1', 'practicing'), skill('a2', 'mastered', 0, false, true)], { skipped: false, checkpoints: [gate('ax', 'passed', true)] })]

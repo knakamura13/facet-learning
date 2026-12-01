@@ -151,7 +151,7 @@ export function treeScene(
 		}
 		const all = branch.paths.map((path) => states.get(`path:${path.id}`)!.state);
 		states.set(`branch:${branch.id}`, {
-			state: all.length > 0 && all.every((state) => state === 'mastered') ? 'mastered' : started.has(branch.id) ? 'practicing' : 'open',
+			state: all.length > 0 && all.every((state) => state === 'mastered' || state === 'skipped') ? 'mastered' : started.has(branch.id) ? 'practicing' : 'open',
 			due: 0
 		});
 	}

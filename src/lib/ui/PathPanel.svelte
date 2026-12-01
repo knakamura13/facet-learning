@@ -52,6 +52,18 @@
 			? glyphShapes('checkpoint', 12, 12, 7, row.state as CheckpointState, hue)
 			: glyphShapes('skill', 12, 12, 10, row.state as NodeState, hue);
 
+	let announcement = $state('');
+
+	/**
+	 * 'I know this' removes its own button, which would drop focus to the page. Focus goes to the
+	 * panel's heading instead, and the change is announced (WCAG 2.4.3, 4.1.3).
+	 */
+	function skip() {
+		onskip?.(sheet.skip!);
+		announcement = 'Skipped';
+		heading?.focus();
+	}
+
 	/** Focus moves into the panel when it opens, so the keyboard reaches its rows next. */
 	export function focus() {
 		heading?.focus();
@@ -80,6 +92,8 @@
 		<button type="button" class="close" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
 	</header>
 
+	<div class="sr-only" role="status" aria-live="polite">{announcement}</div>
+
 	<ul class="rows">
 		{#each sheet.rows as row (row.key)}
 			<li>
@@ -106,7 +120,7 @@
 
 	<footer class:split={sheet.skip && onskip}>
 		{#if sheet.skip && onskip}
-			<button type="button" class="secondary" onclick={() => onskip(sheet.skip!)}>I know this</button>
+			<button type="button" class="secondary" onclick={skip}>I know this</button>
 		{/if}
 		<a class="primary" href={sheet.primary.href}>{sheet.primary.label}</a>
 	</footer>

@@ -49,7 +49,7 @@ export const MASTERY_RULE =
  * right. A passed checkpoint stays passed: the gate only locks an exam that
  * has not been passed.
  */
-export const EXAM_RULE = `An exam stays locked until every skill it lists is mastered, including skills from other paths that lead into it. ${PASS_RULE} A path the learner skipped counts as cleared until an answer on its exam or skills says otherwise.`;
+export const EXAM_RULE = `An exam stays locked until every skill it lists is mastered, including skills from other paths that lead into it. ${PASS_RULE} A path the learner skipped counts as cleared until an answer on its exam says otherwise; an answer on one of its skills brings back only that skill.`;
 
 export type SkillState = 'mastered' | 'practicing' | 'unexplored';
 export type ExamState = 'locked' | 'available' | 'passed';
@@ -329,7 +329,7 @@ function skipTimes(log: readonly LogEntry[]): Map<string, string> {
 	return times;
 }
 
-const latest = (a: string | undefined, b: string | undefined) => (a !== undefined && b !== undefined ? (a > b ? a : b) : (a ?? b));
+const laterOf = (a: string | undefined, b: string | undefined) => (a !== undefined && b !== undefined ? (a > b ? a : b) : (a ?? b));
 
 /**
  * Whether a skip made at `skippedAt` still stands for the material `drills`: it does until an
@@ -394,7 +394,7 @@ export function projectCurriculum(
 				const drills = paired.get(skill.id) ?? [];
 				const state = skillState(drills, attempts);
 				// Answers that already master a skill are evidence a skip cannot improve on.
-				const skip = latest(skill.skippable ? skipped.get(`skill:${skill.id}`) : undefined, pathSkip);
+				const skip = laterOf(skill.skippable ? skipped.get(`skill:${skill.id}`) : undefined, pathSkip);
 				if (state !== 'mastered' && standing(skip, drills, attempts)) {
 					skippedSkills.add(skill.id);
 					stateOf.set(skill.id, 'mastered');

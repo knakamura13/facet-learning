@@ -7,7 +7,7 @@ import { MAX_FLAGS, SYNC_PAGE, type SyncRequest } from '$lib/sync/protocol';
 import { runSync } from '$lib/sync/engine';
 import type { SyncApi } from '$lib/sync/api';
 import { KEYS, Repository } from '$lib/storage/repository';
-import type { Attempt, Flag, Save, Skip } from '$lib/storage/types';
+import { isSkip, type Attempt, type Flag, type Save, type Skip } from '$lib/storage/types';
 import { migrate, type Sql } from './db';
 import { createRepo, type Repo, type SessionUser } from './repo';
 import { POST as syncRoute } from '../../routes/api/sync/+server';
@@ -177,7 +177,7 @@ function contract(name: string, make: () => Promise<Repo>) {
 			phone.recordSkip({ kind: 'skill', id: 'read-binary' });
 			await runSync(phone, routeApi(repo, user));
 			expect(await runSync(laptop, routeApi(repo, user))).toEqual({ status: 'ok', changed: true });
-			expect(laptop.skips().map((entry) => entry.skip)).toEqual([{ kind: 'skill', id: 'read-binary' }]);
+			expect(laptop.log().filter(isSkip).map((entry) => entry.skip)).toEqual([{ kind: 'skill', id: 'read-binary' }]);
 			expect(laptop.attempts()).toEqual([]);
 
 			now = new Date('2026-10-10T13:00:00.000Z');

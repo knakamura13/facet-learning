@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardKey } from '$lib/domain/srs';
 import { KEYS, MAX_ATTEMPTS, Repository, flagId, saveId, type KeyValueStore } from './repository';
-import { MAX_NOTE_LENGTH, type Attempt, type Flag, type Save, type Skip } from './types';
+import { MAX_NOTE_LENGTH, isSkip, type Attempt, type Flag, type Save, type Skip } from './types';
 
 function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { data: Map<string, string> } {
 	const data = new Map(Object.entries(initial));
@@ -123,7 +123,7 @@ describe('skips (#210)', () => {
 		const skip = repo.recordSkip(target);
 		expect(skip).toEqual({ id: 'a000002', at: AT, skip: target });
 		expect(repo.log().map((entry) => entry.id)).toEqual(['a000001', 'a000002']);
-		expect(repo.skips()).toEqual([skip]);
+		expect(repo.log().filter(isSkip)).toEqual([skip]);
 		expect(repo.attempts().map((entry) => entry.id)).toEqual(['a000001']);
 	});
 
@@ -132,7 +132,7 @@ describe('skips (#210)', () => {
 		const repo = new Repository(store, fixedNow, counter());
 		repo.recordSkip({ kind: 'path', id: 'growth-rates' });
 		repo.recordAttempt(attempt('q1'));
-		expect(new Repository(store).skips().map((skip) => skip.skip)).toEqual([{ kind: 'path', id: 'growth-rates' }]);
+		expect(new Repository(store).log().filter(isSkip).map((skip) => skip.skip)).toEqual([{ kind: 'path', id: 'growth-rates' }]);
 		expect(new Repository(store).attempts()).toHaveLength(1);
 	});
 
@@ -142,7 +142,7 @@ describe('skips (#210)', () => {
 		const repo = new Repository(store, fixedNow, counter());
 		repo.recordAttempt(attempt('q1'));
 		expect(repo.attempts()).toHaveLength(MAX_ATTEMPTS);
-		expect(repo.skips()).toEqual([remoteSkip('s1', '2026-10-09T00:00:00.000Z')]);
+		expect(repo.log().filter(isSkip)).toEqual([remoteSkip('s1', '2026-10-09T00:00:00.000Z')]);
 	});
 
 	it('syncs a skip like an attempt: pending, sent, acknowledged once', () => {
@@ -154,13 +154,13 @@ describe('skips (#210)', () => {
 		expect(repo.pendingAttempts(10)).toEqual([skip]);
 		repo.applySync({ sentFlags: [], sent: [skip.id], cursor: 2, attempts: [skip], flags: [] });
 		expect(repo.syncState().pending).toEqual([]);
-		expect(repo.skips()).toEqual([skip]);
+		expect(repo.log().filter(isSkip)).toEqual([skip]);
 	});
 
 	it('takes a skip from another device, once, and counts it as a change', () => {
 		const repo = new Repository(memoryStore(), fixedNow, counter());
 		expect(repo.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: [remoteSkip('srv1')], flags: [] })).toBe(true);
-		expect(repo.skips()).toEqual([remoteSkip('srv1')]);
+		expect(repo.log().filter(isSkip)).toEqual([remoteSkip('srv1')]);
 		expect(repo.attempts()).toEqual([]);
 		expect(repo.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: [remoteSkip('srv1')], flags: [] })).toBe(false);
 		expect(repo.syncState().pending).toEqual([]);
