@@ -51,10 +51,14 @@ async function openPath(page: Page, title: string) {
 	await expect(node).toHaveAccessibleName(new RegExp(`^${title}, `));
 	await node.dispatchEvent('click');
 	await expect(panel(page, title)).toBeVisible();
+	await settled(page);
 }
 
+/** The camera and the sheet move on open and after a skip; a row is only tappable once they stop. */
+const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+
 async function violations(page: Page) {
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await settled(page);
 	return (await new AxeBuilder({ page }).analyze()).violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(', ')}`);
 }
 
@@ -74,6 +78,7 @@ for (const screen of SCREENS) {
 			expect(await violations(page)).toEqual([]);
 
 			await iKnow(page, stack.title).click();
+			await settled(page);
 			await expect(skippedRows(page, stack.title)).toHaveCount(1);
 			await expect(iKnow(page, stack.title)).toHaveCount(0);
 			// The path counts as started, so the next skill is the one the button continues.
@@ -89,6 +94,7 @@ for (const screen of SCREENS) {
 			await seed(page, arraysDone());
 			await openPath(page, stack.title);
 			await iKnow(page, stack.title).click();
+			await settled(page);
 			const row = panel(page, stack.title).locator('button.row').first();
 			await row.click();
 			await expect(row).toHaveAttribute('aria-current', 'true');
@@ -102,6 +108,7 @@ for (const screen of SCREENS) {
 			await seed(page, arraysDone());
 			await openPath(page, stack.title);
 			await iKnow(page, stack.title).click();
+			await settled(page);
 			const primerIds = new Set(curriculum.drills.filter((drill) => drill.pathId === stack.id && drill.skillId === stack.skills[0]!.id).map((drill) => drill.questionId));
 			expect(primerIds.size).toBeGreaterThan(0);
 			// The deck the sheet's Continue opens: the next skill's, which also holds the primer's questions.
@@ -115,8 +122,7 @@ for (const screen of SCREENS) {
 			expect(primerIds.has((await onScreen(page, deck.questions)).id)).toBe(false);
 
 			// Back on the tree, the skipped row's own Start opens the primer's questions first (the undo).
-			await page.goto('/tree');
-			await pathNode(page, stack.title).dispatchEvent('click');
+			await openPath(page, stack.title);
 			await panel(page, stack.title).locator('button.row').first().click();
 			await primary(page, stack.title).click();
 			await expect(page).toHaveURL(new RegExp(`/play/${deck.id}\\?skill=${stack.skills[0]!.id}$`));
@@ -131,6 +137,7 @@ for (const screen of SCREENS) {
 			await expect(pathNode(page, 'Operation costs')).toHaveAccessibleName(/Locked/);
 
 			await iKnow(page, growth.title).click();
+			await settled(page);
 			await expect(skippedRows(page, growth.title)).toHaveCount(growth.skills.length + growth.checkpoints.length);
 			await expect(panel(page, growth.title).locator('[aria-current="true"]')).toHaveCount(0);
 			await expect(primary(page, growth.title)).toHaveText('Practice');
@@ -173,6 +180,7 @@ test.describe('across devices', () => {
 		await signIn(page.context(), account, baseURL!);
 		await openPath(page, growth.title);
 		await iKnow(page, growth.title).click();
+			await settled(page);
 		// The skip syncs as an event of the attempt log, next to the answers.
 		await expect
 			.poll(async () => ((await serverState(request, account, baseURL!)).attempts as unknown as { skip?: unknown }[]).filter((entry) => entry.skip).length)
