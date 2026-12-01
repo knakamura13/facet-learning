@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
-import { answerRight, answerWrong, decks, onScreen, violations } from './learn-helpers';
+import { answerRight, answerWrong, decks, expectMissType, expectScoreRing, onScreen, violations } from './learn-helpers';
 import { seed } from './seed';
 
 // The exam on the new lesson screen (#218, Lesson log "Exam flow"): the sitting (frame 31148), not
@@ -67,6 +67,8 @@ for (const viewport of [
 			await expect(misses(page)).toHaveCount(2);
 			// Each miss names the skills it tests, under its title.
 			for (const index of [0, 1]) await expect(misses(page).nth(index)).toContainText(/Read a zero-based index|Trace a scan|Read a slice/);
+			await expectScoreRing(page);
+			await expectMissType(page);
 			await expect(page.getByRole('button', { name: 'Review', exact: true })).toBeVisible();
 			await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
 			expect(await violations(page)).toEqual([]);
@@ -79,6 +81,8 @@ for (const viewport of [
 			await expect(resultTitle(page, 'Exam passed')).toBeVisible();
 			await expect(page.getByRole('heading', { level: 1, name: '4 of 5 right the first time' })).toBeFocused();
 			await expect(misses(page)).toHaveCount(1);
+			await expectScoreRing(page);
+			await expectMissType(page);
 			await expect(page.getByRole('button', { name: 'Review', exact: true })).toHaveCount(0);
 			expect(await violations(page)).toEqual([]);
 			await page.getByRole('button', { name: 'Done', exact: true }).click();
