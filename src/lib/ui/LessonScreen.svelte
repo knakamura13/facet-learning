@@ -12,6 +12,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { answersOnTap, hintFor, type LessonView } from '$lib/domain/lesson';
 	import type { HintId } from '$lib/domain/hints';
 	import type { LessonTrail } from '$lib/domain/trail';
@@ -141,14 +142,41 @@
 	let stepStrip: HTMLElement | undefined = $state();
 	let feedbackPanel: HTMLElement | undefined = $state();
 
+	// The landscape phone layout (static/layout.js): two columns that each scroll on their own.
+	const twoColumns = new MediaQuery('(max-width: 1023.98px) and (orientation: landscape)');
+	const landscape = () => twoColumns.current;
+	// A column that scrolls takes focus, so it scrolls from the keyboard even when nothing in it can
+	// (answers are disabled once checked).
+	const pane = (label: string) => (twoColumns.current ? { role: 'region', 'aria-label': label, tabindex: 0 } : {});
+
 	// After a cell step's Check the strip shows where the pointer truly went (Trace A). On a phone the
-	// panel would cover it, so the page scrolls just enough to keep it in sight above the panel.
+	// panel would cover it, so the page scrolls just enough to keep it in sight above the panel. In
+	// landscape the panel sits under the answer column, which scrolls instead.
 	$effect(() => {
 		if (!view?.verdict || view.trace?.kind !== 'cell') return;
 		void tick().then(() => {
 			if (!stepStrip || !feedbackPanel) return;
+			const behavior = shift() ? 'smooth' : 'auto';
+			if (landscape()) return stepStrip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior });
 			const hidden = stepStrip.getBoundingClientRect().bottom - (window.innerHeight - feedbackPanel.offsetHeight) + 8;
-			if (hidden > 0) window.scrollBy({ top: hidden, behavior: shift() ? 'smooth' : 'auto' });
+			if (hidden > 0) window.scrollBy({ top: hidden, behavior });
+		});
+	});
+
+	// Landscape (#215): at each step the question column centers the highlighted code line, so the
+	// line a step is about is always beside the step. Only that column scrolls.
+	let askColumn: HTMLElement | undefined = $state();
+	$effect(() => {
+		const line = view?.trace?.line;
+		const column = askColumn;
+		if (!line || !column) return;
+		void tick().then(() => {
+			const current = column.querySelector<HTMLElement>('[aria-current="step"]');
+			if (!current || !landscape()) return;
+			const box = column.getBoundingClientRect();
+			const at = current.getBoundingClientRect();
+			const top = column.scrollTop + at.top - box.top - (box.height - at.height) / 2;
+			column.scrollTo({ top, behavior: shift() ? 'smooth' : 'auto' });
 		});
 	});
 
@@ -164,7 +192,9 @@
 		const sameQuestion = question === shownQuestion;
 		shownStep = key;
 		shownQuestion = question;
-		if (!first) void tick().then(() => (sameQuestion ? stepAsk : heading)?.focus());
+		// In landscape a new card's question column starts at the top already, and scrolling to the
+		// heading would undo centering a trace's running line.
+		if (!first) void tick().then(() => (sameQuestion ? stepAsk : heading)?.focus({ preventScroll: !sameQuestion && landscape() }));
 	});
 
 	// Sound and haptics, as the settings ask, once per checked answer, whichever way it was answered.
@@ -212,7 +242,7 @@
 <svelte:window {onkeydown} />
 
 <div class="new-ui" data-new-ui>
-<div class="lesson">
+<div class="lesson" class:playing={view}>
 	{#if view}
 		<div class="top" class:noticed={noticeOpen()} bind:offsetHeight={topHeight}>
 			<div class="column">
@@ -240,6 +270,9 @@
 		<main class="column stage">
 			{#key lesson.questionKey}
 				<div class="content" in:slide={{ direction: 'in' }} out:slide={{ direction: 'out' }}>
+					<!-- The question, then the way to answer it. One column in portrait and on desktop; in
+					     landscape each is a column that scrolls on its own. -->
+					<div class="question-pane" bind:this={askColumn} {...pane('Question')}>
 					{#if view.stage === 'followUp'}
 						<p class="label">Follow-up</p>
 						<RecapCard title={view.heading ?? 'The question'} prompt={view.prompt} picked={view.mainPickText ?? ''} />
@@ -265,8 +298,10 @@
 							</p>
 						{/if}
 					{/if}
+					{#if view.code}<CodeBlock code={view.code} current={view.trace?.line ?? undefined} />{/if}
+					</div>
+					<div class="answer-pane" {...pane('Answers')}>
 					{#if view.format === 'step-trace' && view.board && view.trace}
-						{#if view.code}<CodeBlock code={view.code} current={view.trace.line ?? undefined} />{/if}
 						{#key lesson.stepKey}
 							<StepTrace
 								trace={view.trace}
@@ -282,15 +317,16 @@
 							/>
 						{/key}
 					{:else if view.format === 'drag-pointers' && view.board}
-						{#if view.code}<CodeBlock code={view.code} />{/if}
-						<PointerStrip
-							board={view.board}
-							name="pointers-{lesson.stepKey}"
-							checked={Boolean(view.verdict)}
-							onplace={(pointer, at) => lesson.place(pointer, at)}
-						/>
+						<!-- Centered in the right column in landscape (frame 48938). -->
+						<div class="board">
+							<PointerStrip
+								board={view.board}
+								name="pointers-{lesson.stepKey}"
+								checked={Boolean(view.verdict)}
+								onplace={(pointer, at) => lesson.place(pointer, at)}
+							/>
+						</div>
 					{:else if view.format === 'tap-cell' && view.board}
-						{#if view.code}<CodeBlock code={view.code} />{/if}
 						<CellStrip
 							board={view.board}
 							name="cell-{lesson.stepKey}"
@@ -310,6 +346,7 @@
 							onselect={(id) => lesson.select(id, atOnce)}
 						/>
 					{/if}
+					</div>
 				</div>
 			{/key}
 		</main>
@@ -318,6 +355,8 @@
 
 		<p class="visually-hidden" role="status">{announcement}</p>
 
+		<!-- Pinned to the bottom edge; in landscape, under the answer column only. -->
+		<div class="foot">
 		{#if view.verdict}
 			<FeedbackPanel
 				correct={view.verdict.correct}
@@ -335,6 +374,7 @@
 			<!-- Where Check would be: the question answers on tap, so there is no footer. -->
 			<aside class="tap-hint" aria-label="Hint"><Hint id="tapToCheck" /></aside>
 		{/if}
+		</div>
 	{:else if lesson.summary}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->
 		<LessonSummary summary={lesson.summary} trail={trail()} ondone={leave} onretry={() => lesson.restart()} />
@@ -485,6 +525,119 @@
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		cursor: pointer;
+	}
+
+	/* Portrait and desktop: the question and its answer read as one column. */
+	.question-pane,
+	.answer-pane,
+	.board,
+	.foot {
+		display: contents;
+	}
+
+	/* Desktop lesson states (frames 49089 to 49093): the top bar starts 40px down, and the content
+	   38px under its segments. */
+	:global([data-layout='desktop']) .top {
+		padding-top: 40px;
+		padding-bottom: 14px;
+	}
+
+	/* Landscape lesson B (frames 41328, 48938, 48976): the top bar spans the width; under it the
+	   question and the answer are two columns that each scroll on their own, and the footer sits
+	   under the answer column. The stage and its card are subgrids, so the question column runs to
+	   the bottom edge beside the footer while a card slides as one piece. */
+	:global([data-layout='landscape']) .playing {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr) minmax(0, auto);
+		column-gap: var(--space-6);
+		height: 100dvh;
+		min-height: 0;
+		overflow: hidden;
+		padding: 0 calc(var(--space-screen-edge) + var(--safe-right)) 0 calc(var(--space-screen-edge) + var(--safe-left));
+	}
+
+	:global([data-layout='landscape']) .playing .top {
+		grid-column: 1 / -1;
+		padding-bottom: 0;
+	}
+
+	:global([data-layout='landscape']) .playing .column,
+	:global([data-layout='landscape']) .playing .notice-slot {
+		max-width: none;
+		padding: 0;
+	}
+
+	:global([data-layout='landscape']) .playing .stage,
+	:global([data-layout='landscape']) .playing .content {
+		grid-column: 1 / -1;
+		grid-row: 2 / 4;
+		display: grid;
+		grid-template-columns: subgrid;
+		grid-template-rows: subgrid;
+		/* A subgrid with its own gap would move its columns off the parent's. */
+		gap: normal;
+		padding: 0;
+	}
+
+	:global([data-layout='landscape']) .playing .content {
+		grid-row: 1 / -1;
+	}
+
+	/* Each column scrolls on its own. 4px each side keeps a focus ring (2px, offset 2px) inside the
+	   scroll box without moving the content. */
+	:global([data-layout='landscape']) .playing .question-pane,
+	:global([data-layout='landscape']) .playing .answer-pane {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		margin: 0 calc(-1 * var(--space-1));
+		padding: var(--space-4) var(--space-1) max(var(--space-4), env(safe-area-inset-bottom));
+	}
+
+	/* The code block and the cell strip scroll sideways, which would let them shrink in height
+	   inside a column; the column scrolls instead. */
+	:global([data-layout='landscape']) .playing .question-pane > :global(*),
+	:global([data-layout='landscape']) .playing .answer-pane > :global(*) {
+		flex-shrink: 0;
+	}
+
+	:global([data-layout='landscape']) .playing .question-pane {
+		grid-column: 1;
+		grid-row: 1 / -1;
+	}
+
+	:global([data-layout='landscape']) .playing .answer-pane {
+		grid-column: 2;
+		grid-row: 1;
+		padding-bottom: var(--space-4);
+	}
+
+	/* Drag-pointers: the board is centered in the answer column (frame 48938). Auto margins center
+	   it without cutting off a board taller than the column. */
+	:global([data-layout='landscape']) .playing .board {
+		display: block;
+		margin: auto;
+		max-width: 100%;
+	}
+
+	:global([data-layout='landscape']) .playing .foot {
+		display: block;
+		grid-column: 2;
+		grid-row: 3;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	:global([data-layout='landscape']) .playing .foot > :global(*),
+	:global([data-layout='landscape']) .playing .foot :global(.footer),
+	:global([data-layout='landscape']) .playing .foot :global(.panel),
+	:global([data-layout='landscape']) .playing .foot :global(.hint) {
+		padding-left: 0;
+		padding-right: 0;
 	}
 
 	/* Desktop sheet B spaces the example's text and code by the dialog's 16px gap. */

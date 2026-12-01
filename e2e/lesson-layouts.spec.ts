@@ -1,0 +1,142 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { answerRight, deck, onScreen, panel, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
+
+/** A multiple-choice question, so the answer column holds tiles. */
+const openChoice = (page: Page) => reach(page, deck.id, questions[0]!.id).then(() => settled(page));
+
+// Desktop and landscape lesson layouts (#215): the desktop states' spacing (frames 49089 to 49093),
+// and the landscape two columns (frames 41328, 48938, 48976, 49345).
+
+const box = async (locator: Locator) => (await locator.boundingBox())!;
+const ask = (page: Page) => page.locator('main .question-pane:not([data-leaving] *)');
+const answer = (page: Page) => page.locator('main .answer-pane:not([data-leaving] *)');
+const pageScrolls = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 1);
+
+test.beforeEach(async ({ page }) => {
+	await seenEveryDeck(page);
+});
+
+test.describe('landscape 844x390', () => {
+	test.use({ viewport: { width: 844, height: 390 } });
+
+	test('the question and its answers are two columns under a full-width top bar, Check under the answers', async ({ page }) => {
+		await openChoice(page);
+		// The top bar spans the width: quit at the left edge, the menu at the right.
+		const quit = await box(page.getByRole('button', { name: 'Quit lesson' }));
+		const more = await box(page.getByRole('button', { name: 'More options' }));
+		expect(quit.x).toBeLessThan(16);
+		expect(more.x + more.width).toBeGreaterThan(844 - 16);
+		// Two equal columns, 24 apart, starting 16 under the progress segments.
+		const left = await box(ask(page));
+		const right = await box(answer(page));
+		expect(Math.abs(left.width - right.width)).toBeLessThan(1);
+		expect(right.x - (left.x + left.width)).toBeCloseTo(24 - 8, 0);
+		const heading = await box(page.getByRole('heading', { level: 1 }));
+		const firstTile = await box(page.locator('fieldset').first().locator('label').first());
+		expect(Math.abs(heading.y - firstTile.y)).toBeLessThan(1);
+		expect(heading.y).toBeCloseTo(74, -1);
+		// Check sits under the answer column only, at the bottom edge, and the page itself never scrolls.
+		const check = await box(primary(page));
+		expect(Math.abs(check.x - firstTile.x)).toBeLessThan(1);
+		expect(Math.abs(check.width - firstTile.width)).toBeLessThan(1);
+		expect(check.y + check.height).toBeLessThanOrEqual(390);
+		expect(check.y).toBeGreaterThan(heading.y + 200);
+		expect(await pageScrolls(page)).toBe(false);
+		// The answer column ends above the footer and scrolls to its last answer.
+		const column = answer(page);
+		const lastTile = page.locator('fieldset').first().locator('label').last();
+		await lastTile.scrollIntoViewIfNeeded();
+		expect((await box(lastTile)).y + (await box(lastTile)).height).toBeLessThanOrEqual(check.y);
+		expect(await column.evaluate((node) => node.scrollHeight >= node.clientHeight)).toBe(true);
+		expect(await violations(page)).toEqual([]);
+	});
+
+	test('the feedback panel takes the footer under the answers, and the question stays beside it', async ({ page }) => {
+		await openChoice(page);
+		await page.locator('fieldset').first().locator('label').first().click();
+		await primary(page).click();
+		await expect(panel(page)).toBeVisible();
+		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		const sheet = await box(panel(page));
+		const right = await box(answer(page));
+		expect(Math.abs(sheet.x - (right.x + 4))).toBeLessThan(1);
+		expect(sheet.y + sheet.height).toBeLessThanOrEqual(390 + 0.5);
+		await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+		expect(await pageScrolls(page)).toBe(false);
+		expect(await violations(page)).toEqual([]);
+	});
+
+	test('dialogs are the centered 560 dialog', async ({ page }) => {
+		await openChoice(page);
+		await answerRight(page, await onScreen(page));
+		await settled(page);
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Quit this lesson?' });
+		await expect(dialog).toBeVisible();
+		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		const sheet = await box(dialog);
+		expect(sheet.width).toBe(560);
+		expect(Math.abs(sheet.x + sheet.width / 2 - 422)).toBeLessThan(1);
+	});
+
+	test('drag-pointers: the code is in the question column and the board centered in the answer column', async ({ page }) => {
+		await reach(page, 'boundary-search', 'insert-after-last');
+		await settled(page);
+		await expect(ask(page).getByLabel('Code')).toBeVisible();
+		const board = await box(answer(page).locator('.board'));
+		const right = await box(answer(page));
+		expect(Math.abs(board.x + board.width / 2 - (right.x + right.width / 2))).toBeLessThan(2);
+		await expect(primary(page)).toHaveText('Check');
+		expect(await pageScrolls(page)).toBe(false);
+		expect(await violations(page)).toEqual([]);
+	});
+
+});
+
+// A small landscape phone (iPhone SE with Safari's bars), where a trace's code runs below the fold.
+test.describe('landscape 667x320', () => {
+	test.use({ viewport: { width: 667, height: 320 } });
+
+	test('step-trace: no footer, and at each step the question column brings the running line beside the step', async ({ page }) => {
+		await reach(page, 'boundary-search', 'all-equal-trace');
+		await settled(page);
+		await expect(page.getByRole('button', { name: 'Check' })).toHaveCount(0);
+		// The running line is centered in the question column, or as near as its scroll allows.
+		const centered = () =>
+			ask(page).evaluate((column) => {
+				const line = column.querySelector('[aria-current="step"]')!.getBoundingClientRect();
+				const box = column.getBoundingClientRect();
+				const off = line.top + line.height / 2 - (box.top + box.height / 2);
+				const max = column.scrollHeight - column.clientHeight;
+				return Math.abs(off) < 2 || (off > 0 && column.scrollTop >= max - 1) || (off < 0 && column.scrollTop <= 1);
+			});
+		expect(await ask(page).evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+		await expect.poll(centered).toBe(true);
+		// Scroll the column back to the top: the next step centers its line again.
+		await ask(page).evaluate((node) => node.scrollTo({ top: 0 }));
+		expect(await centered()).toBe(false);
+		await page.getByRole('button', { name: /^Index 2,/ }).click();
+		await expect(panel(page)).toBeVisible();
+		await page.getByRole('button', { name: 'Next step' }).click();
+		await expect(page.locator('main').getByText(/^Step 2 of \d+$/)).toBeVisible();
+		await expect.poll(centered).toBe(true);
+		expect(await pageScrolls(page)).toBe(false);
+	});
+});
+
+test.describe('desktop 1440x900', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	test('the top bar starts 40 down, the content at 120, and the footer keeps 24 under Check', async ({ page }) => {
+		await openChoice(page);
+		const quit = await box(page.getByRole('button', { name: 'Quit lesson' }));
+		// The 24px icon sits at y 40 inside its 44px target.
+		expect(quit.y + 10).toBeCloseTo(40, 0);
+		const heading = await box(page.getByRole('heading', { level: 1 }));
+		expect(heading.y).toBeCloseTo(120, 0);
+		expect(heading.x).toBeCloseTo(400, 0);
+		expect(heading.width).toBeCloseTo(640, 0);
+		const check = await box(primary(page));
+		expect(900 - (check.y + check.height)).toBeCloseTo(24, 0);
+	});
+});
