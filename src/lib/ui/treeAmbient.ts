@@ -371,6 +371,15 @@ export class TreeEffects {
 		for (const flash of this.#flashes) raise(flash.key, 1);
 	}
 
+	/** Ends everything running and queued at once: Reduce effects turned on (Codex on PR 253). */
+	stop(): void {
+		this.#runners = [];
+		this.#ripples = [];
+		this.#flashes = [];
+		this.#welcome = null;
+		this.#tint.clear();
+	}
+
 	/** Eases the tint toward the branch the camera looks at. Returns whether it still moves. */
 	step(dt: number, region: string | null): boolean {
 		return stepTint(this.#tint, region, dt);

@@ -1194,7 +1194,7 @@
 		if (fade >= 1) fadeFrom = null;
 
 		paintTree(g, dimLayer, scene, camera, box, scale, paintMotion);
-		fx.drawFront(g, now / 1000, world, (branchId) => {
+		if (ambient()) fx.drawFront(g, now / 1000, world, (branchId) => {
 			const corner = vertices.find((vertex) => vertex.branchId === branchId);
 			return corner ? [cx + Math.cos(corner.angle) * corner.r, cy + Math.sin(corner.angle) * corner.r] : null;
 		});
@@ -1318,7 +1318,11 @@
 					// The motes and the sway move every frame.
 					effectsOn = true;
 					drawBack(time);
-				} else if (wasAlive) drawBack(time);
+				} else if (wasAlive) {
+					// Reduce effects turned on: whatever was running or queued ends now, not when it would have.
+					fx.stop();
+					drawBack(time);
+				}
 				wasAlive = ambient();
 				effectsOn ||= fx.running;
 				if (dirty || springing || fadeFrom || alive || labelsMoving || effectsOn) {

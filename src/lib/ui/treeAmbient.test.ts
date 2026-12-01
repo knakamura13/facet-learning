@@ -92,6 +92,17 @@ describe('TreeEffects', () => {
 		expect(fx.running).toBe(false);
 	});
 
+	it('ends every running and queued effect at once when stopped', () => {
+		const fx = new TreeEffects();
+		fx.burst([{ key: 'path:p', branchId: 'b' }], 5, world);
+		fx.welcome('b', 0, [{ key: 'branch:b', depth: 0, edge: null }]);
+		fx.stop();
+		expect(fx.running).toBe(false);
+		const lit = new Map<string, number>();
+		fx.raise(lit, 5.1);
+		expect(lit.size).toBe(0);
+	});
+
 	it('starts flowing light now and then, never more than two at once', () => {
 		const fx = new TreeEffects();
 		const ends = [{ key: 'path:p', branchId: 'b' }];
