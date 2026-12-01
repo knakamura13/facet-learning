@@ -42,12 +42,15 @@
 	const right = $derived(results.filter(Boolean).length);
 	const score = $derived(`${right} of ${results.length}`);
 
-	// The frame's result node at 1.3x: a 98.8 ring 10.4 wide around an 18.2 score. The ring grows
-	// when a long score needs it, keeping 6px clear on each side of the text.
-	const RING = 10.4;
+	// The frame's result node at 1.3x (frame 30809): a 98.8 box holding an 88.4 ring 7.8 wide around
+	// an 18.2 score, with the 5.2 between kept for the glow a lesson's leaf has. The ring grows when a
+	// long score needs it, keeping 6px clear on each side of the text.
+	const RING = 7.8;
+	const INSET = 5.2;
 	const SCORE = 18.2;
-	const r = $derived(Math.max(49.4, (scoreWidthEm(score) * SCORE) / 2 + 6 + RING));
-	const arcs = $derived(ringArcs(r - RING / 2, results.length));
+	const ring = $derived(Math.max(44.2, (scoreWidthEm(score) * SCORE) / 2 + 6 + RING));
+	const r = $derived(ring + INSET);
+	const arcs = $derived(ringArcs(ring - RING / 2, results.length));
 	const timeline = $derived(summaryTimeline(0, results.length));
 
 	let bodyHeight = $state(0);
@@ -66,7 +69,7 @@
 		<div class="content" bind:offsetHeight={contentHeight}>
 			<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>{right} of {results.length} right the first time</h1>
 			<svg class="ring" width={r * 2} height={r * 2} viewBox="{-r} {-r} {r * 2} {r * 2}" aria-hidden="true">
-				<circle class="core" r={r - RING} />
+				<circle class="core" r={ring - RING} />
 				{#each arcs as arc, index (index)}<path
 						class="segment"
 						class:missed={!results[index]}

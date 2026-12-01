@@ -15,6 +15,7 @@ import {
 	deck,
 	decks,
 	exampleSteps,
+	expectMissType,
 	firstChoice,
 	labelledCells,
 	onScreen,
@@ -181,6 +182,7 @@ test.describe('the summary', () => {
 		await expect(row).toContainText(`You picked: ${plainText(wrong.text, 1000)}`);
 		await expect(row).toContainText(`The answer: ${optionLabel(first, first.correct)}`);
 		await expect(row).toContainText('Follow-up question, missed');
+		await expectMissType(page);
 		await expect(grab(page)).toHaveCount(0);
 		expect(await violations(page)).toEqual([]);
 		await page.getByRole('button', { name: 'Done' }).click();

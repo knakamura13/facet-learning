@@ -4,7 +4,7 @@ import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { isChoiceQuestion, type Question } from '../src/lib/content/schema.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
 import { BRANCH_COLORS } from '../src/lib/ui/tokens.ts';
-import { answerRight, answerWrong, decks, onScreen, settled, violations } from './learn-helpers.ts';
+import { answerRight, answerWrong, decks, expectMissType, expectScoreRing, onScreen, settled, violations } from './learn-helpers.ts';
 import { seed } from './seed.ts';
 
 // Review on the new lesson screen (#217, frames 30869 and 30809): every due and missed card across
@@ -101,6 +101,7 @@ for (const size of [
 			await expect(ring.locator('.segment.missed')).toHaveCount(2);
 			// No glow: a session can span branches.
 			await expect(ring.locator('[fill^="url("]')).toHaveCount(0);
+			await expectScoreRing(page);
 
 			const rows = page.getByRole('list', { name: 'Missed questions' }).getByRole('listitem');
 			await expect(rows).toHaveCount(2);
@@ -110,6 +111,7 @@ for (const size of [
 				await expect(place).toHaveText(path.title);
 				await expect(place).toHaveCSS('color', hue(branchId));
 			}
+			await expectMissType(page);
 			await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
 			await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
 			expect(await violations(page)).toEqual([]);

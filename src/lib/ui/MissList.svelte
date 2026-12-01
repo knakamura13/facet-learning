@@ -63,9 +63,10 @@
 		border-top: 0;
 	}
 
+	/* Frames 6443 and 30809: the question 16/24 SemiBold, the pick and answer 15/22. */
 	.question {
-		font-size: 15px;
-		line-height: 22px;
+		font-size: 16px;
+		line-height: 24px;
 		font-weight: 600;
 		color: var(--color-text-primary);
 	}
@@ -80,7 +81,7 @@
 		display: flex;
 		align-items: flex-start;
 		gap: var(--space-2);
-		font-size: var(--text-label-size);
+		font-size: 15px;
 		line-height: 22px;
 		color: var(--color-text-primary);
 	}
