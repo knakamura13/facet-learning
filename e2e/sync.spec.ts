@@ -4,6 +4,9 @@ import { answerMain, continuePastWrong, currentQuestion, deck, firstWrongId, ope
 import { URL as learnURL, deck as learnDeck, onScreen, playThrough } from './learn-helpers';
 import { openOldLesson, seed } from './seed';
 import { VERSION_TIMEOUT_MS } from '../src/lib/pwa/protocol.ts';
+import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
+
+const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 
 const TWO_DAYS_MS = 2 * 86_400_000;
 
@@ -108,6 +111,50 @@ test.describe('accounts and sync', () => {
 			.poll(async () => (await onScreen(phone).catch((error: Error) => ({ id: error.message }))).id)
 			.toBe(learnDeck.questions[1]!.id);
 		await expect(phone.getByRole('dialog')).toHaveCount(0);
+		await other.close();
+	});
+
+	test('practice on a new device draws from the skills started on another device', async ({ browser, page, request, baseURL }) => {
+		const account = await createAccount(request);
+		// Device A has answered every teaching question of exact search, eight in all, and nothing else
+		// on its branch.
+		const started = curriculum.drills.filter(
+			(drill) => drill.pathId === 'exact-search' && (drill.disposition === 'keep' || drill.disposition === 'rewrite') && !drill.variant
+		);
+		await seed(
+			page,
+			started.map((drill, index) => ({
+				id: `device-a-${index}`,
+				at: '2026-01-01T12:00:00.000Z',
+				day: '2026-01-01',
+				deckId: drill.deckId,
+				questionId: drill.questionId,
+				pickedId: 'seen',
+				correct: true
+			}))
+		);
+		await signIn(page.context(), account, baseURL!);
+		await page.goto('/settings');
+		await expect.poll(async () => (await serverState(request, account, baseURL!)).attempts.length).toBe(started.length);
+
+		// Device B opens branch practice before its first sync. With nothing started on this device it
+		// draws ten from the whole branch; once the sync brings device A's answers, the untouched
+		// sitting is drawn again from the started skills only.
+		// The sync response is held until the first draw is on screen, so the redraw is what is tested.
+		const other = await browser.newContext({ baseURL });
+		await signIn(other, account, baseURL!);
+		const phone = await other.newPage();
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await phone.route('**/api/sync', async (route) => {
+			await held;
+			await route.continue();
+		});
+		await phone.goto('/practice?branch=sequences-and-search');
+		const progress = phone.getByRole('progressbar', { name: 'Lesson progress' });
+		await expect(progress).toHaveAttribute('aria-valuemax', '10');
+		release();
+		await expect(progress).toHaveAttribute('aria-valuemax', String(started.length));
 		await other.close();
 	});
 

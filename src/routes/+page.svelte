@@ -3,12 +3,10 @@
 	import { onMount } from 'svelte';
 	import ActionCard from '$lib/components/ActionCard.svelte';
 	import AuthNotice from '$lib/components/AuthNotice.svelte';
-	import PracticeCard from '$lib/components/PracticeCard.svelte';
 	import ReviewCard from '$lib/components/ReviewCard.svelte';
 	import BrandMark from '$lib/components/BrandMark.svelte';
 	import { APP_NAME } from '$lib/config';
 	import { status } from '$lib/nav/status.svelte';
-	import { topics } from '$lib/review/practice';
 	import { REVIEW_SIZE } from '$lib/review/queue';
 	import { WEAK_SIZE } from '$lib/review/weak';
 
@@ -26,10 +24,7 @@
 	const nextPercent = $derived(nextStat && next ? Math.round((nextStat.learned / next.questions.length) * 100) : 0);
 	const weakTaking = $derived(Math.min(snap.weak, WEAK_SIZE));
 	// The decks at the learner's level (#155). Prerendered at the default level, then read on the device.
-	// The list keeps its identity while the level stays put, so the practice card is not rebuilt on every refresh.
 	const decks = $derived(snap.decks);
-	const practiceTopics = $derived(topics(decks));
-	const totalQuestions = $derived(decks.reduce((sum, deck) => sum + deck.questions.length, 0));
 </script>
 
 <svelte:head>
@@ -82,11 +77,7 @@
 			{/if}
 		</div>
 
-		<div class="full">
-			<PracticeCard topics={practiceTopics} total={totalQuestions} />
-		</div>
-
-		<!-- Appended below the practice card, so when it appears nothing above it moves. -->
+		<!-- Appended below the other cards, so when it appears nothing above it moves. -->
 		{#if snap.weak > 0}
 			<ActionCard
 				id="weak"
@@ -210,16 +201,11 @@
 		}
 	}
 
-	/* Two columns on a tablet or desktop: review beside the next deck, practice beside weak spots. */
+	/* Two columns on a tablet or desktop: review beside the next deck. */
 	@media (min-width: 720px) {
 		.cards {
 			grid-template-columns: 1fr 1fr;
 			align-items: stretch;
-		}
-
-		/* Practice spans both columns, so the row under the two cards has no empty cell. */
-		.full {
-			grid-column: 1 / -1;
 		}
 	}
 </style>

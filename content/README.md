@@ -89,7 +89,7 @@ questions:
 
 Prompts and explanations are Markdown: paragraphs, numbered steps, `` `inline code` ``, **bold**, *italics*, and fenced code blocks. Option text is inline Markdown. Quote any YAML value that starts with a backtick or contains `: `.
 
-`workedExample` is optional on every question format. It holds a solved case of the same idea, in Markdown, without a label. Keep it out of `prompt`, which holds only the question. The lesson screen offers it from a "Need help?" link under the prompt, and opens it by itself on the first question of a deck the learner has never answered. The older review, practice and exam screens show it above the prompt.
+`workedExample` is optional on every question format. It holds a solved case of the same idea, in Markdown, without a label. Keep it out of `prompt`, which holds only the question. The lesson screen offers it from a "Need help?" link under the prompt, and opens it by itself on the first question of a deck the learner has never answered. The older review and exam screens show it above the prompt.
 
 ### Worked example shape
 
@@ -239,7 +239,7 @@ A prerequisite only a deeper fork uses belongs on that fork, not on the path: a 
 
 ## Tags
 
-Give every question one to three `tags`. They come from the fixed list in `src/lib/content/tags.ts` (`hash-map`, `sliding-window`, `dp`, and so on), and the build rejects any other value. Tags are the topics shown on the Progress screen and offered as filters in Mixed practice, so a fixed list stops near-duplicates such as `queue` and `queues`. To add a topic, add it to that list. A question with no tags is skipped by both screens.
+Give every question one to three `tags`. They come from the fixed list in `src/lib/content/tags.ts` (`hash-map`, `sliding-window`, `dp`, and so on), and the build rejects any other value. Tags are the topics shown on the Progress screen, so a fixed list stops near-duplicates such as `queue` and `queues`. To add a topic, add it to that list. A question with no tags is left out of that screen's topics.
 
 ## Rules the build enforces
 

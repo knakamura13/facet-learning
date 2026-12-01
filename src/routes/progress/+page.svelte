@@ -7,7 +7,7 @@
 	import { streak } from '$lib/domain/streak';
 	import { decksAtLearnerLevel } from '$lib/review/level';
 	import { deckProgress, type DeckProgress } from '$lib/review/queue';
-	import { tagLabel } from '$lib/review/practice';
+	import { tagLabel } from '$lib/content/tags';
 	import { getRepository } from '$lib/storage';
 	import { account } from '$lib/sync/store.svelte';
 	import { decks as allDecks } from 'virtual:deck-index';

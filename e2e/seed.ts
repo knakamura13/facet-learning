@@ -50,7 +50,7 @@ export function failedHistory(daysAgo: number) {
 }
 
 /**
- * The old lesson screen still runs review, weak spots, practice and exams. With every question of
+ * The old lesson screen still runs review, weak spots and exams. With every question of
  * the deck due, /review plays the whole deck on it.
  */
 export async function openOldLesson(page: Page) {

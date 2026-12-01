@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { deck, firstWrongId } from './helpers';
-import { current, optionLabel, pick, playThrough, primary } from './learn-helpers';
+import { answerRight, current, decks, onScreen, optionLabel, pick, playThrough, primary } from './learn-helpers';
 
 const DECK_URL = `/play/${deck.id}`;
 
@@ -24,7 +24,7 @@ test.describe('installable and offline', () => {
 	test('the manifest names the app, its scope, and its shortcuts', async ({ request }) => {
 		const manifest = await (await request.get('/manifest.webmanifest')).json();
 		expect(manifest).toMatchObject({ id: '/', scope: '/', start_url: '/', display: 'standalone' });
-		expect(manifest.shortcuts.map((shortcut: { url: string }) => shortcut.url)).toEqual(['/review', '/weak', '/practice']);
+		expect(manifest.shortcuts.map((shortcut: { url: string }) => shortcut.url)).toEqual(['/review', '/weak']);
 		for (const shortcut of manifest.shortcuts) expect((await request.get(shortcut.url)).status()).toBe(200);
 	});
 
@@ -70,6 +70,26 @@ test.describe('installable and offline', () => {
 		const apiFailed = await page.evaluate(() => fetch('/api/me').then(() => false, () => true));
 		expect(apiFailed).toBe(true);
 
+		await context.setOffline(false);
+	});
+
+	test('path and branch practice load and run with no connection', async ({ page, context }) => {
+		await page.goto('/');
+		await waitForOfflineReady(page, '/practice');
+		await context.setOffline(true);
+
+		// Nothing answered yet, so the branch draws ten from all its skills. The branch comes first:
+		// an answer in path practice would start a skill and narrow the branch's draw to it.
+		await page.goto('/practice?branch=sequences-and-search');
+		await expect(page.getByRole('banner').getByText('Sequences and search practice', { exact: true })).toBeVisible();
+		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuemax', '10');
+
+		// Exact search is one deck, so its questions are the pool.
+		const pool = decks.find((candidate) => candidate.id === 'exact-search')!.questions;
+		await page.goto('/practice?path=exact-search');
+		await expect(page.getByRole('banner').getByText('Exact search practice', { exact: true })).toBeVisible();
+		await answerRight(page, await onScreen(page, pool));
+		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuenow', '1');
 		await context.setOffline(false);
 	});
 
