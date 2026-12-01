@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createAccount, signIn } from './account';
-import { deck } from './helpers';
+import { deck, pathNode } from './helpers';
 import { history, seed } from './seed';
 
 // The home header (UI build slice 7, #209): 'Facet Learning', Search, Review with its count, the offline
@@ -327,4 +327,43 @@ test('the sign-in notice owns the slot: no ghost while it shows, and the offline
 	await expect(search(page)).toBeFocused();
 	await expect(notice(page)).toHaveText(OFFLINE);
 	await expect(search(page)).toBeFocused();
+});
+
+test.describe('narrow phones', () => {
+	test.use({ viewport: { width: 320, height: 568 } });
+
+	test('the title keeps clear of the ghost, Search and Review at 320px', async ({ page }) => {
+		await seed(page, history(3));
+		await openHome(page);
+		await expect(async () => {
+			await goOffline(page);
+			await close(page).waitFor({ timeout: 1000 });
+		}).toPass();
+		await close(page).click();
+		await expect(ghost(page)).toBeVisible();
+		const heading = (await title(page).boundingBox())!;
+		expect(heading.x + heading.width).toBeLessThanOrEqual((await ghost(page).boundingBox())!.x);
+		// Review keeps its count in its name when the number is hidden.
+		await expect(review(page)).toHaveAccessibleName(`Review, ${deck.questions.length} due`);
+		expect(await violations(page)).toEqual([]);
+	});
+});
+
+test.describe('a notice while a path is open on a phone', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	test('reframes the open path below the strip', async ({ page }) => {
+		await openHome(page);
+		const path = pathNode(page, 'Arrays and strings');
+		await path.focus();
+		await page.keyboard.press('Enter');
+		await expect(path).toHaveAttribute('aria-expanded', 'true');
+		await page.waitForTimeout(800);
+		const before = (await pathNode(page, 'Arrays and strings').boundingBox())!;
+		await expect(async () => {
+			await goOffline(page);
+			await expect(notice(page)).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await expect.poll(async () => (await pathNode(page, 'Arrays and strings').boundingBox())!.y - before.y).toBeGreaterThan(40);
+	});
 });

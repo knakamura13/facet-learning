@@ -195,7 +195,8 @@
 		const base = treeOpen ? pathCamera(layout, treeOpen) : null;
 		if (!base) return null;
 		if (panelMode === 'sheet') {
-			const y = (box.h - panelSize.h) / 2;
+			// Centered between the top chrome (a notice strip, on a phone) and the sheet.
+			const y = (covered + box.h - panelSize.h) / 2;
 			return { ...base, y: base.y - (y - box.h / 2) / base.zoom };
 		}
 		const edge = screen === 'desktop' ? 40 : 16;
@@ -207,7 +208,7 @@
 	$effect(() => {
 		if (!sheet || panelSize.h === 0 || box.w === 0) return;
 		// The panel's size is in the key: a path with more rows, or a rotation, reframes.
-		const key = `${treeOpen}|${panelMode}|${box.w}x${box.h}|${Math.round(panelSize.w)}x${Math.round(panelSize.h)}`;
+		const key = `${treeOpen}|${panelMode}|${box.w}x${box.h}|${Math.round(panelSize.w)}x${Math.round(panelSize.h)}|${covered}`;
 		if (framed === key) return;
 		framed = key;
 		const target = untrack(openCamera);
@@ -1041,6 +1042,21 @@
 	/* The header's controls step aside while a path is open; the bar keeps its height so a phone's strip stays put. */
 	.opened .bar > :global(*) {
 		display: none;
+	}
+
+	/* Under 360px the title and Review's count give way, so the title keeps clear of the buttons. */
+	@media (max-width: 359px) {
+		.title {
+			font-size: 18px;
+		}
+
+		.count {
+			display: none;
+		}
+
+		.review {
+			padding: 0;
+		}
 	}
 
 	/* While a path is open, the title, minimap and map controls step aside for its panel. */
