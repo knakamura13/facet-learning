@@ -3,8 +3,11 @@
 	import HeaderButton from './HeaderButton.svelte';
 	import Icon from './Icon.svelte';
 
-	let { open = $bindable(false), title, opener, onback, children, surface = 'card' }: {
+	// `search` replaces the visible title in the header with a field beside Close; the title stays as the
+	// dialog's name for screen readers. `flush` lets the content run to the screen's edges.
+	let { open = $bindable(false), title, opener, onback, children, surface = 'card', search, flush = false }: {
 		opener: HTMLButtonElement | undefined; open?: boolean; title: string; onback?: () => void; children: Snippet; surface?: 'card' | 'page';
+		search?: Snippet; flush?: boolean;
 	} = $props();
 	let dialog: HTMLDialogElement;
 	let heading: HTMLHeadingElement;
@@ -30,12 +33,13 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog bind:this={dialog} class:page={surface === 'page'} aria-labelledby={titleId}
 	onclose={() => { open = false; opener?.focus(); }} onclick={(event) => { if (event.target === dialog) close(); }}>
-	<div class="view">
+	<div class="view" class:flush>
 		<header>
 			{#if onback}
 				<HeaderButton label="Back" onclick={onback}><span aria-hidden="true">←</span></HeaderButton>
 			{/if}
-			<h2 bind:this={heading} tabindex="-1" id={titleId}>{title}</h2>
+			<h2 bind:this={heading} tabindex="-1" id={titleId} class:hidden={!!search}>{title}</h2>
+			{#if search}{@render search()}{/if}
 			<HeaderButton label="Close" onclick={close}><Icon name="close" /></HeaderButton>
 		</header>
 		<div class="content">{@render children()}</div>
@@ -66,9 +70,14 @@
 		display: flex;
 		flex-direction: column;
 		height: 100%;
-		padding: env(safe-area-inset-top) max(16px, var(--safe-right)) env(safe-area-inset-bottom) max(16px, calc(var(--safe-left) - (100vw - 100%)));
+		padding: env(safe-area-inset-top) var(--edge-right) env(safe-area-inset-bottom) var(--edge-left);
 	}
 	header { display: flex; align-items: center; gap: 12px; padding: 20px 0; }
 	h2 { flex: 1; font-size: var(--text-heading-size); }
+	h2.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.view.flush { padding-inline: 0; }
+	/* The same side insets the padded view uses, so flush content can pad its own rows to match. */
+	.view { --edge-left: max(16px, calc(var(--safe-left) - (100vw - 100%))); --edge-right: max(16px, var(--safe-right)); }
+	.flush header { padding-inline: var(--edge-left) var(--edge-right); }
 	.content { overflow: auto; overscroll-behavior: contain; }
 </style>
