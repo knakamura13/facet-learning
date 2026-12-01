@@ -25,7 +25,7 @@ test.describe('the menu', () => {
 		await openMenu(page);
 		await expect(drawer(page)).toBeVisible();
 		await expect(page.locator('button[aria-haspopup="dialog"]')).toHaveAttribute('aria-expanded', 'true');
-		for (const name of ['Home', 'Mixed practice', 'All decks', 'Progress', 'Flagged questions']) {
+		for (const name of ['Home', 'All decks', 'Progress', 'Flagged questions']) {
 			await expect(drawer(page).getByRole('link', { name })).toBeVisible();
 		}
 
@@ -124,11 +124,7 @@ test.describe('single-key shortcuts', () => {
 });
 
 test.describe('lesson pages', () => {
-	test('practice names the page and its goal, and a deck lesson its deck', async ({ page }) => {
-		await page.goto('/practice');
-		await expect(page.getByRole('heading', { name: 'Mixed practice', level: 1, exact: true })).toBeVisible();
-		await expect(page.getByText('Random questions from every deck. Nothing needs to be due.')).toBeVisible();
-
+	test('a deck lesson names its deck', async ({ page }) => {
 		await page.goto(DECK_URL);
 		await expect(page.getByRole('banner').getByText(deck.title)).toBeVisible();
 	});

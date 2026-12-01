@@ -1,7 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { allDecks, answerCorrectly, continueButton, currentQuestionAny, deck, openMenu, playDeck } from './helpers';
-import { reach, seenEveryDeck } from './learn-helpers';
+import { deck, openMenu, playDeck } from './helpers';
 import { failedHistory, history, seed } from './seed';
 
 async function expectNoViolations(page: Page) {
@@ -33,7 +32,7 @@ test.describe('weak spots', () => {
 		await expect(page.getByText(`${deck.questions.length} of ${deck.questions.length} right on the first try`)).toBeVisible();
 	});
 
-	test('the home screen with weak-spot and practice cards has no accessibility violations', async ({ page }) => {
+	test('the home screen with the weak-spot card has no accessibility violations', async ({ page }) => {
 		await seed(page, failedHistory(3));
 		await page.goto('/');
 		await expect(page.getByRole('heading', { name: /you have missed/ })).toBeVisible();
@@ -100,89 +99,6 @@ test.describe('progress', () => {
 		await seed(page, [...history(2, true), ...history(1), ...history(0)]);
 		await page.goto('/progress');
 		await expect(page.getByRole('heading', { name: 'Topics' })).toBeVisible();
-		await expectNoViolations(page);
-	});
-});
-
-test.describe('mixed practice', () => {
-	// Ten questions on a phone viewport, with six workers sharing the machine, can pass 30 seconds.
-	test.slow();
-
-	const total = allDecks.reduce((sum, candidate) => sum + candidate.questions.length, 0);
-
-	test('draws ten questions from every deck and runs the usual lesson loop', async ({ page }) => {
-		await page.goto('/');
-		const card = page.getByRole('article', { name: 'Mixed practice' });
-		await expect(card.getByRole('combobox', { name: 'Topic' })).toHaveValue('');
-		await expect(card.getByRole('option', { name: `All topics (${total})` })).toBeAttached();
-		await card.getByRole('link', { name: 'Practice 10' }).click();
-		await expect(page).toHaveURL('/practice');
-
-		const seen = new Set<string>();
-		for (let index = 0; index < 10; index++) {
-			const { question, deckId } = await currentQuestionAny(page);
-			seen.add(`${deckId}/${question.id}`);
-			await answerCorrectly(page, question);
-			await continueButton(page).click();
-		}
-		expect(seen.size).toBe(10);
-		await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
-		await expect(page.getByText('10 of 10 right on the first try')).toBeVisible();
-
-		// Practice answers are recorded like any other session.
-		const attempts = await page.evaluate(() => JSON.parse(localStorage.getItem('facet:v1:attempts') ?? '[]').length);
-		expect(attempts).toBe(10);
-	});
-
-	test('a topic limits the questions to that topic', async ({ page }) => {
-		await page.goto('/');
-		const card = page.getByRole('article', { name: 'Mixed practice' });
-		const select = card.getByRole('combobox', { name: 'Topic' });
-		// Choose the second option, the first real topic, and read its tag and count from the label.
-		const options = await select.locator('option').evaluateAll((nodes) =>
-			nodes.map((node) => ({ value: (node as HTMLOptionElement).value, label: node.textContent ?? '' }))
-		);
-		const topic = options.find((option) => option.value !== '')!;
-		const count = Number(/\((\d+)\)/.exec(topic.label)![1]);
-		const size = Math.min(10, count);
-		const link = card.getByRole('link', { name: `Practice ${size}` });
-		const url = `/practice?tag=${encodeURIComponent(topic.value)}`;
-		// The page is prerendered, so a topic chosen before it hydrates never reaches the link. WebKit can
-		// hydrate after the load event, so choose again until the link carries the topic.
-		await expect(async () => {
-			await select.selectOption(topic.value);
-			await expect(link).toHaveAttribute('href', url, { timeout: 500 });
-		}).toPass({ timeout: 10_000 });
-		await link.click();
-		await expect(page).toHaveURL(url);
-
-		for (let index = 0; index < size; index++) {
-			const { question } = await currentQuestionAny(page);
-			expect(question.tags ?? []).toContain(topic.value);
-			await answerCorrectly(page, question);
-			await continueButton(page).click();
-		}
-		await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
-	});
-
-	test('questions with the same options and prose are told apart by their code', async ({ page }) => {
-		// `min-after-pops-review` and `pop-restores-min` share every option and every prose line;
-		// only the calls in their code differ. A mixed session can draw either one, and the review
-		// deck loads first, so matching on prose alone names the review card for both.
-		await seenEveryDeck(page);
-		await reach(page, 'design-structures', 'pop-restores-min');
-		const { question, deckId } = await currentQuestionAny(page);
-		expect(`${deckId}/${question.id}`).toBe('design-structures/pop-restores-min');
-	});
-
-	test('an unknown topic goes back to the home screen', async ({ page }) => {
-		await page.goto('/practice?tag=no-such-topic');
-		await expect(page).toHaveURL('/');
-	});
-
-	test('the practice card has no accessibility violations', async ({ page }) => {
-		await page.goto('/');
-		await expect(page.getByRole('article', { name: 'Mixed practice' })).toBeVisible();
 		await expectNoViolations(page);
 	});
 });

@@ -6,7 +6,7 @@ Each question asks for a pattern, a complexity, or an output. Pick wrongly and t
 
 Live: https://facetlearning.app
 
-Status: early. Sixteen decks, spaced review, weak-spot and mixed practice, a progress screen, offline support, and optional Google sign-in that syncs progress between devices automatically.
+Status: early. Sixteen decks, spaced review, weak spots, path and branch practice, a progress screen, offline support, and optional Google sign-in that syncs progress between devices automatically.
 
 ## The lesson loop
 
@@ -35,14 +35,14 @@ Every question you answer enters a schedule, and the home screen shows a **Revie
 ## More ways to practice
 
 - **Weak spots** (`/weak`): replays the questions you have failed most often (wrong, then the follow-up wrong too), up to ten, whether or not they are due. Ties go to the most recent miss.
-- **Mixed practice** (`/practice`): ten random questions from every deck, or from one topic tag (`/practice?tag=hash-map`).
+- **Practice** (`/practice?path=<id>` or `/practice?branch=<id>`): up to ten questions across the skills of one path or one branch of the tree, nothing needs to be due. It draws from skills you have started, spread across them, least recently practiced first. The rules are in `src/lib/review/practice.ts`.
 - **Progress** (`/progress`): a calendar of the last twelve weeks, plus streak, first-try accuracy, and learned counts per topic tag and per deck.
 
 All three run through the same lesson loop, follow-ups included, and every answer feeds the review schedule exactly like a deck session. They are derived from the attempt log in `src/lib/domain/stats.ts` and `src/lib/review/`, so they sync across devices with no extra storage.
 
 ## Installable and offline
 
-The app is a PWA. `static/manifest.webmanifest` makes it installable (with Review, Weak spots, and Practice shortcuts), and `src/service-worker.ts` caches the build, the static files, the prerendered pages, and the pages that render only in the browser (a lesson, review, weak spots, practice). Decks are compiled into the JavaScript, so every lesson works with no connection, and answers are saved on the device first and sync when the connection returns.
+The app is a PWA. `static/manifest.webmanifest` makes it installable (with Review and Weak spots shortcuts), and `src/service-worker.ts` caches the build, the static files, the prerendered pages, and the pages that render only in the browser (a lesson, review, weak spots, practice). Decks are compiled into the JavaScript, so every lesson works with no connection, and answers are saved on the device first and sync when the connection returns.
 
 - Page loads go to the network first (4 second timeout) and fall back to the cache, so a deploy shows up on the next load. `/api/*` is never cached.
 - A new version takes over immediately (`skipWaiting` and `clients.claim`) and the page reloads when the worker changes, so a deploy during a lesson can reload the page. Answered questions are already saved.

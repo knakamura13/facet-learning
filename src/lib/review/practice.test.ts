@@ -1,73 +1,165 @@
 import { describe, expect, it } from 'vitest';
-import { decksAt } from '$lib/domain/depth';
+import type { Curriculum, CurriculumDrill, CurriculumPath } from '$lib/content/curriculum';
 import { seededRng } from '$lib/domain/shuffle';
-import { deck } from '$lib/testing/fixtures';
-import { PRACTICE_SIZE, practiceEntries, tagLabel, topics } from './practice';
+import { attempt, deck } from '$lib/testing/fixtures';
+import { PRACTICE_SIZE, practiceDrills, practiceEntries, practiceTrail } from './practice';
 
-const decks = [
-	deck('alpha', [
-		{ id: 'a1', tags: ['hash-map'] },
-		{ id: 'a2', tags: ['hash-map', 'sorting'] },
-		{ id: 'a3' }
-	], 'Alpha?'),
-	deck('beta', [{ id: 'b1', tags: ['sorting'] }])
-];
+function path(id: string, branchId: string, skillIds: string[]): CurriculumPath {
+	return {
+		id,
+		title: id.toUpperCase(),
+		summary: 's',
+		branchId,
+		after: [],
+		depth: 'interview',
+		skills: skillIds.map((skill, index) => ({
+			kind: 'skill',
+			id: skill,
+			title: skill,
+			pathId: id,
+			branchId,
+			line: 'main',
+			after: index === 0 ? [] : [skillIds[index - 1]!],
+			depth: 'interview'
+		})),
+		forks: [],
+		checkpoints: [{ kind: 'checkpoint', id: `${id}-exam`, title: 'Exam', summary: 's', pathId: id, branchId, requires: skillIds, mix: [] }]
+	};
+}
 
-describe('topics', () => {
-	it('lists every tag once with its question count, sorted', () => {
-		expect(topics(decks)).toEqual([
-			{ tag: 'hash-map', count: 2 },
-			{ tag: 'sorting', count: 2 }
-		]);
+function drill(questionId: string, pathId: string, skillId: string | undefined, extra: Partial<CurriculumDrill> = {}): CurriculumDrill {
+	return { questionId, deckId: 'd', disposition: 'keep', pathId, skillId, covers: [], depth: 'interview', note: 'n', ...extra };
+}
+
+// Branch one: alpha (a1, a2) then gamma (g1). Branch two: beta (b1).
+const curriculum: Curriculum = {
+	branches: [
+		{ id: 'one', title: 'One', summary: 's', order: 1, paths: [path('alpha', 'one', ['a1', 'a2']), path('gamma', 'one', ['g1'])] },
+		{ id: 'two', title: 'Two', summary: 's', order: 2, paths: [path('beta', 'two', ['b1'])] }
+	],
+	drills: [
+		drill('a1-x', 'alpha', 'a1'),
+		drill('a1-y', 'alpha', 'a1', { disposition: 'rewrite' }),
+		drill('a1-z', 'alpha', 'a1'),
+		drill('a1-variant', 'alpha', 'a1', { variant: true }),
+		drill('a2-x', 'alpha', 'a2'),
+		drill('a2-y', 'alpha', 'a2'),
+		drill('alpha-exam-q', 'alpha', undefined, { disposition: 'exam' }),
+		drill('alpha-retired', 'alpha', undefined, { disposition: 'retire' }),
+		drill('g1-x', 'gamma', 'g1'),
+		drill('g1-y', 'gamma', 'g1'),
+		drill('b1-x', 'beta', 'b1')
+	],
+	followUps: []
+};
+
+const decks = [deck('d', curriculum.drills.map((item) => ({ id: item.questionId })))];
+const ids = (entries: { question: { id: string } }[]) => entries.map((entry) => entry.question.id);
+
+describe('practiceDrills', () => {
+	it('draws a path from its own teaching drills, by skill, leaving out exam items, retired drills and fresh variants', () => {
+		const bySkill = practiceDrills(curriculum, { kind: 'path', id: 'alpha' })!;
+		expect([...bySkill.keys()]).toEqual(['a1', 'a2']);
+		expect(bySkill.get('a1')!.map((item) => item.questionId)).toEqual(['a1-x', 'a1-y', 'a1-z']);
+		expect(bySkill.get('a2')!.map((item) => item.questionId)).toEqual(['a2-x', 'a2-y']);
+	});
+
+	it('draws a branch from every path on it, and no other branch', () => {
+		expect([...practiceDrills(curriculum, { kind: 'branch', id: 'one' })!.keys()]).toEqual(['a1', 'a2', 'g1']);
+		expect([...practiceDrills(curriculum, { kind: 'branch', id: 'two' })!.keys()]).toEqual(['b1']);
+	});
+
+	it('is null for a path or branch that does not exist, and never mixes the two kinds of id', () => {
+		expect(practiceDrills(curriculum, { kind: 'path', id: 'nope' })).toBeNull();
+		expect(practiceDrills(curriculum, { kind: 'branch', id: 'nope' })).toBeNull();
+		expect(practiceDrills(curriculum, { kind: 'path', id: 'one' })).toBeNull();
+		expect(practiceDrills(curriculum, { kind: 'branch', id: 'alpha' })).toBeNull();
 	});
 });
 
 describe('practiceEntries', () => {
-	it('draws from every deck when no topic is chosen, including untagged questions', () => {
-		const entries = practiceEntries(decks, null, seededRng(1));
-		expect(entries.map((e) => `${e.deckId}/${e.question.id}`).sort()).toEqual(['alpha/a1', 'alpha/a2', 'alpha/a3', 'beta/b1']);
+	const branchOne = practiceDrills(curriculum, { kind: 'branch', id: 'one' })!;
+	const alpha = practiceDrills(curriculum, { kind: 'path', id: 'alpha' })!;
+
+	it('draws only skills the learner has started', () => {
+		const attempts = [attempt('d', 'a1-x', '2026-01-01'), attempt('d', 'g1-x', '2026-01-01')];
+		const entries = practiceEntries(branchOne, decks, attempts, seededRng(1));
+		expect(ids(entries).sort()).toEqual(['a1-x', 'a1-y', 'a1-z', 'g1-x', 'g1-y']);
 	});
 
-	it('draws only from questions carrying the topic', () => {
-		const entries = practiceEntries(decks, 'sorting', seededRng(2));
-		expect(entries.map((e) => `${e.deckId}/${e.question.id}`).sort()).toEqual(['alpha/a2', 'beta/b1']);
+	it('draws every skill in scope when none has started, so Practice always has questions', () => {
+		const entries = practiceEntries(branchOne, decks, [attempt('d', 'b1-x', '2026-01-01')], seededRng(1));
+		expect(ids(entries).sort()).toEqual(['a1-x', 'a1-y', 'a1-z', 'a2-x', 'a2-y', 'g1-x', 'g1-y']);
 	});
 
-	it('returns nothing for an unknown topic', () => {
-		expect(practiceEntries(decks, 'nope', seededRng(1))).toEqual([]);
+	it('takes one question from each skill in turn, the skill practiced least recently first', () => {
+		const attempts = [attempt('d', 'a1-x', '2026-01-03'), attempt('d', 'a2-x', '2026-01-01'), attempt('d', 'g1-x', '2026-01-02')];
+		for (const seed of [1, 2, 3, 4]) {
+			const entries = practiceEntries(branchOne, decks, attempts, seededRng(seed), 4);
+			// a2 is stalest, then g1, then a1; the fourth question goes back to a2.
+			expect(ids(entries).map((id) => id.slice(0, 2))).toEqual(['a2', 'g1', 'a1', 'a2']);
+		}
 	});
 
-	it('caps a sitting and never repeats a question', () => {
-		const big = deck('big', Array.from({ length: 30 }, (_, i) => ({ id: `q${i}` })));
-		const entries = practiceEntries([big], null, seededRng(3));
+	it('asks a question never answered first, then the one answered least recently', () => {
+		const attempts = [attempt('d', 'a1-x', '2026-01-02'), attempt('d', 'a1-y', '2026-01-01'), attempt('d', 'a1-y', '2026-01-05')];
+		const onlyA1 = new Map([['a1', alpha.get('a1')!]]);
+		for (const seed of [1, 2, 3]) {
+			expect(ids(practiceEntries(onlyA1, decks, attempts, seededRng(seed)))).toEqual(['a1-z', 'a1-x', 'a1-y']);
+		}
+	});
+
+	it('practicing again the same day moves on to other questions', () => {
+		const first = practiceEntries(alpha, decks, [attempt('d', 'a1-x', '2026-01-01'), attempt('d', 'a2-x', '2026-01-01')], seededRng(5), 2);
+		const answered = ids(first).map((id) => attempt('d', id, '2026-01-02'));
+		const again = practiceEntries(alpha, decks, [attempt('d', 'a1-x', '2026-01-01'), attempt('d', 'a2-x', '2026-01-01'), ...answered], seededRng(5), 2);
+		expect(ids(again).some((id) => ids(first).includes(id))).toBe(false);
+	});
+
+	it(`caps a sitting at ${PRACTICE_SIZE} questions and never repeats one`, () => {
+		const many = new Map([
+			['s1', Array.from({ length: 8 }, (_, index) => drill(`s1-${index}`, 'p', 's1'))],
+			['s2', Array.from({ length: 8 }, (_, index) => drill(`s2-${index}`, 'p', 's2'))]
+		]);
+		const big = [deck('d', [...many.values()].flat().map((item) => ({ id: item.questionId })))];
+		const entries = practiceEntries(many, big, [], seededRng(3));
 		expect(entries).toHaveLength(PRACTICE_SIZE);
-		expect(new Set(entries.map((e) => e.question.id)).size).toBe(PRACTICE_SIZE);
+		expect(new Set(ids(entries)).size).toBe(PRACTICE_SIZE);
+		expect(ids(entries).filter((id) => id.startsWith('s1'))).toHaveLength(5);
 	});
 
-	it('is reproducible for a seed and carries the deck heading', () => {
-		const first = practiceEntries(decks, null, seededRng(9));
-		expect(practiceEntries(decks, null, seededRng(9)).map((e) => e.question.id)).toEqual(first.map((e) => e.question.id));
-		expect(first.find((e) => e.deckId === 'alpha')!.heading).toBe('Alpha?');
+	it('keeps drawing from the skills that have questions left once a skill runs out', () => {
+		const entries = practiceEntries(branchOne, decks, [], seededRng(7));
+		expect(entries).toHaveLength(7);
 	});
 
-	it('draws no deeper question, and lists no deeper topic, once the decks are filtered to a level (#155)', () => {
-		const shown = decksAt(decks, 'interview', { a2: 'deep', b1: 'deep' });
-		const entries = practiceEntries(shown, null, seededRng(4));
-		expect(entries.map((e) => `${e.deckId}/${e.question.id}`).sort()).toEqual(['alpha/a1', 'alpha/a3']);
-		expect(practiceEntries(shown, 'sorting', seededRng(4))).toEqual([]);
-		expect(topics(shown)).toEqual([{ tag: 'hash-map', count: 1 }]);
+	it('skips a drill whose question the decks no longer show, such as one deeper than the level', () => {
+		const shown = [deck('d', [{ id: 'a1-x' }, { id: 'a2-y' }])];
+		expect(ids(practiceEntries(alpha, shown, [], seededRng(2))).sort()).toEqual(['a1-x', 'a2-y']);
+		expect(practiceEntries(alpha, [deck('d', [{ id: 'other' }])], [], seededRng(2))).toEqual([]);
+	});
+
+	it('is reproducible for a seed and carries the deck and its heading', () => {
+		const headed = [deck('d', curriculum.drills.map((item) => ({ id: item.questionId })), 'Which line?')];
+		const first = practiceEntries(branchOne, headed, [], seededRng(9));
+		expect(ids(practiceEntries(branchOne, headed, [], seededRng(9)))).toEqual(ids(first));
+		expect(first[0]).toMatchObject({ deckId: 'd', heading: 'Which line?' });
 	});
 });
 
-describe('tagLabel', () => {
-	it('turns a kebab-case tag into a readable label', () => {
-		expect(tagLabel('sliding-window')).toBe('Sliding window');
-		expect(tagLabel('bfs')).toBe('BFS');
-		expect(tagLabel('dfs')).toBe('DFS');
-		expect(tagLabel('dp')).toBe('DP');
+describe('practiceTrail', () => {
+	it('ends path practice at the path, after its branch and earlier paths', () => {
+		expect(practiceTrail(curriculum, [], { kind: 'path', id: 'gamma' }, 'deep')).toEqual({
+			earlier: [
+				{ kind: 'branch', id: 'one', title: 'One', mastered: false },
+				{ kind: 'lesson', id: 'alpha', title: 'ALPHA', mastered: false }
+			],
+			title: 'GAMMA'
+		});
 	});
 
-	it('uses a written-out label where the tag alone reads badly', () => {
-		expect(tagLabel('arrays-strings')).toBe('Arrays and strings');
+	it('is the branch alone for branch practice, and null for an unknown id', () => {
+		expect(practiceTrail(curriculum, [], { kind: 'branch', id: 'two' }, 'deep')).toEqual({ earlier: [], title: 'Two' });
+		expect(practiceTrail(curriculum, [], { kind: 'path', id: 'nope' }, 'deep')).toBeNull();
 	});
 });

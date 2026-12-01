@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { PRACTICE_SIZE } from '$lib/review/practice';
 	import Button from './Button.svelte';
 
 	interface Props {
@@ -31,10 +30,8 @@
 		</p>
 		<div class="start"><Button href="/review">Review {taking}</Button></div>
 	{:else}
-		<!-- Nothing is due, so the card offers practice rather than an empty space. -->
 		<h2 id="review-heading">{nextInDays === null ? 'Nothing scheduled yet' : 'Nothing due'}</h2>
 		<p class="description">{nextText}</p>
-		<div class="start"><Button variant="outline" href="/practice">Practice {PRACTICE_SIZE}</Button></div>
 	{/if}
 </article>
 

@@ -34,7 +34,6 @@
 			{#if snap.weak > 0}
 				<li><a href={resolve('/weak')}>Weak spots <span class="count">{snap.weak}</span></a></li>
 			{/if}
-			<li><a href={resolve('/practice')} aria-current={current('/practice')}>Mixed practice</a></li>
 			<li>
 				<a href={resolve('/decks')} aria-current={current('/decks')}>All decks <span class="count">{snap.decks.length}</span></a>
 			</li>

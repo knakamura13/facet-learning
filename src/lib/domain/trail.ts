@@ -2,7 +2,7 @@ import type { Curriculum } from '$lib/content/curriculum';
 import type { Depth } from '$lib/content/depth';
 import type { Attempt } from '$lib/storage/types';
 import { curriculumAt } from './depth';
-import { projectCurriculum, rollup } from './mastery';
+import { projectCurriculum, rollup, type BranchView } from './mastery';
 
 /**
  * The piece of the mastery tree on the lesson summary (lesson Round 6): the nodes that led to this
@@ -34,7 +34,11 @@ export function lessonTrail(full: Curriculum, attempts: readonly Attempt[], deck
 	if (branches.length !== 1) return { earlier: [], title: deckTitle };
 	const branch = branches[0]!;
 	if (pathIds.size > 1) return { earlier: [{ kind: 'branch', id: branch.id, title: branch.title, mastered: false }], title: deckTitle };
-	const pathId = [...pathIds][0];
+	return pathTrail(branch, [...pathIds][0]!);
+}
+
+/** The branch, then its paths before `pathId`, keeping the last two; titled with the path. */
+export function pathTrail(branch: BranchView, pathId: string): LessonTrail {
 	const at = branch.paths.findIndex((path) => path.id === pathId);
 	const chain: TrailNode[] = [
 		{ kind: 'branch', id: branch.id, title: branch.title, mastered: false },

@@ -17,8 +17,7 @@
 	},
 	"shortcuts": [
 		{ "name": "Review", "short_name": "Review", "description": "Questions due today", "url": "/review" },
-		{ "name": "Weak spots", "short_name": "Weak spots", "description": "Questions you miss most", "url": "/weak" },
-		{ "name": "Mixed practice", "short_name": "Practice", "description": "Random questions from every deck", "url": "/practice" }
+		{ "name": "Weak spots", "short_name": "Weak spots", "description": "Questions you miss most", "url": "/weak" }
 	],
 	"icons": [
 		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

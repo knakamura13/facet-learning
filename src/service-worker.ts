@@ -92,7 +92,7 @@ async function page(request: Request): Promise<Response> {
 		// `no-cache` revalidates with the server, so a page is never served from the browser's
 		// heuristic HTTP cache after a deploy. An unchanged page costs only a 304.
 		const response = await fetch(request, { cache: 'no-cache', signal: timeoutSignal(NETWORK_TIMEOUT_MS) });
-		// Keyed by path alone, so /practice?tag=x and /?auth=failed reuse one shell.
+		// Keyed by path alone, so /practice?path=x and /?auth=failed reuse one shell.
 		if (response.ok && !response.redirected) await cache.put(pathname, response.clone());
 		return response;
 	} catch {
