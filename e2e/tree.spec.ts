@@ -98,7 +98,8 @@ for (const screen of SCREENS) {
 			await openTree(page);
 			await page.getByRole('button', { name: /^Trees and graphs, / }).dispatchEvent('click');
 			await expect(label(page, 'Reachability')).toBeVisible();
-			await expect(title(page)).toHaveCSS('opacity', '0');
+			// The title steps aside for the branch's bar or card (#208).
+			await expect(title(page)).toBeHidden();
 		});
 	});
 }

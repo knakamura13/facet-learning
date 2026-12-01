@@ -108,18 +108,18 @@ export function pathCamera(layout: TreeLayout, pathId: string): TreeCamera | nul
 }
 
 /** A branch: its node and paths fitted to the screen below `covered` px of top chrome, at a zoom where every path is labeled. */
-export function branchCamera(layout: TreeLayout, branchId: string, box: Size, covered = 0): TreeCamera | null {
+export function branchCamera(layout: TreeLayout, branchId: string, box: Size, covered = 0, bottom = 0): TreeCamera | null {
 	const items = layout.nodes.filter((node) => node.branchId === branchId && (node.kind === 'branch' || node.kind === 'path'));
 	if (items.length === 0) return null;
 	const xs = items.map((node) => node.x);
 	const ys = items.map((node) => node.y);
 	const [w, h] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
-	const fit = Math.min((box.w - 2 * BRANCH_PADDING) / Math.max(w, 1), (box.h - covered - 2 * BRANCH_PADDING) / Math.max(h, 1));
+	const fit = Math.min((box.w - 2 * BRANCH_PADDING) / Math.max(w, 1), (box.h - covered - bottom - 2 * BRANCH_PADDING) / Math.max(h, 1));
 	const zoom = Math.min(BRANCH_MAX_ZOOM, Math.max(BRANCH_MIN_ZOOM, fit));
 	return {
 		x: (Math.min(...xs) + Math.max(...xs)) / 2,
-		// Centered in what the top chrome leaves.
-		y: (Math.min(...ys) + Math.max(...ys)) / 2 - covered / 2 / zoom,
+		// Centered in what the top chrome and the branch bar (`bottom`, on a phone) leave.
+		y: (Math.min(...ys) + Math.max(...ys)) / 2 - (covered - bottom) / 2 / zoom,
 		zoom
 	};
 }

@@ -50,9 +50,10 @@
 	import { labelGeometry, paintMinimap, paintTree } from './treePaint';
 	import { drawRadar, drawRings, glowLayer, glowStrength, radarVertices, Spring, type RadarVertex } from './treeRadar';
 	import { treeScene } from './treeScene';
+	import BranchPanel from './BranchPanel.svelte';
 	import PathPanel from './PathPanel.svelte';
 	import { pathSheet } from './pathSheet';
-	import { CARD_GAP, placeCard } from './cardPlacement';
+	import { CARD_GAP, cornerCard, placeCard } from './cardPlacement';
 
 	let {
 		layout,
@@ -154,6 +155,7 @@
 
 	function goHome() {
 		open = null;
+		branchOpen = null;
 		selectedRow = null;
 		framed = null;
 		panelSize = { w: 0, h: 0 };
@@ -165,20 +167,87 @@
 	}
 
 	function select(node: TreeNode) {
-		if (node.kind === 'path' && open === node.id) {
+		if ((node.kind === 'path' && open === node.id) || (node.kind === 'branch' && branchOpen === node.id)) {
 			goHome();
 		} else if (node.kind === 'path') {
 			open = node.id;
+			branchOpen = null;
 			selectedRow = null;
 			framed = null;
 			panelSize = { w: 0, h: 0 };
 			// The panel renders first: its size decides the framing. Focus moves into it.
 			focusPanel = true;
 		} else {
+			// The branch bar or card (#208): the camera fits the branch once the panel has a size.
 			open = null;
-			const target = branchCamera(layout, node.id, box, covered);
-			if (target) fly(target);
+			selectedRow = null;
+			branchOpen = node.id;
+			branchFramed = null;
+			branchSize = { w: 0, h: 0 };
+			// The card is placed against the camera at rest on the branch, never the one before the fly.
+			settledCamera = null;
+			focusBranch = true;
 		}
+	}
+
+	/** Where a card sits, rounded to whole px: equal keys mean the card did not move. */
+	const rectKey = (rect: Rect | null) => (rect ? `${Math.round(rect.x)},${Math.round(rect.y)},${Math.round(rect.w)},${Math.round(rect.h)}` : '');
+
+	// ---------- a tapped branch's bar or card (#208) ----------
+
+	let branchOpen = $state<string | null>(null);
+	let branchRef = $state<{ focus: () => void } | null>(null);
+	let branchSize = $state({ w: 0, h: 0 });
+	let branchFramed: string | null = null;
+	const branchMode = $derived<'bar' | 'card'>(screen === 'portrait' ? 'bar' : 'card');
+	const openBranchTitle = $derived(branchOpen ? (view.branches.find((branch) => branch.id === branchOpen)?.title ?? '') : '');
+
+	// The branch at a zoom where every path is labeled: above the phone's bar, or across the whole
+	// screen on desktop and landscape, where the card takes an empty corner.
+	$effect(() => {
+		if (!branchOpen || box.w === 0 || (branchMode === 'bar' && branchSize.h === 0)) return;
+		const bottom = branchMode === 'bar' ? branchSize.h : 0;
+		const key = `${branchOpen}|${branchMode}|${box.w}x${box.h}|${Math.round(bottom)}|${covered}`;
+		if (branchFramed === key) return;
+		branchFramed = key;
+		const target = untrack(() => branchCamera(layout, branchOpen!, box, covered, bottom));
+		if (target) fly(target);
+		else settleSoon();
+	});
+
+	const branchRect = $derived.by(() => {
+		if (branchMode !== 'card' || !branchOpen || !settledCamera || branchSize.w === 0) return null;
+		const geometry = labelGeometry(labelScene, settledCamera, box, []);
+		const anchor = geometry.nodes.find((node) => node.key === `branch:${branchOpen}`);
+		if (!anchor) return null;
+		const edge = screen === 'desktop' ? 40 : SAFE;
+		return cornerCard({ box, edge: { top: edge, right: edge, bottom: edge, left: edge }, card: { w: branchSize.w, h: branchSize.h }, anchor, nodes: geometry.nodes });
+	});
+
+	// Labels keep out of the card, so a card that moves relabels once it is placed. Only a real move
+	// counts: a settle makes a fresh rectangle in the same place, which must not settle again.
+	let placedBranch = '';
+	$effect(() => {
+		const key = rectKey(branchRect);
+		if (key === placedBranch) return;
+		placedBranch = key;
+		if (key) settleSoon();
+	});
+
+	let focusBranch = $state(false);
+	$effect(() => {
+		if (!focusBranch || !branchOpen) return;
+		if (branchMode === 'card' && !branchRect) return;
+		focusBranch = false;
+		void tick().then(() => branchRef?.focus());
+	});
+
+	function closeBranch() {
+		const id = branchOpen;
+		goHome();
+		revealing = false;
+		map.querySelector<HTMLElement>(`[data-key="branch:${id}"]`)?.focus();
+		revealing = true;
 	}
 
 	// ---------- the open path's panel ----------
@@ -246,10 +315,13 @@
 		});
 	});
 
-	// Labels keep out of the card, so a card that moves relabels once it is placed.
+	// Labels keep out of the card, so a card that moves relabels once it is placed (see the branch card).
+	let placedCard = '';
 	$effect(() => {
-		void cardRect;
-		settleSoon();
+		const key = rectKey(cardRect);
+		if (key === placedCard) return;
+		placedCard = key;
+		if (key) settleSoon();
 	});
 
 	// Focus moves into the panel once it shows: the card stays hidden until it is placed, and a
@@ -389,9 +461,12 @@
 
 	// Escape closes an open path wherever focus is, even before focus has moved into its panel.
 	function onwindowkeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || open === null || event.defaultPrevented) return;
+		if (event.key !== 'Escape' || (open === null && branchOpen === null) || event.defaultPrevented) return;
+		// Escape in the list view or another dialog closes that, not the panel under it.
+		if (listOpen || (event.target instanceof Element && event.target.closest('dialog[open]'))) return;
 		event.preventDefault();
-		closePanel();
+		if (open !== null) closePanel();
+		else closeBranch();
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -410,7 +485,9 @@
 		const margin = 80;
 		// Not under the header, or the strip below it on a phone.
 		const top = Math.max(margin, topH + 16);
-		if (x < margin || y < top || x > box.w - margin || y > box.h - margin) fly({ x: node.x, y: node.y, zoom: camera.zoom });
+		// Not under the branch bar, on a phone.
+		const bottom = box.h - margin - (branchOpen !== null && branchMode === 'bar' ? branchSize.h : 0);
+		if (x < margin || y < top || x > box.w - margin || y > bottom) fly({ x: node.x, y: node.y, zoom: camera.zoom });
 	}
 
 	// ---------- labels ----------
@@ -716,6 +793,7 @@
 <section
 	class="map {screen}"
 	class:opened={open !== null}
+	class:branched={branchOpen !== null}
 	data-new-ui
 	aria-label="Mastery tree"
 	bind:this={map}
@@ -731,7 +809,7 @@
 	<!-- First in the document, so Search comes before the tree's many nodes for keyboard and screen-reader
 	     users (the list view is their way around it). The header's controls step aside while a path is open. -->
 	<div class="top" bind:clientHeight={topH}>
-		<div class="bar" data-chrome={open === null ? '' : undefined}>
+		<div class="bar" data-chrome={open === null && !(branchOpen !== null && screen !== 'portrait') ? '' : undefined}>
 			{#if screen !== 'portrait'}
 				<div class="slot chrome"><HomeNotices hug onclosed={() => searchButton?.focus()} /></div>
 			{/if}
@@ -787,7 +865,7 @@
 				class="node"
 				data-key={node.key}
 				aria-label={ready ? (info?.label ?? node.title) : node.title}
-				aria-expanded={node.kind === 'path' ? open === node.id : undefined}
+				aria-expanded={node.kind === 'path' ? open === node.id : branchOpen === node.id}
 				style:width="{size}px"
 				style:height="{size}px"
 				style:transform="translate({x - size / 2}px, {y - size / 2}px)"
@@ -815,6 +893,27 @@
 		<button type="button" class="control" aria-label="Zoom out" disabled={zoomedOut} onclick={() => zoomBy(1 / ZOOM_STEP)}><Icon name="minus" /></button>
 		<a class="control" href={resolve('/settings')} aria-label="Settings"><Icon name="settings" /></a>
 	</div>
+
+	{#if branchOpen}
+		<div
+			class="panel-place"
+			class:card-place={branchMode === 'card'}
+			class:unplaced={branchMode === 'card' && !branchRect}
+			style:transform={branchRect ? `translate(${branchRect.x}px, ${branchRect.y}px)` : null}
+		>
+			{#key branchOpen}
+			<BranchPanel
+				bind:this={branchRef}
+				branchId={branchOpen}
+				title={openBranchTitle}
+				mode={branchMode}
+				bind:height={branchSize.h}
+				bind:width={branchSize.w}
+				onclose={closeBranch}
+			/>
+			{/key}
+		</div>
+	{/if}
 
 	{#if sheet}
 		<div
@@ -1068,6 +1167,15 @@
 	.opened .title,
 	.opened .minimap,
 	.opened .stack {
+		display: none;
+	}
+
+	/* A tapped branch (#208) hides the same; on desktop and landscape the header steps aside too, while
+	   the phone keeps Search and Review above its bar (frame 30088). */
+	.branched .title,
+	.branched .minimap,
+	.branched .stack,
+	.branched:not(.portrait) .bar > :global(*) {
 		display: none;
 	}
 

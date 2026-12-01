@@ -73,6 +73,8 @@ const retestHref = (checkpoint: CheckpointView, path: PathView) =>
 	examReviewHref(checkpoint.id, checkpoint.retest.length === skillsOf(path).length ? [] : checkpoint.retest);
 /** Mixed practice for a path (#216). */
 export const practiceHref = (pathId: string) => `/practice?path=${pathId}`;
+/** Practice across a branch's skills (#216), from the branch bar or card (#208). */
+export const branchPracticeHref = (branchId: string) => `/practice?branch=${branchId}`;
 
 /** A checkpoint that cannot be sat at this level counts as passed (mastery.ts). */
 const passed = (checkpoint: CheckpointView) => checkpoint.state === 'passed' || checkpoint.sitting === 0;
