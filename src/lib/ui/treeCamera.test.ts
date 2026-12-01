@@ -74,6 +74,10 @@ describe('tree camera', () => {
 					expect(x).toBeLessThan(phone.w);
 				}
 			}
+			// Either way the branch's center sits in the middle of the band.
+			const ys = layout.nodes.filter((one) => one.branchId === branch && (one.kind === 'branch' || one.kind === 'path')).map((one) => one.y);
+			const [, mid] = toScreen(camera, phone, [camera.x, (Math.min(...ys) + Math.max(...ys)) / 2]);
+			expect(mid).toBeCloseTo((117 + phone.h - 98) / 2);
 		}
 	});
 

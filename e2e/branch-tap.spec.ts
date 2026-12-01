@@ -95,6 +95,18 @@ for (const screen of SCREENS) {
 			await expect(branchNode(page)).toHaveAttribute('aria-expanded', 'false');
 		});
 
+		test('tapping another branch moves the panel and the camera to it', async ({ page }) => {
+			await openBranch(page);
+			const other = curriculum.branches.find((branch) => branch.id === 'data-structures')!;
+			await page.getByRole('button', { name: new RegExp(`^${other.title}, `) }).dispatchEvent('click');
+			const next = page.getByRole('dialog', { name: other.title });
+			await expect(next).toBeVisible();
+			await expect(next.getByRole('heading', { name: other.title })).toBeFocused();
+			await expect(next.getByRole('link', { name: 'Practice' })).toHaveAttribute('href', `/practice?branch=${other.id}`);
+			await expect(panel(page)).toHaveCount(0);
+			await expect(label(page, other.paths[0]!.title)).toBeVisible();
+		});
+
 		test('a path tapped on the zoomed branch opens its sheet in place of the bar', async ({ page }) => {
 			await openBranch(page);
 			const path = BRANCH.paths[0]!;

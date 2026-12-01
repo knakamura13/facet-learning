@@ -184,6 +184,8 @@
 			branchOpen = node.id;
 			branchFramed = null;
 			branchSize = { w: 0, h: 0 };
+			// The card is placed against the camera at rest on the branch, never the one before the fly.
+			settledCamera = null;
 			focusBranch = true;
 		}
 	}
@@ -207,6 +209,7 @@
 		branchFramed = key;
 		const target = untrack(() => branchCamera(layout, branchOpen!, box, covered, bottom));
 		if (target) fly(target);
+		else settleSoon();
 	});
 
 	const branchRect = $derived.by(() => {
@@ -449,6 +452,8 @@
 	// Escape closes an open path wherever focus is, even before focus has moved into its panel.
 	function onwindowkeydown(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || (open === null && branchOpen === null) || event.defaultPrevented) return;
+		// Escape in the list view or another dialog closes that, not the panel under it.
+		if (listOpen || (event.target instanceof Element && event.target.closest('dialog[open]'))) return;
 		event.preventDefault();
 		if (open !== null) closePanel();
 		else closeBranch();
@@ -470,7 +475,9 @@
 		const margin = 80;
 		// Not under the header, or the strip below it on a phone.
 		const top = Math.max(margin, topH + 16);
-		if (x < margin || y < top || x > box.w - margin || y > box.h - margin) fly({ x: node.x, y: node.y, zoom: camera.zoom });
+		// Not under the branch bar, on a phone.
+		const bottom = box.h - margin - (branchOpen !== null && branchMode === 'bar' ? branchSize.h : 0);
+		if (x < margin || y < top || x > box.w - margin || y > bottom) fly({ x: node.x, y: node.y, zoom: camera.zoom });
 	}
 
 	// ---------- labels ----------
@@ -884,6 +891,7 @@
 			class:unplaced={branchMode === 'card' && !branchRect}
 			style:transform={branchRect ? `translate(${branchRect.x}px, ${branchRect.y}px)` : null}
 		>
+			{#key branchOpen}
 			<BranchPanel
 				bind:this={branchRef}
 				branchId={branchOpen}
@@ -893,6 +901,7 @@
 				bind:width={branchSize.w}
 				onclose={closeBranch}
 			/>
+			{/key}
 		</div>
 	{/if}
 
