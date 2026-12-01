@@ -189,7 +189,7 @@
 
 <div class="summary" class:desktop>
 	<div class="top" bind:offsetHeight={headerHeight}>
-		<div class="column"><LessonTopBar title="Lesson complete" quitLabel="Close" onquit={ondone} /></div>
+		<div class="column"><LessonTopBar title="Lesson complete" quitLabel="Close" onquit={ondone} ghost={false} /></div>
 	</div>
 
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->

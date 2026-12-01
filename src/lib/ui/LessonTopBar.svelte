@@ -5,6 +5,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
+	import OfflineGhost from './OfflineGhost.svelte';
 	import ProgressSegments from './ProgressSegments.svelte';
 
 	let {
@@ -13,15 +14,28 @@
 		done = 0,
 		onquit,
 		quitLabel = 'Quit lesson',
+		ghost = true,
 		actions
-	}: { title: string; total?: number; done?: number; onquit: () => void; quitLabel?: string; actions?: Snippet } = $props();
+	}: {
+		title: string;
+		total?: number;
+		done?: number;
+		onquit: () => void;
+		quitLabel?: string;
+		/** Shows the offline ghost button. A screen that has no `OfflineNotice` to reopen turns it off. */
+		ghost?: boolean;
+		actions?: Snippet;
+	} = $props();
 </script>
 
 <header class="bar">
 	<div class="row">
 		<button type="button" class="quit" aria-label={quitLabel} onclick={onquit}><Icon name="close" /></button>
 		<p class="title">{title}</p>
-		{#if actions}{@render actions()}{:else}<span class="balance" aria-hidden="true"></span>{/if}
+		<span class="end">
+			{#if ghost}<OfflineGhost />{/if}
+			{#if actions}{@render actions()}{/if}
+		</span>
 	</div>
 	{#if total}
 		<ProgressSegments {total} {done} />
@@ -37,7 +51,7 @@
 
 	.row {
 		display: grid;
-		grid-template-columns: 48px 1fr 48px;
+		grid-template-columns: 92px 1fr 92px;
 		align-items: center;
 		height: 24px;
 	}
@@ -50,6 +64,22 @@
 		height: 44px;
 		margin: -10px 0 -10px -10px;
 		border-radius: var(--radius-control);
+	}
+
+	/* The right end: the ghost, then the screen's own actions. Each action brings its own edge margin. The
+	   ghost's glyph sits 16px from the edge when it is alone, like the quit control's at the left. */
+	.end {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+	}
+
+	.end > :global(.ghost) {
+		margin: -10px 0;
+	}
+
+	.end > :global(.ghost:last-child) {
+		margin-right: -10px;
 	}
 
 	.title {

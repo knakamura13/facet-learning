@@ -10,6 +10,7 @@
 	import Icon from '$lib/ui/Icon.svelte';
 	import LessonFooter from '$lib/ui/LessonFooter.svelte';
 	import LessonTopBar from '$lib/ui/LessonTopBar.svelte';
+	import OfflineNotice from '$lib/ui/OfflineNotice.svelte';
 	import ViewDrawer from '$lib/ui/ViewDrawer.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
 	import { applyBranch } from '$lib/ui/branch';
@@ -83,7 +84,15 @@
 		<h2 id="top-bar">Top bar and progress</h2>
 		<div class="stack">
 			<LessonTopBar title="Boundary search" total={8} done={3} onquit={() => (quitOpen = true)} />
-			<LessonTopBar title="Lesson complete" quitLabel="Close summary" onquit={() => quitCount++} />
+			<LessonTopBar title="Lesson complete" quitLabel="Close summary" onquit={() => quitCount++} ghost={false} />
+		</div>
+	</section>
+
+	<section aria-labelledby="offline">
+		<h2 id="offline">Offline notice</h2>
+		<p class="note">Shown only while offline or after two failed syncs: a strip on a phone, a box elsewhere. The top bar above holds the ghost button.</p>
+		<div class="stack">
+			<OfflineNotice />
 		</div>
 	</section>
 
