@@ -21,7 +21,6 @@ import type { Curriculum } from '$lib/content/curriculum';
 import type { AnsweredQuestion } from '$lib/domain/lesson';
 import { examDrills, teachingBySkill, type TreeView } from '$lib/domain/mastery';
 import type { Placement, Size } from './labelPlacement';
-import { pathLocked } from './nodeStates';
 import { BRANCH_MIN_ZOOM, toWorld, treeBounds } from './treeCamera';
 import { placeTreeLabels, spaceAndLabel, type TreeCamera, type TreeLabelForm } from './treeLabels';
 import { PATH_ZOOM, RADAR_RADIUS, screenRadius, type TreeEdge, type TreeLayout } from './treeLayout';
@@ -82,34 +81,15 @@ export function cardNodes(curriculum: Curriculum, answered: readonly AnsweredQue
 	return answered.map((card) => nodes.get(cardKey(card)) ?? []);
 }
 
-/** The path most of a lesson's cards come from, or null when no path maps any. */
-export function lessonPath(curriculum: Curriculum, answered: readonly AnsweredQuestion[]): string | null {
-	const pathOf = new Map(curriculum.drills.map((drill) => [cardKey(drill), drill.pathId]));
-	const counts = new Map<string, number>();
-	for (const card of answered) {
-		const pathId = pathOf.get(cardKey(card));
-		if (pathId) counts.set(pathId, (counts.get(pathId) ?? 0) + 1);
-	}
-	return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-}
-
-/** The paths waiting on a prerequisite. */
-export function lockedPaths(view: TreeView): string[] {
-	return view.branches
-		.flatMap((branch) => branch.paths)
-		.filter(pathLocked)
-		.map((path) => path.id);
-}
-
 /**
- * What passing `pathId`'s exam opened: the paths that wait on it, were locked before the sitting and
- * are open now. A path a sync opened meanwhile, which does not wait on this one, is not counted.
+ * The one path a lesson's cards come from, in `shown` (the curriculum at the learner's depth), or null
+ * when they come from several or none: the lesson summary's trail shows only the branch then, and the
+ * split result the whole tree.
  */
-export function openedPaths(lockedBefore: ReadonlySet<string>, view: TreeView, pathId: string): string[] {
-	return view.branches
-		.flatMap((branch) => branch.paths)
-		.filter((path) => lockedBefore.has(path.id) && !pathLocked(path) && path.after.some((before) => before.id === pathId))
-		.map((path) => path.id);
+export function lessonPath(shown: Curriculum, answered: readonly AnsweredQuestion[]): string | null {
+	const pathOf = new Map(shown.drills.map((drill) => [cardKey(drill), drill.pathId]));
+	const paths = new Set(answered.map((card) => pathOf.get(cardKey(card))).filter((id) => id !== undefined));
+	return paths.size === 1 ? [...paths][0]! : null;
 }
 
 /** Each node's parent by the tree's own lines (trunk, link, in-path); a branch's is the radar. */
@@ -185,6 +165,8 @@ export function resultTree(layout: TreeLayout, view: TreeView, focus: ResultFocu
 		for (let up = parent.get(key); up && levels.has(up); up = parent.get(up)) if (levels.get(up) === 'dim') levels.set(up, 'route');
 	}
 
+	// The focus path is on the route even when no card lit its skills: it is labeled at 60%.
+	if (focus.kind === 'path' && levels.get(`path:${focus.pathId}`) === 'dim') levels.set(`path:${focus.pathId}`, 'route');
 	const lit = raw.nodes.map((node) => node.node.key).filter((key) => lightsAt.has(key));
 	const labeled = focus.kind === 'path' ? [`path:${focus.pathId}`, ...lit.filter((key) => key !== `path:${focus.pathId}`)] : lit;
 	return { focus, raw, levels, lightsAt, labeled };
@@ -226,6 +208,7 @@ export function sceneAt(tree: ResultTree, lit: (key: string) => boolean = () => 
 const FIT_PADDING = { x: 96, y: 48 } as const;
 
 function fit(points: readonly { x: number; y: number }[], box: Size, most: number): TreeCamera {
+	if (points.length === 0) return { x: 0, y: 0, zoom: most };
 	const xs = points.map((point) => point.x);
 	const ys = points.map((point) => point.y);
 	const [w, h] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];

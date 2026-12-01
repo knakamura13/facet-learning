@@ -19,6 +19,9 @@
 
 	/** Desktop and a landscape phone show this split; a portrait phone keeps its own result (#219). */
 	export const splitLayout = new MediaQuery('(min-width: 1024px), (orientation: landscape)');
+
+	/** Results whose arrival has played: a rotation that remounts the screen shows it at rest. */
+	const played = new WeakSet<object>();
 </script>
 
 <script lang="ts">
@@ -71,6 +74,10 @@
 
 	const reduced = effects.reduced;
 	// svelte-ignore state_referenced_locally
+	const still = reduced || played.has(summary);
+	// svelte-ignore state_referenced_locally
+	played.add(summary);
+	// svelte-ignore state_referenced_locally
 	const timeline = resultTimeline(summary.answered.length);
 	const right = $derived(summary.results.filter(Boolean).length);
 	const missOf = (card: AnsweredQuestion) => summary.missed.find((miss) => miss.deckId === card.deckId && miss.questionId === card.questionId) ?? null;
@@ -78,11 +85,15 @@
 	let heading: HTMLElement;
 	let titleText: HTMLElement;
 	let ghost = $state<HTMLElement>();
-	let flying = $state(!reduced);
+	let flying = $state(!still);
+	// The buttons stay out of reach until they show.
+	let footerShown = $state(still);
 
 	onMount(() => {
 		heading.focus({ preventScroll: true });
-		if (!ghost || reduced) return;
+		if (still) return;
+		const footerTimer = setTimeout(() => (footerShown = true), timeline.buttons);
+		if (!ghost) return () => clearTimeout(footerTimer);
 		// The title appears at the screen's center at 32, holds, then moves to rest at 24. The column
 		// clips what scrolls, so a copy flies over the screen and the heading shows once it lands.
 		const rest = titleText.getBoundingClientRect();
@@ -104,7 +115,10 @@
 			() => (flying = false),
 			() => (flying = false)
 		);
-		return () => flight.cancel();
+		return () => {
+			flight.cancel();
+			clearTimeout(footerTimer);
+		};
 	});
 
 	// The column takes focus only when it scrolls, so the keyboard can scroll it.
@@ -118,6 +132,7 @@
 <div
 	class="split"
 	class:reduced
+	class:still
 	class:landscape={screen === 'landscape'}
 	style:--title-move="{timeline.titleMove}ms"
 	style:--first="{timeline.first}ms"
@@ -125,7 +140,7 @@
 >
 	<main class="main">
 		<div class="tree-area">
-			<ResultTree {tree} {layout} {screen} lightAt={timeline.lightAt} {reduced} />
+			<ResultTree {tree} {layout} {screen} lightAt={timeline.lightAt} reduced={still} />
 		</div>
 
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -155,7 +170,7 @@
 		</div>
 	</main>
 
-	<footer class="footer">
+	<footer class="footer" inert={!footerShown}>
 		<div class="buttons">{@render actions()}</div>
 	</footer>
 
@@ -176,9 +191,11 @@
 		--footer: 100px;
 	}
 
+	/* Landscape: 16 above the button and 21 (or the safe area) below it, under the column only. */
 	.split.landscape {
 		--column: 372px;
 		--right: calc(16px + env(safe-area-inset-right));
+		--footer: calc(69px + max(21px, env(safe-area-inset-bottom)));
 	}
 
 	.main {
@@ -199,7 +216,8 @@
 
 	/* The landscape tree runs the full height, clipped at 440 on an 844 screen. */
 	.landscape .tree-area {
-		right: calc(var(--column) + 32px);
+		left: env(safe-area-inset-left);
+		right: calc(var(--column) + var(--right) + 16px);
 		bottom: 0;
 	}
 
@@ -226,10 +244,12 @@
 	.landscape .scroll {
 		right: var(--right);
 		width: var(--column);
-		bottom: calc(90px + env(safe-area-inset-bottom));
+		bottom: var(--footer);
 	}
 
+	/* The column gives way to a classic scrollbar instead of running under it. */
 	.landscape .column {
+		width: 100%;
 		padding: max(24px, env(safe-area-inset-top)) 0 16px;
 	}
 
@@ -346,8 +366,7 @@
 		left: auto;
 		right: var(--right);
 		width: var(--column);
-		height: auto;
-		padding: 16px 0 max(21px, env(safe-area-inset-bottom));
+		padding: 16px 0 0;
 	}
 
 	.landscape .buttons {
@@ -373,10 +392,11 @@
 		animation: fade var(--dur-state) var(--ease) backwards;
 	}
 
-	.reduced .tree-area,
-	.reduced .score,
-	.reduced .card,
-	.reduced .footer {
+	/* At rest after a rotation, nothing animates again. */
+	.still .tree-area,
+	.still .score,
+	.still .card,
+	.still .footer {
 		animation: none;
 	}
 </style>

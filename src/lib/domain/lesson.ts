@@ -709,6 +709,8 @@ export interface Summary {
 
 export function summarize(state: LessonState): Summary {
 	const byQuestion = new Map(state.plan.map((planned) => [`${planned.deckId}/${planned.question.id}`, planned]));
+	// The question's heading, or its deck's default.
+	const headingOf = (planned: PlannedQuestion) => planned.question.heading ?? planned.heading ?? null;
 	const missed: MissedQuestion[] = [];
 	let correctFirstTry = 0;
 	let followUpsAttempted = 0;
@@ -720,7 +722,7 @@ export function summarize(state: LessonState): Summary {
 		}
 		const planned = byQuestion.get(`${done.deckId}/${done.questionId}`)!;
 		const { question } = planned;
-		const heading = question.heading ?? planned.heading ?? null;
+		const heading = headingOf(planned);
 		if (isStepTraceQuestion(question)) {
 			const run = parsePicks(question, done.pickedId);
 			const step = Math.max(0, run ? run.right.indexOf(false) : 0);
@@ -777,7 +779,7 @@ export function summarize(state: LessonState): Summary {
 		results: state.completed.map((done) => done.correct),
 		answered: state.completed.map(({ deckId, questionId }) => {
 			const planned = byQuestion.get(`${deckId}/${questionId}`)!;
-			return { deckId, questionId, heading: planned.question.heading ?? planned.heading ?? null, prompt: planned.question.prompt };
+			return { deckId, questionId, heading: headingOf(planned), prompt: planned.question.prompt };
 		}),
 		correctFirstTry,
 		followUpsAttempted,

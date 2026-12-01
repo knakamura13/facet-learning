@@ -1,7 +1,7 @@
 <!--
 	The tree on the split result screens (#220): drawn by the home's painter at the three brightness
 	levels `resultTree.ts` sets, labeled by the home's solver. Each lit node lights with its card
-	(`lightAt`), at the route's 60% until then, and its label fades in with it. The drawing is
+	(`lightAt`), at the route's 60% until then, and its label brightens with it. The drawing is
 	decoration: its accessible name lists what lit.
 
 	On a landscape phone the tree's right edge fades out over the last 36px, so nothing runs behind the
@@ -39,7 +39,7 @@
 	let canvas: HTMLCanvasElement;
 	let measurer: HTMLSpanElement;
 	let fontsReady = $state(false);
-	let placed = $state<PlacedResult | null>(null);
+	let placed = $state.raw<PlacedResult | null>(null);
 	/** Lit nodes whose card has started. */
 	let litNow = $state<ReadonlySet<string>>(new Set());
 
@@ -97,19 +97,27 @@
 	});
 
 	let dimLayer: HTMLCanvasElement | null = null;
+	let scale = $state(1);
+	// The canvases are sized only when the box changes; each light step repaints into them.
 	$effect(() => {
-		if (!placed || !canvas || box.w === 0) return;
-		const scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+		if (!canvas || box.w === 0) return;
+		scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
 		dimLayer ??= document.createElement('canvas');
 		for (const target of [canvas, dimLayer]) {
 			target.width = Math.round(box.w * scale);
 			target.height = Math.round(box.h * scale);
 		}
+	});
+
+	$effect(() => {
+		if (!placed || !canvas || box.w === 0) return;
 		const g = canvas.getContext('2d');
 		if (!g) return;
 		const lit = litNow;
 		const scene = sceneAt(placed.tree, (key) => lit.has(key));
 		const { camera } = placed;
+		g.setTransform(1, 0, 0, 1, 0, 0);
+		g.clearRect(0, 0, canvas.width, canvas.height);
 		g.setTransform(scale, 0, 0, scale, 0, 0);
 		const [cx, cy] = toScreen(camera, box, [0, 0]);
 		const radius = RADAR_RADIUS * camera.zoom;
@@ -145,6 +153,11 @@
 	};
 
 	const labels = $derived([...(placed?.labels ?? [])].filter((entry): entry is [string, Placement] => entry[1] !== null));
+	/** A label is as bright as its node now: a lit node's stays at the route's 60% until its card lights it. */
+	const opacityOf = (key: string) => {
+		const level = tree.levels.get(key) ?? 'lit';
+		return LEVEL_OPACITY[level === 'lit' && !litNow.has(key) ? 'route' : level];
+	};
 	const description = $derived(
 		[...tree.lightsAt.keys()]
 			.map((key) => layout.byKey.get(key)?.title)
@@ -165,11 +178,8 @@
 	<div class="labels" aria-hidden="true">
 		{#each labels as [key, place] (key)}
 			{@const node = layout.byKey.get(key)}
-			{@const level = placed?.tree.levels.get(key) ?? 'lit'}
-			{@const lights = tree.lightsAt.has(key)}
 			<span
 				class="label"
-				class:lights
 				class:wrap={place.wrap !== null}
 				class:small={place.small}
 				data-key={key}
@@ -178,8 +188,7 @@
 				style:width="{place.w}px"
 				style:text-align={ALIGN[place.side]}
 				style:color={branchColor(node?.branchId ?? '')}
-				style:--level={LEVEL_OPACITY[level]}
-				style:--delay="{lights && !reduced ? lightsIn(key) : 0}ms">{node?.title}</span
+				style:opacity={opacityOf(key)}>{node?.title}</span
 			>
 		{/each}
 		<span class="label measure" bind:this={measurer}></span>
@@ -217,18 +226,7 @@
 		line-height: 16px;
 		font-weight: 500;
 		white-space: nowrap;
-		opacity: var(--level);
-	}
-
-	.label.lights {
-		animation: light var(--dur-state) var(--ease) backwards;
-		animation-delay: var(--delay);
-	}
-
-	@keyframes light {
-		from {
-			opacity: 0;
-		}
+		transition: opacity var(--dur-state) var(--ease);
 	}
 
 	.label.wrap {

@@ -6,9 +6,9 @@
  * from the attempt log.
  */
 
-import type { TreeView } from '$lib/domain/mastery';
+import { pathLocked as isPathLocked, type TreeView } from '$lib/domain/mastery';
 import { PLANNED_BRANCH } from './treeLayout';
-import { checkpointNodeState, examReviewHref, pathLocked as isPathLocked, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
+import { checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 
 export type OutlineKind = 'branch' | 'path' | 'skill' | 'checkpoint';
 

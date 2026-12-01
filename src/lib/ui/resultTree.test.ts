@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { loadCurriculum } from '$lib/content/loadCurriculum';
 import type { AnsweredQuestion } from '$lib/domain/lesson';
-import { examDrills, projectCurriculum, teachingBySkill, type BranchView, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
+import { examDrills, openedPaths, pathsAwaiting, projectCurriculum, teachingBySkill, type BranchView, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
 import type { Placement } from './labelPlacement';
-import { cardNodes, LEVEL_OPACITY, lessonPath, lockedPaths, openedPaths, placeResult, resultTree, sceneAt } from './resultTree';
+import { cardNodes, LEVEL_OPACITY, lessonPath, placeResult, resultCamera, resultTree, sceneAt } from './resultTree';
 import { BRANCH_MIN_ZOOM } from './treeCamera';
 import { toScreen } from './treeLabels';
 import { nodeRadius } from './treePaint';
@@ -143,6 +143,17 @@ describe('resultTree, the path zoom', () => {
 		expect(tree.lightsAt.has('path:z')).toBe(false);
 	});
 
+	it('keeps the path at the route’s 60% when no card lights anything in it', () => {
+		const tree = resultTree(layout, view, { kind: 'path', pathId: 'a' }, [[]]);
+		expect(opacity(sceneAt(tree), 'path:a')).toBe(LEVEL_OPACITY.route);
+	});
+
+	it('gives a path missing from the layout a camera that still draws', () => {
+		const tree = resultTree(layout, view, { kind: 'path', pathId: 'nowhere' }, [[]]);
+		const camera = resultCamera(tree, layout, { w: 1000, h: 800 }, 'desktop');
+		expect([camera.x, camera.y, camera.zoom].every(Number.isFinite)).toBe(true);
+	});
+
 	it('draws a lit node at the route’s 60% until its card lights it', () => {
 		const tree = resultTree(layout, view, { kind: 'path', pathId: 'a' }, [['skill:a2']]);
 		const before = sceneAt(tree, () => false);
@@ -170,22 +181,22 @@ describe('resultTree, the whole tree', () => {
 });
 
 describe('opened paths', () => {
-	it('are the ones locked before the sitting and open now', () => {
-		const before = new Set(lockedPaths(view));
-		expect([...before]).toEqual(['c']);
-		const after = {
-			branches: [
-				{
-					...view.branches[0]!,
-					paths: [view.branches[0]!.paths[0]!, view.branches[0]!.paths[1]!, path('c', ['c1'], [{ id: 'b', cleared: true }])]
-				},
-				view.branches[1]!
-			]
-		} as unknown as TreeView;
-		expect(openedPaths(before, after, 'b')).toEqual(['c']);
-		expect(openedPaths(before, view, 'b')).toEqual([]);
-		// A path that does not wait on the passed one was opened by something else, such as a sync.
-		expect(openedPaths(before, after, 'a')).toEqual([]);
+	const cleared = (id: string) => [{ id, cleared: true }];
+	const withC = (after: { id: string; cleared: boolean }[]) =>
+		({ branches: [{ ...view.branches[0]!, paths: [view.branches[0]!.paths[0]!, view.branches[0]!.paths[1]!, path('c', ['c1'], after)] }, view.branches[1]!] }) as unknown as TreeView;
+
+	it('are the paths awaiting the passed one before the sitting that are open now', () => {
+		const awaiting = new Set(pathsAwaiting(view, 'b'));
+		expect([...awaiting]).toEqual(['c']);
+		expect(openedPaths(awaiting, withC(cleared('b')))).toEqual(['c']);
+		expect(openedPaths(awaiting, view)).toEqual([]);
+	});
+
+	it('are none when the path was already cleared, or for a path nothing waits on', () => {
+		// A path opening after that was opened by something else, such as a sync.
+		// c still waits on z, but b was cleared before: a sync clearing z would open c, not this sitting.
+		expect(pathsAwaiting(withC([{ id: 'b', cleared: true }, { id: 'z', cleared: false }]), 'b')).toEqual([]);
+		expect(pathsAwaiting(view, 'z')).toEqual([]);
 	});
 });
 
@@ -204,6 +215,12 @@ describe('cards and the curriculum', () => {
 		expect(nodes[2]).toEqual([]);
 		expect(lessonPath(curriculum, [answered(teaching), answered(teaching)])).toBe('arrays-and-strings');
 		expect(lessonPath(curriculum, [])).toBeNull();
+		// Cards from two paths: no one path, so the split shows the whole tree, as the trail shows the branch.
+		const other = curriculum.drills.find((drill) => drill.pathId !== 'arrays-and-strings')!;
+		expect(lessonPath(curriculum, [answered(teaching), answered(other)])).toBeNull();
+		// A card the learner's depth hides does not count.
+		const hidden = { ...curriculum, drills: curriculum.drills.filter((drill) => drill !== other) };
+		expect(lessonPath(hidden, [answered(teaching), answered(other)])).toBe('arrays-and-strings');
 	});
 });
 

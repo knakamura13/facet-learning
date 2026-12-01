@@ -163,6 +163,30 @@ export function drillsToReview(path: CurriculumPath, drills: readonly Curriculum
 	return wanted.flatMap((id) => bySkill.get(id) ?? []);
 }
 
+/** A path waits until every path in its `after` list is cleared (every checkpoint passed). */
+export function pathLocked(path: PathView): boolean {
+	return path.after.some((prerequisite) => !prerequisite.cleared);
+}
+
+/**
+ * The paths a pass of `pathId` could open (#220): those still locked that wait on it. None when it is
+ * already cleared, since a path opening after that was opened by something else, such as a sync.
+ */
+export function pathsAwaiting(view: TreeView, pathId: string): string[] {
+	const paths = view.branches.flatMap((branch) => branch.paths);
+	const waiting = paths.filter((path) => path.after.some((before) => before.id === pathId));
+	if (waiting.some((path) => path.after.find((before) => before.id === pathId)!.cleared)) return [];
+	return waiting.filter(pathLocked).map((path) => path.id);
+}
+
+/** What a sitting opened: the paths `pathsAwaiting` named before it that are open now. */
+export function openedPaths(awaiting: ReadonlySet<string>, view: TreeView): string[] {
+	return view.branches
+		.flatMap((branch) => branch.paths)
+		.filter((path) => awaiting.has(path.id) && !pathLocked(path))
+		.map((path) => path.id);
+}
+
 /**
  * The skills a set of missed exam drills checks. Empty when any of them does not
  * say, so the review falls back to the whole path instead of guessing.

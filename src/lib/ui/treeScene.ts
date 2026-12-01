@@ -21,9 +21,9 @@
  *   path, never dimmed: they are the lines the learner asked to see.
  * - The radar has one corner per branch with lessons: the share of its skills mastered.
  */
-import type { PathView, SkillView, TreeView } from '$lib/domain/mastery';
+import { pathLocked, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
 import { statusLabel, type CheckpointState, type NodeState } from './glyphs';
-import { checkpointNodeState, pathLocked, retestSkills, skillNodeState } from './nodeStates';
+import { checkpointNodeState, retestSkills, skillNodeState } from './nodeStates';
 import { branchColor } from './palette';
 import { ROLE } from './tokens';
 import type { TreeEdge, TreeLayout, TreeNode } from './treeLayout';

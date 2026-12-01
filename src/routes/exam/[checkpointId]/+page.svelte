@@ -3,7 +3,7 @@
 	import { APP_NAME } from '$lib/config';
 	import { sittingPassed } from '$lib/domain/exam';
 	import { createReviewLesson, type MissedQuestion, type Summary } from '$lib/domain/lesson';
-	import { projectCurriculum, skillsChecked } from '$lib/domain/mastery';
+	import { openedPaths, projectCurriculum, skillsChecked } from '$lib/domain/mastery';
 	import { getRepository } from '$lib/storage';
 	import Button from '$lib/ui/Button.svelte';
 	import LessonScreen from '$lib/ui/LessonScreen.svelte';
@@ -11,7 +11,6 @@
 	import { learnerDepth } from '$lib/preferences/store.svelte';
 	import ScoreSummary from '$lib/ui/ScoreSummary.svelte';
 	import SplitResult, { splitLayout } from '$lib/ui/SplitResult.svelte';
-	import { openedPaths } from '$lib/ui/resultTree';
 	import { examReviewHref } from '$lib/ui/nodeStates';
 	import type { PageData } from './$types';
 
@@ -28,13 +27,13 @@
 
 	/**
 	 * Read once the last answer is saved: whether this sitting passed, the review its misses open, and
-	 * the paths a pass opened (locked when the page loaded, open now).
+	 * the paths a pass opened (awaiting it when the page loaded, open now).
 	 */
 	function outcome(summary: Summary) {
 		const repository = getRepository();
 		const passed = sittingPassed(data.pool, data.mix, repository.attempts());
 		const missed = summary.missed.map(drillOf).filter((drill) => drill !== undefined);
-		const opened = passed ? openedPaths(new Set(data.locked), projectCurriculum(curriculum, repository.log(), learnerDepth()), data.pathId) : [];
+		const opened = passed ? openedPaths(new Set(data.awaiting), projectCurriculum(curriculum, repository.log(), learnerDepth())) : [];
 		return { passed, opened, reviewHref: examReviewHref(data.checkpointId, skillsChecked(missed)) };
 	}
 

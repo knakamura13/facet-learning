@@ -74,6 +74,17 @@ async function expectSplit(page: Page, size: Size, title: string, score: string,
 		if (index === 0) expect(box.x).toBeCloseTo(size.column.x, 0);
 		if (index === buttons.length - 1) expect(box.x + box.width).toBeCloseTo(size.column.x + size.column.w, 0);
 	}
+	// The tree fills the left up to the column's gap, and its canvas is painted.
+	const area = (await page.locator('.tree-area').boundingBox())!;
+	expect(area.x + area.width).toBeCloseTo(size.tree, 0);
+	const painted = await page.locator('.tree canvas').evaluate((canvas: HTMLCanvasElement) => {
+		const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+		let count = 0;
+		for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) count++;
+		return count;
+	});
+	expect(painted).toBeGreaterThan(1000);
+	if (size.viewport.width < 1024) await expect(page.locator('.tree')).toHaveCSS('mask-image', /linear-gradient/);
 	// No close control.
 	await expect(page.getByRole('button', { name: 'Close' })).toHaveCount(0);
 
@@ -231,11 +242,27 @@ test.describe('motion', () => {
 		await expect(heading(page)).toBeFocused();
 		// The title flies in: 500 in, 500 held, 400 to rest.
 		await expect(page.locator('.ghost')).toHaveCount(1);
+		// The buttons are out of reach until they show.
+		await expect(page.getByRole('contentinfo')).toHaveAttribute('inert', '');
 		for (let index = 0; index < 5; index++) expect(await delay(cards(page).nth(index))).toBe(`${1.4 + index * 0.5}s`);
 		expect(await delay(page.locator('h1 .score'))).toBe('1.4s');
 		expect(await delay(page.getByRole('contentinfo'))).toBe('3.9s');
+		// The passed path lights after the last card: its label waits at the route's 60%.
+		const pathLabel = page.locator(`.label[data-key="path:${EXAM_PATH.id}"]`);
+		await expect(pathLabel).toHaveCSS('opacity', '0.6');
 		await settle(page);
 		await expect(page.locator('.ghost')).toHaveCount(0);
+		await expect(pathLabel).toHaveCSS('opacity', '1');
+		await expect(page.getByRole('contentinfo')).not.toHaveAttribute('inert');
+
+		// Turning to portrait and back shows the result at rest: the arrival plays once.
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expect(page.locator('svg.ring')).toBeVisible();
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await expect(heading(page)).toBeVisible();
+		await expect(page.locator('.ghost')).toHaveCount(0);
+		expect(await cards(page).first().evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
+		await expect(page.getByRole('contentinfo')).not.toHaveAttribute('inert');
 	});
 
 	test('Reduce effects: the screen fades in over 150 ms, and nothing else moves', async ({ page }) => {
@@ -249,8 +276,9 @@ test.describe('motion', () => {
 		await expect(page.locator('.ghost')).toHaveCount(0);
 		for (const one of await cards(page).all()) expect(await one.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
 		expect(await page.getByRole('contentinfo').evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
-		// Every lit label shows at once.
-		for (const label of await page.locator('.label[data-key]').all()) expect(await delay(label)).toBe('0s');
+		// Every lit label shows at once, at full brightness, and the buttons can be reached.
+		for (const label of await page.locator('.label[data-key]').all()) await expect(label).toHaveCSS('opacity', '1');
+		await expect(page.getByRole('contentinfo')).not.toHaveAttribute('inert');
 		expect(await violations(page)).toEqual([]);
 	});
 });

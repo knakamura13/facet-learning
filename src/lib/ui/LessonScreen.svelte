@@ -35,6 +35,8 @@
 	import SplitResult, { splitLayout } from './SplitResult.svelte';
 	import { lessonPath, type ResultFocus } from './resultTree';
 	import { curriculum } from 'virtual:curriculum';
+	import { curriculumAt } from '$lib/domain/depth';
+	import { learnerDepth } from '$lib/preferences/store.svelte';
 	import LessonMenu from './LessonMenu.svelte';
 	import LessonTopBar from './LessonTopBar.svelte';
 	import OfflineNotice from './OfflineNotice.svelte';
@@ -405,7 +407,7 @@
 	{:else if lesson.summary && trail && splitLayout.current}
 		<!-- Desktop and landscape (#220, frame 43675): the split with the lesson's path zoomed. -->
 		{@const summary = lesson.summary}
-		{@const pathId = lessonPath(curriculum, summary.answered)}
+		{@const pathId = lessonPath(curriculumAt(curriculum, learnerDepth()), summary.answered)}
 		{@const focus: ResultFocus = pathId ? { kind: 'path', pathId } : { kind: 'whole' }}
 		{#snippet actions()}
 			<Button onclick={leave}>Done</Button>
