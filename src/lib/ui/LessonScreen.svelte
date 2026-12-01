@@ -76,13 +76,18 @@
 	// First-time hints (#214). Chosen when the screen or its verdict changes, then marked seen at
 	// once, so a pick on the same screen never takes the hint away and the next screen never shows it.
 	let hint = $state<HintId | null>(null);
+	let hintKey = '';
 	$effect(() => {
-		void lesson.stepKey;
-		void Boolean(view?.verdict);
-		void preferences.checkOnTap;
+		// The prompt joins the key because a lesson planned again after the first sync keeps the same
+		// step key but may open on another question.
+		const key = `${lesson.stepKey}:${view?.format}:${view?.prompt}:${Boolean(view?.verdict)}:${preferences.checkOnTap}`;
+		// The same key means the same screen, so a rerun (a hint marked seen, a pick) keeps its hint.
+		if (key === hintKey) return;
+		hintKey = key;
 		const current = untrack(() => view);
 		hint = current ? untrack(() => hintFor(current, preferences.checkOnTap, preferences.hintsSeen)) : null;
-		if (hint) markHintSeen(hint);
+		const shown = hint;
+		if (shown) untrack(() => markHintSeen(shown));
 	});
 
 	// Every step of a trace but the last goes on to the next step.
@@ -328,7 +333,7 @@
 			</LessonFooter>
 		{:else if hint === 'tapToCheck'}
 			<!-- Where Check would be: the question answers on tap, so there is no footer. -->
-			<div class="tap-hint"><Hint id="tapToCheck" /></div>
+			<aside class="tap-hint" aria-label="Hint"><Hint id="tapToCheck" /></aside>
 		{/if}
 	{:else if lesson.summary}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->

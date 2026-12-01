@@ -10,7 +10,7 @@
 </script>
 
 <div class="dock">
-	{#if hint}<div class="hint">{@render hint()}</div>{/if}
+	{#if hint}<aside class="hint" aria-label="Hint">{@render hint()}</aside>{/if}
 	<footer class="footer">
 		<div class="actions">{@render children()}</div>
 	</footer>
