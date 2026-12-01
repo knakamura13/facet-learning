@@ -367,3 +367,23 @@ test.describe('a notice while a path is open on a phone', () => {
 		await expect.poll(async () => (await pathNode(page, 'Arrays and strings').boundingBox())!.y - before.y).toBeGreaterThan(40);
 	});
 });
+
+test.describe('Settings from the tree', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	// The header opens no Settings view in place: the stack's gear is a full navigation, so the tree page
+	// is rebuilt on return and reads the learner's depth again (#221).
+	test('a Depth change made in Settings shows on the tree when the learner comes back, with no reload', async ({ page }) => {
+		await openHome(page);
+		await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(0);
+		await page.getByRole('link', { name: 'Settings' }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('button', { name: /^Depth/ }).click();
+		await dialog.getByRole('radio', { name: /Deeper fundamentals/ }).check();
+		await dialog.getByRole('button', { name: 'Save' }).click();
+		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Deeper fundamentals');
+		await page.goBack();
+		await expect(page).toHaveURL('/tree');
+		await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(1);
+	});
+});
