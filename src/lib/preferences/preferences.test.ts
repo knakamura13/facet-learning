@@ -35,22 +35,29 @@ describe('readPreferences', () => {
 		expect(DEFAULT_PREFERENCES).toEqual({
 			sound: false,
 			haptics: false,
-			immediateFeedback: false,
-			theme: 'system'
+			checkOnTap: false,
+			theme: 'system',
+			hintsSeen: []
 		});
 	});
 
 	it('keeps valid fields and drops the rest', () => {
 		expect(
 			readPreferences(
-				JSON.stringify({ sound: true, haptics: 'yes', immediateFeedback: true, theme: 'dark', extra: 1 })
+				JSON.stringify({ sound: true, haptics: 'yes', checkOnTap: true, theme: 'dark', extra: 1 })
 			)
 		).toEqual({
 			sound: true,
 			haptics: false,
-			immediateFeedback: true,
-			theme: 'dark'
+			checkOnTap: true,
+			theme: 'dark',
+			hintsSeen: []
 		});
+	});
+
+	it('keeps known, distinct hints and drops the rest', () => {
+		expect(readPreferences(JSON.stringify({ hintsSeen: ['tapToCheck', 'tapToCheck', 'nope', 3] })).hintsSeen).toEqual(['tapToCheck']);
+		expect(readPreferences(JSON.stringify({ hintsSeen: 'tapToCheck' })).hintsSeen).toEqual([]);
 	});
 
 	it('falls back when the stored value is not preferences', () => {
@@ -81,7 +88,7 @@ describe('the depth preference', () => {
 describe('loadPreferences and savePreferences', () => {
 	it('round-trips through a store', () => {
 		const store = memoryStore();
-		const saved = { sound: true, haptics: true, immediateFeedback: true, theme: 'light' as const };
+		const saved = { sound: true, haptics: true, checkOnTap: true, theme: 'light' as const, hintsSeen: ['tapToCheck' as const] };
 		savePreferences(store, saved);
 		expect(store.getItem(PREFERENCES_KEY)).toContain('"theme":"light"');
 		expect(loadPreferences(store)).toEqual(saved);

@@ -1,4 +1,5 @@
 import { DEFAULT_LEVEL, type Depth } from '$lib/content/depth';
+import type { HintId } from '$lib/domain/hints';
 import {
 	DEFAULT_PREFERENCES,
 	THEME_COLOR,
@@ -27,8 +28,9 @@ function snapshot(): Preferences {
 	return {
 		sound: preferences.sound,
 		haptics: preferences.haptics,
-		immediateFeedback: preferences.immediateFeedback,
+		checkOnTap: preferences.checkOnTap,
 		theme: preferences.theme,
+		hintsSeen: preferences.hintsSeen,
 		// Written only once the learner picked a level, so saving another preference never pins the default.
 		...(preferences.depth ? { depth: preferences.depth } : {})
 	};
@@ -75,8 +77,9 @@ export function initPreferences(): void {
 	const stored = loadPreferences(browserStore());
 	preferences.sound = stored.sound;
 	preferences.haptics = stored.haptics;
-	preferences.immediateFeedback = stored.immediateFeedback;
+	preferences.checkOnTap = stored.checkOnTap;
 	preferences.theme = stored.theme;
+	preferences.hintsSeen = stored.hintsSeen;
 	preferences.depth = stored.depth;
 	applyDocumentTheme(preferences.theme);
 	listenForSystemTheme();
@@ -89,4 +92,9 @@ export function setPreference<K extends keyof Preferences>(key: K, value: Prefer
 	if (key !== 'depth') preferences.depth = loadPreferences(browserStore()).depth;
 	savePreferences(browserStore(), snapshot());
 	if (key === 'theme') applyDocumentTheme(preferences.theme);
+}
+
+/** Records that this device showed a first-time hint, so it never shows again. */
+export function markHintSeen(hint: HintId): void {
+	if (!preferences.hintsSeen.includes(hint)) setPreference('hintsSeen', [...preferences.hintsSeen, hint]);
 }

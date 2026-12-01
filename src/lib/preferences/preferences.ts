@@ -1,5 +1,6 @@
 // Relative, so e2e specs can import this file outside Vite.
 import { isDepth, type Depth } from '../content/depth.ts';
+import { isHintId, type HintId } from '../domain/hints.ts';
 
 /**
  * Device-local preferences. Appearance can differ per device, so this stays
@@ -25,9 +26,16 @@ export const THEME_CHOICES = [
 export interface Preferences {
 	sound: boolean;
 	haptics: boolean;
-	/** Default off. When on, picking an option checks it immediately. */
-	immediateFeedback: boolean;
+	/** Default off. When on, tapping a multiple-choice answer checks it at once. Tap-cell and
+	 * step-trace always answer on tap; drag-pointers always waits for Check. */
+	checkOnTap: boolean;
 	theme: ThemeChoice;
+	/**
+	 * First-time hints this device has shown (#214). Kept here, not derived from the attempt log:
+	 * a log entry does not record whether Check on tap was on, and a hint can be seen without
+	 * finishing the question. Device-local, so it never syncs.
+	 */
+	hintsSeen: HintId[];
 	/**
 	 * How deep the curriculum goes (#155). Present only once the learner picks a level, so a
 	 * learner who never picked follows `DEFAULT_LEVEL` when it changes. Read it through
@@ -39,8 +47,9 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
 	sound: false,
 	haptics: false,
-	immediateFeedback: false,
-	theme: 'system'
+	checkOnTap: false,
+	theme: 'system',
+	hintsSeen: []
 };
 
 export interface PreferenceStore {
@@ -55,7 +64,7 @@ function isThemeChoice(value: unknown): value is ThemeChoice {
 }
 
 export function readPreferences(raw: string | null): Preferences {
-	if (!raw) return { ...DEFAULT_PREFERENCES };
+	if (!raw) return { ...DEFAULT_PREFERENCES, hintsSeen: [] };
 	try {
 		const parsed: unknown = JSON.parse(raw);
 		if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_PREFERENCES };
@@ -63,11 +72,12 @@ export function readPreferences(raw: string | null): Preferences {
 		return {
 			sound: typeof record.sound === 'boolean' ? record.sound : DEFAULT_PREFERENCES.sound,
 			haptics: typeof record.haptics === 'boolean' ? record.haptics : DEFAULT_PREFERENCES.haptics,
-			immediateFeedback:
-				typeof record.immediateFeedback === 'boolean'
-					? record.immediateFeedback
-					: DEFAULT_PREFERENCES.immediateFeedback,
+			checkOnTap:
+				typeof record.checkOnTap === 'boolean'
+					? record.checkOnTap
+					: DEFAULT_PREFERENCES.checkOnTap,
 			theme: isThemeChoice(record.theme) ? record.theme : DEFAULT_PREFERENCES.theme,
+			hintsSeen: Array.isArray(record.hintsSeen) ? [...new Set(record.hintsSeen.filter(isHintId))] : [],
 			...(isDepth(record.depth) ? { depth: record.depth } : {})
 		};
 	} catch {

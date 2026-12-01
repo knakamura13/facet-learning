@@ -515,7 +515,7 @@ test.describe('the worked example', () => {
 	test('a question without one shows no link', async ({ page }) => {
 		expect(cellQuestions.every((question) => !question.workedExample)).toBe(true);
 		await page.goto(`/play/${cellsDeck.id}`);
-		await expect(page.getByRole('radio').first()).toBeVisible();
+		await expect(labelledCells(page).first()).toBeVisible();
 		await expect(page.getByText('Need help?')).toHaveCount(0);
 		await expect(exampleLink(page)).toHaveCount(0);
 	});
@@ -545,14 +545,13 @@ test.describe('tap the cell', () => {
 		await page.goto(`/play/${cellsDeck.id}`);
 	});
 
-	test('a tap picks a cell, Check answers, and the right cell takes the result', async ({ page }) => {
+	test('a tap answers, and the right cell takes the result', async ({ page }) => {
 		const question = (await onScreen(page, cellQuestions)) as TapCellQuestion;
 		await expect(page.getByRole('group', { name: new RegExp(`^(Array|String) ${question.sequence.name}, \\d+ cells$`) })).toBeVisible();
 		await expect(page.getByRole('main').getByLabel('Code')).toBeVisible();
-		await expect(primary(page)).toBeDisabled();
-		await cell(page, question.correct).check();
-		await expect(primary(page)).toBeEnabled();
-		await primary(page).click();
+		// A tap answers: there is no Check.
+		await expect(page.getByRole('button', { name: 'Check' })).toHaveCount(0);
+		await cell(page, question.correct).click();
 		await expect(panel(page)).toHaveAccessibleName('Correct');
 		await expect(primary(page)).toBeFocused();
 		await expect(cell(page, question.correct)).toHaveAccessibleName(/, the right cell$/);
@@ -563,8 +562,7 @@ test.describe('tap the cell', () => {
 	test('a wrong tap: the tap in rose, the right cell marked, the miss explained, no follow-up', async ({ page }) => {
 		const question = (await onScreen(page, cellQuestions)) as TapCellQuestion;
 		const miss = question.misses[0];
-		await cell(page, miss.index).check();
-		await primary(page).click();
+		await cell(page, miss.index).click();
 		await expect(panel(page)).toHaveAccessibleName('Not quite');
 		await expect(panel(page)).toContainText(plainText(miss.explanation, 1000));
 		await expect(cell(page, miss.index)).toHaveAccessibleName(/, your tap, not right$/);
@@ -592,7 +590,7 @@ test.describe('tap the cell', () => {
 		expect(open.sequence.pastEnd).toBe(true);
 		const slot = cell(page, open.sequence.cells.length);
 		await expect(slot).toHaveAccessibleName(`Index ${open.sequence.cells.length}, past the end`);
-		expect(await slot.evaluate((input) => getComputedStyle(input.parentElement!).borderStyle)).toBe('dashed');
+		expect(await slot.evaluate((node) => getComputedStyle(node).borderStyle)).toBe('dashed');
 	});
 
 	test('a strip wider than a phone scrolls inside itself, not the page', async ({ page }) => {
@@ -610,15 +608,15 @@ test.describe('tap the cell', () => {
 		const scroller = strip.locator('xpath=../..');
 		expect(await scroller.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-		await cell(page, 9).check();
+		await cell(page, 9).click();
 		const box = (await cell(page, 9).locator('..').boundingBox())!;
 		expect(box.x + box.width).toBeLessThanOrEqual(390);
 	});
 });
 
-test.describe('with Immediate feedback on', () => {
+test.describe('with Check on tap on', () => {
 	test.beforeEach(async ({ page }) => {
-		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ immediateFeedback: true })), PREFERENCES_KEY);
+		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ checkOnTap: true })), PREFERENCES_KEY);
 	});
 
 	test('cells are buttons: arrow keys move focus without answering, and Enter answers', async ({ page }) => {
@@ -855,7 +853,7 @@ test.describe('trace the steps', () => {
 	};
 	const cellBox = (page: Page, index: number) => page.locator(`main [data-index="${index}"]`);
 
-	test('a cell step bands the running line, shows the pointers as tabs, and waits for Check', async ({ page }) => {
+	test('a cell step bands the running line, shows the pointers as tabs, and answers on tap', async ({ page }) => {
 		await reach(page, 'boundary-search', 'all-equal-trace');
 		await expect(page.locator('[aria-current="step"]')).toContainText('mid = (lo + hi) // 2');
 		await expect(stepCount(page)).toHaveText('Step 1 of 3');
@@ -863,10 +861,9 @@ test.describe('trace the steps', () => {
 		// Each pointer is a tab under its cell; hi starts on the slot past the end.
 		expect(Math.abs((await center(traceTab(page, 'lo'))) - (await center(cellBox(page, 0))))).toBeLessThan(2);
 		expect(Math.abs((await center(traceTab(page, 'hi'))) - (await center(cellBox(page, 5))))).toBeLessThan(2);
-		await expect(page.getByRole('button', { name: 'Check' })).toBeDisabled();
-		await cell(page, 3).check();
+		await expect(page.getByRole('button', { name: 'Check' })).toHaveCount(0);
 		await expect(panel(page)).toHaveCount(0);
-		await page.getByRole('button', { name: 'Check' }).click();
+		await cell(page, 3).click();
 		await expect(panel(page)).toHaveAccessibleName('Not quite');
 		await expect(panel(page)).toContainText('rounds down to 2');
 		// The trace goes on from the truth: the tapped cell in rose, the true cell and pointer in the branch color.
@@ -885,38 +882,35 @@ test.describe('trace the steps', () => {
 	test('the next step stacks under the answered one on the same card, and takes focus', async ({ page }) => {
 		await reach(page, 'boundary-search', 'all-equal-trace');
 		const card = await page.locator('.content').elementHandle();
-		await cell(page, 3).check();
-		await page.getByRole('button', { name: 'Check' }).click();
+		await cell(page, 3).click();
 		await page.getByRole('button', { name: 'Next step' }).click();
 		await expect(stepCount(page)).toHaveText('Step 2 of 3');
 		await expect(ask(page)).toBeFocused();
 		await expect(answered(page)).toHaveText(/Step 1: hi at index 2/);
 		await expect(answered(page).getByRole('img', { name: 'Not right' })).toHaveCount(1);
 		expect(await card!.evaluate((node) => node.isConnected)).toBe(true);
-		// The step's pick is fresh: nothing picked, Check waits again.
-		await expect(page.getByRole('button', { name: 'Check' })).toBeDisabled();
+		// The step is fresh: nothing answered yet, and still no Check.
+		await expect(panel(page)).toHaveCount(0);
 	});
 
 	test('a value step shows the strip only to read, answers with a tile, and ends on Continue', async ({ page }) => {
 		await reach(page, 'boundary-search', 'all-equal-trace');
 		for (const index of [2, 1]) {
-			await cell(page, index).check();
-			await page.getByRole('button', { name: 'Check' }).click();
+			await cell(page, index).click();
 			await page.getByRole('button', { name: 'Next step' }).click();
 		}
 		await expect(stepCount(page)).toHaveText('Step 3 of 3');
 		await expect(answered(page).getByRole('img', { name: 'Right' })).toHaveCount(2);
 		await expect(page.getByRole('radio', { name: /^Index / })).toHaveCount(0);
 		await expect(page.getByRole('img', { name: /^Index 0, 7, marked lo/ })).toBeVisible();
-		await pick(page, '4');
-		await page.getByRole('button', { name: 'Check' }).click();
+		await page.getByRole('button', { name: '4', exact: true }).click();
 		await expect(panel(page)).toHaveAccessibleName('Not quite');
 		await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
 		expect(await violations(page)).toEqual([]);
 	});
 
-	test('with Immediate feedback on, a tap answers the step at once', async ({ page }) => {
-		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ immediateFeedback: true })), PREFERENCES_KEY);
+	test('with Check on tap on, a tap answers the step at once', async ({ page }) => {
+		await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ checkOnTap: true })), PREFERENCES_KEY);
 		// The answer helpers check radios, so reload until the trace leads instead of answering up to it.
 		// The first load (in beforeEach) came before the setting, so always load once more.
 		await answeredWholeDeck(page);

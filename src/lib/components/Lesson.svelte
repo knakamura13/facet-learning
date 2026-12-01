@@ -20,7 +20,7 @@
 	import SeeWhySheet from './SeeWhySheet.svelte';
 	import Summary from './Summary.svelte';
 
-	import type { Summary as LessonSummary } from '$lib/domain/lesson';
+	import { answersOnTap, type Summary as LessonSummary } from '$lib/domain/lesson';
 
 	let {
 		source,
@@ -45,11 +45,7 @@
 
 	const screen = $derived(lesson.screen);
 	const verdict = $derived(screen?.verdict ?? null);
-	// A tap answers in one gesture. A drag answer has several pointers, so it always waits for Check.
-	const showCheck = $derived(
-		screen !== null &&
-			(screen.format === 'drag-pointers' || (screen.format === 'choice' && !preferences.immediateFeedback))
-	);
+	const showCheck = $derived(screen !== null && !answersOnTap(screen.format, preferences.checkOnTap));
 	const whyGate = $derived(Boolean(screen?.seeWhy) && verdict !== null && !verdict.correct);
 
 	let heard = '';

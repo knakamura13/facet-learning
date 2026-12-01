@@ -28,7 +28,8 @@ export const cellsDeck = decks.find((candidate) => candidate.id === 'arrays-and-
 export const cellQuestions = cellsDeck.questions.filter(isTapCellQuestion);
 
 export const tiles = (page: Page) => page.getByRole('group', { name: /./ }).locator('label, button');
-export const cell = (page: Page, index: number) => page.getByRole('radio', { name: new RegExp(`^Index ${index},`) });
+// A cell answers on tap (Check on tap, #214), so it is a button; a radio only in a drag or with no tap rule.
+export const cell = (page: Page, index: number) => page.getByRole('button', { name: new RegExp(`^Index ${index},`) });
 export const labelledCells = (page: Page) => page.locator('[aria-label^="Index "]');
 // Check in the footer, or Continue in the feedback panel that replaces it.
 export const primary = (page: Page) => page.getByRole('button', { name: /^(Check|Continue|Next step)$/ });
@@ -175,7 +176,7 @@ export async function next(page: Page) {
 }
 
 /**
- * Answers every step of a trace with Check, right except the steps in `wrong`, then Continues.
+ * Answers every step of a trace by tapping, right except the steps in `wrong`, then Continues.
  * A wrong cell is the first targeted miss, or a neighbor of the right cell.
  */
 export async function answerTrace(page: Page, question: StepTraceQuestion, wrong: readonly number[] = []) {
@@ -184,12 +185,11 @@ export async function answerTrace(page: Page, question: StepTraceQuestion, wrong
 		const right = !wrong.includes(index);
 		if (isCellStep(step)) {
 			const miss = step.misses?.[0]?.index ?? (step.correct === 0 ? 1 : step.correct - 1);
-			await cell(page, right ? step.correct : miss).check();
+			await cell(page, right ? step.correct : miss).click();
 		} else {
 			const option = step.options.find((candidate) => (candidate.id === step.correct) === right)!;
-			await pick(page, plainText(option.text, 1000));
+			await page.getByRole('button', { name: plainText(option.text, 1000), exact: true }).click();
 		}
-		await primary(page).click();
 		if (index < question.steps.length - 1) await page.getByRole('button', { name: 'Next step' }).click();
 		else await next(page);
 	}
@@ -199,8 +199,11 @@ export async function answerTrace(page: Page, question: StepTraceQuestion, wrong
 export async function answerRight(page: Page, question: Question) {
 	if (isStepTraceQuestion(question)) return answerTrace(page, question);
 	if (isDragPointersQuestion(question)) for (const pointer of question.pointers) await placePointer(page, pointer.name, pointer.correct);
-	else if (isTapCellQuestion(question)) await cell(page, question.correct).check();
-	else if (isChoiceQuestion(question)) await pick(page, optionLabel(question, question.correct));
+	else if (isTapCellQuestion(question)) {
+		// A tap answers, so the next button is Continue.
+		await cell(page, question.correct).click();
+		return next(page);
+	} else if (isChoiceQuestion(question)) await pick(page, optionLabel(question, question.correct));
 	await primary(page).click();
 	await next(page);
 }
@@ -227,8 +230,7 @@ export async function answerWrong(page: Page, question: Question, followUpRight 
 	}
 	if (isStepTraceQuestion(question)) return answerTrace(page, question, [0]);
 	if (isTapCellQuestion(question)) {
-		await cell(page, question.misses[0]!.index).check();
-		await primary(page).click();
+		await cell(page, question.misses[0]!.index).click();
 		await next(page);
 		return;
 	}

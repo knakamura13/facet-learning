@@ -3,12 +3,14 @@
 	rising from below the screen edge in 150 ms (Round 7, A Rise); with Reduce effects it fades in.
 	Correct: 12% branch tint, branch-border top edge, branch check and title. Not quite: Night with
 	the soft rose top edge and a rose '!'. It never repeats the answer, since the tiles show it.
-	Focus moves to Continue when it appears, because the Check button it replaces is gone.
+	A first wrong pick adds the hint 'A follow-up checks why'. Focus moves to Continue when it appears, because the Check button it replaces is gone.
 	The rise must not move the page (#186): the sticky slot clips the panel to the place it settles
 	in, so the panel below the edge never makes the page taller, and focus never scrolls to reach it.
 -->
 <script lang="ts">
+	import type { HintId } from '$lib/domain/hints';
 	import Button from './Button.svelte';
+	import Hint from './Hint.svelte';
 	import Icon from './Icon.svelte';
 	import Prose from './Prose.svelte';
 
@@ -16,12 +18,15 @@
 		correct,
 		explanation,
 		action = 'Continue',
+		hint,
 		oncontinue,
 		panel = $bindable()
 	}: {
 		correct: boolean;
 		explanation: string;
 		action?: string;
+		/** A first-time hint, shown under the explanation (#214). */
+		hint?: HintId | null;
 		oncontinue: () => void;
 		/** The panel, for keeping what it explains in sight above it. */
 		panel?: HTMLElement;
@@ -43,6 +48,7 @@
 				{correct ? 'Correct' : 'Not quite'}
 			</p>
 			{#if explanation}<Prose source={explanation} />{/if}
+			{#if hint}<Hint id={hint} />{/if}
 			<div bind:this={actionWrap}><Button onclick={oncontinue}>{action}</Button></div>
 		</div>
 	</section>
