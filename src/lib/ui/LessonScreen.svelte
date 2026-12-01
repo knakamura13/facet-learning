@@ -32,6 +32,11 @@
 	import Hint from './Hint.svelte';
 	import LessonFooter from './LessonFooter.svelte';
 	import LessonSummary from './LessonSummary.svelte';
+	import SplitResult, { splitLayout } from './SplitResult.svelte';
+	import { lessonPath, type ResultFocus } from './resultTree';
+	import { curriculum } from 'virtual:curriculum';
+	import { curriculumAt } from '$lib/domain/depth';
+	import { learnerDepth } from '$lib/preferences/store.svelte';
 	import LessonMenu from './LessonMenu.svelte';
 	import LessonTopBar from './LessonTopBar.svelte';
 	import OfflineNotice from './OfflineNotice.svelte';
@@ -399,6 +404,16 @@
 		</div>
 	{:else if lesson.summary && result}
 		{@render result(lesson.summary, { retry: () => lesson.restart(), done: leave })}
+	{:else if lesson.summary && trail && splitLayout.current}
+		<!-- Desktop and landscape (#220, frame 43675): the split with the lesson's path zoomed. -->
+		{@const summary = lesson.summary}
+		{@const pathId = lessonPath(curriculumAt(curriculum, learnerDepth()), summary.answered)}
+		{@const focus: ResultFocus = pathId ? { kind: 'path', pathId } : { kind: 'whole' }}
+		{#snippet actions()}
+			<Button onclick={leave}>Done</Button>
+			<Button variant="secondary" onclick={() => lesson.restart()}>Retry</Button>
+		{/snippet}
+		<SplitResult title="Lesson complete" {summary} {focus} branchOf={() => branch} {actions} />
 	{:else if lesson.summary && trail}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->
 		<LessonSummary summary={lesson.summary} trail={trail()} ondone={leave} onretry={() => lesson.restart()} />

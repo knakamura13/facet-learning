@@ -21,7 +21,7 @@
  *   path, never dimmed: they are the lines the learner asked to see.
  * - The radar has one corner per branch with lessons: the share of its skills mastered.
  */
-import type { PathView, SkillView, TreeView } from '$lib/domain/mastery';
+import { pathLocked, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
 import { statusLabel, type CheckpointState, type NodeState } from './glyphs';
 import { checkpointNodeState, retestSkills, skillNodeState } from './nodeStates';
 import { branchColor } from './palette';
@@ -38,6 +38,10 @@ export interface SceneNode {
 	glow: boolean;
 	/** Drawn at 30% and never labeled. */
 	dimmed: boolean;
+	/** The opacity of the layer it is drawn in, when not the home's 30% or full: the result screens' three levels (#220). */
+	opacity?: number;
+	/** Drawn at least this large, in px: a reviewed skill on the whole tree is drawn at its path's size (frame 42184). */
+	minRadius?: number;
 	/** The words a screen reader hears: title, status, and cards due. */
 	label: string;
 }
@@ -49,6 +53,8 @@ export interface SceneEdge {
 	width: number;
 	dash: readonly [number, number] | null;
 	dimmed: boolean;
+	/** As on a node. */
+	opacity?: number;
 }
 
 export interface RadarAxis {
@@ -69,6 +75,8 @@ export interface TreeScene {
 	radar: readonly RadarAxis[];
 	/** The node the open path's highlighted row names, ringed on the tree. */
 	ring: string | null;
+	/** Trunks run from the radar's center, as on the result screens (#220), instead of its 100% ring. */
+	trunkFromCenter?: boolean;
 }
 
 /** Lit, partly lit, and the planned branch's dashed edges (frame 26329). */
@@ -87,7 +95,7 @@ const pathSkills = (path: PathView): SkillView[] => [...path.main, ...path.forks
 
 /** A path stays locked until every checkpoint of each path in its `after` list is passed. */
 function pathState(path: PathView): NodeState {
-	if (path.after.some((prerequisite) => !prerequisite.cleared)) return 'locked';
+	if (pathLocked(path)) return 'locked';
 	const skills = pathSkills(path);
 	// Needs attention: a sitting failed today, or a missed skill (the sheet's states 3 and 1).
 	if (path.checkpoints.some((checkpoint) => checkpoint.failedToday)) return 'failed';
@@ -123,14 +131,15 @@ function describe(node: TreeNode, state: SceneState, due: number): string {
 
 /**
  * The scene for a layout and the learner's tree. `open` is the open path's id, `hover` a path the
- * pointer rests on (desktop), whose prerequisites show as well.
+ * pointer rests on (desktop), whose prerequisites show as well. `focus.show` names skills and
+ * checkpoints drawn besides the open path's, as a whole-tree result screen draws the ones a session touched.
  */
 export function treeScene(
 	layout: TreeLayout,
 	view: TreeView,
 	open: string | null = null,
 	hover: string | null = null,
-	focus: { also?: string | null; ring?: string | null } = {}
+	focus: { also?: string | null; ring?: string | null; show?: ReadonlySet<string> } = {}
 ): TreeScene {
 	// A locked path opens its prerequisite instead (E): the locked path stays one bright node,
 	// joined to the prerequisite by its route edge, and everything else dims.
@@ -156,7 +165,8 @@ export function treeScene(
 		});
 	}
 
-	const shown = (node: TreeNode) => node.kind === 'branch' || node.kind === 'path' || (open !== null && node.pathId === open);
+	const shown = (node: TreeNode) =>
+		node.kind === 'branch' || node.kind === 'path' || (open !== null && node.pathId === open) || (focus.show?.has(node.key) ?? false);
 	const nodes: SceneNode[] = [];
 	for (const node of layout.nodes) {
 		if (!shown(node)) continue;

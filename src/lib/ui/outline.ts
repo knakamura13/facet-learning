@@ -6,7 +6,7 @@
  * from the attempt log.
  */
 
-import type { TreeView } from '$lib/domain/mastery';
+import { pathLocked as isPathLocked, type TreeView } from '$lib/domain/mastery';
 import { PLANNED_BRANCH } from './treeLayout';
 import { checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 
@@ -35,7 +35,7 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 	const branches: OutlineNode[] = tree.branches.map((branch) => {
 		const paths: OutlineNode[] = branch.paths.map((path) => {
 			// A path whose prerequisite paths are not all cleared is locked, and so is everything in it.
-			const pathLocked = path.after.some((before) => !before.cleared);
+			const pathLocked = isPathLocked(path);
 			const retest = retestSkills(path);
 			const skills = [...path.main, ...path.forks.flatMap((fork) => fork.skills)].map((skill): OutlineNode => {
 				const href = skillLessonHref(skill);

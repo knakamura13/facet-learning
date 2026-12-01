@@ -437,9 +437,10 @@ describe('finishing', () => {
 		expect(summarize(finishedState())).toEqual({
 			total: 2,
 			results: [false, false],
+			// Each with its heading (the question's, else the deck's) and prompt, for the split result's cards (#220).
 			answered: [
-				{ deckId: 'tiny', questionId: 'q1' },
-				{ deckId: 'tiny', questionId: 'q2' }
+				{ deckId: 'tiny', questionId: 'q1', heading: 'Deck heading', prompt: 'First problem.' },
+				{ deckId: 'tiny', questionId: 'q2', heading: 'Question heading', prompt: 'Second problem.' }
 			],
 			correctFirstTry: 0,
 			followUpsAttempted: 2,
@@ -474,9 +475,10 @@ describe('finishing', () => {
 		expect(summarize(state)).toEqual({
 			total: 2,
 			results: [true, true],
+			// Each with its heading (the question's, else the deck's) and prompt, for the split result's cards (#220).
 			answered: [
-				{ deckId: 'tiny', questionId: 'q1' },
-				{ deckId: 'tiny', questionId: 'q2' }
+				{ deckId: 'tiny', questionId: 'q1', heading: 'Deck heading', prompt: 'First problem.' },
+				{ deckId: 'tiny', questionId: 'q2', heading: 'Question heading', prompt: 'Second problem.' }
 			],
 			correctFirstTry: 2,
 			followUpsAttempted: 0,

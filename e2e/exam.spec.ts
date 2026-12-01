@@ -54,7 +54,9 @@ async function sit(page: Page, miss: (index: number) => boolean = () => false) {
 }
 
 /** The result's title sits in the top bar. */
-const resultTitle = (page: Page, title: string) => page.getByRole('banner').getByText(title, { exact: true });
+// The phone shows the title in the top bar; desktop and landscape in the split's heading (#220).
+// Unscoped: the split's flying copy of the title exists only with motion, and the suite runs reduced.
+const resultTitle = (page: Page, title: string) => page.getByText(title, { exact: true });
 
 /** Pointer scans waits on this checkpoint: the tree names it Locked until it is passed. */
 async function nextPathReads(page: Page, status: 'Locked' | 'Not started') {
@@ -113,7 +115,8 @@ test.describe('checkpoint exam', () => {
 		// Two misses are one too many.
 		const missed = await sit(page, (index) => index < 2);
 		await expect(resultTitle(page, 'Exam not passed')).toBeVisible();
-		const misses = page.getByRole('list', { name: 'Missed questions' }).getByRole('listitem');
+		// The phone's misses list, or the split's cards that hold a miss.
+		const misses = page.getByRole('listitem').filter({ has: page.locator('.question') });
 		await expect(misses).toHaveCount(2);
 		for (const [index, id] of missed.entries()) {
 			const tests = exam.find((drill) => drill.questionId === id)!.tests ?? [];
@@ -165,7 +168,7 @@ test.describe('checkpoint exam', () => {
 		expect(total).toBeGreaterThan(0);
 		// Every card is a teaching question: `onScreen` throws on any question outside the pool.
 		for (let index = 0; index < total; index++) await answerRight(page, await onScreen(page, teachingQuestions));
-		await expect(page.getByRole('banner').getByText('Review complete', { exact: true })).toBeVisible();
+		await expect(page.getByText('Review complete', { exact: true })).toBeVisible();
 		await openExam(page);
 	});
 

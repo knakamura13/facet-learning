@@ -157,6 +157,7 @@ test.describe('the summary', () => {
 	const grab = (page: Page) => page.getByRole('button', { name: 'Missed questions' });
 
 	test('all right: the score is the heading, the path leads to this lesson, and there are no misses', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
 		for (let index = 0; index < shown.length; index++) await answerRight(page, await onScreen(page));
 		const heading = page.getByRole('heading', { name: `${shown.length} of ${shown.length} right the first time` });
 		await expect(heading).toBeFocused();
@@ -189,15 +190,17 @@ test.describe('the summary', () => {
 		await expect(page).toHaveURL(/\/$/);
 	});
 
-	test('desktop splits the tree and the misses: every miss in the card, no drawer, buttons side by side', async ({ page, isMobile }) => {
+	test('desktop shows the split result: a card per question with its miss, no drawer, buttons side by side', async ({ page, isMobile }) => {
 		test.skip(isMobile, 'desktop layout only');
 		await page.setViewportSize({ width: 1440, height: 900 });
 		for (let index = 0; index < shown.length; index++) await answerWrong(page, await onScreen(page));
-		await expect(page.getByRole('heading', { name: `0 of ${shown.length} right the first time` })).toBeFocused();
+		await expect(page.getByRole('heading', { name: `Lesson complete 0 of ${shown.length} right the first time` })).toBeFocused();
 		await expect(grab(page)).toHaveCount(0);
-		await expect(misses(page).getByRole('listitem')).toHaveCount(shown.length);
-		const tree = (await page.getByRole('img', { name: /then Boundary search$/ }).boundingBox())!;
-		const card = (await page.getByRole('region', { name: 'Missed questions' }).boundingBox())!;
+		const cards = page.getByRole('list', { name: 'Questions' }).getByRole('listitem');
+		await expect(cards).toHaveCount(shown.length);
+		await expect(cards.locator('.question')).toHaveCount(shown.length);
+		const tree = (await page.getByRole('img', { name: /^Lit on the tree: / }).boundingBox())!;
+		const card = (await cards.first().boundingBox())!;
 		expect(tree.x).toBe(0);
 		expect(card.x).toBeGreaterThan(tree.x + 600);
 		const done = (await page.getByRole('button', { name: 'Done' }).boundingBox())!;
@@ -279,9 +282,6 @@ test.describe('the summary', () => {
 		}
 		await page.setViewportSize({ width: 390, height: 844 });
 		await grab(page).click();
-		await page.waitForTimeout(200);
-		expect(await check()).toEqual({ problems: [], labels: 3 });
-		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.waitForTimeout(200);
 		expect(await check()).toEqual({ problems: [], labels: 3 });
 	});
@@ -721,14 +721,15 @@ test.describe('motion (lesson Round 7)', () => {
 		});
 
 		test(`leaving drawer mode mid-morph leaves the tree shown${full ? '' : ', with Reduce effects'}`, async ({ page, isMobile }) => {
-			test.skip(isMobile, 'resizes to desktop');
+			test.skip(isMobile, 'resizes the window');
 			await page.emulateMedia({ reducedMotion: motion });
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.goto(URL);
 			for (let index = 0; index < shown.length; index++) await answerWrong(page, await onScreen(page));
 			// Open, then resize at once, inside the morph's first 125 ms.
 			await page.getByRole('button', { name: 'Missed questions' }).click();
-			await page.setViewportSize({ width: 1440, height: 900 });
+			// Tall enough that every miss fits under the tree, so the drawer turns off (still portrait).
+			await page.setViewportSize({ width: 430, height: 3000 });
 			await expect(page.locator('.tree-wrap.faded')).toHaveCount(0);
 			await expect.poll(() => page.locator('.tree-wrap').evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
 		});

@@ -5,7 +5,7 @@ import { localDay } from '$lib/domain/days';
 import { EXAM_SIZE, begunToday, drawExam } from '$lib/domain/exam';
 import type { BranchId } from '$lib/ui/branch';
 import { curriculumAt } from '$lib/domain/depth';
-import { examDrills, projectCurriculum } from '$lib/domain/mastery';
+import { examDrills, pathsAwaiting, projectCurriculum } from '$lib/domain/mastery';
 import { cardKey } from '$lib/domain/srs';
 import { learnerDepth } from '$lib/preferences/store.svelte';
 import { getRepository } from '$lib/storage';
@@ -32,8 +32,9 @@ export const load: PageLoad = async ({ params }) => {
 
 	const repository = getRepository();
 	const attempts = repository.attempts();
-	const view = projectCurriculum(curriculum, repository.log(), level)
-		.branches.flatMap((branch) => branch.paths)
+	const tree = projectCurriculum(curriculum, repository.log(), level);
+	const view = tree.branches
+		.flatMap((branch) => branch.paths)
 		.flatMap((item) => item.checkpoints)
 		.find((item) => item.id === checkpoint.id);
 	const pool = examDrills(shownPath, shown.drills).get(checkpoint.id) ?? [];
@@ -56,6 +57,9 @@ export const load: PageLoad = async ({ params }) => {
 	return {
 		title: checkpoint.title,
 		checkpointId: checkpoint.id,
+		pathId: path.id,
+		/** The paths a pass could open, read before the sitting (#220). */
+		awaiting: pathsAwaiting(tree, path.id),
 		branch: branch.id as BranchId,
 		entries,
 		pool,

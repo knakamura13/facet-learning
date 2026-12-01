@@ -21,7 +21,7 @@ export const MAX_ZOOM = PATH_ZOOM * 1.25;
 /** One press of zoom in or out. */
 export const ZOOM_STEP = 1.5;
 /** A branch opens just past the zoom where path labels appear. */
-const BRANCH_MIN_ZOOM = PATH_LABEL_ZOOM * 1.15;
+export const BRANCH_MIN_ZOOM = PATH_LABEL_ZOOM * 1.15;
 const BRANCH_MAX_ZOOM = 1.2;
 /** Room kept around a branch when it is fitted to the screen, in px. */
 const BRANCH_PADDING = 64;

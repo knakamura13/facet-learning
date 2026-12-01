@@ -685,12 +685,22 @@ export interface MissedQuestion {
 	followUpCorrect: boolean | null;
 }
 
+/** A question the lesson asked, as the result screens list it (#220). */
+export interface AnsweredQuestion extends QuestionRef {
+	/** The question's heading, or its deck's default. Null when neither has one. */
+	heading: string | null;
+	prompt: string;
+}
+
 export interface Summary {
 	total: number;
 	/** Whether each question was right the first time, in the order they were answered. */
 	results: boolean[];
-	/** The question behind each result, in the same order. A Review colors each by its branch (#217). */
-	answered: QuestionRef[];
+	/**
+	 * The question behind each result, in the same order. A Review colors each by its branch (#217),
+	 * and the desktop and landscape results list every one (#220).
+	 */
+	answered: AnsweredQuestion[];
 	correctFirstTry: number;
 	followUpsAttempted: number;
 	followUpsCorrect: number;
@@ -699,6 +709,8 @@ export interface Summary {
 
 export function summarize(state: LessonState): Summary {
 	const byQuestion = new Map(state.plan.map((planned) => [`${planned.deckId}/${planned.question.id}`, planned]));
+	// The question's heading, or its deck's default.
+	const headingOf = (planned: PlannedQuestion) => planned.question.heading ?? planned.heading ?? null;
 	const missed: MissedQuestion[] = [];
 	let correctFirstTry = 0;
 	let followUpsAttempted = 0;
@@ -710,7 +722,7 @@ export function summarize(state: LessonState): Summary {
 		}
 		const planned = byQuestion.get(`${done.deckId}/${done.questionId}`)!;
 		const { question } = planned;
-		const heading = question.heading ?? planned.heading ?? null;
+		const heading = headingOf(planned);
 		if (isStepTraceQuestion(question)) {
 			const run = parsePicks(question, done.pickedId);
 			const step = Math.max(0, run ? run.right.indexOf(false) : 0);
@@ -765,7 +777,10 @@ export function summarize(state: LessonState): Summary {
 	return {
 		total: state.completed.length,
 		results: state.completed.map((done) => done.correct),
-		answered: state.completed.map(({ deckId, questionId }) => ({ deckId, questionId })),
+		answered: state.completed.map(({ deckId, questionId }) => {
+			const planned = byQuestion.get(`${deckId}/${questionId}`)!;
+			return { deckId, questionId, heading: headingOf(planned), prompt: planned.question.prompt };
+		}),
 		correctFirstTry,
 		followUpsAttempted,
 		followUpsCorrect,

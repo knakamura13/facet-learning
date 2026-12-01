@@ -216,13 +216,13 @@ export interface LabelScene {
  */
 export function labelScene(
 	layout: TrailLayout,
-	view: { scale: number; nodeScale: number; width: number; flat: boolean },
+	view: { scale: number; width: number; flat: boolean },
 	measure: (index: number, form: (typeof LABEL_FORMS)[number]) => Size
 ): LabelScene {
-	const { scale, nodeScale, width, flat } = view;
+	const { scale, width, flat } = view;
 	const nodes: Circle[] = [
-		...layout.earlier.map((node) => ({ x: node.x * scale, y: node.y * scale, r: NODE_R * node.scale * nodeScale * scale })),
-		{ x: layout.leaf.x * scale, y: layout.leaf.y * scale, r: layout.leaf.r * nodeScale * scale }
+		...layout.earlier.map((node) => ({ x: node.x * scale, y: node.y * scale, r: NODE_R * node.scale * scale })),
+		{ x: layout.leaf.x * scale, y: layout.leaf.y * scale, r: layout.leaf.r * scale }
 	];
 	const curves = [...layout.edges, ...(layout.trunk ? [layout.trunk] : [])];
 	// Edges are 2 units wide: each sample stands for its half width plus a pixel.
