@@ -3,7 +3,9 @@ import { loadCurriculum } from '$lib/content/loadCurriculum';
 import {
 	BRANCH_DISTANCE,
 	HOME_ZOOM,
+	LINE_CLEARANCE,
 	LINK_HANDLE,
+	PATH_ZOOM,
 	NODE_RADIUS,
 	PLANNED_BRANCH,
 	PREREQUISITE_BOW,
@@ -73,6 +75,10 @@ function overlaps(nodes: readonly TreeNode[], zoom: number): string[] {
 	return out;
 }
 
+/** Measured on 2026-12-01 (#231): what the dashes cross, and the nodes they pass through, summed over every open path. */
+const DASH_CROSSINGS = 71;
+const DASH_NODE_PASSES = 32;
+
 const branchOf = (pathId: string) => curriculum.branches.find((branch) => branch.paths.some((p) => p.id === pathId))?.id;
 
 describe('nodes', () => {
@@ -118,9 +124,14 @@ describe('nodes', () => {
 		expect(turns).toEqual([...turns].sort((a, b) => a - b));
 	});
 
-	it('points every node away from the radar, and branches and paths straight out', () => {
-		for (const n of tree.nodes) expect(Math.cos(n.dir) * n.x + Math.sin(n.dir) * n.y, n.key).toBeGreaterThan(0);
+	it('points branches and paths straight out from the radar, and skills and checkpoints away from their path', () => {
+		for (const n of overview) expect(Math.cos(n.dir) * n.x + Math.sin(n.dir) * n.y, n.key).toBeGreaterThan(0);
 		for (const n of overview) expect(Math.cos(n.dir) * n.y - Math.sin(n.dir) * n.x, n.key).toBeCloseTo(0, 6);
+		for (const n of tree.nodes.filter((one) => one.kind === 'skill' || one.kind === 'checkpoint')) {
+			const path = node(`path:${n.pathId}`);
+			expect(Math.cos(n.dir) * (n.y - path.y) - Math.sin(n.dir) * (n.x - path.x), n.key).toBeCloseTo(0, 6);
+			expect(Math.cos(n.dir) * (n.x - path.x) + Math.sin(n.dir) * (n.y - path.y), n.key).toBeGreaterThan(0);
+		}
 	});
 
 	it('keeps branch and path nodes apart at every zoom', () => {
@@ -181,16 +192,29 @@ describe('edges', () => {
 		}
 	});
 
-	it('leaves along the parent and arrives along the child, handles at 0.42 of the distance', () => {
+	it('leaves along the parent and arrives along the child, handles at 0.42 of the distance, siblings leaving with one handle', () => {
+		const leaving = new Map<string, number[]>();
 		for (const link of edgesOf('link')) {
 			expect(link.points).toHaveLength(4);
 			const [p0, p1, p2, p3] = link.points;
 			const [from, to] = [node(link.from), node(link.to)];
 			const handle = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) * LINK_HANDLE;
-			expect(p1[0] - p0[0]).toBeCloseTo(Math.cos(from.dir) * handle, 9);
-			expect(p1[1] - p0[1]).toBeCloseTo(Math.sin(from.dir) * handle, 9);
+			const out = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+			expect(p1[0] - p0[0]).toBeCloseTo(Math.cos(from.dir) * out, 9);
+			expect(p1[1] - p0[1]).toBeCloseTo(Math.sin(from.dir) * out, 9);
+			expect(out).toBeLessThanOrEqual(handle + 1e-9);
 			expect(p3[0] - p2[0]).toBeCloseTo(Math.cos(to.dir) * handle, 9);
 			expect(p3[1] - p2[1]).toBeCloseTo(Math.sin(to.dir) * handle, 9);
+			leaving.set(link.from, [...(leaving.get(link.from) ?? []), out]);
+		}
+		// Siblings share the outgoing handle, unless a child is too near for it.
+		for (const [from, handles] of leaving) {
+			const shared = Math.max(...handles);
+			const links = edgesOf('link').filter((link) => link.from === from);
+			for (const [index, link] of links.entries()) {
+				const [p0, , , p3] = link.points;
+				expect(handles[index], `${from} -> ${link.to}`).toBeCloseTo(Math.min(shared, Math.hypot(p3[0] - p0[0], p3[1] - p0[1]) * LINK_HANDLE), 9);
+			}
 		}
 	});
 
@@ -262,13 +286,87 @@ describe('no edge passes through a node', () => {
 			const fan = tree.nodes.filter((n) => n.pathId === path.id && n.kind !== 'path');
 			const visible = [...overview, ...fan];
 			const inside = tree.edges.filter((e) => e.kind === 'inPath' && fan.some((n) => n.key === e.to));
-			// The open path's own links to the paths after it leave through its fan: an open question for the renderer.
-			const others = tree.edges.filter((e) => (e.kind === 'trunk' || e.kind === 'link') && e.from !== `path:${path.id}`);
+			const others = tree.edges.filter((e) => e.kind === 'trunk' || e.kind === 'link');
 			for (const zoom of [1.6, 2.4]) {
 				expect(crossings(inside, visible, zoom), `${path.id} at ${zoom}`).toEqual([]);
 				expect(crossings(others, fan, zoom), `${path.id} at ${zoom}`).toEqual([]);
 			}
 		}
+	});
+});
+
+describe('no crossings (#231), over the whole curriculum', () => {
+	/** The drawn part of an edge: outside the nodes at its ends, and the radar for a trunk. */
+	function shown(edge: TreeEdge, zoom: number): Point[] {
+		const ends = [edge.from, edge.to].map((key) => (key === 'radar' ? { x: 0, y: 0, r: RADAR_RADIUS } : { x: node(key).x, y: node(key).y, r: drawn(node(key), zoom) }));
+		return Array.from({ length: 97 }, (_, i) => at(edge.points, i / 96)).filter(([x, y]) => ends.every((end) => Math.hypot(x - end.x, y - end.y) > end.r + 0.5));
+	}
+	const side = (p: Point, q: Point, r: Point) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+	function cross(a: Point[], b: Point[]): boolean {
+		for (let i = 1; i < a.length; i++) {
+			for (let j = 1; j < b.length; j++) {
+				if (side(a[i - 1], a[i], b[j - 1]) * side(a[i - 1], a[i], b[j]) < 0 && side(b[j - 1], b[j], a[i - 1]) * side(b[j - 1], b[j], a[i]) < 0) return true;
+			}
+		}
+		return false;
+	}
+	function pairs(edges: readonly TreeEdge[], zoom: number): string[] {
+		const lines = edges.map((e) => shown(e, zoom));
+		const out: string[] = [];
+		for (let i = 0; i < edges.length; i++) {
+			for (let j = i + 1; j < edges.length; j++) if (cross(lines[i], lines[j])) out.push(`${edges[i].from} -> ${edges[i].to} x ${edges[j].from} -> ${edges[j].to}`);
+		}
+		return out;
+	}
+	/** Lines that pass a node they do not end at closer than `clearance` to its edge. */
+	function near(edges: readonly TreeEdge[], nodes: readonly TreeNode[], zoom: number, clearance = LINE_CLEARANCE): string[] {
+		const out: string[] = [];
+		for (const edge of edges) {
+			const line = shown(edge, zoom);
+			for (const n of nodes) {
+				if (n.key === edge.from || n.key === edge.to) continue;
+				const gap = Math.min(...line.map(([x, y]) => Math.hypot(x - n.x, y - n.y))) - drawn(n, zoom);
+				if (gap < clearance) out.push(`${edge.from} -> ${edge.to} near ${n.key} (${gap.toFixed(1)})`);
+			}
+		}
+		return out;
+	}
+	const structure = tree.edges.filter((e) => e.kind === 'trunk' || e.kind === 'link');
+	const fanOf = (id: string) => tree.nodes.filter((n) => n.pathId === id && n.kind !== 'path');
+	const inPathOf = (id: string) => tree.edges.filter((e) => e.kind === 'inPath' && node(e.to).pathId === id);
+
+	it('on the whole tree: no two trunks or path links cross, at every zoom', () => {
+		for (const zoom of ZOOMS) expect(pairs(structure, zoom), `zoom ${zoom}`).toEqual([]);
+	});
+
+	it('on an open path: no line crosses another, and none passes near its skills or checkpoints', () => {
+		for (const path of paths) {
+			const fan = fanOf(path.id);
+			const inside = inPathOf(path.id);
+			expect(pairs([...structure, ...inside], PATH_ZOOM), path.id).toEqual([]);
+			expect(near([...structure, ...inside], fan, PATH_ZOOM), path.id).toEqual([]);
+			// Its own lines and its links to the paths after it keep clear of everything in view.
+			const own = [...inside, ...structure.filter((e) => e.from === `path:${path.id}`)];
+			expect(near(own, [...overview, ...fan], PATH_ZOOM), path.id).toEqual([]);
+		}
+	});
+
+	it('counts what the dashed prerequisites still cross while their path is open, so the count can only fall', () => {
+		// A dash keeps one gentle bow toward the center, so some must cross the dimmed tree (#231).
+		let crossings = 0;
+		let passes = 0;
+		for (const path of paths) {
+			const dashes = tree.edges.filter((e) => e.kind === 'prerequisite' && e.to === `path:${path.id}`);
+			if (!dashes.length) continue;
+			const rest = [...structure, ...inPathOf(path.id)].map((e) => shown(e, PATH_ZOOM));
+			const lines = dashes.map((e) => shown(e, PATH_ZOOM));
+			for (const [i, line] of lines.entries()) {
+				crossings += rest.filter((other) => cross(line, other)).length + lines.slice(i + 1).filter((other) => cross(line, other)).length;
+			}
+			passes += near(dashes, [...overview, ...fanOf(path.id)], PATH_ZOOM, 0).length;
+		}
+		expect(crossings).toBeLessThanOrEqual(DASH_CROSSINGS);
+		expect(passes).toBeLessThanOrEqual(DASH_NODE_PASSES);
 	});
 });
 

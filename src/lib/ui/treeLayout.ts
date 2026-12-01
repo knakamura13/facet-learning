@@ -13,9 +13,14 @@
  * Graph line rules (approved 2026-11-28): every node has an outward direction, pointing away from
  * the radar. The trunk is straight. Branch to path and path to path is a cubic that leaves along
  * the parent's direction and arrives along the child's, handles at 0.42 of the distance, so it is
- * straight when the child lies straight out. Lines inside a path are straight. Every other
+ * straight when the child lies straight out. Siblings share one outgoing handle, the nearest one's,
+ * so two links from one parent never cross. Lines inside a path are straight. Every other
  * prerequisite (from another branch, or a second one in the same branch) is dashed, with one gentle
  * bow toward the center. Never curve a line for looks.
+ *
+ * No crossings (spike #231): a path with child paths opens its fan around a corridor on its
+ * direction, where its links to those children leave, so they never cross its skills. Dashed
+ * prerequisites are the one kind that may still cross a line (measured in the layout tests).
  */
 
 export type Point = readonly [number, number];
@@ -133,6 +138,8 @@ const MIN_SECTOR_WEIGHT = 3;
 const FAN_RADIUS = 66;
 const FAN_MAX_STEP = 0.44;
 const FAN_SPREAD = 2.9;
+/** A line keeps this far from every node it does not end at (#218's "near"), in world units. */
+export const LINE_CLEARANCE = 6;
 /** Handles of a path link, as a share of the distance between its nodes. */
 export const LINK_HANDLE = 0.42;
 /** How far the middle of a prerequisite sits off its straight line, toward the center, as a share of its length. */
@@ -190,6 +197,9 @@ export function layoutTree(source: TreeSource): TreeLayout {
 		const place = (parentKey: string, low: number, high: number, depth: number) => {
 			const kids = children.get(parentKey)!;
 			const total = kids.reduce((sum, kid) => sum + leaves(keyOf('path', kid.id)), 0);
+			const parent = byKey.get(parentKey)!;
+			// Every sibling leaves with the handle of the nearest one: unstaggered, one ring out.
+			const shared = (BRANCH_DISTANCE + depth * RING - Math.hypot(parent.x, parent.y)) * LINK_HANDLE;
 			let at = low;
 			kids.forEach((path, index) => {
 				const width = (leaves(keyOf('path', path.id)) / total) * (high - low);
@@ -197,13 +207,16 @@ export function layoutTree(source: TreeSource): TreeLayout {
 				const radius = BRANCH_DISTANCE + depth * RING + (kids.length > 1 && index % 2 ? RING * STAGGER : 0);
 				const [x, y] = polar(angle, radius);
 				const node = add({ key: keyOf('path', path.id), kind: 'path', id: path.id, title: path.title, branchId: branch.id, pathId: path.id, x, y, dir: angle, planned });
-				edges.push(link(byKey.get(parentKey)!, node));
+				edges.push(link(parent, node, shared));
 				place(node.key, at, at + width, depth + 1);
 				at += width;
 			});
 		};
 		place(branchNode.key, start + SECTOR_MARGIN, start + span - SECTOR_MARGIN, 1);
-		for (const path of branch.paths) fanOut(path, byKey.get(keyOf('path', path.id))!, add, edges);
+		for (const path of branch.paths) {
+			const pathNode = byKey.get(keyOf('path', path.id))!;
+			fanOut(path, pathNode, add, edges, edges.filter((edge) => edge.kind === 'link' && edge.from === pathNode.key));
+		}
 	}
 
 	// Every prerequisite that is not the path's parent, after every node exists.
@@ -220,16 +233,20 @@ export function layoutTree(source: TreeSource): TreeLayout {
 	return { nodes, edges, byKey };
 }
 
-/** Rule 2: leave along the parent's direction, arrive along the child's. */
-function link(parent: TreeNode, child: TreeNode): TreeEdge {
+/**
+ * Rule 2: leave along the parent's direction, arrive along the child's. The outgoing handle is the
+ * one the siblings share, or shorter when this child is nearer.
+ */
+function link(parent: TreeNode, child: TreeNode, shared: number): TreeEdge {
 	const handle = Math.hypot(child.x - parent.x, child.y - parent.y) * LINK_HANDLE;
+	const out = Math.min(handle, shared);
 	return {
 		kind: 'link',
 		from: parent.key,
 		to: child.key,
 		points: [
 			[parent.x, parent.y],
-			[parent.x + Math.cos(parent.dir) * handle, parent.y + Math.sin(parent.dir) * handle],
+			[parent.x + Math.cos(parent.dir) * out, parent.y + Math.sin(parent.dir) * out],
 			[child.x - Math.cos(child.dir) * handle, child.y - Math.sin(child.dir) * handle],
 			[child.x, child.y]
 		]
@@ -264,17 +281,24 @@ function prerequisite(from: TreeNode, to: TreeNode): TreeEdge {
 }
 
 /**
- * Skills and checkpoints fan around their path in teaching order: the main line, the checkpoints
- * it gates, then each fork and the checkpoints left. Rule 3: every line inside is straight, from
- * the path (or the skill a fork splits from) through each line's skills, and from the last skill
- * a checkpoint requires to the checkpoint.
+ * Skills and checkpoints fan around their path. Rule 3: every line inside is straight, from the
+ * path (or the skill a fork splits from) through each line's skills, and from the last skill a
+ * checkpoint requires, in teaching order (the main line, the checkpoints it gates, then each fork
+ * and the checkpoints left), to the checkpoint.
+ *
+ * Those lines form a tree from the path node, and the fan lays it out in depth-first order, each
+ * child in teaching order, so every line's items sit together and no line crosses another (#231).
+ * A path with no child paths centers its fan on its direction. A path with child paths leaves a
+ * corridor there for its links to them and puts its items either side, split where no line inside
+ * would cross the corridor, as far round as the fan must reach on the side nearest the corridor.
  */
-function fanOut(path: SourcePath, pathNode: TreeNode, add: (node: TreeNode) => TreeNode, edges: TreeEdge[]) {
+function fanOut(path: SourcePath, pathNode: TreeNode, add: (node: TreeNode) => TreeNode, edges: TreeEdge[], childLinks: readonly TreeEdge[]) {
 	const main = path.skills.filter((skill) => skill.line === 'main');
 	const mainIds = new Set(main.map((skill) => skill.id));
 	const gatedByMain = path.checkpoints.filter((checkpoint) => checkpoint.requires.every((id) => mainIds.has(id)));
 	const skillTitle = new Map(path.skills.map((skill) => [skill.id, skill.title]));
-	const items: { kind: 'skill' | 'checkpoint'; id: string; title: string }[] = [
+	type Item = { kind: 'skill' | 'checkpoint'; id: string; title: string };
+	const teaching: Item[] = [
 		...main.map((skill) => ({ kind: 'skill' as const, id: skill.id, title: skill.title })),
 		...gatedByMain.map((checkpoint) => ({ kind: 'checkpoint' as const, id: checkpoint.id, title: checkpoint.title })),
 		...path.forks.flatMap((fork) => fork.skillIds.map((id) => ({ kind: 'skill' as const, id, title: skillTitle.get(id)! }))),
@@ -282,35 +306,77 @@ function fanOut(path: SourcePath, pathNode: TreeNode, add: (node: TreeNode) => T
 			.filter((checkpoint) => !gatedByMain.includes(checkpoint))
 			.map((checkpoint) => ({ kind: 'checkpoint' as const, id: checkpoint.id, title: checkpoint.title }))
 	];
-	const rank = new Map(items.map((item, index) => [item.id, index]));
-	const lines = inPathLines(path, rank);
+	const lines = inPathLines(path, new Map(teaching.map((item, index) => [item.id, index])));
 
-	const offsets = (step: number) => items.map((_, index) => polar(pathNode.dir + (index - (items.length - 1) / 2) * step, FAN_RADIUS));
-	// Neighbors on the circle sit a chord of 2 * FAN_RADIUS * sin(step / 2) apart. A line between
-	// two fan items passes inside the circle, near the items it skips. Spread the fan until every
-	// pair of neighbors, and every such line and each item it skips, clear each other by at least 1.
-	const clear = (step: number) => {
-		const chord = 2 * FAN_RADIUS * Math.sin(step / 2);
-		for (let k = 1; k < items.length; k++) {
-			if (chord < NODE_RADIUS[items[k - 1].kind] + NODE_RADIUS[items[k].kind] + 1) return false;
+	// Depth-first from the path node over the lines, each item's children in teaching order.
+	const byId = new Map(teaching.map((item) => [item.id, item]));
+	const children = new Map<string | null, string[]>();
+	for (const [from, to] of lines) children.set(from, [...(children.get(from) ?? []), to]);
+	const items: Item[] = [];
+	const walk = (id: string | null) => {
+		for (const child of children.get(id) ?? []) {
+			items.push(byId.get(child)!);
+			walk(child);
 		}
-		const at = offsets(step);
+	};
+	walk(null);
+	const rank = new Map(items.map((item, index) => [item.id, index]));
+	const n = items.length;
+
+	// The corridor: the angles, from the path's direction, at which its child links cross the band
+	// the fan sits in, widened so every item clears them by the line clearance.
+	const reach = Math.max(0, ...items.map((item) => NODE_RADIUS[item.kind])) + LINE_CLEARANCE;
+	const seen = childLinks.flatMap((edge) => anglesInBand(edge, pathNode, FAN_RADIUS - reach, FAN_RADIUS + reach));
+	const widen = Math.asin(Math.min(1, reach / FAN_RADIUS));
+	const corridor = childLinks.length > 0 ? ([Math.min(0, ...seen) - widen, Math.max(0, ...seen) + widen] as const) : null;
+
+	// Items before `split` run anticlockwise from the corridor, the rest clockwise. Without a
+	// corridor the fan is centered.
+	const anglesFor = (step: number, split: number) =>
+		items.map((_, index) => {
+			if (corridor === null) return (index - (n - 1) / 2) * step;
+			return index < split ? corridor[0] - (split - 1 - index) * step : corridor[1] + (index - split) * step;
+		});
+	// Spread the fan until neighbors clear each other by 1, and every line between two fan items
+	// clears each item it skips by the line clearance.
+	const clear = (angles: readonly number[]) => {
+		const at = angles.map((angle) => polar(angle, FAN_RADIUS));
+		for (let i = 0; i < n; i++) {
+			for (let j = i + 1; j < n; j++) {
+				if (Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) < NODE_RADIUS[items[i].kind] + NODE_RADIUS[items[j].kind] + 1) return false;
+			}
+		}
 		return lines.every(([from, to]) => {
 			if (from === null) return true;
 			const [i, j] = [rank.get(from)!, rank.get(to)!];
 			for (let k = Math.min(i, j) + 1; k < Math.max(i, j); k++) {
-				if (distanceToSegment(at[k], at[i], at[j]) < NODE_RADIUS[items[k].kind] + 1) return false;
+				if (distanceToSegment(at[k], at[i], at[j]) < NODE_RADIUS[items[k].kind] + LINE_CLEARANCE) return false;
 			}
 			return true;
 		});
 	};
-	let step = Math.min(FAN_MAX_STEP, FAN_SPREAD / Math.max(items.length, 1));
-	while (!clear(step) && step * items.length < 2 * Math.PI) step += 0.01;
+	const spread = (split: number) => {
+		let step = Math.min(FAN_MAX_STEP, FAN_SPREAD / Math.max(n, 1));
+		while (!clear(anglesFor(step, split)) && step * n < 2 * Math.PI) step += 0.01;
+		return anglesFor(step, split);
+	};
+	// A split is open where no line inside joins an item before it to one after it.
+	const open = (split: number) => lines.every(([from, to]) => from === null || (rank.get(from)! < split) === (rank.get(to)! < split));
+	let angles = spread(0);
+	if (corridor !== null) {
+		const widest = (list: readonly number[]) => Math.max(0, ...list.map(Math.abs));
+		for (let split = 1; split <= n; split++) {
+			if (!open(split)) continue;
+			const candidate = spread(split);
+			if (widest(candidate) < widest(angles)) angles = candidate;
+		}
+	}
 
 	const keys = new Map<string | null, TreeNode>([[null, pathNode]]);
-	offsets(step).forEach(([dx, dy], index) => {
+	angles.forEach((angle, index) => {
 		const { kind, id, title } = items[index];
-		const dir = pathNode.dir + (index - (items.length - 1) / 2) * step;
+		const dir = pathNode.dir + angle;
+		const [dx, dy] = polar(dir, FAN_RADIUS);
 		const node = add({ key: keyOf(kind, id), kind, id, title, branchId: pathNode.branchId, pathId: path.id, x: pathNode.x + dx, y: pathNode.y + dy, dir, planned: pathNode.planned });
 		keys.set(id, node);
 	});
@@ -344,6 +410,21 @@ function inPathLines(path: SourcePath, rank: ReadonlyMap<string, number>): [stri
 		lines.push([own.sort((a, b) => rank.get(a)! - rank.get(b)!).at(-1) ?? null, checkpoint.id]);
 	}
 	return lines;
+}
+
+/** Where a cubic runs between two distances of a node, as angles from the node's direction. */
+function anglesInBand(edge: TreeEdge, at: TreeNode, inner: number, outer: number): number[] {
+	const [p0, p1, p2, p3] = edge.points as readonly [Point, Point, Point, Point];
+	const out: number[] = [];
+	for (let i = 0; i <= 200; i++) {
+		const t = i / 200;
+		const u = 1 - t;
+		const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+		const [x, y] = [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0] - at.x, a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1] - at.y];
+		const distance = Math.hypot(x, y);
+		if (distance >= inner && distance <= outer) out.push(Math.atan2(Math.sin(Math.atan2(y, x) - at.dir), Math.cos(Math.atan2(y, x) - at.dir)));
+	}
+	return out;
 }
 
 function distanceToSegment([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number {
