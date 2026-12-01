@@ -9,7 +9,9 @@
  * - An edge takes the state of the node it leads to: done 80% branch hue, started or open 45%,
  *   missed Shade at 80%, locked Twilight. A trunk is 2px and lit at 80% once its branch has any
  *   progress; every other edge is 1.5px. The planned branch is dashed 4/5 at 45%.
- * - Branches with progress, and started, done or missed paths and skills, glow in their hue.
+ * - Branches with progress, and started, done or missed paths and skills, glow in their hue. A skipped
+ *   skill, checkpoint or path (#210) is outlined with a check, does not glow, and its edge lights like a
+ *   done node's.
  * - A path with review cards due gets a ring in its hue at 55%, 3px outside the node. A missed node
  *   gets none: the '!' already says it is due. Rose is never used for due.
  * - With a path open, everything outside it dims to 30%, with its edges, as the label rules for an
@@ -76,7 +78,7 @@ export const EDGE_WIDTH = 1.5;
 export const PLANNED_DASH = [4, 5] as const;
 export const DIM_ALPHA = 0.3;
 
-const DONE = new Set<SceneState>(['mastered', 'passed']);
+const DONE = new Set<SceneState>(['mastered', 'passed', 'skipped']);
 const STARTED = new Set<SceneState>(['practicing', 'open', 'available']);
 const MISSED = new Set<SceneState>(['missed', 'failed']);
 const GLOWS = new Set<SceneState>(['practicing', 'mastered', 'missed', 'failed', 'passed']);
@@ -90,6 +92,8 @@ function pathState(path: PathView): NodeState {
 	// Needs attention: a sitting failed today, or a missed skill (the sheet's states 3 and 1).
 	if (path.checkpoints.some((checkpoint) => checkpoint.failedToday)) return 'failed';
 	if (skills.some((skill) => skill.missed)) return 'missed';
+	// Everything skipped (#210): the node is outlined with a check and does not glow.
+	if (path.skipped) return 'skipped';
 	// A checkpoint with no exam drill at this level cannot be sat, so it counts as passed (as in mastery.ts).
 	const passed = path.checkpoints.every((checkpoint) => checkpoint.state === 'passed' || checkpoint.sitting === 0);
 	if (skills.length > 0 && skills.every((skill) => skill.state === 'mastered') && passed) {

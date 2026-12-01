@@ -11,13 +11,13 @@
 	import { localDay } from '$lib/domain/days';
 	import { projectCurriculum } from '$lib/domain/mastery';
 	import { learnerDepth } from '$lib/preferences/store.svelte';
-	import { getRepository, type Attempt } from '$lib/storage';
-	import { account } from '$lib/sync/store.svelte';
+	import { getRepository, type LogEntry, type SkipTarget } from '$lib/storage';
+	import { account, syncSoon } from '$lib/sync/store.svelte';
 	import { claimSignInNotice, closeSignInNotice } from '$lib/ui/noticeState.svelte';
 	import TreeMap from '$lib/ui/TreeMap.svelte';
 	import { layoutTree, withPlanned } from '$lib/ui/treeLayout';
 
-	let attempts = $state<Attempt[]>([]);
+	let log = $state<LogEntry[]>([]);
 	let ready = $state(false);
 	// Prerendered at the default level; the learner's level is read on the device (#155).
 	let level = $state(DEFAULT_LEVEL);
@@ -26,7 +26,7 @@
 	// The map itself is static. Progress is read on the device, and again when a sync arrives.
 	$effect(() => {
 		void account.version;
-		attempts = getRepository().attempts();
+		log = getRepository().log();
 		level = learnerDepth();
 		ready = true;
 	});
@@ -34,7 +34,14 @@
 	const deckTitles = new Map(decks.map((deck) => [deck.id, deck.title]));
 	// The tree shows the paths at the learner's level, plus the planned branch.
 	const layout = $derived(layoutTree(withPlanned(curriculumAt(curriculum, level))));
-	const view = $derived(projectCurriculum(curriculum, ready ? attempts : [], level, deckTitles, today.value));
+	const view = $derived(projectCurriculum(curriculum, ready ? log : [], level, deckTitles, today.value));
+
+	/** 'I know this' (#210): the skip joins the attempt log, and the tree re-derives from it. */
+	function skip(target: SkipTarget) {
+		getRepository().recordSkip(target);
+		log = getRepository().log();
+		syncSoon();
+	}
 
 	// After a sign-in that did not finish the server sends the learner here with ?auth=. The notice shows
 	// once, and the URL is cleaned so a reload or a shared link does not repeat it (#209).
@@ -58,4 +65,4 @@
 	<title>{APP_NAME}</title>
 </svelte:head>
 
-<TreeMap {layout} {view} {ready} bind:open />
+<TreeMap {layout} {view} {ready} bind:open onskip={skip} />

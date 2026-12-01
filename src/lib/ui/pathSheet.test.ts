@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BranchView, CheckpointView, PathView, SkillState, SkillView, TreeView } from '$lib/domain/mastery';
 import { pathSheet, practiceHref } from './pathSheet';
 
-type SkillOpts = Partial<Pick<SkillView, 'missed' | 'lockedBy'>> & { deck?: string };
+type SkillOpts = Partial<Pick<SkillView, 'missed' | 'lockedBy' | 'skipped' | 'skippable'>> & { deck?: string };
 const skill = (id: string, state: SkillState, opts: SkillOpts = {}) =>
 	({ id, title: id.toUpperCase(), state, due: 0, missed: false, lockedBy: [], decks: [{ deckId: opts.deck ?? `${id}-deck`, deckTitle: '' }], ...opts }) as unknown as SkillView;
 const gate = (id: string, state: CheckpointView['state'], extra: Partial<CheckpointView> = {}) =>
@@ -98,9 +98,9 @@ describe('pathSheet', () => {
 	});
 
 	it('starts, not continues, a fresh path whose checkpoint cannot be sat at this level', () => {
-		const one = sheet(viewOf([path('p', [skill('read-binary', 'unexplored')], { checkpoints: [gate('x', 'locked', { sitting: 0 })] })]));
+		const one = sheet(viewOf([path('p', [skill('read-binary', 'unexplored', { skippable: true })], { checkpoints: [gate('x', 'locked', { sitting: 0 })] })]));
 		expect(one.primary.label).toBe('Start');
-		expect(one.skip).toBe('read-binary');
+		expect(one.skip).toEqual({ kind: 'skill', id: 'read-binary' });
 	});
 
 	it("links a failed sitting's review without a skill list when it retests the whole path", () => {
@@ -123,10 +123,51 @@ describe('pathSheet', () => {
 		expect(highlighted(sheet(view, 'p', 'skill:c'))).toEqual(['skill:b']);
 	});
 
-	it("offers 'I know this' only when Start opens an approved primer", () => {
-		expect(sheet(viewOf([path('p', [skill('read-binary', 'unexplored')])])).skip).toBe('read-binary');
-		expect(sheet(viewOf([path('p', [skill('read-binary', 'practicing')])])).skip).toBeNull();
+	it("offers 'I know this' only on an open skill the curriculum marks skippable", () => {
+		const primer = (state: SkillState, opts: SkillOpts = {}) => skill('read-binary', state, { skippable: true, ...opts });
+		expect(sheet(viewOf([path('p', [primer('unexplored')])])).skip).toEqual({ kind: 'skill', id: 'read-binary' });
+		expect(sheet(viewOf([path('p', [primer('practicing')])])).skip).toBeNull();
 		expect(sheet(viewOf([path('p', [skill('trace-scan', 'unexplored')])])).skip).toBeNull();
+		expect(sheet(viewOf([path('p', [skill('read-binary', 'unexplored')])])).skip).toBeNull();
+	});
+
+	it("offers 'I know this' for the whole path on an unstarted path marked skippable, and not once it has progress", () => {
+		const fresh = path('p', [skill('a', 'unexplored'), skill('b', 'unexplored')], { skippable: true, checkpoints: [gate('x', 'locked')] });
+		expect(sheet(viewOf([fresh])).skip).toEqual({ kind: 'path', id: 'p' });
+		const started = path('p', [skill('a', 'practicing'), skill('b', 'unexplored')], { skippable: true });
+		expect(sheet(viewOf([started])).skip).toBeNull();
+		const locked = path('p', [skill('a', 'unexplored')], { skippable: true, after: [{ id: 'q', title: 'Q', cleared: false } as PathView['after'][number]] });
+		expect(sheet(viewOf([locked], [path('q', [skill('q1', 'unexplored')])])).skip).toBeNull();
+	});
+
+	it('shows a skipped primer as an outlined row that stays tappable, and Start opens its lesson', () => {
+		const view = viewOf([path('p', [skill('read-binary', 'mastered', { skipped: true, skippable: true }), skill('b', 'unexplored')])]);
+		const one = sheet(view);
+		expect(one.rows.map((row) => [row.state, row.selectable])).toEqual([['skipped', true], ['open', true]]);
+		expect(highlighted(one)).toEqual(['skill:b']);
+		expect(one.primary).toEqual({ label: 'Continue', href: '/play/b-deck' });
+		const tapped = sheet(view, 'p', 'skill:read-binary');
+		expect(highlighted(tapped)).toEqual(['skill:read-binary']);
+		expect(tapped.ring).toBe('skill:read-binary');
+		expect(tapped.primary).toEqual({ label: 'Start', href: '/play/read-binary-deck' });
+		expect(tapped.skip).toBeNull();
+	});
+
+	it('shows a skipped path as all outlined rows, nothing highlighted, and Practice; any row can be tapped and started', () => {
+		const skipped = path('p', [skill('a', 'mastered', { skipped: true }), skill('b', 'mastered', { skipped: true })], {
+			skippable: true,
+			skipped: true,
+			checkpoints: [gate('x', 'passed', { skipped: true })]
+		});
+		const view = viewOf([skipped]);
+		const one = sheet(view);
+		expect(one.rows.map((row) => [row.state, row.selectable])).toEqual([['skipped', true], ['skipped', true], ['skipped', true]]);
+		expect(highlighted(one)).toEqual([]);
+		expect(one.ring).toBeNull();
+		expect(one.primary).toEqual({ label: 'Practice', href: practiceHref('p') });
+		expect(one.skip).toBeNull();
+		expect(sheet(view, 'p', 'skill:b').primary).toEqual({ label: 'Start', href: '/play/b-deck' });
+		expect(sheet(view, 'p', 'checkpoint:x').primary).toEqual({ label: 'Take exam', href: '/exam/x' });
 	});
 
 	it('has one working primary button in every state', () => {

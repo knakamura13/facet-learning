@@ -7,7 +7,7 @@ import { MAX_FLAGS, SYNC_PAGE, type SyncRequest } from '$lib/sync/protocol';
 import { runSync } from '$lib/sync/engine';
 import type { SyncApi } from '$lib/sync/api';
 import { KEYS, Repository } from '$lib/storage/repository';
-import type { Attempt, Flag, Save } from '$lib/storage/types';
+import type { Attempt, Flag, Save, Skip } from '$lib/storage/types';
 import { migrate, type Sql } from './db';
 import { createRepo, type Repo, type SessionUser } from './repo';
 import { POST as syncRoute } from '../../routes/api/sync/+server';
@@ -29,6 +29,8 @@ const attempt = (id: string, over: Partial<Attempt> = {}): Attempt => ({
 	correct: true,
 	...over
 });
+
+const skip = (id: string, over: Partial<Skip> = {}): Skip => ({ id, at: '2026-10-10T12:00:00.000Z', skip: { kind: 'skill', id: 'read-binary' }, ...over });
 
 const flag = (at: string, note: string, over: Partial<Flag> = {}): Flag => ({
 	id: 'deck/q1/question',
@@ -145,6 +147,45 @@ function contract(name: string, make: () => Promise<Repo>) {
 			await repo.sync(userId, { cursor: 0, attempts: [full], flags: [], saves: [] });
 			const back = await repo.sync(userId, { cursor: 0, attempts: [], flags: [], saves: [] });
 			expect(back.attempts.find((a) => a.id === 'full')).toEqual(full);
+		});
+
+		it('stores a skip once among the attempts, hands it back by cursor, and keeps it with its owner', async () => {
+			const user = await repo.upsertUser(`sub-${name}-skips`, 'k@example.com', null);
+			const empty = { flags: [], saves: [] };
+			const first = await repo.sync(user.id, { cursor: 0, attempts: [attempt('k1'), skip('k2')], ...empty });
+			expect(first.attempts).toEqual([attempt('k1'), skip('k2')]);
+			const repeat = await repo.sync(user.id, { cursor: first.cursor, attempts: [skip('k2'), skip('k3', { skip: { kind: 'path', id: 'growth-rates' } })], ...empty });
+			expect(repeat.attempts).toEqual([skip('k3', { skip: { kind: 'path', id: 'growth-rates' } })]);
+			expect((await repo.sync(otherId, { cursor: 0, attempts: [], ...empty })).attempts.some((entry) => entry.id.startsWith('k'))).toBe(false);
+		});
+
+		it('stores only the known fields of a skip sent to the route, and refuses a malformed one', async () => {
+			const user = await repo.upsertUser(`sub-${name}-route-skips`, 'rs@example.com', null);
+			const body = (attempts: unknown[]) => ({ cursor: 0, attempts, flags: [], saves: [] });
+			expect(await postSync(repo, user, body([{ ...skip('rs1'), junk: 'x' }]))).toBe(200);
+			expect((await repo.sync(user.id, { cursor: 0, attempts: [], flags: [], saves: [] })).attempts).toEqual([skip('rs1')]);
+			expect(await postSync(repo, user, body([skip('rs2', { skip: { kind: 'lesson', id: 'a' } as never })]))).toBe(400);
+			expect(await postSync(repo, user, body([{ ...skip('rs3'), at: 'now' }]))).toBe(400);
+			expect(await postSync(repo, user, body([{ id: 'rs4', at: skip('x').at, skip: 'read-binary' }]))).toBe(400);
+		});
+
+		it('carries a skip between two devices through the route, and a later answer there overrides it', async () => {
+			const user = await repo.upsertUser(`sub-${name}-skip-devices`, 'sd@example.com', null);
+			let now = new Date('2026-10-10T12:00:00.000Z');
+			const phone = deviceStore([], () => now);
+			const laptop = deviceStore([], () => now);
+			phone.recordSkip({ kind: 'skill', id: 'read-binary' });
+			await runSync(phone, routeApi(repo, user));
+			expect(await runSync(laptop, routeApi(repo, user))).toEqual({ status: 'ok', changed: true });
+			expect(laptop.skips().map((entry) => entry.skip)).toEqual([{ kind: 'skill', id: 'read-binary' }]);
+			expect(laptop.attempts()).toEqual([]);
+
+			now = new Date('2026-10-10T13:00:00.000Z');
+			laptop.recordAttempt({ deckId: 'deck', questionId: 'q1', pickedId: 'a', correct: false });
+			await runSync(laptop, routeApi(repo, user));
+			expect(await runSync(phone, routeApi(repo, user))).toEqual({ status: 'ok', changed: true });
+			expect(phone.log().map((entry) => entry.id)).toEqual(laptop.log().map((entry) => entry.id));
+			expect(phone.syncState().pending).toEqual([]);
 		});
 
 		it('keeps each user data separate', async () => {

@@ -1,7 +1,7 @@
 import type { Repo, SessionUser } from '$lib/server/repo';
 import { newestById } from '$lib/server/repo';
 import { SYNC_PAGE } from '$lib/sync/protocol';
-import type { Attempt, Flag, Save } from '$lib/storage/types';
+import type { Flag, LogEntry, Save } from '$lib/storage/types';
 import { isStorableText } from '$lib/storage/guards';
 
 /** Whether Postgres can hold the value as jsonb: no string or key in it has unstorable text. */
@@ -23,7 +23,7 @@ export function createMemoryRepo(): Repo {
 	let nextUserId = 1;
 	const users = new Map<string, SessionUser & { sub: string }>();
 	const sessions = new Map<string, { userId: number; expiresAt: Date }>();
-	const attempts = new Map<number, { seq: number; attempt: Attempt }[]>();
+	const attempts = new Map<number, { seq: number; attempt: LogEntry }[]>();
 	const flags = new Map<number, Map<string, Flag>>();
 	const saves = new Map<number, Map<string, Save>>();
 	let seq = 0;

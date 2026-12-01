@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Curriculum, CurriculumDrill, Disposition } from '$lib/content/curriculum';
-import type { Attempt } from '$lib/storage/types';
+import type { Attempt, Skip, SkipTarget } from '$lib/storage/types';
 import {
 	dispositionLabel,
 	drillsOfSkill,
@@ -166,6 +166,10 @@ describe('rollup', () => {
 		expect(rollup(['mastered', 'mastered'])).toBe('mastered');
 	});
 });
+
+function skip(target: SkipTarget, at = '2026-01-02T00:00:00.000Z', id = `skip-${target.kind}-${target.id}-${at}`): Skip {
+	return { id, at, skip: target };
+}
 
 function drill(questionId: string, pathId: string, disposition: CurriculumDrill['disposition']): CurriculumDrill {
 	return { questionId, deckId: 'deck', disposition, pathId, covers: [], depth: 'interview', note: 'Noted.' };
@@ -445,5 +449,113 @@ describe('examDrills', () => {
 		const paired = examDrills(path, drills);
 		expect(ids(paired, 'first')).toEqual(['c']);
 		expect(ids(paired, 'second')).toEqual(['a', 'b']);
+	});
+});
+
+describe('skips (#210)', () => {
+	/** `tree()` with alpha's first skill a primer, or the whole of alpha skippable. */
+	const marked = (what: 'primer' | 'path'): Curriculum => {
+		const base = tree();
+		const alpha = base.branches[0]!.paths[0]!;
+		const skills = what === 'primer' ? alpha.skills.map((one, index) => (index === 0 ? { ...one, skippable: true as const } : one)) : alpha.skills;
+		const paths = [{ ...alpha, skills, ...(what === 'path' ? { skippable: true as const } : {}) }];
+		return { ...base, branches: [{ ...base.branches[0]!, paths }, base.branches[1]!] };
+	};
+	const alphaOf = (curriculum: Curriculum, log: Parameters<typeof projectCurriculum>[1]) => projectCurriculum(curriculum, log, 'deep').branches[0]!.paths[0]!;
+	const betaOf = (curriculum: Curriculum, log: Parameters<typeof projectCurriculum>[1]) => projectCurriculum(curriculum, log, 'deep').branches[1]!.paths[0]!;
+
+	it('counts a skipped primer as done: mastered for gating, Skipped to read, the next skill lit, the path started', () => {
+		const alpha = alphaOf(marked('primer'), [skip({ kind: 'skill', id: 'a1' })]);
+		expect(alpha.main[0]).toMatchObject({ state: 'mastered', status: 'Skipped', skipped: true, skippable: true, lit: true });
+		expect(alpha.main[1]).toMatchObject({ state: 'unexplored', skipped: false, lit: true });
+		expect(alpha.skipped).toBe(false);
+		expect(projectCurriculum(marked('primer'), [skip({ kind: 'skill', id: 'a1' })], 'deep').state).toBe('practicing');
+	});
+
+	it('ignores a skip of a skill the curriculum does not mark skippable', () => {
+		const alpha = alphaOf(tree(), [skip({ kind: 'skill', id: 'a1' })]);
+		expect(alpha.main[0]).toMatchObject({ state: 'unexplored', skipped: false });
+	});
+
+	it('lets a later attempt on the skill decide, and keeps the skip against attempts that came before it', () => {
+		const curriculum = marked('primer');
+		const skipped = skip({ kind: 'skill', id: 'a1' }, '2026-01-02T00:00:00.000Z');
+		const before = attempt('a1q', false, '2026-01-01');
+		expect(alphaOf(curriculum, [before, skipped]).main[0]).toMatchObject({ state: 'mastered', skipped: true, missed: false });
+		const wrong = alphaOf(curriculum, [skipped, attempt('a1q', false, '2026-01-03')]).main[0]!;
+		expect(wrong).toMatchObject({ state: 'practicing', skipped: false, status: 'Practicing' });
+		const right = alphaOf(curriculum, [skipped, attempt('a1q', true, '2026-01-03')]).main[0]!;
+		expect(right).toMatchObject({ state: 'mastered', skipped: false, status: 'Mastered' });
+	});
+
+	it('does not let an attempt on another skill override a skip', () => {
+		const alpha = alphaOf(marked('primer'), [skip({ kind: 'skill', id: 'a1' }), attempt('a2q', false, '2026-01-03')]);
+		expect(alpha.main.map((one) => [one.state, one.skipped])).toEqual([['mastered', true], ['practicing', false]]);
+	});
+
+	it('gives real mastery the last word: a skip logged after the answers changes nothing', () => {
+		const alpha = alphaOf(marked('primer'), [attempt('a1q', true, '2026-01-01'), skip({ kind: 'skill', id: 'a1' }, '2026-01-02T00:00:00.000Z')]);
+		expect(alpha.main[0]).toMatchObject({ state: 'mastered', skipped: false, status: 'Mastered' });
+	});
+
+	it('reaches the same answer whatever order the log arrives in', () => {
+		const log = [attempt('a1q', false, '2026-01-01'), skip({ kind: 'skill', id: 'a1' }), attempt('a1q', true, '2026-01-03')];
+		const one = alphaOf(marked('primer'), log).main[0];
+		expect(alphaOf(marked('primer'), [...log].reverse()).main[0]).toEqual(one);
+		expect(one).toMatchObject({ state: 'mastered', skipped: false });
+	});
+
+	it('skips a whole path: every skill and the checkpoint read skipped, and the paths after it unlock', () => {
+		const curriculum = marked('path');
+		const log = [skip({ kind: 'path', id: 'alpha' })];
+		const alpha = alphaOf(curriculum, log);
+		expect(alpha.skipped).toBe(true);
+		expect(alpha.main.map((one) => [one.state, one.skipped])).toEqual([['mastered', true], ['mastered', true]]);
+		expect(alpha.checkpoints[0]).toMatchObject({ state: 'passed', status: 'Skipped', skipped: true, lit: true });
+		const beta = betaOf(curriculum, log);
+		expect(beta.after[0]).toMatchObject({ cleared: true, mastered: true });
+		expect(beta.main[0]!.lockedBy).toEqual([]);
+		expect(betaOf(curriculum, []).main[0]!.lockedBy).toEqual([{ id: 'alpha', title: 'Alpha' }]);
+	});
+
+	it('skipped skills count toward a converging exam: it opens once the other branch is mastered', () => {
+		const curriculum = marked('path');
+		const log = [skip({ kind: 'path', id: 'alpha' }), attempt('b1q', true, '2026-01-03'), attempt('forkq', true, '2026-01-04')];
+		expect(betaOf(curriculum, log).checkpoints[0]).toMatchObject({ state: 'available', remaining: [] });
+	});
+
+	it('ignores a path skip for a path the curriculum does not mark skippable', () => {
+		const alpha = alphaOf(tree(), [skip({ kind: 'path', id: 'alpha' })]);
+		expect(alpha.skipped).toBe(false);
+		expect(alpha.main[0]!.state).toBe('unexplored');
+	});
+
+	it('undoes a path skip one row at a time: an answer on a skill brings back that skill, and the path stops reading skipped', () => {
+		const curriculum = marked('path');
+		const log = [skip({ kind: 'path', id: 'alpha' }), attempt('a1q', false, '2026-01-03')];
+		const alpha = alphaOf(curriculum, log);
+		expect(alpha.skipped).toBe(false);
+		expect(alpha.main.map((one) => [one.state, one.skipped])).toEqual([['practicing', false], ['mastered', true]]);
+		// The first skill is no longer mastered, so what waits on it locks again.
+		expect(alpha.checkpoints[0]).toMatchObject({ skipped: true, state: 'passed' });
+	});
+
+	it("brings back a skipped checkpoint's own result once its exam is attempted", () => {
+		const curriculum = marked('path');
+		const wrong = alphaOf(curriculum, [skip({ kind: 'path', id: 'alpha' }), attempt('alpha-exam-q', false, '2026-01-03')]);
+		expect(wrong.checkpoints[0]).toMatchObject({ skipped: false, state: 'available' });
+		const passed = alphaOf(curriculum, [skip({ kind: 'path', id: 'alpha' }), attempt('alpha-exam-q', true, '2026-01-03')]);
+		expect(passed.checkpoints[0]).toMatchObject({ skipped: false, state: 'passed', status: 'Passed' });
+	});
+
+	it('takes the latest of several skips, so skipping again after an attempt stands', () => {
+		const curriculum = marked('primer');
+		const log = [skip({ kind: 'skill', id: 'a1' }, '2026-01-02T00:00:00.000Z'), attempt('a1q', false, '2026-01-03'), skip({ kind: 'skill', id: 'a1' }, '2026-01-04T00:00:00.000Z')];
+		expect(alphaOf(curriculum, log).main[0]).toMatchObject({ state: 'mastered', skipped: true });
+	});
+
+	it('is not an answer: the schedule, the miss marks and the due count never see a skip', () => {
+		const withSkip = projectCurriculum(marked('primer'), [skip({ kind: 'skill', id: 'a1' })], 'deep', new Map(), '2026-02-01').branches[0]!.paths[0]!;
+		expect(withSkip.main[0]).toMatchObject({ due: 0, missed: false });
 	});
 });

@@ -16,6 +16,7 @@
 	import Icon from './Icon.svelte';
 	import Shapes from './Shapes.svelte';
 	import { glyphShapes, statusLabel, type CheckpointState, type NodeState } from './glyphs';
+	import type { SkipTarget } from '$lib/storage/types';
 	import type { PathSheet, SheetRow } from './pathSheet';
 	import { branchColor } from './palette';
 
@@ -37,8 +38,8 @@
 		width?: number;
 		onclose: () => void;
 		onselect: (key: string) => void;
-		/** 'I know this' on a primer (#210). Without it the footer keeps one button. */
-		onskip?: (skillId: string) => void;
+		/** 'I know this' on a primer or a skippable path (#210). Without it the footer keeps one button. */
+		onskip?: (target: SkipTarget) => void;
 	} = $props();
 
 	const hue = $derived(branchColor(sheet.branchId));

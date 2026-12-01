@@ -1,4 +1,4 @@
-import type { Attempt, Flag, Save } from '$lib/storage/types';
+import type { Flag, LogEntry, Save } from '$lib/storage/types';
 
 /** The wire format of `POST /api/sync`, shared by the browser and the server. */
 
@@ -18,8 +18,8 @@ export const MAX_CURSOR = 2_147_483_647;
 export interface SyncRequest {
 	/** The newest server position this device has received. */
 	cursor: number;
-	/** Attempts the server has not acknowledged yet. */
-	attempts: Attempt[];
+	/** Attempt-log events (answers and skips) the server has not acknowledged yet. */
+	attempts: LogEntry[];
 	/** Flags, deletions included, the server has not acknowledged, batched under `MAX_FLAGS` and the body cap. */
 	flags: Flag[];
 	/** Review-later saves, tombstones included, the server has not acknowledged, batched like flags. */
@@ -30,8 +30,8 @@ export interface SyncRequest {
 export interface SyncPage {
 	/** Pass back as `cursor` on the next request. */
 	cursor: number;
-	/** Attempts the server holds past the request's cursor. May include ones this device just sent. */
-	attempts: Attempt[];
+	/** Attempt-log events the server holds past the request's cursor. May include ones this device just sent. */
+	attempts: LogEntry[];
 	flags: Flag[];
 	/** Every save the server holds, tombstones included. */
 	saves: Save[];

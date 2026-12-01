@@ -8,7 +8,7 @@
  */
 
 import { SYNC_PAGE, type SyncPage, type SyncRequest } from '$lib/sync/protocol';
-import type { Attempt, Flag, Save } from '$lib/storage/types';
+import type { Flag, LogEntry, Save } from '$lib/storage/types';
 import type { Sql } from './db';
 
 export interface SessionUser {
@@ -28,7 +28,7 @@ export interface Repo {
 	/**
 	 * Stores the request's attempts (ignoring ids already held), and flags and
 	 * saves (the newer copy wins), then returns what the device is missing.
-	 * Precondition: every record has been through `parseAttempt`, `parseFlag` or `parseSave`.
+	 * Precondition: every record has been through `parseLogEntry`, `parseFlag` or `parseSave`.
 	 */
 	sync(userId: number, request: SyncRequest): Promise<SyncPage>;
 }
@@ -132,7 +132,7 @@ export function createRepo(sql: Sql): Repo {
 					`;
 				}
 
-				const attempts = await tx<{ seq: number; data: Attempt }[]>`
+				const attempts = await tx<{ seq: number; data: LogEntry }[]>`
 					SELECT seq, data FROM attempts
 					WHERE user_id = ${userId} AND seq > ${request.cursor}
 					ORDER BY seq

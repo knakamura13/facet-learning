@@ -4,8 +4,9 @@
  * by `svgPath`, so the tree and the HTML rows show the same pixels.
  *
  * Standard shapes, no legend: empty circle = not started, half-filled = started, filled with a check
- * = done, rose with "!" = missed, lock = locked. A checkpoint is a diamond with a flag when its exam is
- * ready, filled with a check when passed, rose with an "x" when failed. A checkpoint takes its path's
+ * = done, an outlined check in the branch hue, unfilled, = skipped ('I know this', #210), rose with "!" =
+ * missed, lock = locked. A checkpoint is a diamond with a flag when its exam is ready, filled with a
+ * check when passed, an outlined check when skipped, rose with an "x" when failed. A checkpoint takes its path's
  * branch color, like the skills around it.
  *
  * Clean at any zoom: closed outlines have no line caps (so a translucent stroke never doubles where it
@@ -48,9 +49,9 @@ export interface TextShape {
 export type Shape = PathShape | TextShape;
 
 /** A tree node's status. `failed` is a path whose exam was failed; it reads as "needs attention". */
-export type NodeState = 'open' | 'practicing' | 'mastered' | 'missed' | 'failed' | 'locked' | 'planned';
+export type NodeState = 'open' | 'practicing' | 'mastered' | 'skipped' | 'missed' | 'failed' | 'locked' | 'planned';
 /** `sealed`: its skills are not all mastered yet. `locked`: the whole path is locked. */
-export type CheckpointState = 'available' | 'passed' | 'failed' | 'sealed' | 'locked';
+export type CheckpointState = 'available' | 'passed' | 'skipped' | 'failed' | 'sealed' | 'locked';
 export type GlyphKind = 'skill' | 'path' | 'branch' | 'checkpoint';
 
 export interface GlyphOptions {
@@ -65,6 +66,7 @@ const NODE_LABEL: Record<NodeState, string> = {
 	open: 'Not started',
 	practicing: 'Started',
 	mastered: 'Done',
+	skipped: 'Skipped',
 	missed: 'Missed',
 	failed: 'Needs attention',
 	locked: 'Locked',
@@ -74,6 +76,7 @@ const NODE_LABEL: Record<NodeState, string> = {
 const CHECKPOINT_LABEL: Record<CheckpointState, string> = {
 	available: 'Ready',
 	passed: 'Passed',
+	skipped: 'Skipped',
 	failed: 'Failed',
 	sealed: 'Locked',
 	locked: 'Locked'
@@ -199,7 +202,7 @@ export function dueShapes(x: number, y: number, r: number, due: number): Shape[]
 function checkpointShapes(x: number, y: number, r: number, state: CheckpointState, color: string): Shape[] {
 	const s = r * 1.15;
 	const diamond = roundRect(x - s, y - s, s * 2, s * 2, s * 0.25, Math.PI / 4, x, y);
-	const tone = state === 'passed' || state === 'available' ? color : state === 'failed' ? MISSED : MUTED;
+	const tone = state === 'passed' || state === 'available' || state === 'skipped' ? color : state === 'failed' ? MISSED : MUTED;
 	const body: Shape =
 		state === 'passed'
 			? { kind: 'path', segs: diamond, fill: color }
@@ -207,7 +210,9 @@ function checkpointShapes(x: number, y: number, r: number, state: CheckpointStat
 	const mark =
 		state === 'passed'
 			? checkShapes(x, y, r * 0.7, ON_FILL)
-			: state === 'available'
+			: state === 'skipped'
+				? checkShapes(x, y, r * 0.7, color)
+				: state === 'available'
 				? flagShapes(x, y, r * 0.62, color)
 				: state === 'failed'
 					? crossShapes(x, y, r * 0.62, MISSED)
@@ -222,7 +227,7 @@ function nodeShapes(kind: Exclude<GlyphKind, 'checkpoint'>, x: number, y: number
 		? hexA(color, 0.95)
 		: alert
 			? MISSED
-			: state === 'practicing' || state === 'open'
+			: state === 'practicing' || state === 'open' || state === 'skipped'
 				? color
 				: state === 'planned'
 					? hexA(color, 0.5)
@@ -239,7 +244,7 @@ function nodeShapes(kind: Exclude<GlyphKind, 'checkpoint'>, x: number, y: number
 	];
 	const { mastered = 0, total = 0 } = options;
 	// The ring starts empty rather than as a zero-length arc, which round caps would draw as a dot.
-	if (kind === 'path' && total > 0 && mastered > 0 && !filled && state !== 'locked') {
+	if (kind === 'path' && total > 0 && mastered > 0 && !filled && state !== 'locked' && state !== 'skipped') {
 		const a0 = -Math.PI / 2;
 		shapes.push({
 			kind: 'path',
@@ -250,6 +255,7 @@ function nodeShapes(kind: Exclude<GlyphKind, 'checkpoint'>, x: number, y: number
 		});
 	}
 	if (filled) shapes.push(...checkShapes(x, y, r * 0.5, ON_FILL));
+	else if (state === 'skipped') shapes.push(...checkShapes(x, y, r * 0.5, color));
 	else if (alert) shapes.push(...bangShapes(x, y, r * 0.55, MISSED));
 	else if (state === 'locked') shapes.push(...lockShapes(x, y + r * 0.05, r * 0.5, MUTED));
 	// A path with its progress ring shows progress there; without one it takes the started half-disc
@@ -284,7 +290,7 @@ export function glyphShapes(kind: GlyphKind, x: number, y: number, r: number, st
  */
 export function glyphExtent(kind: GlyphKind, state: NodeState | CheckpointState, r: number, options: GlyphOptions = {}): number {
 	let reach = kind === 'checkpoint' ? r * 1.15 * Math.SQRT2 + 1 : r + 2;
-	if (kind === 'path' && options.total && options.mastered && state !== 'mastered' && state !== 'locked') {
+	if (kind === 'path' && options.total && options.mastered && state !== 'mastered' && state !== 'locked' && state !== 'skipped') {
 		reach = r + Math.max(3, r * 0.28) + Math.max(2, r * 0.16) / 2 + 1;
 	}
 	if (options.due && kind !== 'branch') reach = Math.max(reach, r * 0.78 * Math.SQRT2 + badgeRadius(r) + 1.5);

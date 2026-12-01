@@ -12,6 +12,7 @@ paths:
     levels:
       - id: push-pop-recent
         title: Push and pop the most recent item
+        skippable: true
       - id: match-closer
         title: Match a closer
       - id: inspect-final-stack

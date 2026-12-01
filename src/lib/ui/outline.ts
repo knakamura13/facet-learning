@@ -69,7 +69,7 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 					branchId: branch.id,
 					action: open ? 'link' : 'none',
 					href: failed ? examReviewHref(checkpoint.id, checkpoint.retest.length === all ? [] : checkpoint.retest) : open ? `/exam/${checkpoint.id}` : null,
-					status: failed ? 'checkpoint, failed, retake tomorrow' : `checkpoint, ${checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}`,
+					status: failed ? 'checkpoint, failed, retake tomorrow' : `checkpoint, ${checkpoint.skipped ? 'skipped' : checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}`,
 					pending: open && checkpoint.state === 'available' && !failed,
 					children: []
 				};

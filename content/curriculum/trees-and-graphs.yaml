@@ -133,6 +133,7 @@ paths:
     levels:
       - id: name-tree-parts
         title: Identify root, child, and subtree
+        skippable: true
       - id: trace-visit-order
         title: Trace visit order
       - id: height-versus-count

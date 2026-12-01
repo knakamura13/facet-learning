@@ -17,6 +17,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
 	import type { TreeView } from '$lib/domain/mastery';
+	import type { SkipTarget } from '$lib/storage/types';
 	import { APP_NAME } from '$lib/config';
 	import { status } from '$lib/nav/status.svelte';
 	import HomeNotices from './HomeNotices.svelte';
@@ -57,7 +58,8 @@
 		layout,
 		view,
 		ready,
-		open = $bindable(null)
+		open = $bindable(null),
+		onskip
 	}: {
 		layout: TreeLayout;
 		view: TreeView;
@@ -65,6 +67,8 @@
 		ready: boolean;
 		/** The open path's id. */
 		open?: string | null;
+		/** 'I know this' on the open path's sheet (#210): the page records the skip in the attempt log. */
+		onskip?: (target: SkipTarget) => void;
 	} = $props();
 
 	let box = $state({ w: 0, h: 0 });
@@ -828,6 +832,7 @@
 				bind:width={panelSize.w}
 				onclose={closePanel}
 				onselect={(key) => (selectedRow = key)}
+				{onskip}
 			/>
 		</div>
 	{/if}

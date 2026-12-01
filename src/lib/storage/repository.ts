@@ -1,8 +1,8 @@
 import { localDay } from '$lib/domain/days';
 import { cardKey } from '$lib/domain/srs';
-import { cleanNote, compareAttempts, parseAttempt, parseSave, readAttempt, readFlag } from './guards';
+import { cleanNote, compareAttempts, parseLogEntry, parseSave, readFlag, readLogEntry } from './guards';
 import { MAX_CURSOR } from '$lib/sync/protocol';
-import type { Attempt, Flag, FlagStage, QuestionRef, Save } from './types';
+import { isAnswer, isSkip, type Attempt, type Flag, type FlagStage, type LogEntry, type QuestionRef, type Save, type Skip, type SkipTarget } from './types';
 
 /** The slice of the Web Storage API this app uses. */
 export interface KeyValueStore {
@@ -20,7 +20,8 @@ export const KEYS = {
 /**
  * Oldest attempts are dropped beyond this, so storage cannot grow without bound.
  * Devices keep the same newest slice of the same history, so they still agree
- * on the schedule after trimming.
+ * on the schedule after trimming. Skips are never dropped: there are few, and
+ * one lost would lock paths the learner skipped.
  */
 export const MAX_ATTEMPTS = 10_000;
 
@@ -30,7 +31,7 @@ export interface SyncState {
 	account: number | null;
 	/** The newest server position this device has received. */
 	cursor: number;
-	/** Local attempts the server has not acknowledged yet. */
+	/** Ids of local log events (attempts and skips) the server has not acknowledged yet. */
 	pending: string[];
 	/** Ids of local flags (edits and deletions) the server has not acknowledged yet. */
 	pendingFlags: string[];
@@ -119,24 +120,37 @@ export class Repository {
 		}
 	}
 
-	attempts(): Attempt[] {
+	/** Every event in the attempt log, answers and skips, in replay order. */
+	log(): LogEntry[] {
 		const parsed = this.#readJson(KEYS.attempts);
 		if (!Array.isArray(parsed)) return [];
-		const byId = new Map<string, Attempt>();
+		const byId = new Map<string, LogEntry>();
 		for (const raw of parsed) {
-			const attempt = readAttempt(raw);
-			if (attempt && !byId.has(attempt.id)) byId.set(attempt.id, attempt);
+			const entry = readLogEntry(raw);
+			if (entry && !byId.has(entry.id)) byId.set(entry.id, entry);
 		}
 		return [...byId.values()].sort(compareAttempts);
 	}
 
-	#writeAttempts(attempts: Attempt[]): void {
-		const kept = [...attempts].sort(compareAttempts).slice(-MAX_ATTEMPTS);
+	/** The answers in the log. A skip is not one: the schedule and statistics never see it. */
+	attempts(): Attempt[] {
+		return this.log().filter(isAnswer);
+	}
+
+	/** The skips in the log, oldest first. */
+	skips(): Skip[] {
+		return this.log().filter(isSkip);
+	}
+
+	#writeLog(entries: LogEntry[]): void {
+		const sorted = [...entries].sort(compareAttempts);
+		const answers = sorted.filter(isAnswer).slice(-MAX_ATTEMPTS);
+		const kept = [...answers, ...sorted.filter(isSkip)].sort(compareAttempts);
 		this.#write(KEYS.attempts, kept);
-		// A pending id whose attempt was trimmed or dropped can never be sent, so forget it.
+		// A pending id whose event was trimmed or dropped can never be sent, so forget it.
 		const meta = this.#readSyncMeta();
 		if (!meta) return;
-		const held = new Set(kept.map((attempt) => attempt.id));
+		const held = new Set(kept.map((entry) => entry.id));
 		const pending = meta.pending.filter((id) => held.has(id));
 		if (pending.length !== meta.pending.length) this.#write(KEYS.sync, { ...meta, pending });
 	}
@@ -149,11 +163,22 @@ export class Repository {
 			at: now.toISOString(),
 			day: localDay(now)
 		};
-		this.#writeAttempts([...this.attempts(), attempt]);
-		// Before the first sync every attempt counts as pending, so there is nothing to add.
-		const meta = this.#readSyncMeta();
-		if (meta) this.#write(KEYS.sync, { ...meta, pending: [...meta.pending, attempt.id] });
+		this.#append(attempt);
 		return attempt;
+	}
+
+	/** 'I know this': records the skip as its own event in the log, to sync like an attempt. */
+	recordSkip(target: SkipTarget): Skip {
+		const skip: Skip = { id: this.#newId(), at: this.#now().toISOString(), skip: { kind: target.kind, id: target.id } };
+		this.#append(skip);
+		return skip;
+	}
+
+	#append(entry: LogEntry): void {
+		this.#writeLog([...this.log(), entry]);
+		// Before the first sync every event counts as pending, so there is nothing to add.
+		const meta = this.#readSyncMeta();
+		if (meta) this.#write(KEYS.sync, { ...meta, pending: [...meta.pending, entry.id] });
 	}
 
 	#all<T extends { id: string; at: string; removed?: true }>(records: Records<T>): T[] {
@@ -279,7 +304,7 @@ export class Repository {
 		return {
 			account,
 			cursor: 0,
-			pending: this.attempts().map((attempt) => attempt.id),
+			pending: this.log().map((entry) => entry.id),
 			pendingFlags: this.allFlags().map((flag) => flag.id),
 			pendingSaves: this.allSaves().map((save) => save.id)
 		};
@@ -303,10 +328,11 @@ export class Repository {
 		return meta !== null;
 	}
 
-	pendingAttempts(limit: number): Attempt[] {
+	/** Log events, skips included, that the server has not acknowledged. */
+	pendingAttempts(limit: number): LogEntry[] {
 		const pending = new Set(this.syncState().pending);
-		return this.attempts()
-			.filter((attempt) => pending.has(attempt.id))
+		return this.log()
+			.filter((entry) => pending.has(entry.id))
 			.slice(0, limit);
 	}
 
@@ -335,15 +361,15 @@ export class Repository {
 		/** Absent when the request carried none. */
 		sentSaves?: readonly Save[];
 		cursor: number;
-		attempts: Attempt[];
+		attempts: LogEntry[];
 		flags: Flag[];
 		/** Absent when the response carried none. */
 		saves?: Save[];
 	}): boolean {
 		const before = this.syncState();
 		const acknowledged = new Set(result.sent);
-		const local = this.attempts();
-		const known = new Set(local.map((attempt) => attempt.id));
+		const local = this.log();
+		const known = new Set(local.map((entry) => entry.id));
 		this.#write(KEYS.sync, {
 			account: before.account,
 			cursor: Math.max(before.cursor, result.cursor),
@@ -358,11 +384,11 @@ export class Repository {
 		// The server's records go through the same checks as local storage, so only what
 		// the readers keep is written, and only that counts as a change.
 		const incoming = result.attempts
-			.map(parseAttempt)
-			.filter((attempt) => attempt !== null)
-			.filter((attempt) => !known.has(attempt.id));
+			.map(parseLogEntry)
+			.filter((entry) => entry !== null)
+			.filter((entry) => !known.has(entry.id));
 		if (incoming.length > 0) {
-			this.#writeAttempts([...local, ...incoming]);
+			this.#writeLog([...local, ...incoming]);
 			changed = true;
 		}
 

@@ -34,6 +34,7 @@ The app is being rebuilt as a branching skill tree with lessons, checkpoint exam
 - Every question in `content/decks` must be mapped to a skill path in `content/curriculum/<branch>.yaml`, or the build fails. The mapping fields are in `content/README.md` ("Mapping a deck onto the tree").
 - A question has one of four formats: multiple choice, tap-cell, drag-pointers or step-trace. Schemas are in `src/lib/content/schema.ts` and authoring notes in `content/README.md`. A new format must make the learner produce the answer and explain each wrong answer in place (#18), and must work by touch and by mouse and keyboard, in portrait and landscape (#15).
 - Skill state, exam passing, locking and review are derived from the attempt log in `src/lib/domain/mastery.ts` and `exam.ts`. Store nothing for them. The design is on #32 (exams) and #19 (review).
+- 'I know this' (#152, #210) is a `Skip` event in the same attempt log (`recordSkip`), exchanged by id like an attempt, and never an answer: `attempts()` leaves it out and `log()` holds both. `projectCurriculum` counts a skippable skill or path as done for gating until an attempt on its own drills has a later `at`, so starting the skipped row is the undo. Which skills and paths can be skipped is `skippable` in the curriculum YAML.
 - Open work: undrafted paths #62, topics no path teaches #64, fresh review variants #41, the app icon #28.
 - Lessons, drills and exams are planned and written by Opus 5.5 High sub-agents (the owner's rule), then reviewed adversarially.
 

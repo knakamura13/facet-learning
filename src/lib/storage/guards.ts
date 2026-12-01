@@ -1,5 +1,5 @@
 import { DAY_PATTERN, localDay } from '$lib/domain/days';
-import { MAX_NOTE_LENGTH, type Attempt, type Flag, type Save } from './types';
+import { MAX_NOTE_LENGTH, type Attempt, type Flag, type LogEntry, type Save, type Skip } from './types';
 
 /**
  * Shape checks shared by the browser store and the sync API. Anything that
@@ -128,6 +128,37 @@ export function readAttempt(value: unknown): Attempt | null {
 	return parseAttempt(upgraded);
 }
 
+/** A skip as it travels between devices: an id, a time and a target, nothing else. */
+export function isSkipRecord(value: unknown): value is Skip {
+	if (!isRecord(value) || !isRecord(value.skip)) return false;
+	return (
+		isId(value.id) &&
+		isIsoTime(value.at) &&
+		(value.skip.kind === 'skill' || value.skip.kind === 'path') &&
+		isId(value.skip.id)
+	);
+}
+
+/** A well-formed skip rebuilt from its known fields only. Null when `isSkipRecord` rejects it. */
+export function parseSkip(value: unknown): Skip | null {
+	if (!isSkipRecord(value)) return null;
+	const { id, at, skip } = value;
+	return { id, at, skip: { kind: skip.kind, id: skip.id } };
+}
+
+/**
+ * An attempt-log event from the wire: an answer or a skip. A record that carries a `skip` is judged
+ * as a skip only, so a malformed one is dropped rather than half-read as an answer.
+ */
+export function parseLogEntry(value: unknown): LogEntry | null {
+	return isRecord(value) && 'skip' in value ? parseSkip(value) : parseAttempt(value);
+}
+
+/** Reads a log event from browser storage: a skip as stored, an answer through `readAttempt`'s upgrades. */
+export function readLogEntry(value: unknown): LogEntry | null {
+	return isRecord(value) && 'skip' in value ? parseSkip(value) : readAttempt(value);
+}
+
 export function isFlag(value: unknown): value is Flag {
 	if (!isRecord(value)) return false;
 	return (
@@ -188,7 +219,7 @@ export function parseSave(value: unknown): Save | null {
 }
 
 /** Orders attempts by time, then id, so every device replays the same sequence. */
-export function compareAttempts(a: Attempt, b: Attempt): number {
+export function compareAttempts(a: Pick<LogEntry, 'at' | 'id'>, b: Pick<LogEntry, 'at' | 'id'>): number {
 	if (a.at !== b.at) return a.at < b.at ? -1 : 1;
 	if (a.id !== b.id) return a.id < b.id ? -1 : 1;
 	return 0;
