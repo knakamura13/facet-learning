@@ -176,6 +176,11 @@
 		background: var(--color-surface-card);
 	}
 
+	/* Desktop menu (frame 49091): 232 wide. */
+	:global([data-layout='desktop']) .menu {
+		min-width: 232px;
+	}
+
 	.item {
 		display: flex;
 		align-items: center;

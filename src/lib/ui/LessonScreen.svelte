@@ -91,6 +91,9 @@
 		if (shown) untrack(() => markHintSeen(shown));
 	});
 
+	// Whether anything sits under the answers: Check, the feedback panel, or the tap hint.
+	const hasFoot = $derived(Boolean(view?.verdict) || !atOnce || hint === 'tapToCheck');
+
 	// Every step of a trace but the last goes on to the next step.
 	const nextAction = $derived(view?.trace && view.trace.step < view.trace.total ? 'Next step' : 'Continue');
 
@@ -169,10 +172,12 @@
 	$effect(() => {
 		const line = view?.trace?.line;
 		const column = askColumn;
-		if (!line || !column) return;
+		// Tracked: a rotation into landscape, and a new step on the same line, center it again.
+		void lesson.stepKey;
+		if (!line || !column || !twoColumns.current) return;
 		void tick().then(() => {
 			const current = column.querySelector<HTMLElement>('[aria-current="step"]');
-			if (!current || !landscape()) return;
+			if (!current) return;
 			const box = column.getBoundingClientRect();
 			const at = current.getBoundingClientRect();
 			const top = column.scrollTop + at.top - box.top - (box.height - at.height) / 2;
@@ -300,7 +305,7 @@
 					{/if}
 					{#if view.code}<CodeBlock code={view.code} current={view.trace?.line ?? undefined} />{/if}
 					</div>
-					<div class="answer-pane" {...pane('Answers')}>
+					<div class="answer-pane" class:to-edge={!hasFoot} {...pane('Answers')}>
 					{#if view.format === 'step-trace' && view.board && view.trace}
 						{#key lesson.stepKey}
 							<StepTrace
@@ -537,7 +542,7 @@
 
 	/* Desktop lesson states (frames 49089 to 49093): the top bar starts 40px down, and the content
 	   38px under its segments. */
-	:global([data-layout='desktop']) .top {
+	:global([data-layout='desktop']) .top:not(.noticed) {
 		padding-top: 40px;
 		padding-bottom: 14px;
 	}
@@ -549,7 +554,8 @@
 	:global([data-layout='landscape']) .playing {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		grid-template-rows: auto minmax(0, 1fr) minmax(0, auto);
+		/* The answers keep at least one tile in sight (16 + 58); the footer takes the rest and scrolls past it. */
+		grid-template-rows: auto minmax(74px, 1fr) minmax(0, auto);
 		column-gap: var(--space-6);
 		height: 100dvh;
 		min-height: 0;
@@ -560,6 +566,15 @@
 	:global([data-layout='landscape']) .playing .top {
 		grid-column: 1 / -1;
 		padding-bottom: 0;
+	}
+
+	/* Landscape offline box (frame 49383): 4px under the segments, the columns 20px under it. */
+	:global([data-layout='landscape']) .playing .top.noticed {
+		padding-bottom: var(--space-1);
+	}
+
+	:global([data-layout='landscape']) .playing .top.noticed .notice-slot :global(.notice) {
+		margin-top: var(--space-1);
 	}
 
 	:global([data-layout='landscape']) .playing .column,
@@ -616,6 +631,11 @@
 		padding-bottom: var(--space-4);
 	}
 
+	/* With nothing under it (a step-trace, or answers on tap), it keeps clear of the home indicator. */
+	:global([data-layout='landscape']) .playing .answer-pane.to-edge {
+		padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+	}
+
 	/* Drag-pointers: the board is centered in the answer column (frame 48938). Auto margins center
 	   it without cutting off a board taller than the column. */
 	:global([data-layout='landscape']) .playing .board {
@@ -630,6 +650,12 @@
 		grid-row: 3;
 		min-height: 0;
 		overflow-y: auto;
+	}
+
+	/* Frames 41328 and 48938: 20px under Check, or the safe area when it is taller. */
+	:global([data-layout='landscape']) .playing .foot :global(.footer),
+	:global([data-layout='landscape']) .playing .foot :global(.panel) {
+		padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
 	}
 
 	:global([data-layout='landscape']) .playing .foot > :global(*),

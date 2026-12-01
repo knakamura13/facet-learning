@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { answerRight, deck, onScreen, panel, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
+import { answerRight, deck, onScreen, optionLabel, panel, pick, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
 
 /** A multiple-choice question, so the answer column holds tiles. */
 const openChoice = (page: Page) => reach(page, deck.id, questions[0]!.id).then(() => settled(page));
@@ -39,7 +39,7 @@ test.describe('landscape 844x390', () => {
 		const check = await box(primary(page));
 		expect(Math.abs(check.x - firstTile.x)).toBeLessThan(1);
 		expect(Math.abs(check.width - firstTile.width)).toBeLessThan(1);
-		expect(check.y + check.height).toBeLessThanOrEqual(390);
+		expect(390 - (check.y + check.height)).toBeCloseTo(20, 0);
 		expect(check.y).toBeGreaterThan(heading.y + 200);
 		expect(await pageScrolls(page)).toBe(false);
 		// The answer column ends above the footer and scrolls to its last answer.
@@ -47,7 +47,7 @@ test.describe('landscape 844x390', () => {
 		const lastTile = page.locator('fieldset').first().locator('label').last();
 		await lastTile.scrollIntoViewIfNeeded();
 		expect((await box(lastTile)).y + (await box(lastTile)).height).toBeLessThanOrEqual(check.y);
-		expect(await column.evaluate((node) => node.scrollHeight >= node.clientHeight)).toBe(true);
+		expect(await column.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
 		expect(await violations(page)).toEqual([]);
 	});
 
@@ -60,7 +60,11 @@ test.describe('landscape 844x390', () => {
 		const sheet = await box(panel(page));
 		const right = await box(answer(page));
 		expect(Math.abs(sheet.x - (right.x + 4))).toBeLessThan(1);
-		expect(sheet.y + sheet.height).toBeLessThanOrEqual(390 + 0.5);
+		// The footer ends at the bottom edge; a panel taller than its room scrolls to Continue.
+		expect((await box(page.locator('.foot'))).y + (await box(page.locator('.foot'))).height).toBeLessThanOrEqual(390 + 0.5);
+		await primary(page).scrollIntoViewIfNeeded();
+		await expect(primary(page)).toBeInViewport({ ratio: 1 });
+		await expect(page.locator('fieldset label').first()).toBeInViewport();
 		await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 		expect(await pageScrolls(page)).toBe(false);
 		expect(await violations(page)).toEqual([]);
@@ -122,10 +126,65 @@ test.describe('landscape 667x320', () => {
 		await expect.poll(centered).toBe(true);
 		expect(await pageScrolls(page)).toBe(false);
 	});
+
+	test('a long explanation scrolls inside the feedback panel and leaves both columns in sight', async ({ page }) => {
+		// The wrong answer with the longest explanation in the deck.
+		const [question, wrong] = questions
+			.flatMap((one) => one.options.filter((option) => option.id !== one.correct).map((option) => [one, option] as const))
+			.sort((a, b) => b[1].explanation.length - a[1].explanation.length)[0]!;
+		await reach(page, deck.id, question.id);
+		await settled(page);
+		await pick(page, optionLabel(question, wrong.id));
+		await primary(page).click();
+		await expect(panel(page)).toBeVisible();
+		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+		// One answer stays in sight above the panel, and Continue is reachable by scrolling the panel.
+		const top = await box(page.locator('.foot'));
+		expect(top.y).toBeGreaterThanOrEqual(58 + 74 - 0.5);
+		await primary(page).scrollIntoViewIfNeeded();
+		await expect(primary(page)).toBeInViewport({ ratio: 1 });
+		expect(await pageScrolls(page)).toBe(false);
+	});
+});
+
+test.describe('landscape 844x390 offline', () => {
+	test.use({ viewport: { width: 844, height: 390 } });
+
+	test('the offline box sits 4px under the segments, and both columns 20px under it', async ({ page }) => {
+		await openChoice(page);
+		const notice = page.locator('.notice').first();
+		await expect(async () => {
+			await page.context().setOffline(true);
+			await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+			await expect(notice).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		const bar = await box(page.getByRole('progressbar', { name: 'Lesson progress' }));
+		const frame = await box(notice);
+		expect(frame.y - (bar.y + bar.height)).toBeCloseTo(4, 0);
+		expect((await box(page.getByRole('heading', { level: 1 }))).y - (frame.y + frame.height)).toBeCloseTo(20, 0);
+		expect((await box(page.locator('fieldset label').first())).y - (frame.y + frame.height)).toBeCloseTo(20, 0);
+	});
 });
 
 test.describe('desktop 1440x900', () => {
 	test.use({ viewport: { width: 1440, height: 900 } });
+
+	test('offline, the box sits 16px under the segments and the content 24px under it', async ({ page }) => {
+		await openChoice(page);
+		const notice = page.locator('.notice').first();
+		await expect(async () => {
+			await page.context().setOffline(true);
+			await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+			await expect(notice).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		const bar = await box(page.getByRole('progressbar', { name: 'Lesson progress' }));
+		const frame = await box(notice);
+		expect(frame.y - (bar.y + bar.height)).toBeCloseTo(16, 0);
+		expect((await box(page.getByRole('heading', { level: 1 }))).y - (frame.y + frame.height)).toBeCloseTo(24, 0);
+	});
 
 	test('the top bar starts 40 down, the content at 120, and the footer keeps 24 under Check', async ({ page }) => {
 		await openChoice(page);
@@ -138,5 +197,13 @@ test.describe('desktop 1440x900', () => {
 		expect(heading.width).toBeCloseTo(640, 0);
 		const check = await box(primary(page));
 		expect(900 - (check.y + check.height)).toBeCloseTo(24, 0);
+	});
+
+	test('the menu is 232 wide, its right edge on the column', async ({ page }) => {
+		await openChoice(page);
+		await page.getByRole('button', { name: 'More options' }).click();
+		const menu = await box(page.getByRole('menu', { name: 'Question options' }));
+		expect(menu.width).toBe(232);
+		expect(menu.x + menu.width).toBeCloseTo(1040, 0);
 	});
 });
