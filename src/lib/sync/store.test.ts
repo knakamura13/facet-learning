@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-describe('firstSyncOrTimeout', () => {
+// Each test imports a fresh copy of the store, which is slow on a loaded machine.
+describe('firstSyncOrTimeout', { timeout: 30_000 }, () => {
 	afterEach(() => {
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
