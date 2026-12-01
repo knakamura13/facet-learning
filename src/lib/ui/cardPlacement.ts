@@ -99,3 +99,24 @@ export function placeCard(scene: CardScene): Rect {
 	const x = room[0]! >= room[1]! ? anchor.x + reach : anchor.x - reach - card.w;
 	return { x: clampX(x), y: clampY(anchor.y - card.h / 2), w: card.w, h: card.h };
 }
+
+/**
+ * Where the branch card sits on desktop and landscape (#208; Tree home log, 'Desktop branch tap'):
+ * at branch zoom every node is bright, so the card takes the screen corner nearest the branch node
+ * that covers no node (with CARD_GAP around each). With no clear corner, the one covering fewest.
+ */
+export function cornerCard({ box, edge, card, anchor, nodes }: { box: Size; edge: CardScene['edge']; card: Size; anchor: Circle; nodes: readonly Circle[] }): Rect {
+	const left = edge.left;
+	const right = box.w - edge.right - card.w;
+	const top = edge.top;
+	const bottom = box.h - edge.bottom - card.h;
+	const corners: Rect[] = [
+		{ x: left, y: bottom, w: card.w, h: card.h },
+		{ x: right, y: bottom, w: card.w, h: card.h },
+		{ x: left, y: top, w: card.w, h: card.h },
+		{ x: right, y: top, w: card.w, h: card.h }
+	];
+	const covered = (rect: Rect) => nodes.filter((node) => overlaps(rect, node, CARD_GAP)).length;
+	const distance = (rect: Rect) => Math.hypot(rect.x + rect.w / 2 - anchor.x, rect.y + rect.h / 2 - anchor.y);
+	return corners.map((rect) => ({ rect, covered: covered(rect), distance: distance(rect) })).sort((a, b) => a.covered - b.covered || a.distance - b.distance)[0]!.rect;
+}

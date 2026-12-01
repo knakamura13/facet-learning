@@ -60,6 +60,23 @@ describe('tree camera', () => {
 		expect(branchCamera(layout, 'foundations', phone, 0)).toEqual(plain);
 	});
 
+	it('fits a branch above the phone bar: every node in the band between the chrome and the bar, paths labeled (#208)', () => {
+		for (const branch of new Set(layout.nodes.filter((node) => node.kind === 'branch' && !node.planned).map((node) => node.branchId))) {
+			const camera = branchCamera(layout, branch, phone, 117, 98)!;
+			expect(camera.zoom).toBeGreaterThanOrEqual(PATH_LABEL_ZOOM);
+			for (const node of layout.nodes.filter((one) => one.branchId === branch && (one.kind === 'branch' || one.kind === 'path'))) {
+				const [x, y] = toScreen(camera, phone, [node.x, node.y]);
+				// Fitted with 64px of padding when the branch fits; a branch too big to fit at the label zoom may run past it.
+				if (camera.zoom > PATH_LABEL_ZOOM * 1.15 + 1e-9) {
+					expect(y).toBeGreaterThan(117);
+					expect(y).toBeLessThan(phone.h - 98);
+					expect(x).toBeGreaterThan(0);
+					expect(x).toBeLessThan(phone.w);
+				}
+			}
+		}
+	});
+
 	it('zooms around a point, keeping the world point under it still', () => {
 		const camera = { x: 40, y: -60, zoom: 0.8 };
 		const at = [100, 200] as const;

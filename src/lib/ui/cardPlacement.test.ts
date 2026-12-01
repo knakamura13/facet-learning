@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD_GAP, cardFits, placeCard, type CardScene } from './cardPlacement';
+import { CARD_GAP, cardFits, cornerCard, placeCard, type CardScene } from './cardPlacement';
 
 const base: CardScene = {
 	box: { w: 1440, h: 900 },
@@ -70,5 +70,29 @@ describe('placeCard', () => {
 		const rect = placeCard(crowded);
 		expect(rect.x).toBeGreaterThanOrEqual(16);
 		expect(rect.x + rect.w).toBeLessThanOrEqual(1424);
+	});
+});
+
+describe('cornerCard (#208)', () => {
+	const box = { w: 1440, h: 900 };
+	const edge = { top: 40, right: 40, bottom: 40, left: 40 };
+	const card = { w: 362, h: 138 };
+
+	it('takes the empty corner nearest the branch node, 40 from the edges', () => {
+		const anchor = { x: 300, y: 600, r: 16 };
+		expect(cornerCard({ box, edge, card, anchor, nodes: [anchor] })).toEqual({ x: 40, y: 722, w: 362, h: 138 });
+	});
+
+	it('skips a corner holding a node, with the gap around it', () => {
+		const anchor = { x: 300, y: 600, r: 16 };
+		const inCorner = { x: 100, y: 800, r: 12 };
+		const rect = cornerCard({ box, edge, card, anchor, nodes: [anchor, inCorner] });
+		expect(rect).toEqual({ x: 40, y: 40, w: 362, h: 138 });
+	});
+
+	it('with no clear corner, takes the one covering fewest nodes', () => {
+		const anchor = { x: 720, y: 450, r: 16 };
+		const nodes = [anchor, { x: 100, y: 800, r: 12 }, { x: 200, y: 800, r: 12 }, { x: 1300, y: 800, r: 12 }, { x: 1200, y: 800, r: 12 }, { x: 100, y: 100, r: 12 }, { x: 200, y: 100, r: 12 }, { x: 1300, y: 100, r: 12 }];
+		expect(cornerCard({ box, edge, card, anchor, nodes })).toEqual({ x: 1038, y: 40, w: 362, h: 138 });
 	});
 });
