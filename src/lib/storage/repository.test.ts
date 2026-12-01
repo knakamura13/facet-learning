@@ -339,9 +339,18 @@ describe('flags', () => {
 		expect(edited.at).toBe('2027-10-10T12:00:00.001Z');
 		repo.removeFlag(edited.id);
 		expect(repo.allFlags()).toEqual([{ ...edited, at: '2027-10-10T12:00:00.002Z', note: '', removed: true }]);
+		// Flagging again over a removal written on that clock brings the flag back, stamped after it.
+		repo.removeFlag(edited.id);
+		const back = repo.upsertFlag({ ...base, note: 'again' });
+		expect(back).toEqual({ ...edited, at: '2027-10-10T12:00:00.003Z', note: 'again' });
+		expect(repo.flags()).toEqual([back]);
 		// With nothing held, or a held copy older than the clock, the clock's time stands.
 		const fresh = new Repository(memoryStore(), fixedNow);
 		expect(fresh.upsertFlag(base).at).toBe(AT);
+		const older = new Repository(memoryStore(), fixedNow);
+		const behind: Flag = { id: 'deck/q1/question', at: '2026-10-10T00:00:00.000Z', ...base, note: 'old' };
+		older.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [behind] });
+		expect(older.upsertFlag(base).at).toBe(AT);
 	});
 
 	it('ignores removing a flag that does not exist', () => {
