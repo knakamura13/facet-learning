@@ -53,6 +53,10 @@ for (const viewport of [
 			await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuemax', '5');
 			await expect(page.getByRole('button', { name: 'Walk through a worked example' })).toHaveCount(0);
 			expect(await violations(page)).toEqual([]);
+			// An exam item never joins Review, so the menu offers only the flag.
+			await page.getByRole('button', { name: 'More options' }).click();
+			await expect(page.getByRole('menuitem', { name: 'Flag this question' })).toBeVisible();
+			await expect(page.getByRole('menuitem', { name: /Review/ })).toHaveCount(0);
 		});
 
 		test('not passed: the score, each miss with its skill, then Review and Done', async ({ page }) => {

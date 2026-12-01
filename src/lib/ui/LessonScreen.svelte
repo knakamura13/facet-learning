@@ -52,6 +52,7 @@
 		branchOf,
 		result,
 		workedExamples = true,
+		reviewLater = true,
 		quitSheet = { title: 'Quit this lesson?', body: "Your answers so far are saved on this device. The lesson won't count as finished." }
 	}: {
 		title: string;
@@ -67,6 +68,8 @@
 		result?: Snippet<[Summary, { retry: () => void; done: () => void }]>;
 		/** Shows the "Need help?" link to a question's worked example. An exam sitting hides it (#218). */
 		workedExamples?: boolean;
+		/** Offers 'Review later' in the menu. An exam item never joins Review (#218), so an exam hides it. */
+		reviewLater?: boolean;
 		/** What quitting partway means here: an exam's sitting ends for the day (#218). */
 		quitSheet?: { title: string; body: string };
 	} = $props();
@@ -270,7 +273,7 @@
 						<LessonMenu
 							flagged={lesson.flagged}
 							saved={lesson.saved}
-							onreview={() => lesson.saveForReview()}
+							onreview={reviewLater ? () => lesson.saveForReview() : undefined}
 							onremove={() => lesson.removeFromReview()}
 							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ?? lesson.flagLabel)}
 							note={lesson.flagNote}

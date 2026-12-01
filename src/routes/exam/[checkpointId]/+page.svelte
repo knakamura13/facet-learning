@@ -47,6 +47,7 @@
 		{source}
 		opensExample={() => false}
 		workedExamples={false}
+		reviewLater={false}
 		quitSheet={QUIT}
 		result={examResult}
 	/>
