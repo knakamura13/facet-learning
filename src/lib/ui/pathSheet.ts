@@ -91,7 +91,8 @@ function actionFor(row: SheetRow, path: PathView, started: boolean): { label: Pr
 	if (row.kind === 'checkpoint') {
 		const checkpoint = path.checkpoints.find((one) => one.id === row.id)!;
 		if (row.state === 'failed') return { label: 'Review', href: retestHref(checkpoint, path) };
-		if (row.state === 'available' || row.state === 'skipped') return { label: 'Take exam', href: examHref(checkpoint) };
+		// A skipped checkpoint with no exam item at this level cannot be sat, so there is nothing to start.
+		if (row.state === 'available' || (row.state === 'skipped' && checkpoint.sitting > 0)) return { label: 'Take exam', href: examHref(checkpoint) };
 		return null;
 	}
 	const skill = skillsOf(path).find((one) => one.id === row.id)!;
@@ -136,7 +137,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 				state,
 				line: state === 'failed' ? 'Retake tomorrow' : null,
 				highlighted: false,
-				selectable: state === 'available' || state === 'failed' || state === 'skipped'
+				selectable: state === 'available' || state === 'failed' || (state === 'skipped' && checkpoint.sitting > 0)
 			};
 		})
 	];

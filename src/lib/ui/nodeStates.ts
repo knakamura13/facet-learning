@@ -19,8 +19,9 @@ export function retestSkills(path: PathView): Set<string> {
 
 export function skillNodeState(skill: SkillView, pathLocked: boolean, retest: ReadonlySet<string>): NodeState {
 	if (pathLocked || skill.lockedBy.length > 0) return 'locked';
-	if (skill.skipped) return 'skipped';
+	// A sitting failed today names the skills to review, skipped or not, so '!' comes first.
 	if (skill.missed || retest.has(skill.id)) return 'missed';
+	if (skill.skipped) return 'skipped';
 	if (skill.state === 'mastered') return 'mastered';
 	return skill.state === 'practicing' ? 'practicing' : 'open';
 }

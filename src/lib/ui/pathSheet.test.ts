@@ -170,6 +170,16 @@ describe('pathSheet', () => {
 		expect(sheet(view, 'p', 'checkpoint:x').primary).toEqual({ label: 'Take exam', href: '/exam/x' });
 	});
 
+	it('shows a skipped skill a failed sitting retests as missed, and offers no exam for a skipped checkpoint that cannot be sat', () => {
+		const failed = gate('x', 'available', { failedToday: true, retest: ['a'] });
+		const one = sheet(viewOf([path('p', [skill('a', 'mastered', { skipped: true }), skill('b', 'mastered', { skipped: true })], { checkpoints: [failed] })]));
+		expect(one.rows.map((row) => row.state)).toEqual(['missed', 'skipped', 'failed']);
+		const unsittable = gate('y', 'passed', { skipped: true, sitting: 0 });
+		const two = sheet(viewOf([path('p', [skill('a', 'mastered', { skipped: true })], { checkpoints: [unsittable] })]));
+		expect(two.rows[1]).toMatchObject({ state: 'skipped', selectable: false });
+		expect(sheet(viewOf([path('p', [skill('a', 'mastered', { skipped: true })], { checkpoints: [unsittable] })]), 'p', 'checkpoint:y').primary.label).toBe('Practice');
+	});
+
 	it('has one working primary button in every state', () => {
 		const views = [
 			viewOf([path('p', [skill('a', 'unexplored')])]),
