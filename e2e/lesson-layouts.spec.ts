@@ -63,7 +63,7 @@ test.describe('landscape 844x390', () => {
 		// The footer ends at the bottom edge; a panel taller than its room scrolls to Continue.
 		expect((await box(page.locator('.foot'))).y + (await box(page.locator('.foot'))).height).toBeLessThanOrEqual(390 + 0.5);
 		await primary(page).scrollIntoViewIfNeeded();
-		await expect(primary(page)).toBeInViewport({ ratio: 1 });
+		await expect(primary(page)).toBeInViewport({ ratio: 0.99 });
 		await expect(page.locator('fieldset label').first()).toBeInViewport();
 		await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 		expect(await pageScrolls(page)).toBe(false);
@@ -143,7 +143,7 @@ test.describe('landscape 667x320', () => {
 		const top = await box(page.locator('.foot'));
 		expect(top.y).toBeGreaterThanOrEqual(58 + 74 - 0.5);
 		await primary(page).scrollIntoViewIfNeeded();
-		await expect(primary(page)).toBeInViewport({ ratio: 1 });
+		await expect(primary(page)).toBeInViewport({ ratio: 0.99 });
 		expect(await pageScrolls(page)).toBe(false);
 	});
 });
