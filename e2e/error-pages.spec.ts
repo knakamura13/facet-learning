@@ -63,6 +63,8 @@ for (const screen of SCREENS) {
 			await expect(page.getByRole('banner')).toHaveCount(0);
 			const buttons = page.locator('main .actions > *');
 			await expect(buttons).toHaveText(['Try again', 'Back to the tree']);
+			// The page loads no theme.css, so Button must reset the native border itself.
+			await expect(page.getByRole('button', { name: 'Try again' })).toHaveCSS('border-top-width', '0px');
 			await expect(page.getByRole('link', { name: 'Back to the tree' })).toHaveAttribute('href', '/tree');
 			expect(await violations(page)).toEqual([]);
 		});
