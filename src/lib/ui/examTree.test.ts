@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { loadCurriculum } from '$lib/content/loadCurriculum';
+import { projectCurriculum } from '$lib/domain/mastery';
+import { clearRoutes, examTreeCamera, examTreeScene, routeFaults, ROUTE_WIDTH } from './examTree';
+import { EDGE_ALPHA, PLANNED_DASH } from './treeScene';
+import { toScreen } from './treeLabels';
+import { layoutTree, PATH_ZOOM, withPlanned } from './treeLayout';
+
+const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+const layout = layoutTree(withPlanned(curriculum));
+const view = projectCurriculum(curriculum, [], 'deep');
+const paths = curriculum.branches.flatMap((branch) => branch.paths);
+const byId = new Map(paths.map((path) => [path.id, path]));
+
+/** Whether `id` waits on `target`, directly or through the paths it waits on. */
+function waitsOn(id: string, target: string, seen = new Set<string>()): boolean {
+	if (id === target) return true;
+	if (seen.has(id)) return false;
+	seen.add(id);
+	return (byId.get(id)?.after ?? []).some((next) => waitsOn(next, target, seen));
+}
+
+/**
+ * Every path a passed sitting of `pathId` can open: those that wait on it, where no other path
+ * they wait on itself waits on it (that one would still be locked). All of them at once is the
+ * most crowded moment a sitting can draw.
+ */
+const canOpen = (pathId: string) =>
+	paths.filter((path) => path.after.includes(pathId) && !path.after.some((other) => other !== pathId && waitsOn(other, pathId))).map((path) => path.id);
+
+/** The phone's tree area on the passed screen, between the score ring and the misses card. */
+const BOX = { w: 390, h: 320 };
+const PAD = 56;
+
+describe('the passed exam tree', () => {
+	it('draws only the passed path and the paths it opened, joined by lit tree lines', () => {
+		const scene = examTreeScene(layout, view, 'tree-walks', ['bst-order', 'tries']);
+		expect(scene.nodes.map((one) => one.node.key).sort()).toEqual(['path:bst-order', 'path:tree-walks', 'path:tries']);
+		expect(scene.nodes.every((one) => !one.dimmed && one.due === 0)).toBe(true);
+		expect(scene.edges.map((one) => `${one.edge.from}>${one.edge.to}`).sort()).toEqual(['path:tree-walks>path:bst-order', 'path:tree-walks>path:tries']);
+		expect(scene.edges.every((one) => one.alpha === EDGE_ALPHA.done && one.width === ROUTE_WIDTH && !one.dimmed)).toBe(true);
+		expect(scene.radar).toEqual([]);
+	});
+
+	it('dashes a route to a path in another branch, as the tree draws a prerequisite', () => {
+		const scene = examTreeScene(layout, view, 'arrays-and-strings', ['exact-search', 'names-and-objects']);
+		const dash = (to: string) => scene.edges.find((one) => one.edge.to === `path:${to}`)!.dash;
+		expect(dash('exact-search')).toEqual(PLANNED_DASH);
+		expect(dash('names-and-objects')).toBeNull();
+	});
+
+	it('fits every node in the box and never zooms past the path zoom', () => {
+		const lone = examTreeCamera(examTreeScene(layout, view, 'tree-walks', []), BOX, PAD);
+		expect(lone.zoom).toBe(PATH_ZOOM);
+		for (const path of paths) {
+			const scene = examTreeScene(layout, view, path.id, canOpen(path.id));
+			const camera = examTreeCamera(scene, BOX, PAD);
+			for (const one of scene.nodes) {
+				const [x, y] = toScreen(camera, BOX, [one.node.x, one.node.y]);
+				expect(x >= PAD - 1 && x <= BOX.w - PAD + 1 && y >= PAD - 1 && y <= BOX.h - PAD + 1, `${path.id}: ${one.node.key}`).toBe(true);
+			}
+		}
+	});
+
+	// The Lesson log's fix before build: route edges must not cross other edges or pass near
+	// unrelated nodes. Checked for every path, with everything it can open drawn at once.
+	it('keeps every route clear of the other routes and of every node it does not join', () => {
+		const faults: string[] = [];
+		for (const path of paths) {
+			const drawn = examTreeScene(layout, view, path.id, canOpen(path.id));
+			const camera = examTreeCamera(drawn, BOX, PAD);
+			const scene = clearRoutes(drawn, camera, BOX);
+			for (const route of scene.edges) faults.push(...routeFaults(route.edge, scene, camera, BOX).map((fault) => `${path.id} -> ${route.edge.to} ${fault}`));
+		}
+		// Decision 2 on #219 is open: passing Arrays and strings can open ten paths across four
+		// branches (eight at Interview), which fit only at about the whole-tree zoom, where Pointer
+		// scans sits almost straight behind Exact search. The widest bow tried clears it, not by 8px.
+		expect(faults).toEqual(['arrays-and-strings -> path:pointer-scans passes path:exact-search at 3.5px']);
+	});
+
+	it('bows a dashed route away only where the tree\'s own bow is not clear', () => {
+		const drawn = examTreeScene(layout, view, 'sort-order', ['greedy-choices', 'enumerating-choices']);
+		const camera = examTreeCamera(drawn, BOX, PAD);
+		const before = drawn.edges.map((route) => routeFaults(route.edge, drawn, camera, BOX));
+		expect(before.flat()).not.toEqual([]);
+		const after = clearRoutes(drawn, camera, BOX);
+		// The ends never move.
+		after.edges.forEach((route, index) => {
+			expect(route.edge.points[0]).toEqual(drawn.edges[index]!.edge.points[0]);
+			expect(route.edge.points[3]).toEqual(drawn.edges[index]!.edge.points[3]);
+		});
+		const lone = examTreeScene(layout, view, 'tree-walks', ['bst-order']);
+		expect(clearRoutes(lone, examTreeCamera(lone, BOX, PAD), BOX).edges).toEqual(lone.edges);
+	});
+});

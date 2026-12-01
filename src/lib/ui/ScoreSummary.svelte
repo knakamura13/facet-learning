@@ -1,9 +1,10 @@
 <!--
-	A result with no tree: Review summary C (frame 30809, #217). The title small and centered in the
+	The score result: Review summary C (frame 30809, #217) and both exam results. The title small and centered in the
 	close-button row, the score ring with one segment per question in that question's branch hue
 	(rose when missed) and no glow, since a session can span branches, then the misses on a raised
 	Night card that reaches the footer, each naming its path in the branch hue, then the screen's
-	buttons. Portrait only: desktop and a landscape phone show the split result (`SplitResult`, #220).
+	buttons. A passed exam that opened paths adds its tree moment (frame 31321, #219) between the ring
+	and the card, and the card then hugs its one row. Portrait only: desktop and a landscape phone show the split result (`SplitResult`, #220).
 	The body scrolls when the misses do not fit.
 -->
 <script lang="ts">
@@ -21,7 +22,8 @@
 		misses,
 		place,
 		onclose,
-		actions
+		actions,
+		tree
 	}: {
 		title: string;
 		/** Whether each question was right the first time, in the order answered. */
@@ -34,6 +36,8 @@
 		onclose: () => void;
 		/** The footer's buttons, primary first. */
 		actions: Snippet;
+		/** Drawn under the ring, taking the room the card leaves: a passed exam's tree moment. */
+		tree?: Snippet;
 	} = $props();
 
 	let heading: HTMLElement;
@@ -80,8 +84,9 @@
 					/>{/each}
 				<text class="score" text-anchor="middle" dominant-baseline="central" font-size={SCORE}>{score}</text>
 			</svg>
+			{#if tree}<div class="tree">{@render tree()}</div>{/if}
 			{#if misses.length > 0}
-				<section class="misses" aria-label="Missed questions" style:--delay="{timeline.misses}ms">
+				<section class="misses" class:hug={tree !== undefined} aria-label="Missed questions" style:--delay="{timeline.misses}ms">
 					<MissList {misses} {place} />
 				</section>
 			{/if}
@@ -182,6 +187,19 @@
 		border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
 		animation: rise var(--dur-state) var(--ease) backwards;
 		animation-delay: calc(var(--delay, 0ms) * var(--shift));
+	}
+
+	/* The tree moment fills what the ring and the card leave, and never shrinks below a readable
+	   size: a short screen scrolls the body instead. */
+	.tree {
+		position: relative;
+		flex: 1 0 220px;
+		width: 100%;
+		max-width: 672px;
+	}
+
+	.misses.hug {
+		flex: none;
 	}
 
 	@keyframes rise {

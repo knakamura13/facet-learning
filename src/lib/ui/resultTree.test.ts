@@ -121,26 +121,46 @@ describe('resultTree, the path zoom', () => {
 		expect(tree.labeled).toEqual(['path:a', 'skill:a2']);
 	});
 
-	it('lights a passed path and the paths it opened that hang from it, after the last card', () => {
+	// The tree moment (#219, Decisions 1D and 2B): the passed path's node alone and the paths it opened,
+	// joined by the tree's own lines, all lit once the last card has risen.
+	it('draws a passed exam that opened paths as the tree moment: the path node, what it opened, nothing else', () => {
 		const tree = resultTree(layout, view, { kind: 'path', pathId: 'a', pathLit: true, opened: ['b'] }, [['skill:a1', 'checkpoint:ax'], ['skill:a2']]);
 		const scene = sceneAt(tree);
-		expect(scene.byKey.has('path:b')).toBe(true);
+		expect(scene.nodes.map((node) => node.node.key).sort()).toEqual(['path:a', 'path:b']);
 		expect(opacity(scene, 'path:a')).toBe(LEVEL_OPACITY.lit);
 		expect(opacity(scene, 'path:b')).toBe(LEVEL_OPACITY.lit);
 		expect(edgeOpacity(scene, 'path:a', 'path:b')).toBe(LEVEL_OPACITY.lit);
 		// The link is the layout's own (rule 2), untouched.
-		expect(scene.edges.find((edge) => edge.edge.to === 'path:b')!.edge).toBe(layout.edges.find((edge) => edge.to === 'path:b'));
-		expect(tree.lightsAt.get('skill:a1')).toBe(0);
-		expect(tree.lightsAt.get('checkpoint:ax')).toBe(0);
-		expect(tree.lightsAt.get('skill:a2')).toBe(1);
-		expect(tree.lightsAt.get('path:a')).toBe(2);
-		expect(tree.lightsAt.get('path:b')).toBe(2);
+		expect(scene.edges.map((edge) => edge.edge)).toEqual([layout.edges.find((edge) => edge.to === 'path:b')]);
+		expect([...tree.lightsAt]).toEqual([
+			['path:a', 2],
+			['path:b', 2]
+		]);
+		expect(tree.labeled).toEqual(['path:a', 'path:b']);
 	});
 
-	it('leaves out an opened path that does not hang from the path', () => {
-		const tree = resultTree(layout, view, { kind: 'path', pathId: 'b', pathLit: true, opened: ['z'] }, [['skill:b1']]);
-		expect(tree.raw.byKey.has('path:z')).toBe(false);
-		expect(tree.lightsAt.has('path:z')).toBe(false);
+	it('routes an opened path in another branch by a dash from the path node, and bends it clear only where it must', () => {
+		const across = layoutTree(withPlanned({ branches: source.branches.map((branch) => ({ ...branch, paths: branch.paths.map((one) => (one.id === 'z' ? { ...one, after: ['a'] } : one)) })) }));
+		const tree = resultTree(across, view, { kind: 'path', pathId: 'a', pathLit: true, opened: ['b', 'z'] }, [['skill:a1']]);
+		const dash = tree.raw.edges.find((edge) => edge.edge.to === 'path:z')!;
+		expect(dash.edge.kind).toBe('prerequisite');
+		expect(dash.dash).not.toBeNull();
+		const placed = placeResult(tree, across, { w: 1000, h: 800 }, { w: 1000, h: 800 }, 'desktop', () => ({ w: 40, h: 16 }));
+		// Nothing stands in its way here, so it keeps the tree's own bow, and both ends stay put.
+		expect(placed.tree.raw.edges.find((edge) => edge.edge.to === 'path:z')!.edge).toEqual(dash.edge);
+		expect(placed.labels.get('path:z')).not.toBeNull();
+	});
+
+	it('keeps the zoomed path for a pass that opened nothing, a failed sitting and a lesson', () => {
+		for (const focus of [
+			{ kind: 'path', pathId: 'a', pathLit: true, opened: [] },
+			{ kind: 'path', pathId: 'a', pathLit: false, opened: [] },
+			{ kind: 'path', pathId: 'a' }
+		] as const) {
+			const tree = resultTree(layout, view, focus, [['skill:a1']]);
+			expect(tree.raw.byKey.has('skill:a1')).toBe(true);
+			expect(tree.raw.byKey.has('path:b')).toBe(false);
+		}
 	});
 
 	it('keeps the path at the route’s 60% when no card lights anything in it', () => {

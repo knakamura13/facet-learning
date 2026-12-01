@@ -14,12 +14,16 @@
  *   no further out than the home's branch zoom.
  * - Exams and lessons zoom into the path as the home opens it and prune the tree to the path, its
  *   route and what it opens. The path node is always labeled, at its own brightness.
+ * - A passed exam that opened paths shows the tree moment instead, as on a phone (#219; Decisions 1D
+ *   and 2B, Kyle 2026-12-01): the path node alone, every opened path fitted, only the moment drawn,
+ *   each route the tree's own line from the path node with a dash bent clear (`examTree.ts`).
  * - Lines follow the graph line rules: every line drawn is the layout's own, except a reviewed
  *   skill's, which hangs straight from its path (rule 3).
  */
 import type { Curriculum } from '$lib/content/curriculum';
 import type { AnsweredQuestion } from '$lib/domain/lesson';
 import { examDrills, teachingBySkill, type TreeView } from '$lib/domain/mastery';
+import { clearRoutes, examTreeScene } from './examTree';
 import type { Placement, Size } from './labelPlacement';
 import { BRANCH_MIN_ZOOM, toWorld, treeBounds } from './treeCamera';
 import { placeTreeLabels, spaceAndLabel, type TreeCamera, type TreeLabelForm } from './treeLabels';
@@ -100,10 +104,8 @@ function parents(edges: readonly TreeEdge[]): Map<string, string> {
 /**
  * The result's tree. `cards` lists the nodes each card lights, in card order (`cardNodes`).
  *
- * The path zoom keeps only the path's route from the radar, the path and its skills and checkpoints,
- * and the paths it opened that hang from it by the tree's own line. An opened path in another branch,
- * or one whose line from this path is a dashed prerequisite, is left out: how those show is an open
- * design call (#219's tree-moment round).
+ * The path zoom keeps only the path's route from the radar, the path and its skills and checkpoints.
+ * A passed exam that opened paths draws the tree moment instead (`isMoment`).
  */
 export function resultTree(layout: TreeLayout, view: TreeView, focus: ResultFocus, cards: readonly (readonly string[])[]): ResultTree {
 	const lightsAt = new Map<string, number>();
@@ -139,14 +141,16 @@ export function resultTree(layout: TreeLayout, view: TreeView, focus: ResultFocu
 				show: new Set(touched.map((node) => node.key))
 			}
 		);
+	} else if (isMoment(focus)) {
+		raw = examTreeScene(layout, view, focus.pathId, focus.opened);
+		lightsAt.set(`path:${focus.pathId}`, cards.length);
+		for (const id of focus.opened) lightsAt.set(`path:${id}`, cards.length);
 	} else {
 		const pathKey = `path:${focus.pathId}`;
 		const parent = parents(layout.edges);
-		const opened = (focus.opened ?? []).map((id) => `path:${id}`).filter((key) => parent.get(key) === pathKey);
-		const kept = new Set<string>([...layout.nodes.filter((node) => node.pathId === focus.pathId).map((node) => node.key), ...opened]);
+		const kept = new Set<string>(layout.nodes.filter((node) => node.pathId === focus.pathId).map((node) => node.key));
 		for (let key = parent.get(pathKey); key && key !== 'radar'; key = parent.get(key)) kept.add(key);
 		if (focus.pathLit) lightsAt.set(pathKey, lightsAt.get(pathKey) ?? cards.length);
-		for (const key of opened) lightsAt.set(key, cards.length);
 		const pruned: TreeLayout = {
 			nodes: layout.nodes.filter((node) => kept.has(node.key)),
 			edges: layout.edges.filter((edge) => kept.has(edge.to) && (edge.kind === 'trunk' || kept.has(edge.from))),
@@ -170,6 +174,11 @@ export function resultTree(layout: TreeLayout, view: TreeView, focus: ResultFocu
 	const lit = raw.nodes.map((node) => node.node.key).filter((key) => lightsAt.has(key));
 	const labeled = focus.kind === 'path' ? [`path:${focus.pathId}`, ...lit.filter((key) => key !== `path:${focus.pathId}`)] : lit;
 	return { focus, raw, levels, lightsAt, labeled };
+}
+
+/** Whether the focus is a passed exam's tree moment: the path lit, with paths it opened. */
+export function isMoment(focus: ResultFocus): focus is Extract<ResultFocus, { kind: 'path' }> & { opened: readonly string[] } {
+	return focus.kind === 'path' && focus.pathLit === true && (focus.opened?.length ?? 0) > 0;
 }
 
 /** The scene with the nodes `lit` names at full brightness, and every other lit node still at the route's. */
@@ -269,6 +278,8 @@ export function placeResult(
 	measure: (key: string, form: TreeLabelForm) => Size
 ): PlacedResult {
 	const camera = resultCamera(tree, layout, box, screen);
+	// The tree moment's dashes bend clear at the camera they are drawn at (Decision 2B).
+	if (isMoment(tree.focus)) tree = { ...tree, raw: clearRoutes(tree.raw, camera, box) };
 	const scene = sceneAt(tree);
 	const radar = radarVertices(
 		scene.radar,
