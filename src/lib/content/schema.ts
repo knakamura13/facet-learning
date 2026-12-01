@@ -13,7 +13,7 @@ import { z } from 'zod';
  */
 
 import { markdownBlocks } from '../markdown/render.ts';
-import { TOPIC_TAGS, type TopicTag } from './tags.ts';
+import { TOPIC_TAGS } from './tags.ts';
 
 const id = z
 	.string()
@@ -642,14 +642,13 @@ export function isChoiceQuestion(question: Question): question is ChoiceQuestion
 }
 
 /**
- * A deck without its prompts, options, and explanations. Counts, progress, and
- * the menu need only this, so pages that do not play questions never load them.
+ * A deck without its prompts, options, and explanations. The tree's titles and
+ * its Review count need only this, so pages that do not play questions never load them.
  */
 export interface DeckSummary {
 	id: string;
 	title: string;
-	description: string;
-	questions: { id: string; tags?: readonly TopicTag[] }[];
+	questions: { id: string }[];
 }
 
 export function formatIssues(source: string, issues: readonly z.core.$ZodIssue[]): string {

@@ -12,7 +12,6 @@
 	import { DEFAULT_LEVEL, type Depth } from '$lib/content/depth';
 	import type { Deck } from '$lib/content/schema';
 	import { issueUrl } from '$lib/flags/issueUrl';
-	import { refreshStatus } from '$lib/nav/status.svelte';
 	import { learnerDepth, preferences, setPreference } from '$lib/preferences/store.svelte';
 	import { DEPTH_LEVELS, depthTitle } from '$lib/settings/depthLevels';
 	import { flagEntries, type FlagEntry } from '$lib/settings/flagEntries';
@@ -73,8 +72,6 @@
 	function saveDepth() {
 		setPreference('depth', draft);
 		level = learnerDepth();
-		// Counts and suggestions follow the level.
-		refreshStatus();
 		view = 'settings';
 	}
 
@@ -202,7 +199,7 @@
 				/>
 				<Switch
 					label="Single-key shortcuts"
-					hint="1 to 9 choose an answer, and / filters the decks."
+					hint="1 to 9 choose an answer in a lesson."
 					checked={shortcuts.enabled}
 					onchange={setShortcuts}
 				/>

@@ -22,7 +22,7 @@ export const GET: RequestHandler = async ({ cookies, locals, url }) => {
 
 	if (!locals.repo || !GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
 		console.error(`[auth] sign-in callback: ${locals.repo ? 'the Google credentials are not set' : 'the database is unavailable'}`);
-		redirect(302, '/tree?auth=failed');
+		redirect(302, '/?auth=failed');
 	}
 
 	const code = url.searchParams.get('code');
@@ -34,7 +34,7 @@ export const GET: RequestHandler = async ({ cookies, locals, url }) => {
 		!returnedState ||
 		returnedState !== state
 	) {
-		redirect(302, '/tree?auth=failed');
+		redirect(302, '/?auth=failed');
 	}
 
 	const identity = await exchangeGoogleCode({
@@ -44,9 +44,9 @@ export const GET: RequestHandler = async ({ cookies, locals, url }) => {
 		clientSecret: GOOGLE_CLIENT_SECRET,
 		redirectUri: `${url.origin}/api/auth/google/callback`
 	});
-	if (!identity) redirect(302, '/tree?auth=failed');
+	if (!identity) redirect(302, '/?auth=failed');
 	if (!identity.emailVerified || !isAllowedEmail(identity.email, ALLOWED_EMAILS)) {
-		redirect(302, '/tree?auth=denied');
+		redirect(302, '/?auth=denied');
 	}
 
 	const user = await locals.repo.upsertUser(identity.sub, identity.email, identity.name);

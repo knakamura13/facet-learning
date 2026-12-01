@@ -13,8 +13,8 @@ import { VERSION_QUERY } from '$lib/pwa/protocol';
  * - The build output, static files, and prerendered pages are cached when this
  *   version installs. The decks are compiled into those scripts, so every
  *   lesson works offline.
- * - The pages that render only in the browser (a lesson, an exam, review, weak
- *   spots, practice) are cached too. Their HTML is the same shell for every visit.
+ * - The pages that render only in the browser (a lesson, an exam, review,
+ *   practice) are cached too. Their HTML is the same shell for every visit.
  * - Page loads go to the network first and fall back to the cache, so a deploy
  *   shows up on the next load. Requests to /api are never touched: answers are
  *   saved on the device first and the sync engine retries them online.
@@ -26,7 +26,7 @@ import { VERSION_QUERY } from '$lib/pwa/protocol';
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
 const CACHE = `facet-${version}`;
-const CLIENT_ROUTES = ['/review', '/weak', '/practice'];
+const CLIENT_ROUTES = ['/review', '/practice'];
 const NETWORK_TIMEOUT_MS = 4000;
 // Font subsets for scripts the app does not use are left out; the browser only fetches the subsets a page needs.
 const UNUSED_FONT_SUBSETS = /nunito-(cyrillic|cyrillic-ext|greek|greek-ext|vietnamese)-/;
@@ -92,7 +92,7 @@ async function page(request: Request): Promise<Response> {
 		// `no-cache` revalidates with the server, so a page is never served from the browser's
 		// heuristic HTTP cache after a deploy. An unchanged page costs only a 304.
 		const response = await fetch(request, { cache: 'no-cache', signal: timeoutSignal(NETWORK_TIMEOUT_MS) });
-		// Keyed by path alone, so /practice?path=x and /tree?auth=failed reuse one shell.
+		// Keyed by path alone, so /practice?path=x and /?auth=failed reuse one shell.
 		if (response.ok && !response.redirected) await cache.put(pathname, response.clone());
 		return response;
 	} catch {

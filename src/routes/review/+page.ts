@@ -41,6 +41,6 @@ export const load: PageLoad = async ({ url }) => {
 		bySkill,
 		saved: repository.saves()
 	});
-	if (entries.length === 0) redirect(307, only ? '/tree' : '/');
+	if (entries.length === 0) redirect(307, '/');
 	return { entries };
 };

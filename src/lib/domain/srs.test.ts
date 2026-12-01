@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Attempt } from '$lib/storage/types';
-import { addDays } from './days';
-import { MAX_INTERVAL_DAYS, cardKey, daysUntilNextDue, dueCards, gradeOf, replay, review } from './srs';
+import { MAX_INTERVAL_DAYS, cardKey, dueCards, gradeOf, replay, review } from './srs';
 
 let n = 0;
 /** An attempt on `day` with a unique id, in the order created. */
@@ -146,7 +145,7 @@ describe('replay', () => {
 	});
 });
 
-describe('dueCards and daysUntilNextDue', () => {
+describe('dueCards', () => {
 	const cards = [...replay([
 		attempt('2026-10-01', 'good', { questionId: 'old' }),
 		attempt('2026-10-05', 'good', { questionId: 'newer' }),
@@ -162,12 +161,5 @@ describe('dueCards and daysUntilNextDue', () => {
 	it('breaks ties by key so the order never changes between renders', () => {
 		const tied = [...replay([attempt('2026-10-01', 'good', { questionId: 'b' }), attempt('2026-10-01', 'good', { questionId: 'a' })]).values()];
 		expect(dueCards(tied, '2026-10-02').map((c) => c.questionId)).toEqual(['a', 'b']);
-	});
-
-	it('counts the days until the next card is due', () => {
-		expect(daysUntilNextDue(cards, '2026-09-30')).toBe(2);
-		expect(daysUntilNextDue(cards, '2026-10-10')).toBe(0);
-		expect(daysUntilNextDue([], '2026-10-10')).toBeNull();
-		expect(addDays('2026-10-01', 1)).toBe('2026-10-02');
 	});
 });

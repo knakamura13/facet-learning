@@ -17,26 +17,20 @@
 	<title>{notFound ? 'Page not found' : 'Something went wrong'} · {APP_NAME}</title>
 </svelte:head>
 
-<div class="new-ui" data-new-ui>
-	<main class="screen">
-		<div class="message">
-			<h1>{notFound ? 'Page not found' : 'Something went wrong'}</h1>
-			<p>{notFound ? "That link doesn't lead anywhere." : "This page didn't load."}</p>
-		</div>
-		<div class="actions">
-			{#if !notFound}
-				<Button onclick={() => location.reload()}>Try again</Button>
-			{/if}
-			<Button variant={notFound ? 'primary' : 'secondary'} href={resolve('/tree')}>Back to the tree</Button>
-		</div>
-	</main>
-</div>
+<main class="screen">
+	<div class="message">
+		<h1>{notFound ? 'Page not found' : 'Something went wrong'}</h1>
+		<p>{notFound ? "That link doesn't lead anywhere." : "This page didn't load."}</p>
+	</div>
+	<div class="actions">
+		{#if !notFound}
+			<Button onclick={() => location.reload()}>Try again</Button>
+		{/if}
+		<Button variant={notFound ? 'primary' : 'secondary'} href={resolve('/')}>Back to the tree</Button>
+	</div>
+</main>
 
 <style>
-	.new-ui {
-		display: contents;
-	}
-
 	.screen {
 		display: flex;
 		flex-direction: column;
@@ -57,12 +51,6 @@
 		line-height: var(--text-title-line);
 		font-weight: var(--text-title-weight);
 		letter-spacing: var(--text-title-tracking);
-	}
-
-	/* The ring is set here as well: app.css gives focus its old, light-mode colour when theme.css is not loaded. */
-	.screen :global(:focus-visible) {
-		outline: 2px solid var(--color-focus-ring);
-		outline-offset: 2px;
 	}
 
 	/* The Mist line, 16 Regular. */

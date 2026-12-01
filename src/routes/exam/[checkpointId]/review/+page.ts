@@ -25,13 +25,13 @@ export const load: PageLoad = async ({ params, url }) => {
 	const level = learnerDepth();
 	const shown = curriculumAt(curriculum, level);
 	const shownPath = shown.branches.flatMap((branch) => branch.paths).find((item) => item.id === path.id);
-	if (!shownPath?.checkpoints.some((item) => item.id === checkpoint.id)) redirect(307, '/tree');
+	if (!shownPath?.checkpoints.some((item) => item.id === checkpoint.id)) redirect(307, '/');
 
 	// The skills come from the failed sitting. Anything that is not a skill of this path at this level is ignored.
 	const own = new Set(shownPath.skills.map((skill) => skill.id));
 	const skills = (url.searchParams.get('skills') ?? '').split(',').filter((id) => own.has(id));
 	const picked = orderForReview(drillsToReview(shownPath, shown.drills, skills), getRepository().attempts()).slice(0, REVIEW_SIZE);
-	if (picked.length === 0) redirect(307, '/tree');
+	if (picked.length === 0) redirect(307, '/');
 
 	const { decks } = await import('virtual:decks');
 	const questions = new Map(

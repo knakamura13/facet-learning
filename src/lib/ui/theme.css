@@ -13,6 +13,9 @@
 
 :root {
 	color-scheme: dark;
+	/* The notch side of a landscape phone; zero elsewhere. */
+	--safe-left: env(safe-area-inset-left, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
 }
 
 *,

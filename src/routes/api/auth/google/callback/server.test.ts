@@ -15,7 +15,7 @@ describe('GET /api/auth/google/callback on a server without Google credentials',
 			.catch((error: unknown) => error);
 
 		expect(isRedirect(thrown)).toBe(true);
-		expect((thrown as { location: string }).location).toBe('/tree?auth=failed');
+		expect((thrown as { location: string }).location).toBe('/?auth=failed');
 		expect(log).toHaveBeenCalledWith(expect.stringContaining('credentials are not set'));
 		log.mockRestore();
 	});
@@ -26,7 +26,7 @@ describe('GET /api/auth/google/callback on a server without Google credentials',
 			.then(() => GET({ cookies: { get: vi.fn(), delete: vi.fn() }, locals: { repo: null }, url: new URL('https://facetlearning.app/api/auth/google/callback') } as never))
 			.catch((error: unknown) => error);
 
-		expect((thrown as { location: string }).location).toBe('/tree?auth=failed');
+		expect((thrown as { location: string }).location).toBe('/?auth=failed');
 		expect(log).toHaveBeenCalledWith(expect.stringContaining('database is unavailable'));
 		log.mockRestore();
 	});

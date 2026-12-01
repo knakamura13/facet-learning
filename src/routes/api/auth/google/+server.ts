@@ -22,12 +22,12 @@ const TEN_MINUTES = 600;
 export const GET: RequestHandler = async ({ cookies, url }) => {
 	if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
 		console.error('[auth] GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set');
-		redirect(302, '/tree?auth=failed');
+		redirect(302, '/?auth=failed');
 	}
 	if (!isGoogleClientId(GOOGLE_CLIENT_ID)) {
 		// Say what is wrong without echoing the value, which may be a secret pasted in the wrong slot.
 		console.error('[auth] GOOGLE_CLIENT_ID does not end in .apps.googleusercontent.com');
-		redirect(302, '/tree?auth=failed');
+		redirect(302, '/?auth=failed');
 	}
 
 	const state = randomToken();

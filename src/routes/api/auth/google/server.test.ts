@@ -42,7 +42,7 @@ describe('GET /api/auth/google when the server cannot start the hop', () => {
 			.then(() => misconfigured({ cookies: { set: vi.fn() }, url: new URL('https://facetlearning.app/api/auth/google') } as never))
 			.catch((error: unknown) => error);
 
-		expect((thrown as { location: string }).location).toBe('/tree?auth=failed');
+		expect((thrown as { location: string }).location).toBe('/?auth=failed');
 		expect(log).toHaveBeenCalledWith(expect.stringContaining('GOOGLE_CLIENT_ID'));
 		// The value itself is never logged.
 		expect(JSON.stringify(log.mock.calls)).not.toContain('pasted-in-the-wrong-slot');

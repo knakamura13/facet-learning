@@ -12,7 +12,6 @@ import {
 	isPristine,
 	hintFor,
 	opensWorkedExample,
-	progress,
 	select,
 	summarize,
 	view,
@@ -180,11 +179,10 @@ describe('createLesson', () => {
 		expect(answeredIn(attempts, deck.id)).toEqual(new Set(['a', 'c']));
 	});
 
-	it('starts pristine, unfinished, at zero progress', () => {
+	it('starts pristine and unfinished', () => {
 		const state = createLesson(deck, seededRng(1));
 		expect(isFinished(state)).toBe(false);
 		expect(isPristine(state)).toBe(true);
-		expect(progress(state)).toBe(0);
 		expect(state.completed).toEqual([]);
 	});
 
@@ -322,11 +320,6 @@ describe('a wrong answer', () => {
 		expect(followUp.canCheck).toBe(false);
 	});
 
-	it('counts half a question of progress when the follow-up begins', () => {
-		const followUp = advance(answer(start(), 'a'));
-		expect(progress(followUp)).toBe(0.25);
-	});
-
 	it('completes with the follow-up result, right or wrong', () => {
 		const rightFollowUp = advance(answer(advance(answer(start(), 'a')), 'fa-good'));
 		expect(rightFollowUp.completed).toEqual([
@@ -427,7 +420,6 @@ describe('finishing', () => {
 	it('ends after the last question and ignores further input', () => {
 		const state = finishedState();
 		expect(isFinished(state)).toBe(true);
-		expect(progress(state)).toBe(1);
 		expect(select(state, 'yes')).toBe(state);
 		expect(check(state)).toBe(state);
 		expect(advance(state)).toBe(state);
@@ -490,7 +482,6 @@ describe('finishing', () => {
 	it('treats an empty plan as complete', () => {
 		const empty = { ...start(), plan: [] };
 		expect(isFinished(empty)).toBe(true);
-		expect(progress(empty)).toBe(1);
 	});
 });
 
@@ -505,7 +496,6 @@ describe('random play over the shipped decks', () => {
 				const rng = seededRng(seed);
 				let state = createLesson(deck, rng);
 				let steps = 0;
-				let lastProgress = 0;
 				while (!isFinished(state)) {
 					const current = view(state)!;
 					const planned = state.plan[state.cursor].question;
@@ -523,9 +513,6 @@ describe('random play over the shipped decks', () => {
 							: ids[Math.floor(rng() * ids.length)];
 					if (!pick) throw new Error('nothing to pick');
 					state = advance(check(select(state, pick)));
-					const now = progress(state);
-					expect(now).toBeGreaterThanOrEqual(lastProgress);
-					lastProgress = now;
 					steps += 1;
 					expect(steps).toBeLessThanOrEqual(deck.questions.length * 6);
 				}
@@ -542,7 +529,6 @@ describe('random play over the shipped decks', () => {
 				}
 				const summary = summarize(state);
 				expect(summary.followUpsAttempted).toBe(choiceMisses);
-				expect(lastProgress).toBe(1);
 			}
 		}
 	}, 60_000);
@@ -858,7 +844,6 @@ describe('step-trace lessons', () => {
 		expect(next.board?.cells.map((cell) => cell.markers)).toEqual([[], ['l'], [], ['r']]);
 		expect(next.options.map((option) => option.id).sort()).toEqual(['ten', 'twelve']);
 		expect(next.verdict).toBeNull();
-		expect(progress(state)).toBe(0.5);
 	});
 
 	it('records one attempt after the last step, right only when every step was', () => {
