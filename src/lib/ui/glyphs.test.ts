@@ -7,6 +7,7 @@ describe('status glyphs', () => {
 		['open', 'Not started'],
 		['practicing', 'Started'],
 		['mastered', 'Done'],
+		['skipped', 'Skipped'],
 		['missed', 'Missed'],
 		['failed', 'Needs attention'],
 		['locked', 'Locked'],
@@ -18,6 +19,7 @@ describe('status glyphs', () => {
 	it.each<[CheckpointState, string]>([
 		['available', 'Ready'],
 		['passed', 'Passed'],
+		['skipped', 'Skipped'],
 		['failed', 'Failed'],
 		['sealed', 'Locked'],
 		['locked', 'Locked']
@@ -32,6 +34,28 @@ describe('status glyphs', () => {
 		expect(ready.kind === 'path' && ready.stroke).toBe(BRANCH_COLORS.foundations);
 		expect(passed.kind === 'path' && passed.fill).toBe(BRANCH_COLORS['data-structures']);
 		expect(plain.kind === 'path' && plain.stroke).toBe(FALLBACK_BRANCH_COLOR);
+	});
+
+	it('draws a skipped node as an unfilled branch-hue ring with a check, and no progress ring', () => {
+		const hue = BRANCH_COLORS.foundations;
+		const [body, ...marks] = glyphShapes('path', 10, 10, 10, 'skipped', hue, { mastered: 1, total: 4 });
+		expect(body).toMatchObject({ kind: 'path', stroke: hue });
+		expect(body.kind === 'path' && body.fill).not.toBe(hue);
+		// The check is drawn in the hue, not on a filled body, and the progress ring is left out.
+		expect(marks).toHaveLength(1);
+		expect(marks[0]).toMatchObject({ kind: 'path', stroke: hue });
+		const [done] = glyphShapes('skill', 10, 10, 10, 'mastered', hue);
+		expect(done.kind === 'path' && done.fill).toBe(hue);
+	});
+
+	it('draws a skipped checkpoint as a diamond outline in the branch hue with a check', () => {
+		const hue = BRANCH_COLORS['data-structures'];
+		const [body, ...marks] = glyphShapes('checkpoint', 10, 10, 7, 'skipped', hue);
+		const [passed] = glyphShapes('checkpoint', 10, 10, 7, 'passed', hue);
+		expect(body).toMatchObject({ kind: 'path', stroke: hue });
+		expect(body.kind === 'path' && body.fill).not.toBe(hue);
+		expect(passed.kind === 'path' && passed.fill).toBe(hue);
+		expect(marks[0]).toMatchObject({ kind: 'path', stroke: hue });
 	});
 
 	it('renders an open node outline as two arcs, then closes it', () => {

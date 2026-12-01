@@ -118,6 +118,19 @@ describe('createLesson', () => {
 		for (const seed of [1, 2, 3]) expect(createLesson(deck, seededRng(seed)).plan.map((p) => p.question.id)).toEqual(ids);
 	});
 
+	it('puts the questions of a skipped skill after every other question, in deck order', () => {
+		const ids = deck.questions.map((q) => q.id);
+		const skipped = new Set([ids[0]!, ids[2]!]);
+		const answered = new Set([ids[1]!]);
+		for (const seed of [1, 2, 3]) {
+			const order = createLesson(deck, seededRng(seed), answered, skipped).plan.map((p) => p.question.id);
+			expect(order.slice(-2)).toEqual([ids[0], ids[2]]);
+			expect(order.slice(0, ids.length - 3)).toEqual(ids.filter((id) => !skipped.has(id) && !answered.has(id)));
+		}
+		// An answered question is not deferred, whatever the skip says.
+		expect(createLesson(deck, seededRng(1), new Set([ids[0]!]), new Set([ids[0]!])).plan.map((p) => p.question.id)[0]).toBe(ids[1]);
+	});
+
 	it('follows the fresh questions with the answered ones, shuffled', () => {
 		const ids = deck.questions.map((q) => q.id);
 		const answered = new Set(ids.filter((_, index) => index % 2 === 0));

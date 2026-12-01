@@ -8,7 +8,7 @@
 
 import type { RequestHandler } from './$types';
 import { jsonResponse, readJsonBody } from '$lib/server/http';
-import { parseAttempt, parseFlag, parseSave } from '$lib/storage/guards';
+import { parseFlag, parseLogEntry, parseSave } from '$lib/storage/guards';
 import { MAX_CURSOR, MAX_FLAGS, MAX_SAVES, MAX_SYNC_BODY_BYTES, SYNC_BATCH, type SyncRequest } from '$lib/sync/protocol';
 
 export const prerender = false;
@@ -21,7 +21,7 @@ function parseRequest(body: unknown): SyncRequest | null {
 	if (!Array.isArray(flags) || flags.length > MAX_FLAGS) return null;
 	if (!Array.isArray(saves) || saves.length > MAX_SAVES) return null;
 	// Rebuilt from known fields, so unknown keys never reach storage or another device.
-	const cleanAttempts = attempts.map(parseAttempt);
+	const cleanAttempts = attempts.map(parseLogEntry);
 	const cleanFlags = flags.map(parseFlag);
 	const cleanSaves = saves.map(parseSave);
 	if (

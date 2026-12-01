@@ -7,7 +7,7 @@ import { projectCurriculum, teachingBySkill } from '$lib/domain/mastery';
 import { shuffled, type Rng } from '$lib/domain/shuffle';
 import { cardKey } from '$lib/domain/srs';
 import { pathTrail, type LessonTrail } from '$lib/domain/trail';
-import type { Attempt } from '$lib/storage/types';
+import type { Attempt, LogEntry } from '$lib/storage/types';
 
 /** Questions in one practice sitting. */
 export const PRACTICE_SIZE = 10;
@@ -112,8 +112,8 @@ export function practiceEntries(
  * that path's lesson. Branch practice is the branch itself, with nothing before it. `full` is the
  * unfiltered curriculum. Null when the path or branch is not visible at `level`.
  */
-export function practiceTrail(full: Curriculum, attempts: readonly Attempt[], scope: PracticeScope, level: Depth): LessonTrail | null {
-	const branches = projectCurriculum(full, attempts, level).branches;
+export function practiceTrail(full: Curriculum, log: readonly LogEntry[], scope: PracticeScope, level: Depth): LessonTrail | null {
+	const branches = projectCurriculum(full, log, level).branches;
 	if (scope.kind === 'branch') {
 		const branch = branches.find((candidate) => candidate.id === scope.id);
 		return branch ? { earlier: [], title: branch.title } : null;

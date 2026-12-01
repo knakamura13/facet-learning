@@ -57,6 +57,7 @@ paths:
     title: Growth rates
     summary: Count operations, compare how the counts grow, name the growth in Big-O, and account for allocated output.
     after: [arrays-and-strings]
+    skippable: true
     levels:
       - id: count-operations
         title: Count concrete operations
@@ -114,6 +115,7 @@ paths:
     levels:
       - id: read-binary
         title: Read binary
+        skippable: true
       - id: apply-bit-operators
         title: Apply a bit operator
       - id: clear-lowest-set-bit

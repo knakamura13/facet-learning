@@ -185,6 +185,7 @@ paths:
     levels:
       - id: read-set-or-dictionary
         title: Read a set or dictionary
+        skippable: true
       - id: select-key-or-complement
         title: Select a key or complement
       - id: maintain-seen

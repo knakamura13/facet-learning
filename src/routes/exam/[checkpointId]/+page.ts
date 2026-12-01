@@ -27,7 +27,7 @@ export const load: PageLoad = async ({ params }) => {
 	const shownCheckpoint = shownPath?.checkpoints.find((item) => item.id === checkpoint.id);
 	if (!shownPath || !shownCheckpoint) redirect(307, '/tree');
 
-	const view = projectCurriculum(curriculum, getRepository().attempts(), level)
+	const view = projectCurriculum(curriculum, getRepository().log(), level)
 		.branches.flatMap((branch) => branch.paths)
 		.flatMap((item) => item.checkpoints)
 		.find((item) => item.id === checkpoint.id);

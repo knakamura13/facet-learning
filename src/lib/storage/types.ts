@@ -26,6 +26,36 @@ export interface Attempt extends QuestionRef {
 	followUp?: { pickedId: string; correct: boolean };
 }
 
+/**
+ * What a skip covers: one skill the curriculum marks `skippable` (an approved primer), or a whole
+ * path it marks `skippable` (#210).
+ */
+export interface SkipTarget {
+	kind: 'skill' | 'path';
+	/** The skill or path id. */
+	id: string;
+}
+
+/**
+ * 'I know this' (#152, #210): the learner skips a primer, or a whole path, without answering. Like an
+ * attempt it is an immutable event in the attempt log that devices exchange by id. It counts as done
+ * for gating until a later attempt on the same material, which lets the log decide again
+ * (`projectCurriculum`). Never read as an answer: the schedule and every statistic ignore it.
+ */
+export interface Skip {
+	/** Unique across devices. Syncing the same skip twice stores it once. */
+	id: string;
+	/** ISO timestamp. An attempt on the skipped material with a later `at` overrides the skip. */
+	at: string;
+	skip: SkipTarget;
+}
+
+/** One event in the attempt log: an answer or a skip. */
+export type LogEntry = Attempt | Skip;
+
+export const isSkip = (entry: LogEntry): entry is Skip => 'skip' in entry;
+export const isAnswer = (entry: LogEntry): entry is Attempt => !('skip' in entry);
+
 export type FlagStage = 'question' | 'followUp';
 
 /** A question the learner marked as wrong or confusing. */

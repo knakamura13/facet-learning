@@ -10,24 +10,24 @@
 	import { localDay } from '$lib/domain/days';
 	import { projectCurriculum } from '$lib/domain/mastery';
 	import { learnerDepth } from '$lib/preferences/store.svelte';
-	import { getRepository, type Attempt } from '$lib/storage';
+	import { getRepository, type LogEntry } from '$lib/storage';
 	import { account } from '$lib/sync/store.svelte';
 	import ListView from '$lib/ui/ListView.svelte';
 
-	let attempts = $state<Attempt[]>([]);
+	let log = $state<LogEntry[]>([]);
 	// Prerendered at the default level; the learner's level and log are read on the device.
 	let level = $state(DEFAULT_LEVEL);
 	let ready = $state(false);
 
 	$effect(() => {
 		void account.version;
-		attempts = getRepository().attempts();
+		log = getRepository().log();
 		level = learnerDepth();
 		ready = true;
 	});
 
 	const deckTitles = new Map(decks.map((deck) => [deck.id, deck.title]));
-	const tree = $derived(projectCurriculum(curriculum, ready ? attempts : [], level, deckTitles, today.value));
+	const tree = $derived(projectCurriculum(curriculum, ready ? log : [], level, deckTitles, today.value));
 
 	// Until the tree's header opens this view (#206), the route shows it open, and closing it leaves.
 	let open = $state(false);

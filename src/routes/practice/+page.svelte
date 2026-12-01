@@ -29,7 +29,7 @@
 			outdated: () => (redraw = getRepository().attempts().length !== drawn.count)
 		};
 	});
-	const trail = () => practiceTrail(curriculum, getRepository().attempts(), data.scope, data.level) ?? { earlier: [], title: data.title };
+	const trail = () => practiceTrail(curriculum, getRepository().log(), data.scope, data.level) ?? { earlier: [], title: data.title };
 	// Practice never opens a worked example by itself. The link under the prompt still does.
 	const opensExample = () => false;
 	const title = $derived(`${data.title} practice`);
