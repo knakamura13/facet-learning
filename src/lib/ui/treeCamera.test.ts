@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { loadCurriculum } from '$lib/content/loadCurriculum';
+import {
+	blend,
+	branchCamera,
+	clampCamera,
+	DESKTOP_HOME_ZOOM,
+	homeCamera,
+	isHome,
+	MAX_ZOOM,
+	panBy,
+	pathCamera,
+	toWorld,
+	treeBounds,
+	zoomAt
+} from './treeCamera';
+import { PATH_LABEL_ZOOM, toScreen } from './treeLabels';
+import { HOME_ZOOM, PATH_ZOOM, layoutTree, withPlanned } from './treeLayout';
+
+const layout = layoutTree(withPlanned(loadCurriculum('content/curriculum', 'content/decks')));
+const bounds = treeBounds(layout);
+const phone = { w: 390, h: 844 };
+
+describe('tree camera', () => {
+	it('rests at 0.36 on phone and landscape and 0.38 on desktop, radar centered', () => {
+		expect(homeCamera('portrait')).toEqual({ x: 0, y: 0, zoom: HOME_ZOOM });
+		expect(homeCamera('landscape').zoom).toBe(HOME_ZOOM);
+		expect(homeCamera('desktop').zoom).toBe(DESKTOP_HOME_ZOOM);
+		expect(isHome(homeCamera('desktop'), 'desktop')).toBe(true);
+		expect(isHome({ x: 3, y: 0, zoom: HOME_ZOOM }, 'portrait')).toBe(false);
+		expect(isHome({ x: 0, y: 0, zoom: 0.4 }, 'portrait')).toBe(false);
+	});
+
+	it('zooms around a point, keeping the world point under it still', () => {
+		const camera = { x: 40, y: -60, zoom: 0.8 };
+		const at = [100, 200] as const;
+		const before = toWorld(camera, phone, at);
+		const after = zoomAt(camera, phone, at, 1.5, bounds, 'portrait');
+		expect(after.zoom).toBeCloseTo(1.2);
+		const [x, y] = toScreen(after, phone, before);
+		expect(x).toBeCloseTo(at[0]);
+		expect(y).toBeCloseTo(at[1]);
+	});
+
+	it('never zooms out past the whole tree or in past the limit', () => {
+		expect(zoomAt(homeCamera('portrait'), phone, [195, 422], 0.5, bounds, 'portrait').zoom).toBe(HOME_ZOOM);
+		expect(zoomAt({ x: 0, y: 0, zoom: 2 }, phone, [195, 422], 10, bounds, 'portrait').zoom).toBe(MAX_ZOOM);
+		expect(clampCamera({ x: 0, y: 0, zoom: 0.1 }, bounds, 'desktop').zoom).toBe(DESKTOP_HOME_ZOOM);
+	});
+
+	it('pans with the drag and keeps the screen center over the tree', () => {
+		const moved = panBy({ x: 0, y: 0, zoom: 0.5 }, 50, -20, bounds, 'portrait');
+		expect(moved).toEqual({ x: -100, y: 40, zoom: 0.5 });
+		const far = panBy({ x: 0, y: 0, zoom: 0.5 }, -1e6, -1e6, bounds, 'portrait');
+		expect(far.x).toBe(bounds.maxX);
+		expect(far.y).toBe(bounds.maxY);
+	});
+
+	it('opens a path at the path zoom, centered on the path and its fan', () => {
+		const camera = pathCamera(layout, 'arrays-and-strings')!;
+		expect(camera.zoom).toBe(PATH_ZOOM);
+		const items = layout.nodes.filter((node) => node.pathId === 'arrays-and-strings');
+		for (const node of items) {
+			const [x, y] = toScreen(camera, phone, [node.x, node.y]);
+			expect(x).toBeGreaterThan(0);
+			expect(x).toBeLessThan(phone.w);
+			expect(y).toBeGreaterThan(0);
+			expect(y).toBeLessThan(phone.h);
+		}
+		expect(pathCamera(layout, 'no-such-path')).toBeNull();
+	});
+
+	it('opens a branch at a zoom that labels its paths, with every path on screen where it fits', () => {
+		for (const branch of layout.nodes.filter((node) => node.kind === 'branch')) {
+			const camera = branchCamera(layout, branch.id, { w: 1440, h: 900 })!;
+			expect(camera.zoom).toBeGreaterThan(PATH_LABEL_ZOOM);
+			const paths = layout.nodes.filter((node) => node.branchId === branch.id && node.kind === 'path');
+			for (const node of paths) {
+				const [x, y] = toScreen(camera, { w: 1440, h: 900 }, [node.x, node.y]);
+				expect(x).toBeGreaterThan(0);
+				expect(y).toBeGreaterThan(0);
+				expect(x).toBeLessThan(1440);
+				expect(y).toBeLessThan(900);
+			}
+		}
+	});
+
+	it('never opens a branch below the path-label zoom, even where it cannot fit', () => {
+		const camera = branchCamera(layout, 'sequences-and-search', { w: 200, h: 200 })!;
+		expect(camera.zoom).toBeGreaterThan(PATH_LABEL_ZOOM);
+		expect(camera.zoom).toBeLessThan(PATH_LABEL_ZOOM * 1.2);
+	});
+
+	it('blends between two cameras, the zoom on a log scale', () => {
+		const a = { x: 0, y: 0, zoom: 0.36 };
+		const b = { x: 100, y: 50, zoom: 2.4 };
+		expect(blend(a, b, 0)).toEqual(a);
+		expect(blend(a, b, 1).zoom).toBeCloseTo(2.4);
+		expect(blend(a, b, 0.5).zoom).toBeCloseTo(Math.sqrt(0.36 * 2.4));
+	});
+});

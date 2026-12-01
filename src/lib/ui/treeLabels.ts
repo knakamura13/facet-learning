@@ -108,6 +108,25 @@ export interface TreeLabelScene {
 	/** A label's size in a form; the renderer measures the real font. */
 	measure: (key: string, form: TreeLabelForm) => Size;
 	box: Size;
+	/** Screen areas labels must keep out of, such as the map's controls, in px. */
+	blocked?: readonly Rect[];
+}
+
+export interface Rect {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+/** Circles that cover a rectangle, for the solver, which only knows circles. */
+export function rectObstacles({ x, y, w, h }: Rect): Circle[] {
+	const step = 6;
+	const out: Circle[] = [];
+	for (let cy = y + step / 2; cy < y + h + step / 2; cy += step) {
+		for (let cx = x + step / 2; cx < x + w + step / 2; cx += step) out.push({ x: Math.min(cx, x + w - step / 2), y: Math.min(cy, y + h - step / 2), r: (step / 2) * Math.SQRT2 });
+	}
+	return out;
 }
 
 /** Each target's placement, or `null` when nothing clear fits (the renderer hides it). A target whose node is not wholly in the box gets `null`. */
@@ -117,7 +136,8 @@ export function placeTreeLabels(scene: TreeLabelScene): Map<string, Placement | 
 	const near = (x: number, y: number, pad: number) => x > -pad && x < box.w + pad && y > -pad && y < box.h + pad;
 	const obstacles: Circle[] = [
 		...nodes.filter((node) => near(node.x, node.y, node.r)).map((node) => ({ x: node.x, y: node.y, r: node.r + 1 })),
-		...edges.flatMap((edge) => sampleEdge(edge).filter(([x, y]) => near(x, y, EDGE_SAMPLE_R)).map(([x, y]) => ({ x, y, r: EDGE_SAMPLE_R })))
+		...edges.flatMap((edge) => sampleEdge(edge).filter(([x, y]) => near(x, y, EDGE_SAMPLE_R)).map(([x, y]) => ({ x, y, r: EDGE_SAMPLE_R }))),
+		...(scene.blocked ?? []).flatMap(rectObstacles)
 	];
 	const isBranch = (key: string) => key.startsWith('branch:');
 	// Branches first: the search fills labels in order, so a branch is never crowded out by paths it outranks.

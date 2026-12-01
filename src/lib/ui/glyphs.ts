@@ -84,12 +84,11 @@ export function statusLabel(kind: GlyphKind, state: NodeState | CheckpointState)
 	return kind === 'checkpoint' ? CHECKPOINT_LABEL[state as CheckpointState] : NODE_LABEL[state as NodeState];
 }
 
-// Every tone below is a role token, so the tree follows design/tokens.json.
+// Every tone below is a role token, so the tree follows design/tokens.json. A not-started node is
+// outlined in its branch hue and a locked one sits on the same Night body (components 6044, 6056).
 const MUTED = ROLE['icon-muted'];
 const ON_FILL = ROLE['action-on-primary'];
 const BODY = ROLE['surface-card'];
-const LOCKED_BODY = ROLE['surface-page'];
-const OPEN_TONE = ROLE['text-secondary'];
 const LOCKED_TONE = ROLE['border-strong'];
 const MISSED = ROLE['status-missed'];
 
@@ -223,18 +222,16 @@ function nodeShapes(kind: Exclude<GlyphKind, 'checkpoint'>, x: number, y: number
 		? hexA(color, 0.95)
 		: alert
 			? MISSED
-			: state === 'practicing'
+			: state === 'practicing' || state === 'open'
 				? color
-				: state === 'open'
-					? OPEN_TONE
-					: state === 'planned'
-						? hexA(color, 0.5)
-						: LOCKED_TONE;
+				: state === 'planned'
+					? hexA(color, 0.5)
+					: LOCKED_TONE;
 	const shapes: Shape[] = [
 		{
 			kind: 'path',
 			segs: circle(x, y, r),
-			fill: filled ? color : state === 'locked' ? LOCKED_BODY : BODY,
+			fill: filled ? color : BODY,
 			stroke,
 			width: Math.max(1.4, r * 0.16),
 			dash: state === 'planned' ? [r * 0.5, r * 0.35] : undefined
@@ -255,7 +252,9 @@ function nodeShapes(kind: Exclude<GlyphKind, 'checkpoint'>, x: number, y: number
 	if (filled) shapes.push(...checkShapes(x, y, r * 0.5, ON_FILL));
 	else if (alert) shapes.push(...bangShapes(x, y, r * 0.55, MISSED));
 	else if (state === 'locked') shapes.push(...lockShapes(x, y + r * 0.05, r * 0.5, MUTED));
-	else if (state === 'practicing' && kind !== 'path') {
+	// A path with its progress ring shows progress there; without one it takes the started half-disc
+	// like any node (the home tree, frame 26329).
+	else if (state === 'practicing' && (kind !== 'path' || !(total > 0 && mastered > 0))) {
 		shapes.push({
 			kind: 'path',
 			segs: [{ k: 'M', x, y }, { k: 'A', cx: x, cy: y, r: r * 0.62, a0: -Math.PI / 2, a1: Math.PI / 2 }, { k: 'Z' }],

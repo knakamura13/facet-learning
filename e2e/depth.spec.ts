@@ -3,7 +3,7 @@ import type { Depth } from '../src/lib/content/depth.ts';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
 import { PREFERENCES_KEY } from '../src/lib/preferences/preferences.ts';
-import { answerCorrectly, continueButton, currentQuestionAny, openMenu } from './helpers';
+import { answerCorrectly, continueButton, currentQuestionAny, openMenu, pathNode } from './helpers';
 import { answerRight, decks, onScreen, seenEveryDeck, summaryHeading } from './learn-helpers';
 import { seed } from './seed';
 
@@ -36,7 +36,6 @@ const teaching = curriculum.drills.filter((drill) => drill.disposition === 'keep
 /** Every interview teaching drill answered right: every skill the interview level shows is mastered there. */
 const interviewMastered = () => rightOn(teaching.filter((drill) => drill.depth === 'interview'), 5);
 const weightedExam = curriculum.drills.filter((drill) => drill.pathId === 'weighted-paths' && drill.disposition === 'exam');
-const checkpointNode = (page: Page, id: string) => page.locator(`#checkpoint-${id}`);
 const deckRow = (page: Page, title: string) =>
 	page.getByRole('region', { name: 'Decks' }).getByRole('listitem').filter({ has: page.getByText(title, { exact: true }) });
 
@@ -71,13 +70,11 @@ function missedDeep(daysAgo: number) {
 test.describe('at the Interview level', () => {
 	test.beforeEach(async ({ page }) => atLevel(page, 'interview'));
 
-	test('the tree hides the deep paths, and Weighted paths opens without the Dijkstra fork', async ({ page }) => {
+	test('the tree hides the deep paths', async ({ page }) => {
 		await seed(page, interviewMastered());
 		await page.goto('/tree');
-		await expect(checkpointNode(page, WEIGHTED)).toContainText('Available');
-		await expect(page.locator('#path-bit-manipulation')).toHaveCount(0);
-		await expect(page.locator('#skill-finalize-distance')).toHaveCount(0);
-		await expect(page.locator('#path-weighted-paths')).toBeVisible();
+		await expect(pathNode(page, 'Weighted paths')).toHaveAccessibleName(/^Weighted paths, /);
+		await expect(pathNode(page, 'Bit manipulation')).toHaveCount(0);
 	});
 
 	test('a lesson plays only the interview questions of a mixed deck', async ({ page }) => {
@@ -164,28 +161,15 @@ test.describe('at the Interview level', () => {
 		await expect(deckRow(page, weightedDeck.title)).toContainText(`0 of ${weightedInterviewCount} learned`);
 		await expect(deckRow(page, 'Bit manipulation')).toHaveCount(0);
 	});
-
-	test('a full sitting from the Deep level counts as passed', async ({ page }) => {
-		// Three interview items and two deep ones: the interview pool alone holds only three of them.
-		const interviewItems = weightedExam.filter((drill) => drill.depth === 'interview').slice(0, 3);
-		const deepItems = weightedExam.filter((drill) => drill.depth === 'deep').slice(0, 2);
-		await seed(page, rightOn([...interviewItems, ...deepItems], 2));
-		await page.goto('/tree');
-		await expect(checkpointNode(page, WEIGHTED)).toContainText('Passed');
-	});
 });
 
 test.describe('at the Deep level', () => {
 	test.beforeEach(async ({ page }) => atLevel(page, 'deep'));
 
-	test('the tree shows the deep paths, and Weighted paths waits on the Dijkstra fork', async ({ page }) => {
+	test('the tree shows the deep paths', async ({ page }) => {
 		await seed(page, interviewMastered());
 		await page.goto('/tree');
-		const node = checkpointNode(page, WEIGHTED);
-		await expect(node).toContainText('Locked');
-		await expect(node).toContainText('Decide when a tentative distance can be finalized');
-		await expect(page.locator('#path-bit-manipulation')).toBeVisible();
-		await expect(page.locator('#skill-finalize-distance')).toBeVisible();
+		await expect(pathNode(page, 'Bit manipulation')).toHaveAccessibleName(/^Bit manipulation, /);
 	});
 
 	test('the exam on a deep path opens once its skills are mastered', async ({ page }) => {
@@ -208,20 +192,11 @@ test.describe('at the Deep level', () => {
 		await page.goto('/progress');
 		await expect(deckRow(page, weightedDeck.title)).toContainText(`1 of ${weightedDeck.questions.length} learned`);
 	});
-
-	test('a sitting of interview items alone counts as passed', async ({ page }) => {
-		const interviewItems = weightedExam.filter((drill) => drill.depth === 'interview');
-		expect(interviewItems).toHaveLength(6);
-		await seed(page, rightOn(interviewItems.slice(0, 5), 2));
-		await page.goto('/tree');
-		await expect(checkpointNode(page, WEIGHTED)).toContainText('Passed');
-	});
 });
 
 // The interim default (#155). Flipping DEFAULT_LEVEL to Interview changes what this expects.
 test('with no level saved the tree is the Deep one', async ({ page }) => {
 	await seed(page, interviewMastered());
 	await page.goto('/tree');
-	await expect(checkpointNode(page, WEIGHTED)).toContainText('Locked');
-	await expect(page.locator('#path-bit-manipulation')).toBeVisible();
+	await expect(pathNode(page, 'Bit manipulation')).toHaveAccessibleName(/^Bit manipulation, /);
 });

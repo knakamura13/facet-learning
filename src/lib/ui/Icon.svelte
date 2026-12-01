@@ -1,18 +1,18 @@
 <!--
-	The lesson icons from the FigCraft Components page. Decorative by default; pass `label` when the
+	The lesson and map icons from the FigCraft Components page. Decorative by default; pass `label` when the
 	icon carries meaning no nearby text gives. Colors follow the screen's branch through --accent.
 	`small` draws the 12px result badges that sit in a cell's corner.
 -->
 <script lang="ts" module>
-	export type IconName = 'close' | 'correct' | 'missed' | 'chevron-down' | 'more' | 'flag' | 'cards' | 'check';
+	export type IconName = 'close' | 'correct' | 'missed' | 'chevron-down' | 'more' | 'flag' | 'cards' | 'check' | 'plus' | 'minus' | 'settings';
 </script>
 
 <script lang="ts">
 	let { name, small = false, label }: { name: IconName; small?: boolean; label?: string } = $props();
 
-	const size = $derived(
-		name === 'close' || name === 'more' ? 24 : name === 'chevron-down' || name === 'flag' || name === 'cards' || name === 'check' ? 20 : small ? 12 : 16
-	);
+	const LARGE = new Set<IconName>(['close', 'more', 'plus', 'minus', 'settings']);
+	const MEDIUM = new Set<IconName>(['chevron-down', 'flag', 'cards', 'check']);
+	const size = $derived(LARGE.has(name) ? 24 : MEDIUM.has(name) ? 20 : small ? 12 : 16);
 </script>
 
 <svg
@@ -37,6 +37,13 @@
 		<path d="M6 3.5 H15 A2.5 2.5 0 0 1 17.5 6 V13" stroke-width="1.75" stroke-linecap="round" />
 	{:else if name === 'check'}
 		<path d="M4.5 10.5 L8.5 14.5 L15.5 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+	{:else if name === 'plus'}
+		<path d="M12 5.5 L12 18.5 M5.5 12 L18.5 12" stroke-width="2" stroke-linecap="round" />
+	{:else if name === 'minus'}
+		<path d="M5.5 12 L18.5 12" stroke-width="2" stroke-linecap="round" />
+	{:else if name === 'settings'}
+		<path d="M18.7 10.36 L20.89 10.57 L20.89 13.43 L18.7 13.64 L17.9 15.58 L19.3 17.27 L17.27 19.3 L15.58 17.9 L13.64 18.7 L13.43 20.89 L10.57 20.89 L10.36 18.7 L8.42 17.9 L6.73 19.3 L4.7 17.27 L6.1 15.58 L5.3 13.64 L3.11 13.43 L3.11 10.57 L5.3 10.36 L6.1 8.42 L4.7 6.73 L6.73 4.7 L8.42 6.1 L10.36 5.3 L10.57 3.11 L13.43 3.11 L13.64 5.3 L15.58 6.1 L17.27 4.7 L19.3 6.73 L17.9 8.42 Z" stroke-width="1.75" stroke-linejoin="round" />
+		<circle cx="12" cy="12" r="3" stroke-width="1.75" />
 	{:else if name === 'chevron-down'}
 		<path d="M5 7.5 L10 12.5 L15 7.5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
 	{:else if small}
@@ -69,11 +76,14 @@
 		stroke: var(--color-text-secondary);
 	}
 
-	/* The menu icons take the color of the control they sit in. */
+	/* The menu and map icons take the color of the control they sit in. */
 	.more,
 	.flag,
 	.cards,
-	.check {
+	.check,
+	.plus,
+	.minus,
+	.settings {
 		stroke: currentColor;
 	}
 

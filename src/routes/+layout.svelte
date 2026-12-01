@@ -17,11 +17,10 @@
 
 	// A lesson has no top bar or menu. Leaving one uses the lesson's own control, which asks first.
 	const LESSON_ROUTES = new Set(['/play/[deckId]', '/exam/[checkpointId]', '/exam/[checkpointId]/review', '/review', '/weak', '/practice']);
-	// The new UI pieces page brings its own styles and has no old top bar either.
-	const inLesson = $derived(LESSON_ROUTES.has(page.route.id ?? '') || page.route.id === '/ui');
+	// The new UI pieces page and the tree bring their own chrome and have no old top bar either.
+	const inLesson = $derived(LESSON_ROUTES.has(page.route.id ?? '') || page.route.id === '/ui' || page.route.id === '/tree');
 	// An error screen stands alone: the top bar reads the curriculum and attempt log, which may be what failed.
 	const showBar = $derived(!inLesson && !page.error);
-	const wideBar = $derived(page.route.id === '/tree');
 
 	let menuOpen = $state(false);
 	// The control that opened the menu. Closing the menu from its own controls returns focus there.
@@ -79,7 +78,7 @@
 <a class="skip-link" href="#content">Skip to content</a>
 
 {#if showBar}
-	<TopBar {menuOpen} wide={wideBar} onmenu={openMenu} />
+	<TopBar {menuOpen} onmenu={openMenu} />
 	<SiteMenu open={menuOpen} onclose={closeMenu} />
 {/if}
 
