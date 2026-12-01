@@ -3,7 +3,7 @@ import { loadCurriculum } from '$lib/content/loadCurriculum';
 import { projectCurriculum, type BranchView, type CheckpointView, type PathView, type SkillState, type SkillView, type TreeView } from '$lib/domain/mastery';
 import { BRANCH_COLORS, ROLE } from './tokens';
 import { layoutTree, withPlanned, type TreeSource } from './treeLayout';
-import { EDGE_ALPHA, EDGE_WIDTH, PLANNED_DASH, TRUNK_WIDTH, treeScene } from './treeScene';
+import { EDGE_ALPHA, EDGE_WIDTH, PEEK_ALPHA, PLANNED_DASH, TRUNK_WIDTH, treeScene } from './treeScene';
 
 // A small tree: Foundations has a, b (after a) and c (after a, and z from the other branch); the
 // other branch has z.
@@ -261,5 +261,24 @@ describe('treeScene, skipped (#210)', () => {
 		});
 		const scene = treeScene(layout, partly, 'a');
 		expect(['path:a', 'skill:a1', 'skill:a2', 'checkpoint:ax'].map((key) => scene.byKey.get(key)!.state)).toEqual(['practicing', 'practicing', 'skipped', 'skipped']);
+	});
+});
+
+describe('treeScene, peek (2026-12-01)', () => {
+	it("draws a peeked path's skills and checkpoint as a ghost, with their lines", () => {
+		const scene = treeScene(layout, view, null, 'a', { peek: 'a' });
+		const ghosts = scene.nodes.filter((one) => one.node.pathId === 'a' && one.node.kind !== 'path');
+		expect(ghosts.map((one) => one.node.key).sort()).toEqual(['checkpoint:ax', 'skill:a1', 'skill:a2']);
+		expect(ghosts.every((one) => one.opacity === PEEK_ALPHA)).toBe(true);
+		const lines = scene.edges.filter((edge) => edge.edge.kind === 'inPath');
+		expect(lines.length).toBeGreaterThan(0);
+		expect(lines.every((edge) => edge.opacity === PEEK_ALPHA)).toBe(true);
+		// The path itself stays as it is.
+		expect(scene.byKey.get('path:a')!.opacity).toBeUndefined();
+	});
+
+	it('shows no ghost while a path is open', () => {
+		const scene = treeScene(layout, view, 'b', null, { peek: 'a' });
+		expect(scene.nodes.some((one) => one.node.pathId === 'a' && one.node.kind !== 'path')).toBe(false);
 	});
 });

@@ -5,6 +5,17 @@ import {
 	branchCamera,
 	clampCamera,
 	DESKTOP_HOME_ZOOM,
+	DOUBLE_CLICK_ZOOM,
+	inLimits,
+	minimapFit,
+	minimapToWorld,
+	minimapView,
+	overshoot,
+	RUBBER,
+	stretchPan,
+	stretchZoom,
+	swoop,
+	wheelZoomFactor,
 	homeCamera,
 	homeZoom,
 	isHome,
@@ -147,5 +158,76 @@ describe('tree camera', () => {
 		expect(blend(a, b, 0)).toEqual(a);
 		expect(blend(a, b, 1).zoom).toBeCloseTo(2.4);
 		expect(blend(a, b, 0.5).zoom).toBeCloseTo(Math.sqrt(0.36 * 2.4));
+	});
+});
+
+describe('mouse and trackpad (2026-12-01)', () => {
+	const box = { w: 1440, h: 900 };
+
+	it('zooms in on a wheel up and out on a wheel down, a pinch faster, never more than a notch at once', () => {
+		expect(wheelZoomFactor(-100, 0, false)).toBeGreaterThan(1);
+		expect(wheelZoomFactor(100, 0, false)).toBeLessThan(1);
+		expect(wheelZoomFactor(-10, 0, true)).toBeGreaterThan(wheelZoomFactor(-10, 0, false));
+		expect(wheelZoomFactor(-5000, 0, false)).toBe(wheelZoomFactor(-120, 0, false));
+		// Line mode counts each line as 40px.
+		expect(wheelZoomFactor(-1, 1, false)).toBeCloseTo(wheelZoomFactor(-40, 0, false));
+	});
+
+	it('pans freely inside the limits, and gives less and less past them', () => {
+		const camera = { x: 0, y: 0, zoom: 1 };
+		expect(stretchPan(camera, 30, -20, bounds, 'desktop')).toEqual(panBy(camera, 30, -20, bounds, 'desktop'));
+		// At the left limit, dragging right pushes further out.
+		let past = { x: bounds.minX, y: 0, zoom: 1 };
+		const steps: number[] = [];
+		for (let index = 0; index < 40; index++) {
+			const next = stretchPan(past, 20, 0, bounds, 'desktop');
+			steps.push(past.x - next.x);
+			past = next;
+		}
+		expect(steps[0]).toBeCloseTo(20);
+		expect(steps.at(-1)!).toBeLessThan(steps[1]!);
+		expect(overshoot(past, bounds, 'desktop').x).toBeGreaterThan(-RUBBER.px);
+		// Dragging back in is never resisted.
+		expect(past.x - stretchPan(past, -20, 0, bounds, 'desktop').x).toBeCloseTo(-20);
+		expect(inLimits(past, bounds, 'desktop')).toBe(false);
+		expect(inLimits(clampCamera(past, bounds, 'desktop'), bounds, 'desktop')).toBe(true);
+	});
+
+	it('zooms past the limits with resistance, keeping the point under the pointer', () => {
+		let camera = { x: 0, y: 0, zoom: MAX_ZOOM };
+		const at = [900, 300] as const;
+		const world = toWorld(camera, box, at);
+		for (let index = 0; index < 60; index++) camera = stretchZoom(camera, box, at, 1.05, bounds, 'desktop');
+		expect(camera.zoom).toBeGreaterThan(MAX_ZOOM);
+		expect(Math.log(camera.zoom / MAX_ZOOM)).toBeLessThan(RUBBER.zoom);
+		const after = toWorld(camera, box, at);
+		expect(after[0]).toBeCloseTo(world[0]);
+		expect(after[1]).toBeCloseTo(world[1]);
+	});
+
+	it('swoops: starts and ends where asked, and a long trip pulls out on the way', () => {
+		const a = { x: -800, y: 0, zoom: 2 };
+		const b = { x: 800, y: 200, zoom: 2 };
+		const trip = swoop(a, b, box);
+		expect(trip.at(0).x).toBeCloseTo(a.x);
+		expect(trip.at(0).zoom).toBeCloseTo(a.zoom);
+		expect(trip.at(1)).toEqual(b);
+		expect(trip.at(0.5).zoom).toBeLessThan(1.5);
+		expect(trip.ms).toBeGreaterThanOrEqual(300);
+		expect(trip.ms).toBeLessThanOrEqual(900);
+		// A zoom in place is a straight zoom, through every zoom between.
+		const zoom = swoop({ x: 10, y: 10, zoom: 0.5 }, { x: 10, y: 10, zoom: 2 }, box);
+		expect(zoom.at(0.5)).toMatchObject({ x: 10, y: 10 });
+		expect(zoom.at(0.5).zoom).toBeCloseTo(1);
+	});
+
+	it('maps the minimap to the tree and back', () => {
+		const fit = minimapFit(bounds, 94, 9);
+		const view = minimapView(fit, 94, { x: fit.cx, y: fit.cy, zoom: 1 }, box);
+		expect(view.x + view.w / 2).toBeCloseTo(47);
+		expect(view.y + view.h / 2).toBeCloseTo(47);
+		const corner = minimapToWorld(fit, 94, [9, 47]);
+		expect(corner[0]).toBeCloseTo(fit.cx - (bounds.maxX - bounds.minX > bounds.maxY - bounds.minY ? (bounds.maxX - bounds.minX) / 2 : (bounds.maxY - bounds.minY) / 2));
+		expect(DOUBLE_CLICK_ZOOM).toBe(2);
 	});
 });

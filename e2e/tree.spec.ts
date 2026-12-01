@@ -39,7 +39,7 @@ for (const screen of SCREENS) {
 			await expect(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
 			// The old top bar is gone from the tree.
 			await expect(page.getByRole('banner')).toHaveCount(0);
-			// The canvas paints: rings, radar, edges and nodes.
+			// The canvas paints: the radar and its axes, edges and nodes.
 			const painted = await page.locator('canvas.tree').evaluate((canvas: HTMLCanvasElement) => {
 				const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
 				let count = 0;
@@ -47,6 +47,20 @@ for (const screen of SCREENS) {
 				return count;
 			});
 			expect(painted).toBeGreaterThan(1000);
+			// Nothing is drawn under a label: edges by the label rules, the radar's axes by breaking around them.
+			const under = await page.locator('canvas.tree').evaluate((canvas: HTMLCanvasElement) => {
+				const g = canvas.getContext('2d')!;
+				const scale = canvas.width / canvas.clientWidth;
+				return [...document.querySelectorAll('.labels .label:not(.measure)')].map((label) => {
+					const r = label.getBoundingClientRect();
+					const data = g.getImageData(Math.round(r.x * scale), Math.round(r.y * scale), Math.max(1, Math.round(r.width * scale)), Math.max(1, Math.round(r.height * scale))).data;
+					let count = 0;
+					for (let index = 3; index < data.length; index += 4) if (data[index]! > 0) count++;
+					return `${label.textContent}: ${count}`;
+				});
+			});
+			expect(under.length).toBeGreaterThan(0);
+			expect(under.filter((line) => !line.endsWith(': 0'))).toEqual([]);
 			expect(await violations(page)).toEqual([]);
 		});
 
@@ -147,8 +161,85 @@ test.describe('camera edge cases', () => {
 			await pathNode(page, 'Arrays and strings').dispatchEvent('click');
 			await page.mouse.move(720, 450);
 			await page.mouse.wheel(0, -100);
-			await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+			await expect(page.locator('.labels')).not.toHaveClass(/stale/);
 			await expect(label(page, 'Arrays and strings')).toBeVisible();
 		});
+	});
+});
+
+// Mouse controls (Kyle, 2026-12-01): every wheel event zooms and never pans, a double click zooms in
+// on the point clicked, the minimap can be clicked to fly, and the pointer lights what it is on.
+test.describe('mouse', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+	test.skip(({ isMobile }) => isMobile, 'mouse input is desktop input');
+
+	const center = (box: { x: number; y: number; width: number; height: number } | null) => [box!.x + box!.width / 2, box!.y + box!.height / 2] as const;
+
+	test('every wheel step zooms around the pointer, and a sideways scroll does nothing', async ({ page }) => {
+		await openTree(page);
+		const node = page.getByRole('button', { name: /^Data structures, / });
+		const [x, y] = center(await node.boundingBox());
+		await page.mouse.move(720, 450);
+		await page.mouse.wheel(150, 0);
+		await expect(page.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+		expect(center(await node.boundingBox())).toEqual([x, y]);
+		await page.mouse.move(x, y);
+		await page.mouse.wheel(0, -100);
+		await expect(page.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+		const [after, afterY] = center(await node.boundingBox());
+		// The point under the pointer stays under it, and the page itself never scrolls.
+		expect(Math.abs(after - x)).toBeLessThan(2);
+		expect(Math.abs(afterY - y)).toBeLessThan(2);
+		expect(await page.evaluate(() => [window.scrollX, window.scrollY])).toEqual([0, 0]);
+	});
+
+	test('a double click zooms in, centering the point clicked, and Shift zooms back out', async ({ page }) => {
+		await openTree(page);
+		const node = page.getByRole('button', { name: /^Data structures, / });
+		const [x, y] = center(await node.boundingBox());
+		// 60px right of the node lands at the screen's center, at twice the zoom.
+		await page.mouse.dblclick(x + 60, y);
+		await expect(title(page)).toHaveCSS('opacity', '0');
+		await expect.poll(async () => center(await node.boundingBox())[0]).toBeCloseTo(720 - 120, -1);
+		expect(Math.abs(center(await node.boundingBox())[1] - 450)).toBeLessThan(3);
+		await page.keyboard.down('Shift');
+		await page.mouse.dblclick(720, 450);
+		await page.keyboard.up('Shift');
+		await expect(page.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+	});
+
+	test('a double click on a path opens it, and the second click does not close it again', async ({ page }) => {
+		await openTree(page);
+		const path = pathNode(page, 'Arrays and strings');
+		await path.dblclick();
+		await expect(path).toHaveAttribute('aria-expanded', 'true');
+		await page.waitForTimeout(300);
+		await expect(path).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	test('a click on the minimap flies there, and Enter on it shows the whole tree', async ({ page }) => {
+		await openTree(page);
+		const zoomIn = page.getByRole('button', { name: 'Zoom in' });
+		await zoomIn.click();
+		await zoomIn.click();
+		const node = page.getByRole('button', { name: /^Foundations, / });
+		const before = center(await node.boundingBox());
+		const minimap = page.getByRole('button', { name: 'Show the whole tree' });
+		// A corner of the minimap, outside the box that shows the view.
+		await minimap.click({ position: { x: 14, y: 14 } });
+		await expect.poll(async () => center(await node.boundingBox())).not.toEqual(before);
+		await expect(title(page)).toHaveCSS('opacity', '0');
+		await minimap.focus();
+		await page.keyboard.press('Enter');
+		await expect(title(page)).toHaveCSS('opacity', '1');
+	});
+
+	test('the pointer on a node lights its label', async ({ page }) => {
+		await openTree(page);
+		await expect(label(page, 'Data structures')).not.toHaveClass(/\blit\b/);
+		await page.getByRole('button', { name: /^Data structures, / }).hover();
+		await expect(label(page, 'Data structures')).toHaveClass(/\blit\b/);
+		await page.mouse.move(5, 450);
+		await expect(label(page, 'Data structures')).not.toHaveClass(/\blit\b/);
 	});
 });
