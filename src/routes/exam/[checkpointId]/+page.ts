@@ -1,7 +1,9 @@
 import { error, redirect } from '@sveltejs/kit';
 import { curriculum } from 'virtual:curriculum';
 import type { LessonEntry } from '$lib/domain/lesson';
-import { EXAM_SIZE, drawExam } from '$lib/domain/exam';
+import { localDay } from '$lib/domain/days';
+import { EXAM_SIZE, drawExam, satToday } from '$lib/domain/exam';
+import type { BranchId } from '$lib/ui/branch';
 import { curriculumAt } from '$lib/domain/depth';
 import { examDrills, projectCurriculum } from '$lib/domain/mastery';
 import { cardKey } from '$lib/domain/srs';
@@ -15,9 +17,10 @@ export const ssr = false;
 export const prerender = false;
 
 export const load: PageLoad = async ({ params }) => {
-	const path = curriculum.branches.flatMap((branch) => branch.paths).find((item) => item.checkpoints.some((cp) => cp.id === params.checkpointId));
+	const branch = curriculum.branches.find((item) => item.paths.some((one) => one.checkpoints.some((cp) => cp.id === params.checkpointId)));
+	const path = branch?.paths.find((item) => item.checkpoints.some((cp) => cp.id === params.checkpointId));
 	const checkpoint = path?.checkpoints.find((item) => item.id === params.checkpointId);
-	if (!path || !checkpoint) error(404, 'Checkpoint not found');
+	if (!branch || !path || !checkpoint) error(404, 'Checkpoint not found');
 
 	// The pool and mix are the ones the learner's depth level shows (#155). A checkpoint that level
 	// hides goes back to the tree, as a locked one does.
@@ -27,12 +30,16 @@ export const load: PageLoad = async ({ params }) => {
 	const shownCheckpoint = shownPath?.checkpoints.find((item) => item.id === checkpoint.id);
 	if (!shownPath || !shownCheckpoint) redirect(307, '/tree');
 
-	const view = projectCurriculum(curriculum, getRepository().log(), level)
+	const repository = getRepository();
+	const attempts = repository.attempts();
+	const view = projectCurriculum(curriculum, repository.log(), level)
 		.branches.flatMap((branch) => branch.paths)
 		.flatMap((item) => item.checkpoints)
 		.find((item) => item.id === checkpoint.id);
 	const pool = examDrills(shownPath, shown.drills).get(checkpoint.id) ?? [];
 	if (view?.state === 'locked' || pool.length === 0) redirect(307, '/tree');
+	// A second sitting the same day would not count, so the tree's path sheet says when to retake.
+	if (satToday(pool, attempts, localDay(new Date()))) redirect(307, '/tree');
 
 	const { decks } = await import('virtual:decks');
 	const questions = new Map(
@@ -48,9 +55,11 @@ export const load: PageLoad = async ({ params }) => {
 	return {
 		title: checkpoint.title,
 		checkpointId: checkpoint.id,
+		branch: branch.id as BranchId,
 		entries,
 		pool,
-		/** Skill titles by id, to name what a failed sitting should review. */
+		mix: shownCheckpoint.mix,
+		/** Skill titles by id, to name the skill each miss tests. */
 		skillTitles: Object.fromEntries(path.skills.map((skill) => [skill.id, skill.title]))
 	};
 };

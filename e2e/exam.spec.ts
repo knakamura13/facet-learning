@@ -1,8 +1,8 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
-import { answerCorrectly, answerMain, continueButton, continuePastWrong, currentQuestionAny, firstWrongId, pathNode } from './helpers';
+import { currentQuestionAny, pathNode } from './helpers';
+import { answerRight, answerWrong, decks, onScreen, violations } from './learn-helpers';
 import { seed } from './seed';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
@@ -25,6 +25,10 @@ function attempts(drills: typeof teaching, correct: boolean[] | true, daysAgo = 
 }
 
 const masteredPath = () => attempts(teaching, true, 5);
+const questionOf = (drill: (typeof exam)[number]) => decks.find((deck) => deck.id === drill.deckId)!.questions.find((question) => question.id === drill.questionId)!;
+const teachingQuestions = teaching.map(questionOf);
+const examQuestions = exam.map(questionOf);
+const skillTitle = (id: string) => curriculum.branches.flatMap((branch) => branch.paths).flatMap((path) => path.skills).find((skill) => skill.id === id)!.title;
 
 const NEXT = 'Pointer scans';
 
@@ -32,8 +36,24 @@ const NEXT = 'Pointer scans';
 async function openExam(page: Page) {
 	await page.goto(`/exam/${CHECKPOINT.id}`);
 	await expect(page).toHaveURL(`/exam/${CHECKPOINT.id}`);
-	await expect(page.getByRole('heading', { level: 1, name: `Checkpoint: ${CHECKPOINT.title}` })).toBeVisible();
+	await expect(page.getByRole('banner').getByText(CHECKPOINT.title, { exact: true })).toBeVisible();
 }
+
+/** Sits the whole exam, missing the items `miss` names by their place in the sitting. Returns the missed questions. */
+async function sit(page: Page, miss: (index: number) => boolean = () => false) {
+	const missed: string[] = [];
+	for (let index = 0; index < exam.length; index++) {
+		const question = await onScreen(page, examQuestions);
+		if (miss(index)) {
+			missed.push(question.id);
+			await answerWrong(page, question);
+		} else await answerRight(page, question);
+	}
+	return missed;
+}
+
+/** The result's title sits in the top bar. */
+const resultTitle = (page: Page, title: string) => page.getByRole('banner').getByText(title, { exact: true });
 
 /** Pointer scans waits on this checkpoint: the tree names it Locked until it is passed. */
 async function nextPathReads(page: Page, status: 'Locked' | 'Not started') {
@@ -56,15 +76,8 @@ test.describe('checkpoint exam', () => {
 		await seed(page, masteredPath());
 		await openExam(page);
 
-		const seen = new Set<string>();
-		for (let item = 0; item < exam.length; item++) {
-			const { question } = await currentQuestionAny(page);
-			seen.add(question.id);
-			await answerCorrectly(page, question);
-			await continueButton(page).click();
-		}
-		expect([...seen].sort()).toEqual(exam.map((drill) => drill.questionId).sort());
-		await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
+		await sit(page);
+		await expect(resultTitle(page, 'Exam passed')).toBeVisible();
 		await nextPathReads(page, 'Not started');
 	});
 
@@ -93,44 +106,36 @@ test.describe('checkpoint exam', () => {
 		await nextPathReads(page, 'Not started');
 	});
 
-	test('a failed sitting says what to review, and the review leads back to the exam', async ({ page }) => {
+	test('a failed sitting names the skill each miss tests, and Review opens a review of them', async ({ page }) => {
 		await seed(page, masteredPath());
-		await page.goto(`/exam/${CHECKPOINT.id}`);
-		for (let item = 0; item < exam.length; item++) {
-			const { question } = await currentQuestionAny(page);
-			if (item < 2) {
-				// Two misses are one too many.
-				await answerMain(page, question, firstWrongId(question));
-				await continuePastWrong(page);
-				await page.getByText('Follow-up', { exact: true }).waitFor();
-				await page.getByRole('radio').first().check();
-				await page.getByRole('button', { name: 'Check', exact: true }).click();
-				await continueButton(page).click();
-			} else {
-				await answerCorrectly(page, question);
-				await continueButton(page).click();
-			}
-		}
-		await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
-		const outcome = page.getByRole('region', { name: 'Not passed yet' });
-		await expect(outcome).toContainText('first.');
-		await expect(outcome).toContainText('another day');
-		const results = await new AxeBuilder({ page }).analyze();
-		expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
-
-		await outcome.getByRole('link', { name: 'Review these skills' }).click();
-		await expect(page).toHaveURL(new RegExp(`/exam/${CHECKPOINT.id}/review`));
-		await expect(page.getByRole('heading', { level: 1, name: /Review for the checkpoint/ })).toBeVisible();
-		await currentQuestionAny(page);
-
-		// The exam can still be sat: a failed sitting does not lock it.
 		await openExam(page);
+		// Two misses are one too many.
+		const missed = await sit(page, (index) => index < 2);
+		await expect(resultTitle(page, 'Exam not passed')).toBeVisible();
+		const misses = page.getByRole('list', { name: 'Missed questions' }).getByRole('listitem');
+		await expect(misses).toHaveCount(2);
+		for (const [index, id] of missed.entries()) {
+			const tests = exam.find((drill) => drill.questionId === id)!.tests ?? [];
+			if (tests.length > 0) await expect(misses.nth(index)).toContainText(tests.map(skillTitle).join(', '));
+		}
+		// The path sheet's State 3 says when a retake counts, so the result does not.
+		await expect(page.getByText(/tomorrow|another day/i)).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Review', exact: true }).click();
+		await expect(page).toHaveURL(new RegExp(`/exam/${CHECKPOINT.id}/review`));
+		await expect(page.getByRole('banner').getByText('Review', { exact: true })).toBeVisible();
+		await onScreen(page, teachingQuestions);
+
+		// A second sitting today would not count, so the exam sends the learner to the tree, whose
+		// path sheet says to retake tomorrow.
+		await page.goto(`/exam/${CHECKPOINT.id}`);
+		await expect(page).toHaveURL(/\/tree$/);
 	});
 
 	test('a review with no usable skills falls back to the whole path, and an unknown checkpoint is not found', async ({ page }) => {
 		await seed(page, masteredPath());
 		await page.goto(`/exam/${CHECKPOINT.id}/review?skills=nonsense`);
-		await currentQuestionAny(page);
+		await onScreen(page, teachingQuestions);
 		await page.goto('/exam/not-a-checkpoint/review');
 		await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
 	});
@@ -161,9 +166,8 @@ test.describe('checkpoint exam', () => {
 
 	test('the exam page has no accessibility violations', async ({ page }) => {
 		await seed(page, masteredPath());
-		await page.goto(`/exam/${CHECKPOINT.id}`);
-		await currentQuestionAny(page);
-		const results = await new AxeBuilder({ page }).analyze();
-		expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(', ')}`)).toEqual([]);
+		await openExam(page);
+		await onScreen(page, examQuestions);
+		expect(await violations(page)).toEqual([]);
 	});
 });

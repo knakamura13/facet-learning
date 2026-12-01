@@ -3,7 +3,7 @@ import type { CurriculumDrill } from '$lib/content/curriculum';
 import type { Attempt } from '$lib/storage/types';
 import { curriculum } from 'virtual:curriculum';
 import { examDrills, projectCurriculum } from './mastery';
-import { EXAM_SIZE, PASS_RULE, drawExam, examPassed, failedToday, orderForReview, passRule } from './exam';
+import { EXAM_SIZE, PASS_RULE, drawExam, examPassed, failedToday, orderForReview, satToday, sittingPassed } from './exam';
 import { seededRng } from './shuffle';
 
 function drill(questionId: string, covers: string[] = []): CurriculumDrill {
@@ -136,20 +136,6 @@ describe('orderForReview', () => {
 	});
 });
 
-describe('passRule', () => {
-	it('states the size of the sitting a pool gives, so a smaller pool does not promise five items', () => {
-		expect(passRule(EXAM_SIZE)).toBe(
-			'A sitting is 5 exam items. It passes when at most 1 is wrong on the first try and every kind of item the checkpoint requires was answered right.'
-		);
-		// The legend speaks for every checkpoint, so it allows for a smaller pool.
-		expect(PASS_RULE).toMatch(/^A sitting is 5 exam items, or every item when a checkpoint has fewer\./);
-		expect(passRule(4)).toBe(
-			'A sitting is 4 exam items. It passes when at most 1 is wrong on the first try and every kind of item the checkpoint requires was answered right.'
-		);
-		expect(passRule(1)).toBe('A sitting is 1 exam item. It passes when none is wrong on the first try and every kind of item the checkpoint requires was answered right.');
-	});
-});
-
 describe('failedToday', () => {
 	const pool = [drill('a', ['pairs']), drill('b', ['edit']), drill('c', ['edit']), drill('d', ['pairs']), drill('e', ['edit'])];
 	const mix = ['pairs', 'edit'];
@@ -175,5 +161,35 @@ describe('failedToday', () => {
 
 	it('fails a sitting with no misses that leaves a mix kind uncovered', () => {
 		expect(failedToday([drill('a', ['pairs']), drill('b', ['pairs'])], ['edit'], [attempt('a', true, today), attempt('b', true, today)], today)).toEqual([]);
+	});
+});
+
+describe('a sitting on the exam page', () => {
+	const pool = [drill('a', ['pairs']), drill('b', ['edit']), drill('c', ['edit']), drill('d', ['pairs']), drill('e', ['edit'])];
+	const mix = ['pairs', 'edit'];
+	const sitting = (day: string, wrong: string[] = []) => pool.map((item) => attempt(item.questionId, !wrong.includes(item.questionId), day, `${item.questionId}@${day}`));
+
+	it('passes on its own day with at most one miss, and fails with two', () => {
+		expect(sittingPassed(pool, mix, sitting('2026-02-02', ['a']))).toBe(true);
+		expect(sittingPassed(pool, mix, sitting('2026-02-02', ['a', 'b']))).toBe(false);
+	});
+
+	it("reads only the day of the sitting's last answer: an earlier pass is not this sitting", () => {
+		const log = [...sitting('2026-02-01'), ...sitting('2026-02-03', ['a', 'b'])];
+		expect(sittingPassed(pool, mix, log)).toBe(false);
+		expect(sittingPassed(pool, mix, [...sitting('2026-02-01', ['a', 'b']), ...sitting('2026-02-03')])).toBe(true);
+	});
+
+	it('does not pass a sitting split across midnight, as the tree reads it', () => {
+		const split = [...sitting('2026-02-01').slice(0, 2), ...sitting('2026-02-02').slice(2)];
+		expect(sittingPassed(pool, mix, split)).toBe(false);
+		expect(sittingPassed(pool, mix, [])).toBe(false);
+	});
+
+	it('counts a day as sat once a full sitting is answered, passed or not', () => {
+		expect(satToday(pool, sitting('2026-02-02', ['a', 'b']), '2026-02-02')).toBe(true);
+		expect(satToday(pool, sitting('2026-02-02'), '2026-02-02')).toBe(true);
+		expect(satToday(pool, sitting('2026-02-02').slice(0, 4), '2026-02-02')).toBe(false);
+		expect(satToday(pool, sitting('2026-02-01'), '2026-02-02')).toBe(false);
 	});
 });

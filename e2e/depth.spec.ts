@@ -3,7 +3,7 @@ import type { Depth } from '../src/lib/content/depth.ts';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
 import { PREFERENCES_KEY } from '../src/lib/preferences/preferences.ts';
-import { answerCorrectly, continueButton, currentQuestionAny, openMenu, pathNode } from './helpers';
+import { currentQuestionAny, openMenu, pathNode } from './helpers';
 import { answerRight, decks, onScreen, seenEveryDeck, summaryHeading } from './learn-helpers';
 import { seed } from './seed';
 
@@ -103,20 +103,18 @@ test.describe('at the Interview level', () => {
 	test('an exam draws only interview items, and five right pass it', async ({ page }) => {
 		await seed(page, interviewMastered());
 		await page.goto(`/exam/${WEIGHTED}`);
-		await expect(page.getByText(/^A sitting is 5 exam items\./)).toBeVisible();
 		const interviewIds = weightedExam.filter((drill) => drill.depth === 'interview').map((drill) => drill.questionId);
 		expect(interviewIds).toHaveLength(6);
+		const pool = weightedExam.map((drill) => decks.find((deck) => deck.id === drill.deckId)!.questions.find((question) => question.id === drill.questionId)!);
 		const seen: string[] = [];
 		for (let item = 0; item < 5; item++) {
-			const { question } = await currentQuestionAny(page);
+			const question = await onScreen(page, pool);
 			seen.push(question.id);
-			await answerCorrectly(page, question);
-			await continueButton(page).click();
+			await answerRight(page, question);
 		}
-		await expect(page.getByRole('heading', { name: 'Session complete' })).toBeVisible();
+		await expect(page.getByRole('banner').getByText('Exam passed', { exact: true })).toBeVisible();
 		expect(new Set(seen).size).toBe(5);
 		expect(seen.filter((id) => !interviewIds.includes(id))).toEqual([]);
-		await expect(page.getByRole('region', { name: 'Checkpoint passed' })).toBeVisible();
 	});
 
 	test('the review for a checkpoint on a deep path sends the learner back to the tree', async ({ page }) => {
@@ -176,7 +174,7 @@ test.describe('at the Deep level', () => {
 		await seed(page, rightOn(teaching.filter((drill) => drill.pathId === 'bit-manipulation'), 5));
 		await page.goto(`/exam/${BITS}`);
 		await expect(page).toHaveURL(new RegExp(`/exam/${BITS}$`));
-		await expect(page.getByRole('heading', { level: 1, name: /^Checkpoint:/ })).toBeVisible();
+		await expect(page.getByRole('banner').getByText('Trace bits and choose a bit method', { exact: true })).toBeVisible();
 	});
 
 	test('a deep question that is due is offered for review', async ({ page }) => {

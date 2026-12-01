@@ -23,14 +23,6 @@ export function sittingSize(poolSize: number): number {
 	return Math.min(EXAM_SIZE, poolSize);
 }
 
-/** The pass rule for a sitting of `size` items. A pool smaller than `EXAM_SIZE` (some depth levels, #155) gives a smaller sitting. */
-export function passRule(size: number): string {
-	const misses = Math.min(EXAM_MAX_MISSES, size - 1);
-	const items = size === 1 ? '1 exam item' : `${size} exam items`;
-	const allowed = misses > 0 ? `at most ${misses} is wrong` : 'none is wrong';
-	return `A sitting is ${items}. It passes when ${allowed} on the first try and every kind of item the checkpoint requires was answered right.`;
-}
-
 /** The rule for every checkpoint at once, as the tree's legend states it. A pool can be smaller at some levels. */
 export const PASS_RULE = `A sitting is ${EXAM_SIZE} exam items, or every item when a checkpoint has fewer. It passes when at most ${EXAM_MAX_MISSES} is wrong on the first try and every kind of item the checkpoint requires was answered right.`;
 
@@ -100,6 +92,30 @@ export function examPassed(drills: readonly CurriculumDrill[], mix: readonly str
 		if (mix.every((kind) => covered.has(kind))) return true;
 	}
 	return false;
+}
+
+/**
+ * Whether a full sitting was already counted today (#218). Only the first answer to an item each day
+ * counts, so a second sitting the same day could neither pass nor fail: the exam page sends the
+ * learner back to the tree, whose path sheet says when to retake (#207, State 3).
+ */
+export function satToday(drills: readonly CurriculumDrill[], attempts: readonly Attempt[], today: string): boolean {
+	const needed = sittingSize(drills.length);
+	const keys = new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
+	const todays = attempts.filter((attempt) => attempt.day === today && keys.has(cardKey(attempt.deckId, attempt.questionId)));
+	return needed > 0 && countedAttempts([...todays].sort(compareAttempts)).length >= needed;
+}
+
+/**
+ * Whether the sitting just finished passed (#218): the counted answers on the day of its last answer
+ * pass the checkpoint. That day's are this sitting's, since a second sitting the same day is never
+ * started (`satToday`). A sitting that runs past midnight splits across two days and does not pass,
+ * as `examPassed` reads it everywhere else.
+ */
+export function sittingPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[]): boolean {
+	const keys = new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
+	const last = attempts.filter((attempt) => keys.has(cardKey(attempt.deckId, attempt.questionId))).sort(compareAttempts).at(-1);
+	return last !== undefined && examPassed(drills, mix, attempts.filter((attempt) => attempt.day === last.day));
 }
 
 /**
