@@ -7,7 +7,7 @@ import { answerCorrectly, continueButton, currentQuestionAny, openMenu, pathNode
 import { answerRight, decks, onScreen, seenEveryDeck, summaryHeading } from './learn-helpers';
 import { seed } from './seed';
 
-// The depth setting (#155). Until the Settings control ships, the level comes from localStorage only.
+// The depth setting (#155), chosen on Settings (#221) and stored in localStorage.
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 const WEIGHTED = 'cheapest-within-stops';
@@ -194,9 +194,10 @@ test.describe('at the Deep level', () => {
 	});
 });
 
-// The interim default (#155). Flipping DEFAULT_LEVEL to Interview changes what this expects.
-test('with no level saved the tree is the Deep one', async ({ page }) => {
+// The default is Interview, which the Depth sheet names as such (#155, #221).
+test('with no level saved the tree is the Interview one', async ({ page }) => {
 	await seed(page, interviewMastered());
 	await page.goto('/tree');
-	await expect(pathNode(page, 'Bit manipulation')).toHaveAccessibleName(/^Bit manipulation, /);
+	await expect(pathNode(page, 'Weighted paths')).toHaveAccessibleName(/^Weighted paths, /);
+	await expect(pathNode(page, 'Bit manipulation')).toHaveCount(0);
 });

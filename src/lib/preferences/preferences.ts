@@ -3,7 +3,7 @@ import { isDepth, type Depth } from '../content/depth.ts';
 import { isHintId, type HintId } from '../domain/hints.ts';
 
 /**
- * Device-local preferences. Appearance can differ per device, so this stays
+ * Device-local preferences. They can differ per device, so they stay
  * out of the synced attempt and flag log.
  */
 

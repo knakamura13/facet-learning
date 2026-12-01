@@ -9,16 +9,20 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
 	// With `href` the button is a link that loads the page afresh, for screens that cannot count on
-	// the client router still working (the error page).
+	// the client router still working (the error page). `external` opens it in a new tab instead,
+	// for a page outside the app, so the lesson or settings screen stays where it was.
 	let {
 		variant = 'primary',
 		href,
+		external = false,
 		children,
 		...rest
-	}: { variant?: 'primary' | 'secondary'; href?: string; children: Snippet } & HTMLButtonAttributes = $props();
+	}: { variant?: 'primary' | 'secondary'; href?: string; external?: boolean; children: Snippet } & HTMLButtonAttributes = $props();
 </script>
 
-{#if href}
+{#if href && external}
+	<a class="button {variant}" {href} target="_blank" rel="noopener noreferrer">{@render children()}</a>
+{:else if href}
 	<a class="button {variant}" {href} data-sveltekit-reload>{@render children()}</a>
 {:else}
 	<button type="button" class="button {variant}" {...rest}>{@render children()}</button>

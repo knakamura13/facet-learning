@@ -25,7 +25,7 @@ test.describe('the menu', () => {
 		await openMenu(page);
 		await expect(drawer(page)).toBeVisible();
 		await expect(page.locator('button[aria-haspopup="dialog"]')).toHaveAttribute('aria-expanded', 'true');
-		for (const name of ['Home', 'All decks', 'Progress', 'Flagged questions']) {
+		for (const name of ['Home', 'All decks', 'Progress', 'Settings']) {
 			await expect(drawer(page).getByRole('link', { name })).toBeVisible();
 		}
 

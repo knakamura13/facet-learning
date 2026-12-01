@@ -20,9 +20,9 @@ function storeLevel(value: string | null) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('decksAtLearnerLevel', () => {
-	it('keeps every deck with no level saved (the default is Deep)', () => {
+	it('drops deeper questions with no level saved (the default is Interview)', () => {
 		storeLevel(null);
-		expect(decksAtLearnerLevel(decks).map((item) => item.questions.length)).toEqual([2, 1]);
+		expect(decksAtLearnerLevel(decks).map((item) => item.questions.length)).toEqual([1]);
 	});
 
 	it('reads the saved level on each call, dropping deeper questions and decks left empty', () => {

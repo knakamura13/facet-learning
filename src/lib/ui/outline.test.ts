@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadCurriculum } from '$lib/content/loadCurriculum';
 import { projectCurriculum } from '$lib/domain/mastery';
-import { DEFAULT_LEVEL } from '$lib/content/depth';
 import type { Attempt } from '$lib/storage';
 import { buildOutline, matchCount, nextStepKey, visibleOutline, type OutlineItem, type OutlineNode } from './outline';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
-const project = (attempts: Attempt[] = []) => projectCurriculum(curriculum, attempts, DEFAULT_LEVEL);
+// Deep, so the whole curriculum is under test, whatever level a new learner starts at.
+const project = (attempts: Attempt[] = []) => projectCurriculum(curriculum, attempts, 'deep');
 const outline = buildOutline(project());
 const next = nextStepKey(outline);
 const view = (query = '', toggled: string[] = []) => visibleOutline(outline, { query, nextKey: next, toggled: new Set(toggled) });
@@ -204,14 +204,14 @@ describe('missed skills and failed sittings in the list (#207)', () => {
 	};
 
 	it('reads a missed skill as missed, as the tree does', () => {
-		const tree = projectCurriculum(curriculum, [answer(teaching[0]!, false, '2026-03-01', 'm')], DEFAULT_LEVEL, new Map(), '2026-03-01');
+		const tree = projectCurriculum(curriculum, [answer(teaching[0]!, false, '2026-03-01', 'm')], 'deep', new Map(), '2026-03-01');
 		const skillId = tree.branches[0]!.paths[0]!.main.find((skill) => skill.missed)!.id;
 		expect(find(buildOutline(tree), `skill:${skillId}`)!.status).toBe('missed');
 	});
 
 	it('leads a checkpoint failed today to its review, not to a retake that cannot count', () => {
 		const attempts = [...teaching.map((drill) => answer(drill, true, '2026-03-01', 't')), ...exam.map((drill, index) => answer(drill, index > 1, '2026-03-05', 'x'))];
-		const tree = projectCurriculum(curriculum, attempts, DEFAULT_LEVEL, new Map(), '2026-03-05');
+		const tree = projectCurriculum(curriculum, attempts, 'deep', new Map(), '2026-03-05');
 		const checkpoint = tree.branches[0]!.paths.find((one) => one.id === 'arrays-and-strings')!.checkpoints[0]!;
 		const row = find(buildOutline(tree), `checkpoint:${checkpoint.id}`)!;
 		expect(row.status).toBe('checkpoint, failed, retake tomorrow');

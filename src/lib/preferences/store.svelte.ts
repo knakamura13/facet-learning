@@ -87,8 +87,8 @@ export function initPreferences(): void {
 
 export function setPreference<K extends keyof Preferences>(key: K, value: Preferences[K]): void {
 	preferences[key] = value;
-	// The level is read from storage on every use (`learnerDepth`), and until the Settings control
-	// ships it is set outside this page, so carry the stored one over rather than drop it.
+	// The level is read from storage on every use (`learnerDepth`): another tab may have changed it,
+	// so carry the stored one over rather than write this tab's copy back.
 	if (key !== 'depth') preferences.depth = loadPreferences(browserStore()).depth;
 	savePreferences(browserStore(), snapshot());
 	if (key === 'theme') applyDocumentTheme(preferences.theme);

@@ -121,7 +121,7 @@ test.describe('accessibility', () => {
 		await expectNoViolations(page);
 	});
 
-	test('the flag dialog and the flags page', async ({ page }) => {
+	test('the flag dialog', async ({ page }) => {
 		await openOldLesson(page);
 		const question = await currentQuestion(page);
 		await answerMain(page, question, question.correct);
@@ -129,10 +129,6 @@ test.describe('accessibility', () => {
 		await expect(page.getByRole('dialog', { name: 'Flag this question' })).toBeVisible();
 		await expectNoViolations(page);
 		await page.getByRole('button', { name: 'Save flag' }).click();
-
-		await page.goto('/flags');
-		await expect(page.getByRole('heading', { name: 'Flagged questions' })).toBeVisible();
-		await expectNoViolations(page);
 	});
 });
 

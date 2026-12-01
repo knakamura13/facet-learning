@@ -34,8 +34,8 @@ describe('learnerDepth and the saved level', () => {
 
 	it('reads the stored level on every call, without waiting for initPreferences', async () => {
 		const { learnerDepth } = await freshStore();
-		storage.setItem(PREFERENCES_KEY, JSON.stringify({ depth: 'interview' }));
-		expect(learnerDepth()).toBe('interview');
+		storage.setItem(PREFERENCES_KEY, JSON.stringify({ depth: 'deep' }));
+		expect(learnerDepth()).toBe('deep');
 		storage.setItem(PREFERENCES_KEY, JSON.stringify({ depth: 'nonsense' }));
 		expect(learnerDepth()).toBe(DEFAULT_LEVEL);
 	});
@@ -50,9 +50,9 @@ describe('learnerDepth and the saved level', () => {
 	it('keeps a level stored after the page loaded when another preference is saved', async () => {
 		const { initPreferences, learnerDepth, setPreference } = await freshStore();
 		initPreferences();
-		storage.setItem(PREFERENCES_KEY, JSON.stringify({ depth: 'interview' }));
+		storage.setItem(PREFERENCES_KEY, JSON.stringify({ depth: 'deep' }));
 		setPreference('haptics', true);
-		expect(JSON.parse(storage.getItem(PREFERENCES_KEY)!)).toEqual(expect.objectContaining({ haptics: true, depth: 'interview' }));
-		expect(learnerDepth()).toBe('interview');
+		expect(JSON.parse(storage.getItem(PREFERENCES_KEY)!)).toEqual(expect.objectContaining({ haptics: true, depth: 'deep' }));
+		expect(learnerDepth()).toBe('deep');
 	});
 });

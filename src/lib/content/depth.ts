@@ -16,8 +16,8 @@ export const DEFAULT_DEPTH: Depth = DEPTHS[0];
 /** Question id to depth, for questions deeper than `DEFAULT_DEPTH` only (`virtual:depths`). */
 export type DepthMap = Readonly<Record<string, Depth>>;
 
-/** The level a learner who has not picked one sees. Deep until the Settings control ships (#155). */
-export const DEFAULT_LEVEL: Depth = 'deep';
+/** The level a learner who has not picked one sees: Interview, the default the Depth sheet names (#155, #221). */
+export const DEFAULT_LEVEL: Depth = 'interview';
 
 /** Whether a stored value is a depth level (preferences are read from localStorage). */
 export function isDepth(value: unknown): value is Depth {

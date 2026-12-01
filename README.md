@@ -14,11 +14,11 @@ Status: early. Sixteen decks, spaced review, weak spots, path and branch practic
 2. Right: a green sheet explains why. **Continue**.
 3. Wrong: a red sheet shows the right answer. **See why again** opens the explanation for the option you picked and for the right one. **Continue** opens the follow-up written for the option you picked, with the original problem pinned above it.
 4. The follow-up gets the same Check and feedback. A missed follow-up shows the answer and its explanation and moves on. Follow-ups do not have follow-ups.
-5. The summary lists misses and follow-up results. The flag icon on any feedback sheet saves a bad question, and the summary links flags to prefilled GitHub issues.
+5. The summary lists misses and follow-up results. The flag icon on any feedback sheet saves a bad question, and Settings lists the flags and links each to a prefilled GitHub issue.
 
 ## Finding your way
 
-Every page outside a lesson has a top bar. The app name goes home, and the menu button opens a drawer with every section, the review and weak-spot counts, a link to Settings, and the install prompt. Settings holds sound, haptics, appearance, the shortcut switch, and sign-in. A lesson has no top bar, so leaving one uses the lesson's own control, which asks first.
+Every page outside a lesson has a top bar. The app name goes home, and the menu button opens a drawer with every section, the review and weak-spot counts, a link to Settings, and the install prompt. Settings holds the sound, haptics, Check on tap, shortcut and Reduce effects switches, the Depth level, the flagged questions, and sign-in. A lesson has no top bar, so leaving one uses the lesson's own control, which asks first.
 
 Single-key shortcuts are on by default: 1 to 9 choose an answer in a lesson, and `/` moves to the filter on the Decks page. Settings turns them off.
 

@@ -43,14 +43,6 @@
 		<h3>Track</h3>
 		<ul>
 			<li><a href={resolve('/progress')} aria-current={current('/progress')}>Progress</a></li>
-			<li>
-				<a href={resolve('/flags')} aria-current={current('/flags')}>
-					Flagged questions
-					{#if snap.flags > 0}
-						<span class="count">{snap.flags}</span>
-					{/if}
-				</a>
-			</li>
 		</ul>
 
 		<h3>App</h3>

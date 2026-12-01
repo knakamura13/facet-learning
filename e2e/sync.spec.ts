@@ -20,8 +20,8 @@ test.describe('accounts and sync', () => {
 		await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
 
 		await page.goto('/settings');
-		await expect(page.getByText('Progress is on this device only.')).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Sign in with Google' })).toHaveAttribute('href', '/api/auth/google');
+		await expect(page.getByText('Progress is on this device only', { exact: true })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', '/api/auth/google');
 
 		await playThrough(page, deck.id);
 	});
@@ -31,7 +31,7 @@ test.describe('accounts and sync', () => {
 		await page.goto('/settings');
 		let loads = 0;
 		page.on('load', () => loads++);
-		await page.getByRole('link', { name: 'Sign in with Google' }).click();
+		await page.getByRole('link', { name: 'Sign in', exact: true }).click();
 		await expect(page.getByText(/GOOGLE_CLIENT_ID should be the Client ID/)).toBeVisible();
 		// The message is shown once and the URL is cleaned.
 		await expect(page).toHaveURL('/');
@@ -175,9 +175,9 @@ test.describe('accounts and sync', () => {
 		const other = await browser.newContext({ baseURL });
 		await signIn(other, account, baseURL!);
 		const phone = await other.newPage();
-		await phone.goto('/');
-		await openMenu(phone);
-		await expect(phone.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: /Flagged questions\s*1/ })).toBeVisible();
+		await phone.goto('/settings');
+		await phone.getByRole('button', { name: 'Flagged questions' }).click();
+		await expect(phone.getByText('The second option is also defensible.')).toBeVisible();
 		await other.close();
 	});
 
@@ -225,7 +225,7 @@ test.describe('accounts and sync', () => {
 		await expect(page.getByText(account.email)).toBeVisible();
 
 		await page.getByRole('button', { name: 'Sign out' }).click();
-		await expect(page.getByRole('link', { name: 'Sign in with Google' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 		const me = await page.request.get('/api/me');
 		expect(await me.json()).toEqual({ user: null });
 	});

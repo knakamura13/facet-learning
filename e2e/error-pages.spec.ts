@@ -111,14 +111,14 @@ test('Try again reloads the page', async ({ page }) => {
 });
 
 test('Try again has no native border on a page that never loads the lesson theme', async ({ page, request }) => {
-	// Settings fails to start: its page module throws. Unlike /play, nothing on it loads theme.css,
+	// The decks page fails to start: its page module throws. Unlike /play, nothing on it loads theme.css,
 	// the only sheet that resets native buttons, so Button must reset its own border.
-	const html = await (await request.get('/settings')).text();
+	const html = await (await request.get('/decks')).text();
 	const pageNode = [...html.matchAll(/_app\/immutable\/nodes\/\d+\.[\w-]+\.js/g)].at(-1)![0];
 	await page.route(`**/${pageNode}`, (route) =>
-		route.fulfill({ contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body: 'throw new Error("settings failed");' })
+		route.fulfill({ contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body: 'throw new Error("decks failed");' })
 	);
-	await page.goto('/settings');
+	await page.goto('/decks');
 	await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Try again' })).toHaveCSS('border-top-width', '0px');
 });

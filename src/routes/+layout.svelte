@@ -11,14 +11,16 @@
 	import { watchInstall } from '$lib/pwa/install.svelte';
 	import { registerServiceWorker } from '$lib/pwa/register';
 	import { loadShortcuts } from '$lib/settings/shortcuts.svelte';
+	import { effects } from '$lib/ui/effects.svelte';
 	import { account, initSync } from '$lib/sync/store.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
 	// A lesson has no top bar or menu. Leaving one uses the lesson's own control, which asks first.
 	const LESSON_ROUTES = new Set(['/play/[deckId]', '/exam/[checkpointId]', '/exam/[checkpointId]/review', '/review', '/weak', '/practice']);
-	// The new UI pieces page and the tree bring their own chrome and have no old top bar either.
-	const inLesson = $derived(LESSON_ROUTES.has(page.route.id ?? '') || page.route.id === '/ui' || page.route.id === '/tree');
+	// The new UI pieces page, the tree, and the views that open over it bring their own chrome and have no old top bar either.
+	const OWN_CHROME = new Set(['/ui', '/tree', '/settings']);
+	const inLesson = $derived(LESSON_ROUTES.has(page.route.id ?? '') || OWN_CHROME.has(page.route.id ?? ''));
 	// An error screen stands alone: the top bar reads the curriculum and attempt log, which may be what failed.
 	const showBar = $derived(!inLesson && !page.error);
 
@@ -53,6 +55,7 @@
 
 	onMount(() => {
 		initPreferences();
+		effects.init();
 		registerServiceWorker();
 		watchInstall();
 		loadShortcuts();

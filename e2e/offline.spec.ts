@@ -168,25 +168,7 @@ test.describe('offline on the lesson', () => {
 	});
 });
 
-test.describe('offline on Settings', () => {
-	test('the Offline card is the first row, and goes away on reconnect', async ({ page }) => {
-		await page.goto('/settings');
-		await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Offline', level: 2 })).toHaveCount(0);
-		await expect(async () => {
-			await goOffline(page);
-			await expect(page.getByRole('heading', { name: 'Offline', level: 2 })).toBeVisible({ timeout: 1000 });
-		}).toPass();
-		const card = page.getByRole('region', { name: 'Offline' });
-		await expect(card).toContainText('Answers are saved on this device and sync when you reconnect.');
-		// First row: nothing in the page's main content comes before it but the header.
-		const first = await page.locator('main section').first().getAttribute('aria-labelledby');
-		expect(first).toBe('offline-heading');
-		expect(await violations(page)).toEqual([]);
-		await goOnline(page);
-		await expect(card).toHaveCount(0);
-	});
-});
+// The Settings 'Offline' card is checked with the rest of Settings, at each screen size (settings.spec.ts).
 
 test.describe('sync failed', () => {
 	/** Fails every sync and counts the requests, so a test can wait for each failure to land. */

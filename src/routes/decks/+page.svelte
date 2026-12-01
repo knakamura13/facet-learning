@@ -21,7 +21,7 @@
 		return whole === 0 ? 0 : Math.round((part / whole) * 100);
 	}
 
-	/** "/" moves to the filter. It is a single-key shortcut, so the menu can switch it off. */
+	/** "/" moves to the filter. It is a single-key shortcut, so Settings can switch it off. */
 	function onkeydown(event: KeyboardEvent) {
 		if (!shortcuts.enabled || event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
 		const target = event.target instanceof HTMLElement ? event.target : null;
