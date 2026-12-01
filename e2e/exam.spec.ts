@@ -31,6 +31,7 @@ const examQuestions = exam.map(questionOf);
 const skillTitle = (id: string) => curriculum.branches.flatMap((branch) => branch.paths).flatMap((path) => path.skills).find((skill) => skill.id === id)!.title;
 
 const NEXT = 'Pointer scans';
+const PATH_TITLE = curriculum.branches.flatMap((branch) => branch.paths).find((path) => path.id === PATH)!.title;
 
 /** The exam page, not sent back to the tree: the checkpoint can be sat. */
 async function openExam(page: Page) {
@@ -119,7 +120,7 @@ test.describe('checkpoint exam', () => {
 			if (tests.length > 0) await expect(misses.nth(index)).toContainText(tests.map(skillTitle).join(', '));
 		}
 		// The path sheet's State 3 says when a retake counts, so the result does not.
-		await expect(page.getByText(/tomorrow|another day/i)).toHaveCount(0);
+		await expect(page.getByText(/tomorrow|another day/i).filter({ visible: true })).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Review', exact: true }).click();
 		await expect(page).toHaveURL(new RegExp(`/exam/${CHECKPOINT.id}/review`));
@@ -130,6 +131,28 @@ test.describe('checkpoint exam', () => {
 		// path sheet says to retake tomorrow.
 		await page.goto(`/exam/${CHECKPOINT.id}`);
 		await expect(page).toHaveURL(/\/tree$/);
+	});
+
+	// Codex on PR 248, Kyle's rule (2026-12-01): a sitting begun today is the day's sitting, and
+	// leaving it partway ends it. A fresh sitting the same day would mix with its answers.
+	test('quitting partway ends today\'s sitting: no fresh sitting, and the path sheet says retake tomorrow', async ({ page }) => {
+		await seed(page, masteredPath());
+		await openExam(page);
+		for (let index = 0; index < 2; index++) await answerRight(page, await onScreen(page, examQuestions));
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Quit this exam?' });
+		await expect(sheet).toContainText("ends today's sitting");
+		await sheet.getByRole('button', { name: 'Quit', exact: true }).click();
+		await expect(page).toHaveURL(/\/$/);
+
+		await page.goto(`/exam/${CHECKPOINT.id}`);
+		await expect(page).toHaveURL(/\/tree$/);
+		const node = pathNode(page, PATH_TITLE);
+		await expect(node).toHaveAccessibleName(new RegExp(`^${PATH_TITLE}, `));
+		await node.dispatchEvent('click');
+		const panel = page.getByRole('dialog', { name: PATH_TITLE });
+		await expect(panel).toContainText('Retake tomorrow');
+		await expect(panel.locator('.primary')).toHaveText('Review');
 	});
 
 	test('a review with no usable skills falls back to the whole path, and an unknown checkpoint is not found', async ({ page }) => {

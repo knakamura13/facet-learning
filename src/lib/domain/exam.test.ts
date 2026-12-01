@@ -3,7 +3,7 @@ import type { CurriculumDrill } from '$lib/content/curriculum';
 import type { Attempt } from '$lib/storage/types';
 import { curriculum } from 'virtual:curriculum';
 import { examDrills, projectCurriculum } from './mastery';
-import { EXAM_SIZE, PASS_RULE, drawExam, examPassed, failedToday, orderForReview, satToday, sittingPassed } from './exam';
+import { EXAM_SIZE, PASS_RULE, begunToday, drawExam, examPassed, failedToday, orderForReview, sittingPassed } from './exam';
 import { seededRng } from './shuffle';
 
 function drill(questionId: string, covers: string[] = []): CurriculumDrill {
@@ -146,11 +146,16 @@ describe('failedToday', () => {
 		expect(failedToday(pool, mix, sat(['a', 'b']), today)?.map((item) => item.questionId)).toEqual(['a', 'b']);
 	});
 
-	it('is null when today passed, nothing or too little was sat today, or the failure was another day', () => {
+	it('is null when today passed, nothing was sat today, or the failure was another day', () => {
 		expect(failedToday(pool, mix, sat(['a']), today)).toBeNull();
-		expect(failedToday(pool, mix, sat(['a', 'b']).slice(0, 4), today)).toBeNull();
 		expect(failedToday(pool, mix, sat(['a', 'b'], '2026-02-01'), today)).toBeNull();
 		expect(failedToday([], mix, [], today)).toBeNull();
+	});
+
+	// Kyle, 2026-12-01: a sitting begun today is the day's sitting, so leaving it partway ends it.
+	it('fails a sitting left partway, with the misses it had, or none', () => {
+		expect(failedToday(pool, mix, sat(['a', 'b']).slice(0, 2), today)?.map((item) => item.questionId)).toEqual(['a', 'b']);
+		expect(failedToday(pool, mix, sat([]).slice(0, 2), today)).toEqual([]);
 	});
 
 	it('counts only the first answer to a drill today, so a retake today stays failed', () => {
@@ -186,10 +191,10 @@ describe('a sitting on the exam page', () => {
 		expect(sittingPassed(pool, mix, [])).toBe(false);
 	});
 
-	it('counts a day as sat once a full sitting is answered, passed or not', () => {
-		expect(satToday(pool, sitting('2026-02-02', ['a', 'b']), '2026-02-02')).toBe(true);
-		expect(satToday(pool, sitting('2026-02-02'), '2026-02-02')).toBe(true);
-		expect(satToday(pool, sitting('2026-02-02').slice(0, 4), '2026-02-02')).toBe(false);
-		expect(satToday(pool, sitting('2026-02-01'), '2026-02-02')).toBe(false);
+	it("begins the day's sitting with its first answer today, passed, failed or left partway", () => {
+		expect(begunToday(pool, sitting('2026-02-02', ['a', 'b']), '2026-02-02')).toBe(true);
+		expect(begunToday(pool, sitting('2026-02-02').slice(0, 1), '2026-02-02')).toBe(true);
+		expect(begunToday(pool, sitting('2026-02-01'), '2026-02-02')).toBe(false);
+		expect(begunToday(pool, [attempt('other', true, '2026-02-02')], '2026-02-02')).toBe(false);
 	});
 });

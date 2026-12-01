@@ -2,7 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { curriculum } from 'virtual:curriculum';
 import type { LessonEntry } from '$lib/domain/lesson';
 import { localDay } from '$lib/domain/days';
-import { EXAM_SIZE, drawExam, satToday } from '$lib/domain/exam';
+import { EXAM_SIZE, begunToday, drawExam } from '$lib/domain/exam';
 import type { BranchId } from '$lib/ui/branch';
 import { curriculumAt } from '$lib/domain/depth';
 import { examDrills, projectCurriculum } from '$lib/domain/mastery';
@@ -38,8 +38,9 @@ export const load: PageLoad = async ({ params }) => {
 		.find((item) => item.id === checkpoint.id);
 	const pool = examDrills(shownPath, shown.drills).get(checkpoint.id) ?? [];
 	if (view?.state === 'locked' || pool.length === 0) redirect(307, '/tree');
-	// A second sitting the same day would not count, so the tree's path sheet says when to retake.
-	if (satToday(pool, attempts, localDay(new Date()))) redirect(307, '/tree');
+	// A sitting begun today is the day's sitting, finished or left partway: a fresh one would mix with
+	// it, so the tree's path sheet says when to retake.
+	if (begunToday(pool, attempts, localDay(new Date()))) redirect(307, '/tree');
 
 	const { decks } = await import('virtual:decks');
 	const questions = new Map(

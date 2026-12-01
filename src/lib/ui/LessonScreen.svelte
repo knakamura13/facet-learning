@@ -51,7 +51,8 @@
 		opensExample,
 		branchOf,
 		result,
-		workedExamples = true
+		workedExamples = true,
+		quitSheet = { title: 'Quit this lesson?', body: "Your answers so far are saved on this device. The lesson won't count as finished." }
 	}: {
 		title: string;
 		branch: BranchId | null;
@@ -66,6 +67,8 @@
 		result?: Snippet<[Summary, { retry: () => void; done: () => void }]>;
 		/** Shows the "Need help?" link to a question's worked example. An exam sitting hides it (#218). */
 		workedExamples?: boolean;
+		/** What quitting partway means here: an exam's sitting ends for the day (#218). */
+		quitSheet?: { title: string; body: string };
 	} = $props();
 
 	// Child effects run before the layout's, and the hint rules read the saved choices.
@@ -399,8 +402,8 @@
 	{/if}
 </div>
 
-<Sheet bind:open={quitOpen} title="Quit this lesson?">
-	<p>Your answers so far are saved on this device. The lesson won't count as finished.</p>
+<Sheet bind:open={quitOpen} title={quitSheet.title}>
+	<p>{quitSheet.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>
 		<Button variant="secondary" onclick={leave}>Quit</Button>
