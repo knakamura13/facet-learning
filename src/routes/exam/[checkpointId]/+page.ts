@@ -9,6 +9,7 @@ import { examDrills, projectCurriculum } from '$lib/domain/mastery';
 import { cardKey } from '$lib/domain/srs';
 import { learnerDepth } from '$lib/preferences/store.svelte';
 import { getRepository } from '$lib/storage';
+import { lockedPaths } from '$lib/ui/resultTree';
 import type { PageLoad } from './$types';
 
 // Whether the exam is open depends on this device's attempts, and the items are
@@ -32,8 +33,9 @@ export const load: PageLoad = async ({ params }) => {
 
 	const repository = getRepository();
 	const attempts = repository.attempts();
-	const view = projectCurriculum(curriculum, repository.log(), level)
-		.branches.flatMap((branch) => branch.paths)
+	const tree = projectCurriculum(curriculum, repository.log(), level);
+	const view = tree.branches
+		.flatMap((branch) => branch.paths)
 		.flatMap((item) => item.checkpoints)
 		.find((item) => item.id === checkpoint.id);
 	const pool = examDrills(shownPath, shown.drills).get(checkpoint.id) ?? [];
@@ -56,6 +58,9 @@ export const load: PageLoad = async ({ params }) => {
 	return {
 		title: checkpoint.title,
 		checkpointId: checkpoint.id,
+		pathId: path.id,
+		/** The paths locked before the sitting: a pass opens some of them (#220). */
+		locked: lockedPaths(tree),
 		branch: branch.id as BranchId,
 		entries,
 		pool,

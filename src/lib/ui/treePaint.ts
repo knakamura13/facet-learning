@@ -44,10 +44,19 @@ function selectionRing(g: CanvasRenderingContext2D, node: SceneNode, x: number, 
 	g.stroke();
 }
 
-/** An edge's points on screen. A trunk starts at the radar's 100% ring, not its center (#205). */
-export function edgeOnScreen(edge: SceneEdge, camera: TreeCamera, box: Size): Point[] {
+/** A node's drawn radius in px: its kind's at the zoom, or more where the scene asks (`minRadius`). */
+export const nodeRadius = (node: SceneNode, zoom: number): number => Math.max(screenRadius(node.node.kind, zoom), node.minRadius ?? 0);
+
+/** The opacity of the layer a node or edge is drawn in. */
+export const layerOpacity = (item: SceneNode | SceneEdge): number => item.opacity ?? (item.dimmed ? DIM_ALPHA : 1);
+
+/**
+ * An edge's points on screen. A trunk starts at the radar's 100% ring, not its center (#205), unless
+ * `fromCenter` (the result screens, #220).
+ */
+export function edgeOnScreen(edge: SceneEdge, camera: TreeCamera, box: Size, fromCenter = false): Point[] {
 	const points = edge.edge.points.map((point) => toScreen(camera, box, point));
-	if (edge.edge.kind !== 'trunk') return points;
+	if (edge.edge.kind !== 'trunk' || fromCenter) return points;
 	const [x, y] = edge.edge.points[1]!;
 	const length = Math.hypot(x, y) || 1;
 	return [toScreen(camera, box, [(x / length) * RADAR_RADIUS, (y / length) * RADAR_RADIUS]), points[1]!];
@@ -112,15 +121,15 @@ function paintNode(g: CanvasRenderingContext2D, node: SceneNode, x: number, y: n
 	}
 }
 
-/** Edges, then glows, then nodes, for the nodes and edges `pick` keeps. */
-function paintLayer(g: CanvasRenderingContext2D, scene: TreeScene, camera: TreeCamera, box: Size, dimmed: boolean): void {
+/** Edges, then glows, then nodes, for the nodes and edges drawn at `opacity`. */
+function paintLayer(g: CanvasRenderingContext2D, scene: TreeScene, camera: TreeCamera, box: Size, opacity: number): void {
 	const near = (x: number, y: number, pad: number) => x > -pad && y > -pad && x < box.w + pad && y < box.h + pad;
-	for (const edge of scene.edges) if (edge.dimmed === dimmed) strokeEdge(g, edge, edgeOnScreen(edge, camera, box));
+	for (const edge of scene.edges) if (layerOpacity(edge) === opacity) strokeEdge(g, edge, edgeOnScreen(edge, camera, box, scene.trunkFromCenter));
 	const placed = scene.nodes
-		.filter((node) => node.dimmed === dimmed)
+		.filter((node) => layerOpacity(node) === opacity)
 		.map((node) => {
 			const [x, y] = toScreen(camera, box, [node.node.x, node.node.y]);
-			return { node, x, y, r: screenRadius(node.node.kind, camera.zoom) };
+			return { node, x, y, r: nodeRadius(node, camera.zoom) };
 		})
 		.filter(({ x, y, r }) => near(x, y, r * 3));
 	for (const { node, x, y, r } of placed) if (node.glow) glow(g, node, x, y, r);
@@ -130,23 +139,25 @@ function paintLayer(g: CanvasRenderingContext2D, scene: TreeScene, camera: TreeC
 }
 
 /**
- * The tree without the radar. `dimLayer` is a spare canvas of the same size: dimmed nodes cover
- * their own edges there before the whole layer is drawn at 30%, so nothing shows through.
+ * The tree without the radar. `dimLayer` is a spare canvas of the same size: each faded layer (30%
+ * on the home; 33% and 60% on a result screen) is drawn there first, its nodes covering their own
+ * edges, then onto the tree at its opacity, faintest first, so nothing shows through.
  */
 export function paintTree(g: CanvasRenderingContext2D, dimLayer: HTMLCanvasElement | null, scene: TreeScene, camera: TreeCamera, box: Size, scale: number): void {
-	if (dimLayer && scene.nodes.some((node) => node.dimmed)) {
-		const d = dimLayer.getContext('2d')!;
-		d.setTransform(1, 0, 0, 1, 0, 0);
-		d.clearRect(0, 0, dimLayer.width, dimLayer.height);
-		d.setTransform(scale, 0, 0, scale, 0, 0);
-		paintLayer(d, scene, camera, box, true);
+	const d = dimLayer?.getContext('2d');
+	const faded = [...new Set([...scene.nodes, ...scene.edges].map(layerOpacity))].filter((opacity) => opacity < 1).sort((a, b) => a - b);
+	for (const opacity of dimLayer && d ? faded : []) {
+		d!.setTransform(1, 0, 0, 1, 0, 0);
+		d!.clearRect(0, 0, dimLayer!.width, dimLayer!.height);
+		d!.setTransform(scale, 0, 0, scale, 0, 0);
+		paintLayer(d!, scene, camera, box, opacity);
 		g.save();
 		g.setTransform(1, 0, 0, 1, 0, 0);
-		g.globalAlpha = DIM_ALPHA;
-		g.drawImage(dimLayer, 0, 0);
+		g.globalAlpha = opacity;
+		g.drawImage(dimLayer!, 0, 0);
 		g.restore();
 	}
-	paintLayer(g, scene, camera, box, false);
+	paintLayer(g, scene, camera, box, 1);
 }
 
 /** The minimap's lines are thinner, so lit ones are a little stronger (frame 26591): 90%, 55%, planned 50%. */
@@ -193,7 +204,7 @@ export function labelGeometry(
 ): { nodes: ScreenNode[]; edges: Point[][]; blocked: Rect[] } {
 	const nodes = scene.nodes.map((one) => {
 		const [x, y] = toScreen(camera, box, [one.node.x, one.node.y]);
-		const r = screenRadius(one.node.kind, camera.zoom);
+		const r = nodeRadius(one, camera.zoom);
 		const ringed = one.node.key === scene.ring ? r + SELECTION_RING.gap + SELECTION_RING.tickTo + 1 : 0;
 		const reach = Math.max(glyphExtent(one.node.kind, one.state, r), one.due > 0 ? r + DUE_RING.gap + DUE_RING.width : 0, ringed);
 		return { key: one.node.key, x, y, r: reach };
@@ -204,7 +215,7 @@ export function labelGeometry(
 	const dot = RADAR.dot + 1.5;
 	return {
 		nodes,
-		edges: [...scene.edges.map((edge) => edgeOnScreen(edge, camera, box)), ...outline],
+		edges: [...scene.edges.map((edge) => edgeOnScreen(edge, camera, box, scene.trunkFromCenter)), ...outline],
 		blocked: corners.map(([x, y]) => ({ x: x - dot, y: y - dot, w: dot * 2, h: dot * 2 }))
 	};
 }

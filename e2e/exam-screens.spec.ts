@@ -6,7 +6,8 @@ import { seed } from './seed';
 
 // The exam on the new lesson screen (#218, Lesson log "Exam flow"): the sitting (frame 31148), not
 // passed (31187) and passed, at the phone, landscape and desktop sizes the frames use. The passed
-// tree moment (31321) is #219's.
+// tree moment (31321) is #219's. Landscape and desktop results are the split (#220): result-split.spec.ts
+// checks their layout, and here only the flow.
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 const PATH = curriculum.branches.flatMap((branch) => branch.paths).find((path) => path.id === 'arrays-and-strings')!;
@@ -60,6 +61,7 @@ for (const viewport of [
 		});
 
 		test('not passed: the score, each miss with its skill, then Review and Done', async ({ page }) => {
+			test.skip(viewport.width > viewport.height, 'the split result has its own spec');
 			await ready(page);
 			await sit(page, (index) => index < 2);
 			await expect(resultTitle(page, 'Exam not passed')).toBeVisible();
@@ -78,13 +80,15 @@ for (const viewport of [
 			await ready(page);
 			// One miss still passes, and sits on the card.
 			await sit(page, (index) => index === 0);
-			await expect(resultTitle(page, 'Exam passed')).toBeVisible();
-			await expect(page.getByRole('heading', { level: 1, name: '4 of 5 right the first time' })).toBeFocused();
-			await expect(misses(page)).toHaveCount(1);
-			await expectScoreRing(page);
-			await expectMissType(page);
-			await expect(page.getByRole('button', { name: 'Review', exact: true })).toHaveCount(0);
-			expect(await violations(page)).toEqual([]);
+			if (viewport.width < viewport.height) {
+				await expect(resultTitle(page, 'Exam passed')).toBeVisible();
+				await expect(page.getByRole('heading', { level: 1, name: '4 of 5 right the first time' })).toBeFocused();
+				await expect(misses(page)).toHaveCount(1);
+				await expectScoreRing(page);
+				await expectMissType(page);
+				await expect(page.getByRole('button', { name: 'Review', exact: true })).toHaveCount(0);
+				expect(await violations(page)).toEqual([]);
+			} else await expect(page.getByRole('heading', { level: 1, name: 'Exam passed 4 of 5 right the first time' })).toBeFocused();
 			await page.getByRole('button', { name: 'Done', exact: true }).click();
 			await expect(page).toHaveURL(/\/$/);
 			// Sat today: the exam page sends a second sitting back to the tree.

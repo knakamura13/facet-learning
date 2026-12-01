@@ -7,6 +7,7 @@
 	import Button from '$lib/ui/Button.svelte';
 	import LessonScreen from '$lib/ui/LessonScreen.svelte';
 	import ScoreSummary from '$lib/ui/ScoreSummary.svelte';
+	import SplitResult, { splitLayout } from '$lib/ui/SplitResult.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -35,18 +36,23 @@
 
 <LessonScreen title="Review" branch={null} {source} {branchOf} opensExample={() => false}>
 	{#snippet result(summary, { retry, done })}
-		<ScoreSummary
-			title="Review complete"
-			results={summary.results}
-			branches={summary.answered.map(branchOf)}
-			misses={summary.missed}
-			{place}
-			onclose={done}
-		>
-			{#snippet actions()}
-				<Button onclick={done}>Done</Button>
-				<Button variant="secondary" onclick={retry}>Retry</Button>
-			{/snippet}
-		</ScoreSummary>
+		{#snippet actions()}
+			<Button onclick={done}>Done</Button>
+			<Button variant="secondary" onclick={retry}>Retry</Button>
+		{/snippet}
+		<!-- Desktop and landscape: the whole tree with the reviewed skills lit (#220). -->
+		{#if splitLayout.current}
+			<SplitResult title="Review complete" {summary} focus={{ kind: 'whole' }} {branchOf} {place} {actions} />
+		{:else}
+			<ScoreSummary
+				title="Review complete"
+				results={summary.results}
+				branches={summary.answered.map(branchOf)}
+				misses={summary.missed}
+				{place}
+				onclose={done}
+				{actions}
+			/>
+		{/if}
 	{/snippet}
 </LessonScreen>

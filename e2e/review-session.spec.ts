@@ -84,6 +84,8 @@ for (const size of [
 		});
 
 		test("the summary: 'Review complete', the score ring, each miss naming its path in the branch hue, Done and Retry", async ({ page }) => {
+			// Landscape and desktop show the split result: result-split.spec.ts.
+			test.skip(size.viewport.width > size.viewport.height, 'the split result has its own spec');
 			await page.goto('/review');
 			const missed: Question[] = [];
 			for (let index = 0; index < cards.length; index++) {

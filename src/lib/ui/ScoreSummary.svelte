@@ -3,8 +3,8 @@
 	close-button row, the score ring with one segment per question in that question's branch hue
 	(rose when missed) and no glow, since a session can span branches, then the misses on a raised
 	Night card that reaches the footer, each naming its path in the branch hue, then the screen's
-	buttons. Phone first; elsewhere the same parts sit in the lesson's centered column until the split
-	result layout (#220) replaces it. The body scrolls when the misses do not fit.
+	buttons. Portrait only: desktop and a landscape phone show the split result (`SplitResult`, #220).
+	The body scrolls when the misses do not fit.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -205,16 +205,5 @@
 		gap: var(--space-3);
 		max-width: 640px;
 		margin: 0 auto;
-	}
-
-	/* A landscape phone has little height: the buttons sit side by side. */
-	@media (orientation: landscape) and (max-height: 500px) {
-		.buttons {
-			flex-direction: row;
-		}
-
-		.buttons > :global(*) {
-			flex: 1;
-		}
 	}
 </style>

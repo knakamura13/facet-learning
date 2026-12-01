@@ -13,6 +13,11 @@
 import type { CheckpointView, PathView, SkillView } from '$lib/domain/mastery';
 import type { CheckpointState, NodeState } from './glyphs';
 
+/** A path waits until every path in its `after` list is cleared (every checkpoint passed). */
+export function pathLocked(path: PathView): boolean {
+	return path.after.some((prerequisite) => !prerequisite.cleared);
+}
+
 /** The skills a sitting failed today tests, across the path's checkpoints. */
 export function retestSkills(path: PathView): Set<string> {
 	return new Set(path.checkpoints.flatMap((checkpoint) => (checkpoint.failedToday ? checkpoint.retest : [])));
