@@ -54,6 +54,7 @@ test('a signed-in device waits for its first sync, so an answer from another dev
 		data: {
 			cursor: 0,
 			flags: [],
+			saves: [],
 			attempts: [
 				{
 					id: 'other-device-1',

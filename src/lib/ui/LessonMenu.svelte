@@ -4,7 +4,7 @@
 	'Review later' confirms inside the menu: the item shows a check and 'Added to Review' for about
 	0.8s, then the menu closes, with no toast. Saving is the caller's (`onreview`). A saved question's
 	item reads 'Remove from Review' (`onremove`). The log gives no confirmation for removing, so this
-	one mirrors saving with 'Removed from Review'. A status region outside the menu announces either
+	one mirrors saving with 'Removed from Review'. A live region outside the menu announces either
 	confirmation, since the menu and its item are gone 0.8s later. 'Flag this question' becomes 'Edit flag' once the question is flagged. Escape closes the menu and returns
 	focus to the button; arrow keys move between the items.
 -->
@@ -138,7 +138,8 @@
 	{/if}
 </div>
 
-<p class="visually-hidden" role="status">{confirmed ?? ''}</p>
+<!-- A live region, not role="status": the lesson screen's verdict owns the page's status role. -->
+<p class="visually-hidden" aria-live="polite">{confirmed ?? ''}</p>
 
 <!-- Closing the sheet returns focus to the '...' button: the item that opened it is gone with the menu. -->
 <FlagSheet bind:open={flagOpen} {subject} {note} onsave={onflag} onclose={() => button?.focus()} />
