@@ -729,6 +729,14 @@ export function compileCurriculum(files: readonly BranchFile[], questions: reado
 	};
 }
 
+/**
+ * The exam items, as `deckId/questionId` card keys (the `virtual:exam-items` module). They are
+ * answered only on the exam page (Kyle, 2026-12-01, #218), so Review leaves them out.
+ */
+export function examItemKeys(curriculum: Curriculum): string[] {
+	return curriculum.drills.filter((drill) => drill.disposition === 'exam').map((drill) => `${drill.deckId}/${drill.questionId}`);
+}
+
 /** The branch a deck's drills belong to, for the screen's accent. Null when no drill maps the deck. */
 export function branchOfDeck(curriculum: Curriculum, deckId: string): string | null {
 	const pathId = curriculum.drills.find((drill) => drill.deckId === deckId)?.pathId;

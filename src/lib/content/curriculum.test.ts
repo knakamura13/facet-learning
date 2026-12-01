@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadDecks } from './loadDecks.ts';
 import { loadCurriculum } from './loadCurriculum.ts';
-import { branchSchema, compileCurriculum, MAX_PATH_SKILLS, type BranchFile, type SourceQuestion } from './curriculum.ts';
+import { branchSchema, compileCurriculum, examItemKeys, MAX_PATH_SKILLS, type BranchFile, type SourceQuestion } from './curriculum.ts';
 import { DEFAULT_DEPTH, DEPTHS, depthMap, visibleAt, type Depth } from './depth.ts';
 import { depths } from 'virtual:depths';
+import { examItems } from 'virtual:exam-items';
 import { curriculumAt } from '$lib/domain/depth';
 import { EXAM_SIZE } from '$lib/domain/exam';
 import { examDrills, projectCurriculum, teachingBySkill } from '$lib/domain/mastery';
@@ -340,6 +341,13 @@ describe('shipped curriculum at each depth level', () => {
 			'trace-lcs': { pool: [9, 6], dropped: [] },
 			'choose-a-method': { pool: [7, 6], dropped: ['finalize-distance'] }
 		});
+	});
+
+	it('builds virtual:exam-items from every exam drill, as card keys', () => {
+		expect(examItems).toEqual(examItemKeys(curriculum));
+		const exams = curriculum.drills.filter((drill) => drill.disposition === 'exam');
+		expect(exams.length).toBeGreaterThan(0);
+		expect([...examItems].sort()).toEqual(exams.map((drill) => `${drill.deckId}/${drill.questionId}`).sort());
 	});
 
 	it('builds virtual:depths from every drill deeper than the default', () => {

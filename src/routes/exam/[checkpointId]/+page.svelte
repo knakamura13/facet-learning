@@ -1,78 +1,77 @@
 <script lang="ts">
-	import { examReviewHref } from '$lib/ui/nodeStates';
-	import { resolve } from '$app/paths';
-	import Lesson from '$lib/components/Lesson.svelte';
-	import { curriculum } from 'virtual:curriculum';
+	import { goto } from '$app/navigation';
 	import { APP_NAME } from '$lib/config';
-	import { checkpointPassed } from '$lib/domain/depth';
-	import { passRule, sittingSize } from '$lib/domain/exam';
-	import { createReviewLesson, type Summary } from '$lib/domain/lesson';
+	import { sittingPassed } from '$lib/domain/exam';
+	import { createReviewLesson, type MissedQuestion, type Summary } from '$lib/domain/lesson';
 	import { skillsChecked } from '$lib/domain/mastery';
 	import { getRepository } from '$lib/storage';
+	import Button from '$lib/ui/Button.svelte';
+	import LessonScreen from '$lib/ui/LessonScreen.svelte';
+	import ScoreSummary from '$lib/ui/ScoreSummary.svelte';
+	import { examReviewHref } from '$lib/ui/nodeStates';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	const source = { create: (rng: () => number) => createReviewLesson(data.entries, rng) };
+	// The sitting is drawn when the page loads, and runs once: its result has no Retry.
+	const source = $derived({ create: (rng: () => number) => createReviewLesson(data.entries, rng) });
 
-	/** What the sitting means: passed, or which skills to review first. Read after the last answer is saved. */
-	function result(summary: Summary) {
-		// Passed at any depth level counts (#155), as the tree shows it.
-		const passed = checkpointPassed(curriculum, data.checkpointId, getRepository().attempts());
-		const missedIds = new Set(summary.missed.map((miss) => miss.questionId));
-		const checked = skillsChecked(data.pool.filter((drill) => missedIds.has(drill.questionId)));
-		const reviewHref = examReviewHref(data.checkpointId, checked);
-		return { passed, skills: checked.map((id) => data.skillTitles[id] ?? id), reviewHref };
+	// A sitting begun today is the day's sitting, so leaving it partway ends it (Kyle, 2026-12-01).
+	const QUIT = { title: 'Quit this exam?', body: "Leaving now ends today's sitting, and it won't pass. You can sit the exam again tomorrow." };
+
+	/** The drill behind a missed item. */
+	const drillOf = (miss: MissedQuestion) => data.pool.find((drill) => drill.deckId === miss.deckId && drill.questionId === miss.questionId);
+
+	/** Read once the last answer is saved: whether this sitting passed, and the review its misses open. */
+	function outcome(summary: Summary) {
+		const passed = sittingPassed(data.pool, data.mix, getRepository().attempts());
+		const missed = summary.missed.map(drillOf).filter((drill) => drill !== undefined);
+		return { passed, reviewHref: examReviewHref(data.checkpointId, skillsChecked(missed)) };
+	}
+
+	/** Under each miss, the skills it tests, in the path's hue. None when its mapping names none. */
+	function place(miss: MissedQuestion) {
+		const tests = drillOf(miss)?.tests ?? [];
+		return tests.length > 0 ? { title: tests.map((id) => data.skillTitles[id] ?? id).join(', '), branch: data.branch } : null;
 	}
 </script>
 
 <svelte:head>
-	<title>Checkpoint: {data.title} · {APP_NAME}</title>
+	<title>{data.title} · {APP_NAME}</title>
 </svelte:head>
 
-<Lesson {source} title="Checkpoint: {data.title}" subtitle={passRule(sittingSize(data.pool.length))} summaryExtra={outcome} />
+{#key data.checkpointId}
+	<LessonScreen
+		title={data.title}
+		branch={data.branch}
+		{source}
+		opensExample={() => false}
+		workedExamples={false}
+		reviewLater={false}
+		quitSheet={QUIT}
+		result={examResult}
+	/>
+{/key}
 
-{#snippet outcome(summary: Summary)}
-	{@const verdict = result(summary)}
-	<section class="outcome" aria-labelledby="outcome-heading">
-		{#if verdict.passed}
-			<h2 id="outcome-heading">Checkpoint passed</h2>
-			<p>The next skills are open in the <a href={resolve('/tree')}>mastery tree</a>.</p>
-		{:else}
-			<h2 id="outcome-heading">Not passed yet</h2>
-			<p>
-				{#if verdict.skills.length > 0}
-					Review {verdict.skills.join(', ')} first.
-				{:else}
-					Review the skills on this path first.
-				{/if}
-				Only the first try at each question each day counts, so sit the exam again on another day.
-			</p>
-			<p><a class="review-link" href={verdict.reviewHref}>Review these skills</a></p>
-		{/if}
-	</section>
+<!-- Lesson log, "Exam flow" (2026-11-26): not passed is Review C with Review and Done (frame 31187);
+     passed is the score and any miss, then Done. The passed tree moment (frame 31321) is #219's. -->
+{#snippet examResult(summary: Summary, { done }: { done: () => void; retry: () => void })}
+	{@const verdict = outcome(summary)}
+	<ScoreSummary
+		title={verdict.passed ? 'Exam passed' : 'Exam not passed'}
+		results={summary.results}
+		branches={summary.results.map(() => data.branch)}
+		misses={summary.missed}
+		{place}
+		onclose={done}
+	>
+		{#snippet actions()}
+			{#if verdict.passed}
+				<Button onclick={done}>Done</Button>
+			{:else}
+				<Button onclick={() => goto(verdict.reviewHref)}>Review</Button>
+				<Button variant="secondary" onclick={done}>Done</Button>
+			{/if}
+		{/snippet}
+	</ScoreSummary>
 {/snippet}
-
-<style>
-	.outcome {
-		margin-top: 16px;
-		padding: 14px 16px;
-		border: 2px solid var(--line);
-		border-radius: 12px;
-		text-align: left;
-	}
-
-	.outcome h2 {
-		font-size: 18px;
-		font-weight: 800;
-	}
-
-	.outcome p {
-		margin-top: 6px;
-		line-height: 1.45;
-	}
-
-	.review-link {
-		font-weight: 800;
-	}
-</style>

@@ -149,6 +149,17 @@ describe('missed skills and a failed sitting (#207)', () => {
 		expect([tomorrow.failedToday, tomorrow.retest]).toEqual([false, []]);
 		expect(path(sat).checkpoints[0]!.failedToday).toBe(false);
 	});
+
+	// Kyle, 2026-12-01 (#218): a sitting begun today is the day's sitting, so leaving it partway ends it.
+	it('fails a checkpoint for today when its sitting is left partway, and reviews the whole path', () => {
+		const twoItems: Curriculum = { ...tree(), drills: [...tree().drills, drill('beta-exam-q2', 'beta', 'exam')] };
+		const left = [...skills, attempt('beta-exam-q', true, '2026-02-03', 'exam-begun')];
+		const view = projectCurriculum(twoItems, left, 'deep', new Map(), '2026-02-03').branches[1]!.paths[0]!;
+		const all = [...view.main, ...view.forks.flatMap((fork) => fork.skills)].map((one) => one.id);
+		expect(view.checkpoints[0]!.failedToday).toBe(true);
+		expect([...view.checkpoints[0]!.retest].sort()).toEqual([...all].sort());
+		expect(projectCurriculum(twoItems, left, 'deep', new Map(), '2026-02-04').branches[1]!.paths[0]!.checkpoints[0]!.failedToday).toBe(false);
+	});
 });
 
 describe('labels', () => {

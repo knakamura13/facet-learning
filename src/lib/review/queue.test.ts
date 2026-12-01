@@ -6,6 +6,7 @@ import { teachingBySkill } from '$lib/domain/mastery';
 import { replay } from '$lib/domain/srs';
 import type { Deck } from '$lib/content/schema';
 import type { Attempt } from '$lib/storage/types';
+import { examItems } from 'virtual:exam-items';
 import { deckProgress, reviewStatus, scheduleCounts } from './queue';
 
 function deck(id: string, questionIds: string[], heading?: string): Deck {
@@ -214,6 +215,36 @@ describe('questions saved with Review later', () => {
 		const answered = [...attempts, attempt('alpha', 'a3', '2026-10-10')];
 		expect(ids(reviewStatus(decks, answered, '2026-10-10', { saved: [] }))).toEqual(['alpha/a1']);
 		expect(scheduleCounts(decks, answered, '2026-10-10', [])).toEqual({ dueCount: 1, nextInDays: 0 });
+	});
+});
+
+// Kyle, 2026-12-01 (#218): exam items are answered only on the exam page. A sitting begun today is
+// the day's sitting, so Review must never ask one, or count one.
+describe('exam items', () => {
+	const [exam] = examItems;
+	const [examDeck, examQuestion] = exam!.split('/') as [string, string];
+	const decks = [deck(examDeck, [examQuestion, 'not-an-exam-item'])];
+	const keys = (status: ReturnType<typeof reviewStatus>) => status.entries.map((e) => `${e.deckId}/${e.question.id}`);
+
+	it('never joins Review or its count, missed, due or saved', () => {
+		const missed = [attempt(examDeck, examQuestion, '2026-10-10', false), attempt(examDeck, 'not-an-exam-item', '2026-10-10', false)];
+		expect(keys(reviewStatus(decks, missed, '2026-10-10'))).toEqual([`${examDeck}/not-an-exam-item`]);
+		expect(scheduleCounts(decks, missed, '2026-10-10').dueCount).toBe(1);
+
+		const due = [attempt(examDeck, examQuestion, '2026-10-01')];
+		expect(reviewStatus(decks, due, '2026-10-10')).toEqual({ dueCount: 0, entries: [], nextInDays: null });
+		const saved = [{ deckId: examDeck, questionId: examQuestion }];
+		expect(scheduleCounts(decks, [], '2026-10-10', saved)).toEqual({ dueCount: 0, nextInDays: null });
+	});
+
+	it('so a Review sitting never begins the day\'s exam sitting', () => {
+		const pool = examItems.map((key) => {
+			const [deckId, questionId] = key.split('/') as [string, string];
+			return { deckId, questionId };
+		});
+		const missedYesterday = pool.slice(0, 5).map((ref) => attempt(ref.deckId, ref.questionId, '2026-10-09', false));
+		const sittingDecks = [...new Set(pool.map((ref) => ref.deckId))].map((id) => deck(id, pool.filter((ref) => ref.deckId === id).map((ref) => ref.questionId)));
+		expect(reviewStatus(sittingDecks, missedYesterday, '2026-10-10').entries).toEqual([]);
 	});
 });
 

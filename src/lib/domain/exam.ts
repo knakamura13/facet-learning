@@ -23,14 +23,6 @@ export function sittingSize(poolSize: number): number {
 	return Math.min(EXAM_SIZE, poolSize);
 }
 
-/** The pass rule for a sitting of `size` items. A pool smaller than `EXAM_SIZE` (some depth levels, #155) gives a smaller sitting. */
-export function passRule(size: number): string {
-	const misses = Math.min(EXAM_MAX_MISSES, size - 1);
-	const items = size === 1 ? '1 exam item' : `${size} exam items`;
-	const allowed = misses > 0 ? `at most ${misses} is wrong` : 'none is wrong';
-	return `A sitting is ${items}. It passes when ${allowed} on the first try and every kind of item the checkpoint requires was answered right.`;
-}
-
 /** The rule for every checkpoint at once, as the tree's legend states it. A pool can be smaller at some levels. */
 export const PASS_RULE = `A sitting is ${EXAM_SIZE} exam items, or every item when a checkpoint has fewer. It passes when at most ${EXAM_MAX_MISSES} is wrong on the first try and every kind of item the checkpoint requires was answered right.`;
 
@@ -75,7 +67,8 @@ export function drawExam<T extends { covers: readonly string[] }>(
  * Whether the checkpoint is passed: on some day, the counted first attempts on
  * its exam drills reach a full sitting, with few enough misses, and every kind
  * in `mix` answered right at least once. A drill answered more than once a day
- * counts once, so a retake is a later day.
+ * counts once, so a retake is a later day, and a sitting begun today is the
+ * day's only one (`begunToday`).
  */
 export function examPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[]): boolean {
 	const needed = sittingSize(drills.length);
@@ -103,9 +96,33 @@ export function examPassed(drills: readonly CurriculumDrill[], mix: readonly str
 }
 
 /**
- * Today's sitting, when it reached a full sitting and did not pass: the drills it missed on the
- * first try (the path sheet's 'Retake tomorrow' state, #207). Null when nothing or too little was
- * sat today, or today's sitting passed. A retake today cannot pass, because a drill counts once a day.
+ * Whether today's sitting has begun: an item of the checkpoint was answered today (#218). A sitting
+ * begun today is the day's sitting, and leaving it partway ends it (Kyle, 2026-12-01): only the
+ * first answer to an item each day counts, so a fresh sitting the same day would mix with it. The
+ * exam page sends the learner back to the tree, whose path sheet says when to retake (#207, State 3).
+ */
+export function begunToday(drills: readonly CurriculumDrill[], attempts: readonly Attempt[], today: string): boolean {
+	const keys = new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
+	return attempts.some((attempt) => attempt.day === today && keys.has(cardKey(attempt.deckId, attempt.questionId)));
+}
+
+/**
+ * Whether the sitting just finished passed (#218): the counted answers on the day of its last answer
+ * pass the checkpoint. That day's are this sitting's, since a second sitting the same day is never
+ * started (`begunToday`). A sitting that runs past midnight splits across two days and does not pass,
+ * as `examPassed` reads it everywhere else.
+ */
+export function sittingPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[]): boolean {
+	const keys = new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
+	const last = attempts.filter((attempt) => keys.has(cardKey(attempt.deckId, attempt.questionId))).sort(compareAttempts).at(-1);
+	return last !== undefined && examPassed(drills, mix, attempts.filter((attempt) => attempt.day === last.day));
+}
+
+/**
+ * Today's sitting, when it began and did not pass: the drills it missed on the first try (the path
+ * sheet's 'Retake tomorrow' state, #207). A sitting left partway counts, since it is the day's
+ * sitting (`begunToday`); it may have no misses. Null when nothing was sat today, or today's sitting
+ * passed. A retake today cannot pass, because a drill counts once a day.
  */
 export function failedToday(
 	drills: readonly CurriculumDrill[],
@@ -118,7 +135,7 @@ export function failedToday(
 	const byKey = new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
 	const todays = attempts.filter((attempt) => attempt.day === today && byKey.has(cardKey(attempt.deckId, attempt.questionId)));
 	const sitting = countedAttempts(todays.sort(compareAttempts));
-	if (sitting.length < needed || examPassed(drills, mix, sitting)) return null;
+	if (sitting.length === 0 || examPassed(drills, mix, sitting)) return null;
 	return sitting.filter((attempt) => !attempt.correct).map((attempt) => byKey.get(cardKey(attempt.deckId, attempt.questionId))!);
 }
 

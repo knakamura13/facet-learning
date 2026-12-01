@@ -1,3 +1,4 @@
+import { examItems } from 'virtual:exam-items';
 import type { CurriculumDrill } from '$lib/content/curriculum';
 import type { Deck, DeckSummary } from '$lib/content/schema';
 import type { LessonEntry } from '$lib/domain/lesson';
@@ -22,11 +23,18 @@ export interface ReviewStatus extends ScheduleCounts {
 }
 
 /**
- * Cards for questions that still exist, and what the next sitting holds: the
- * saved questions, the cards due today and the missed questions that are not
- * due yet, each listed once. A missed question is always due (#217: weak spots
- * fold into Review), so a miss comes back the same day. The lesson shuffles
- * the sitting, so this order only keeps the output stable.
+ * Exam items are answered only on the exam page (Kyle, 2026-12-01, #218): a sitting begun today is
+ * the day's sitting, so an exam item answered in Review would start it. Review and its counts never
+ * hold one.
+ */
+const EXAM_ITEMS = new Set(examItems);
+
+/**
+ * Cards for questions that still exist and are not exam items, and what the
+ * next sitting holds: the saved questions, the cards due today and the missed
+ * questions that are not due yet, each listed once. A missed question is always
+ * due (#217: weak spots fold into Review), so a miss comes back the same day.
+ * The lesson shuffles the sitting, so this order only keeps the output stable.
  */
 function scheduled(
 	decks: readonly DeckSummary[],
@@ -34,7 +42,9 @@ function scheduled(
 	today: string,
 	saved: readonly QuestionRef[]
 ) {
-	const known = new Set(decks.flatMap((deck) => deck.questions.map((question) => cardKey(deck.id, question.id))));
+	const known = new Set(
+		decks.flatMap((deck) => deck.questions.map((question) => cardKey(deck.id, question.id))).filter((key) => !EXAM_ITEMS.has(key))
+	);
 	const cards = [...replay(attempts).values()].filter((card) => known.has(cardKey(card.deckId, card.questionId)));
 	const queue: QuestionRef[] = [];
 	const queued = new Set<string>();

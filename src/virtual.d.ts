@@ -37,3 +37,8 @@ declare module 'virtual:depths' {
 	import type { DepthMap } from '$lib/content/depth';
 	export const depths: DepthMap;
 }
+
+/** The exam items' `deckId/questionId` card keys (a few KB). Review leaves them out (#218). */
+declare module 'virtual:exam-items' {
+	export const examItems: string[];
+}

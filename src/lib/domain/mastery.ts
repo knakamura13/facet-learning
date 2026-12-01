@@ -254,7 +254,8 @@ export interface CheckpointView {
 	remaining: readonly { id: string; title: string; pathTitle: string; branchTitle: string }[];
 	drills: readonly DrillView[];
 	/**
-	 * Today's full sitting did not pass, so a retake counts only tomorrow. Needs `today`. With it,
+	 * Today's sitting, begun and not passed (left partway counts, #218), so a retake counts only
+	 * tomorrow. Needs `today`. With it,
 	 * `retest` lists the path's skills its first-try misses test: every skill of the path when
 	 * the missed drills name none (`skillsChecked`).
 	 */

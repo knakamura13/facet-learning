@@ -50,7 +50,10 @@
 		trail,
 		opensExample,
 		branchOf,
-		result
+		result,
+		workedExamples = true,
+		reviewLater = true,
+		quitSheet = { title: 'Quit this lesson?', body: "Your answers so far are saved on this device. The lesson won't count as finished." }
 	}: {
 		title: string;
 		branch: BranchId | null;
@@ -63,6 +66,12 @@
 		branchOf?: (card: QuestionRef) => string | null;
 		/** The screen's own result in place of the lesson summary, such as Review's (#217) or an exam's (#218). */
 		result?: Snippet<[Summary, { retry: () => void; done: () => void }]>;
+		/** Shows the "Need help?" link to a question's worked example. An exam sitting hides it (#218). */
+		workedExamples?: boolean;
+		/** Offers 'Review later' in the menu. An exam item never joins Review (#218), so an exam hides it. */
+		reviewLater?: boolean;
+		/** What quitting partway means here: an exam's sitting ends for the day (#218). */
+		quitSheet?: { title: string; body: string };
 	} = $props();
 
 	// Child effects run before the layout's, and the hint rules read the saved choices.
@@ -264,7 +273,7 @@
 						<LessonMenu
 							flagged={lesson.flagged}
 							saved={lesson.saved}
-							onreview={() => lesson.saveForReview()}
+							onreview={reviewLater ? () => lesson.saveForReview() : undefined}
 							onremove={() => lesson.removeFromReview()}
 							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ?? lesson.flagLabel)}
 							note={lesson.flagNote}
@@ -301,7 +310,7 @@
 							<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>Question {view.position} of {view.total}</h1>
 						{/if}
 						<Prose source={view.prompt} />
-						{#if view.workedExample}
+						{#if view.workedExample && workedExamples}
 							<!-- Lesson Round 2, Example 10: a line under the prompt opens the worked example. -->
 							<p class="help">
 								Need help?
@@ -396,8 +405,8 @@
 	{/if}
 </div>
 
-<Sheet bind:open={quitOpen} title="Quit this lesson?">
-	<p>Your answers so far are saved on this device. The lesson won't count as finished.</p>
+<Sheet bind:open={quitOpen} title={quitSheet.title}>
+	<p>{quitSheet.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>
 		<Button variant="secondary" onclick={leave}>Quit</Button>

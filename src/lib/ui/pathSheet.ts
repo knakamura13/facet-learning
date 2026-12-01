@@ -6,8 +6,8 @@
  * In order, the first that applies:
  * - Locked path (E): rows dimmed with locks, nothing highlighted, one 'Needs <path>' line, and
  *   Continue opens the prerequisite's next step. The tree opens the prerequisite instead.
- * - Checkpoint failed today (state 3): the x diamond with 'Retake tomorrow'; the skills its missed
- *   drills test show '!', the first highlighted; Review.
+ * - Checkpoint failed today (state 3), including a sitting left partway (#218): the x diamond with
+ *   'Retake tomorrow'; the skills its missed drills test show '!', the first highlighted; Review.
  * - Missed skill (state 1): '!' on the row, the first missed row highlighted; Review.
  * - Checkpoint ready (state 2): the flag diamond highlighted; Take exam.
  * - Otherwise the next skill not yet mastered is highlighted: Start when the path has no progress,
