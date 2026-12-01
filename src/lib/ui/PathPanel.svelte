@@ -1,0 +1,314 @@
+<!--
+	An open path's sheet (phone) or card (desktop and landscape), #207. Frames 14692, 15098, 15504,
+	15910, 18660, 19559, 38370 and 38616; Tree home log text 9737.
+
+	The phone sheet is a half sheet that hugs its content, capped at 55% of the screen, with rows
+	scrolling inside and the button pinned. The card is 362px wide (wider, up to 400, so every row
+	title fits on one line), Night with a Twilight border and radius 16, placed by the map beside the
+	path node. Both hold: the branch name in its hue, the path title, a close button, one row per
+	skill and checkpoint, and one primary button that is never disabled. What each row shows and what
+	the button does come from pathSheet.ts.
+
+	The panel is not modal: the tree stays live above or beside it. Escape (handled by the map) and
+	the close button both close it.
+-->
+<script lang="ts">
+	import Icon from './Icon.svelte';
+	import Shapes from './Shapes.svelte';
+	import { glyphShapes, statusLabel, type CheckpointState, type NodeState } from './glyphs';
+	import type { PathSheet, SheetRow } from './pathSheet';
+	import { branchColor } from './palette';
+
+	let {
+		sheet,
+		branchTitle,
+		mode,
+		height = $bindable(0),
+		width = $bindable(0),
+		onclose,
+		onselect,
+		onskip
+	}: {
+		sheet: PathSheet;
+		branchTitle: string;
+		mode: 'sheet' | 'card';
+		/** The panel's rendered size, for the map's camera and card placement. */
+		height?: number;
+		width?: number;
+		onclose: () => void;
+		onselect: (key: string) => void;
+		/** 'I know this' on a primer (#210). Without it the footer keeps one button. */
+		onskip?: (skillId: string) => void;
+	} = $props();
+
+	const hue = $derived(branchColor(sheet.branchId));
+	const titleId = $derived(`path-sheet-${sheet.pathId}`);
+	let heading: HTMLHeadingElement;
+
+	/** The row glyph in its 24px box: a 20px node, or the diamond that fits the box. */
+	const glyph = (row: SheetRow) =>
+		row.kind === 'checkpoint'
+			? glyphShapes('checkpoint', 12, 12, 6.5, row.state as CheckpointState, hue)
+			: glyphShapes('skill', 12, 12, 10, row.state as NodeState, hue);
+
+	/** Focus moves into the panel when it opens, so the keyboard reaches its rows next. */
+	export function focus() {
+		heading?.focus();
+	}
+</script>
+
+<div
+	class="panel chrome {mode}"
+	role="dialog"
+	aria-modal="false"
+	aria-labelledby={titleId}
+	data-chrome
+	style:--hue={hue}
+	bind:clientHeight={height}
+	bind:clientWidth={width}
+>
+	{#if mode === 'sheet'}<div class="grabber" aria-hidden="true"></div>{/if}
+	<header>
+		<div class="heading">
+			<p class="branch">{branchTitle}</p>
+			<h2 id={titleId} tabindex="-1" bind:this={heading}>{sheet.title}</h2>
+			{#if sheet.needs}
+				<p class="needs">Needs <span style:color={branchColor(sheet.needs.branchId)}>{sheet.needs.title}</span></p>
+			{/if}
+		</div>
+		<button type="button" class="close" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
+	</header>
+
+	<ul class="rows">
+		{#each sheet.rows as row (row.key)}
+			<li>
+				{#if row.selectable}
+					<button
+						type="button"
+						class="row"
+						class:highlighted={row.highlighted}
+						aria-current={row.highlighted ? 'true' : undefined}
+						onclick={() => onselect(row.key)}
+					>
+						<Shapes shapes={glyph(row)} size={24} label={statusLabel(row.kind, row.state)} />
+						<span class="text"><span class="title">{row.title}</span>{#if row.line}<span class="line">{row.line}</span>{/if}</span>
+					</button>
+				{:else}
+					<div class="row" class:locked={row.state === 'locked'} class:highlighted={row.highlighted} aria-current={row.highlighted ? 'true' : undefined}>
+						<Shapes shapes={glyph(row)} size={24} label={statusLabel(row.kind, row.state)} />
+						<span class="text"><span class="title">{row.title}</span>{#if row.line}<span class="line">{row.line}</span>{/if}</span>
+					</div>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+
+	<footer class:split={sheet.skip && onskip}>
+		{#if sheet.skip && onskip}
+			<button type="button" class="secondary" onclick={() => onskip(sheet.skip!)}>I know this</button>
+		{/if}
+		<a class="primary" href={sheet.primary.href}>{sheet.primary.label}</a>
+	</footer>
+</div>
+
+<style>
+	.panel {
+		display: flex;
+		flex-direction: column;
+		background: var(--color-surface-card);
+		border: 1px solid var(--color-border-default);
+		color: var(--color-text-primary);
+		pointer-events: auto;
+		user-select: text;
+		-webkit-user-select: text;
+		touch-action: auto;
+	}
+
+	/* The phone's half sheet: hugs its content, capped at 55%, rows scroll and the button stays. */
+	.sheet {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		max-height: 55%;
+		border-bottom: 0;
+		border-radius: 16px 16px 0 0;
+		padding: 13px calc(16px + var(--safe-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + var(--safe-left));
+	}
+
+	.card {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: max-content;
+		min-width: 362px;
+		max-width: 400px;
+		border-radius: 16px;
+		padding: 16px;
+	}
+
+	.grabber {
+		align-self: center;
+		width: 36px;
+		height: 4px;
+		margin-bottom: 12px;
+		border-radius: 2px;
+		background: var(--color-border-strong);
+		flex: none;
+	}
+
+	header {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		flex: none;
+	}
+
+	.heading {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.branch {
+		color: var(--hue);
+		font-size: 12px;
+		line-height: 16px;
+		font-weight: 500;
+		letter-spacing: 0;
+	}
+
+	h2 {
+		font-size: 22px;
+		line-height: 28px;
+		font-weight: 600;
+		letter-spacing: 0;
+		outline: none;
+	}
+
+	.needs {
+		margin-top: 2px;
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
+		letter-spacing: 0;
+	}
+
+	.close {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		padding: 0;
+		border: 1px solid var(--color-border-default);
+		border-radius: 8px;
+		background: var(--color-surface-hover);
+		cursor: pointer;
+	}
+
+	.rows {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
+		overflow-y: auto;
+		min-height: 0;
+	}
+
+	.row {
+		position: relative;
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		width: 100%;
+		min-height: 44px;
+		padding: 10px 12px;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+	}
+
+	button.row {
+		cursor: pointer;
+	}
+
+	/* The row the button acts on: 10% branch fill and a 3px bar (the tree rings the same item). */
+	.row.highlighted {
+		background: color-mix(in srgb, var(--hue) 10%, transparent);
+		box-shadow: inset 3px 0 0 var(--hue);
+	}
+
+	.row :global(svg) {
+		flex: none;
+	}
+
+	.text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.title {
+		font-size: 16px;
+		line-height: 24px;
+		letter-spacing: 0;
+		text-wrap: balance;
+	}
+
+	.locked .title {
+		color: var(--color-text-secondary);
+	}
+
+	.line {
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
+		letter-spacing: 0;
+	}
+
+	footer {
+		display: grid;
+		gap: 12px;
+		margin-top: 24px;
+		flex: none;
+	}
+
+	footer.split {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.primary,
+	.secondary {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 52px;
+		border-radius: 8px;
+		font-size: 16px;
+		line-height: 20px;
+		font-weight: 600;
+		letter-spacing: 0;
+		text-decoration: none;
+	}
+
+	/* The approved path sheet frames fill the button in the branch hue, with Midnight text. */
+	.primary {
+		background: var(--hue);
+		color: var(--color-action-on-primary);
+	}
+
+	.secondary {
+		border: 1px solid var(--color-border-default);
+		background: var(--color-surface-card);
+		color: var(--color-text-primary);
+		cursor: pointer;
+	}
+</style>

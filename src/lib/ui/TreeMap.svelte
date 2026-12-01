@@ -15,7 +15,7 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import type { TreeView } from '$lib/domain/mastery';
 	import { APP_NAME } from '$lib/config';
 	import Icon from './Icon.svelte';
@@ -43,6 +43,9 @@
 	import { labelGeometry, paintMinimap, paintTree } from './treePaint';
 	import { drawRadar, drawRings, glowLayer, glowStrength, radarVertices, Spring, type RadarVertex } from './treeRadar';
 	import { treeScene } from './treeScene';
+	import PathPanel from './PathPanel.svelte';
+	import { pathSheet } from './pathSheet';
+	import { CARD_GAP, placeCard } from './cardPlacement';
 
 	let {
 		layout,
@@ -64,9 +67,15 @@
 	let hover = $state<string | null>(null);
 	let moving = false;
 
-	const scene = $derived(treeScene(layout, view, open, hover));
+	// The open path's sheet. A locked path opens its prerequisite on the tree (E) and stays one
+	// bright node beside it; the ring marks the row the button acts on.
+	let selectedRow = $state<string | null>(null);
+	const sheet = $derived(open ? pathSheet(view, open, selectedRow) : null);
+	const treeOpen = $derived(sheet?.needs ? sheet.needs.pathId : open);
+	const focus = $derived({ also: sheet?.needs ? open : null, ring: sheet?.ring ?? null });
+	const scene = $derived(treeScene(layout, view, treeOpen, hover, focus));
 	// Labels ignore the dashes a hover adds, so resting the pointer on a path never moves them.
-	const labelScene = $derived(treeScene(layout, view, open));
+	const labelScene = $derived(treeScene(layout, view, treeOpen, null, focus));
 	const bounds = $derived(treeBounds(layout));
 	const atHome = $derived(open === null && isHome(camera, screen));
 	const buttons = $derived(layout.nodes.filter((node) => (node.kind === 'branch' || node.kind === 'path') && !node.planned));
@@ -115,6 +124,8 @@
 
 	function goHome() {
 		open = null;
+		selectedRow = null;
+		framed = null;
 		fly(homeCamera(screen));
 	}
 
@@ -127,13 +138,85 @@
 			goHome();
 		} else if (node.kind === 'path') {
 			open = node.id;
-			const target = pathCamera(layout, node.id);
-			if (target) fly(target);
+			selectedRow = null;
+			framed = null;
+			// The panel renders first: its size decides the framing. Focus moves into it.
+			void tick().then(() => panelRef?.focus());
 		} else {
 			open = null;
 			const target = branchCamera(layout, node.id, box);
 			if (target) fly(target);
 		}
+	}
+
+	// ---------- the open path's panel ----------
+
+	let panelRef = $state<{ focus: () => void } | null>(null);
+	let panelSize = $state({ w: 0, h: 0 });
+	const panelMode = $derived<'sheet' | 'card'>(screen === 'portrait' ? 'sheet' : 'card');
+	const branchTitle = $derived(sheet ? (view.branches.find((branch) => branch.id === sheet.branchId)?.title ?? '') : '');
+	/** The camera the open path was framed with; the card is placed against it. */
+	let framedCamera = $state<TreeCamera | null>(null);
+	let framed: string | null = null;
+
+	/**
+	 * The open path at the path zoom, centered in the tree's share of the screen: above the phone's
+	 * sheet, or left of the card with room for it on the right.
+	 */
+	function openCamera(): TreeCamera | null {
+		const base = treeOpen ? pathCamera(layout, treeOpen) : null;
+		if (!base) return null;
+		if (panelMode === 'sheet') {
+			const y = (box.h - panelSize.h) / 2;
+			return { ...base, y: base.y - (y - box.h / 2) / base.zoom };
+		}
+		const edge = screen === 'desktop' ? 40 : 16;
+		const x = edge + (box.w - 2 * edge - panelSize.w - CARD_GAP) / 2;
+		return { ...base, x: base.x - (x - box.w / 2) / base.zoom };
+	}
+
+	// Frame each opened path once its panel has a size.
+	$effect(() => {
+		if (!sheet || panelSize.h === 0 || box.w === 0) return;
+		const key = `${treeOpen}|${panelMode}|${box.w}x${box.h}`;
+		if (framed === key) return;
+		framed = key;
+		const target = untrack(openCamera);
+		if (!target) return;
+		framedCamera = target;
+		fly(target);
+	});
+
+	const SAFE = 16;
+	const cardRect = $derived.by(() => {
+		if (panelMode !== 'card' || !sheet || !framedCamera || panelSize.w === 0 || !treeOpen) return null;
+		const geometry = labelGeometry(scene, framedCamera, box, []);
+		const reach = new Map(geometry.nodes.map((node) => [node.key, node]));
+		const anchor = reach.get(`path:${treeOpen}`);
+		if (!anchor) return null;
+		const others = scene.nodes.filter((one) => one.node.key !== anchor.key);
+		const bright = [anchor, ...others.filter((one) => !one.dimmed).map((one) => reach.get(one.node.key)!)];
+		const room = 24;
+		const xs = bright.flatMap((node) => [node.x - node.r, node.x + node.r]);
+		const ys = bright.flatMap((node) => [node.y - node.r, node.y + node.r]);
+		const keepClear = { x: Math.min(...xs) - room, y: Math.min(...ys) - room, w: Math.max(...xs) - Math.min(...xs) + 2 * room, h: Math.max(...ys) - Math.min(...ys) + 2 * room };
+		return placeCard({
+			keepClear,
+			box,
+			edge: { top: SAFE, right: SAFE, bottom: SAFE, left: SAFE },
+			card: { w: panelSize.w, h: panelSize.h },
+			anchor,
+			bright: others.filter((one) => !one.dimmed).map((one) => reach.get(one.node.key)!),
+			dimmed: others.filter((one) => one.dimmed).map((one) => reach.get(one.node.key)!)
+		});
+	});
+
+	function closePanel() {
+		const id = open;
+		goHome();
+		revealing = false;
+		map.querySelector<HTMLElement>(`[data-key="path:${id}"]`)?.focus();
+		revealing = true;
 	}
 
 	// The first real size puts the camera home; after a rotation or resize, a camera at home stays home.
@@ -245,12 +328,8 @@
 	function onkeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape' && open !== null) {
 			event.preventDefault();
-			const id = open;
-			goHome();
 			// Focus returns to the path without the keyboard reveal, which would pan away from home.
-			revealing = false;
-			map.querySelector<HTMLElement>(`[data-key="path:${id}"]`)?.focus();
-			revealing = true;
+			closePanel();
 		} else if ((event.key === '+' || event.key === '=') && !event.metaKey && !event.ctrlKey) {
 			zoomBy(ZOOM_STEP);
 		} else if (event.key === '-' && !event.metaKey && !event.ctrlKey) {
@@ -293,7 +372,7 @@
 
 	/** The controls on screen, which labels keep out of. */
 	function chromeRects(): Rect[] {
-		return [...map.querySelectorAll<HTMLElement>('[data-chrome]')].map((element) => {
+		return [...map.querySelectorAll<HTMLElement>('[data-chrome]')].filter((element) => element.getClientRects().length > 0).map((element) => {
 				const rect = element.getBoundingClientRect();
 				const origin = map.getBoundingClientRect();
 				return { x: rect.left - origin.left - 4, y: rect.top - origin.top - 4, w: rect.width + 8, h: rect.height + 8 };
@@ -559,6 +638,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
 	class="map {screen}"
+	class:opened={open !== null}
 	data-new-ui
 	aria-label="Mastery tree"
 	bind:this={map}
@@ -631,6 +711,26 @@
 		<button type="button" class="control" aria-label="Zoom out" disabled={zoomedOut} onclick={() => zoomBy(1 / ZOOM_STEP)}><Icon name="minus" /></button>
 		<a class="control" href={resolve('/settings')} aria-label="Settings"><Icon name="settings" /></a>
 	</div>
+
+	{#if sheet}
+		<div
+			class="panel-place"
+			class:card-place={panelMode === 'card'}
+			class:unplaced={panelMode === 'card' && !cardRect}
+			style:transform={cardRect ? `translate(${cardRect.x}px, ${cardRect.y}px)` : null}
+		>
+			<PathPanel
+				bind:this={panelRef}
+				{sheet}
+				{branchTitle}
+				mode={panelMode}
+				bind:height={panelSize.h}
+				bind:width={panelSize.w}
+				onclose={closePanel}
+				onselect={(key) => (selectedRow = key)}
+			/>
+		</div>
+	{/if}
 </section>
 
 <style>
@@ -779,6 +879,38 @@
 
 	.minimap canvas {
 		display: block;
+	}
+
+	/* While a path is open, the title, minimap and map controls step aside for its panel. */
+	.opened .title,
+	.opened .minimap,
+	.opened .stack {
+		display: none;
+	}
+
+	.panel-place {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	.panel-place.card-place {
+		inset: auto;
+		top: 0;
+		left: 0;
+		width: max-content;
+		height: calc(100% - 32px);
+		display: flex;
+		align-items: flex-start;
+	}
+
+	.panel-place.card-place :global(.panel) {
+		position: relative;
+		max-height: 100%;
+	}
+
+	.panel-place.unplaced {
+		visibility: hidden;
 	}
 
 	.stack {
