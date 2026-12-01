@@ -63,8 +63,6 @@ for (const screen of SCREENS) {
 			await expect(page.getByRole('banner')).toHaveCount(0);
 			const buttons = page.locator('main .actions > *');
 			await expect(buttons).toHaveText(['Try again', 'Back to the tree']);
-			// The page loads no theme.css, so Button must reset the native border itself.
-			await expect(page.getByRole('button', { name: 'Try again' })).toHaveCSS('border-top-width', '0px');
 			await expect(page.getByRole('link', { name: 'Back to the tree' })).toHaveAttribute('href', '/tree');
 			expect(await violations(page)).toEqual([]);
 		});
@@ -110,6 +108,19 @@ test('Try again reloads the page', async ({ page }) => {
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
 	await expect(page.getByRole('radio').first()).toBeVisible();
+});
+
+test('Try again has no native border on a page that never loads the lesson theme', async ({ page, request }) => {
+	// Settings fails to start: its page module throws. Unlike /play, nothing on it loads theme.css,
+	// the only sheet that resets native buttons, so Button must reset its own border.
+	const html = await (await request.get('/settings')).text();
+	const pageNode = [...html.matchAll(/_app\/immutable\/nodes\/\d+\.[\w-]+\.js/g)].at(-1)![0];
+	await page.route(`**/${pageNode}`, (route) =>
+		route.fulfill({ contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body: 'throw new Error("settings failed");' })
+	);
+	await page.goto('/settings');
+	await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Try again' })).toHaveCSS('border-top-width', '0px');
 });
 
 test('a thrown error never reaches the page: no message, no stack', async ({ page }) => {
