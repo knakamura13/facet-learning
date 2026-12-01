@@ -36,13 +36,13 @@ const overlaps = (rect: Rect, { x, y, r }: Circle, margin = 0) => {
 };
 const contains = (rect: Rect, { x, y, r }: Circle) => x - r >= rect.x && x + r <= rect.x + rect.w && y - r >= rect.y && y + r <= rect.y + rect.h;
 
-/** Whether a card at `rect` keeps every rule. */
-export function cardFits(rect: Rect, scene: CardScene): boolean {
+/** Whether a card at `rect` keeps every rule; with `dimmed` false, all but the dimmed-node rule. */
+export function cardFits(rect: Rect, scene: CardScene, dimmed = true): boolean {
 	const { box, edge } = scene;
 	if (rect.x < edge.left || rect.y < edge.top || rect.x + rect.w > box.w - edge.right || rect.y + rect.h > box.h - edge.bottom) return false;
 	if (overlaps(rect, scene.anchor, CARD_GAP)) return false;
 	if (scene.bright.some((node) => overlaps(rect, node, CARD_GAP))) return false;
-	return scene.dimmed.every((node) => !overlaps(rect, node) || contains(rect, node));
+	return !dimmed || scene.dimmed.every((node) => !overlaps(rect, node) || contains(rect, node));
 }
 
 /**
@@ -78,24 +78,22 @@ export function placeCard(scene: CardScene): Rect {
 		const area = scene.keepClear;
 		return !area || rect.x >= area.x + area.w || rect.x + rect.w <= area.x || rect.y >= area.y + area.h || rect.y + rect.h <= area.y;
 	};
-	for (const side of sides) {
-		const fit = side.find((rect) => cardFits(rect, scene) && clear(rect));
-		if (fit) return fit;
-	}
-	// Then any spot clear of the fan, nearest the node: on a short landscape screen the card may sit
-	// past the fan rather than beside the node.
 	const gapTo = (rect: Rect) => Math.hypot(anchor.x - Math.max(rect.x, Math.min(anchor.x, rect.x + rect.w)), anchor.y - Math.max(rect.y, Math.min(anchor.y, rect.y + rect.h)));
-	let nearest: Rect | null = null;
-	for (const x of xs) {
-		for (const y of ys) {
-			const rect = { x, y, w: card.w, h: card.h };
-			if (cardFits(rect, scene) && clear(rect) && (!nearest || gapTo(rect) < gapTo(nearest))) nearest = rect;
-		}
-	}
-	if (nearest) return nearest;
-	for (const side of sides) {
-		const fit = side.find((rect) => cardFits(rect, scene));
-		if (fit) return fit;
+	const grid = xs.flatMap((x) => ys.map((y) => ({ x, y, w: card.w, h: card.h })));
+	const nearest = (rects: Rect[], ok: (rect: Rect) => boolean) => rects.filter(ok).sort((a, b) => gapTo(a) - gapTo(b))[0];
+	// Rules give way in order of importance: first the fan's label room, then the dimmed-node rule.
+	// A bright node is never covered while any spot avoids it.
+	const passes: (() => Rect | undefined)[] = [
+		() => sides.map((side) => side.find((rect) => cardFits(rect, scene) && clear(rect))).find(Boolean),
+		() => nearest(grid, (rect) => cardFits(rect, scene) && clear(rect)),
+		() => sides.map((side) => side.find((rect) => cardFits(rect, scene))).find(Boolean),
+		() => nearest(grid, (rect) => cardFits(rect, scene)),
+		() => nearest(grid, (rect) => cardFits(rect, scene, false) && clear(rect)),
+		() => nearest(grid, (rect) => cardFits(rect, scene, false))
+	];
+	for (const pass of passes) {
+		const found = pass();
+		if (found) return found;
 	}
 	const room = [box.w - edge.right - (anchor.x + reach), anchor.x - reach - edge.left];
 	const x = room[0]! >= room[1]! ? anchor.x + reach : anchor.x - reach - card.w;

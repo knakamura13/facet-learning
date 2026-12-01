@@ -330,3 +330,18 @@ describe('whole-tree result screens', () => {
 		});
 	}
 });
+
+describe('placeTreeLabels, labels placed first (#207)', () => {
+	it("places an open path's own label ahead of skills that crowd it out", () => {
+		// Two nodes, room for one label: the target listed first wins, unless the other is `first`.
+		const nodes = [
+			{ key: 'skill:s', x: 50, y: 30, r: 6 },
+			{ key: 'path:p', x: 150, y: 30, r: 6 }
+		];
+		const scene = { nodes, edges: [], targets: ['skill:s', 'path:p'], measure: () => ({ w: 60, h: 16 }), box: { w: 200, h: 60 } };
+		const plain = placeTreeLabels(scene);
+		expect([plain.get('skill:s') !== null, plain.get('path:p') !== null]).toEqual([true, false]);
+		const first = placeTreeLabels({ ...scene, first: ['path:p'] });
+		expect(first.get('path:p')).not.toBeNull();
+	});
+});

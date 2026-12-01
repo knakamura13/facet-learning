@@ -153,7 +153,8 @@ test.describe('opening paths one after another', () => {
 	test.use({ viewport: { width: 1440, height: 900 } });
 
 	test('a second path is framed and its card placed for its own size, clear of every label', async ({ page }) => {
-		await seed(page, mastered());
+		// Arrays and strings finished, so Pointer scans after it is open.
+		await seed(page, [...mastered(), ...answers(exam, () => true, 2, 'pass')]);
 		await openPath(page);
 		await page.keyboard.press('Escape');
 		await pathNode(page, 'Pointer scans').dispatchEvent('click');

@@ -47,6 +47,16 @@ describe('placeCard', () => {
 		expect(placeCard({ ...base, keepClear: everywhere })).toEqual(placeCard(base));
 	});
 
+	it('gives up the dimmed-node rule before it covers a bright node', () => {
+		// A full-height card, and dimmed nodes edge to edge across the screen: every spot cuts one in
+		// half. A bright node sits right of the path; the roomier right side would cover it.
+		const dimmed = Array.from({ length: 72 }, (_, index) => ({ x: 10 + index * 20, y: 450, r: 10 }));
+		const scene = { ...base, card: { w: 362, h: 868 }, dimmed, bright: [{ x: 900, y: 450, r: 20 }] };
+		const rect = placeCard(scene);
+		expect(cardFits(rect, scene, false)).toBe(true);
+		expect(rect.x + rect.w).toBeLessThanOrEqual(500 - 30 - CARD_GAP);
+	});
+
 	it('stays inside the screen edges, landscape included', () => {
 		const landscape: CardScene = { ...base, box: { w: 844, h: 390 }, edge: { top: 16, right: 16, bottom: 16, left: 60 }, card: { w: 362, h: 358 }, anchor: { x: 250, y: 195, r: 30 } };
 		const rect = placeCard(landscape);

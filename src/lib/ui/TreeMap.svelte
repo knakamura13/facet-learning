@@ -143,7 +143,7 @@
 			framed = null;
 			panelSize = { w: 0, h: 0 };
 			// The panel renders first: its size decides the framing. Focus moves into it.
-			void tick().then(() => panelRef?.focus());
+			focusPanel = true;
 		} else {
 			open = null;
 			const target = branchCamera(layout, node.id, box);
@@ -213,6 +213,22 @@
 			bright: others.filter((one) => !one.dimmed).map((one) => reach.get(one.node.key)!),
 			dimmed: others.filter((one) => one.dimmed).map((one) => reach.get(one.node.key)!)
 		});
+	});
+
+	// Labels keep out of the card, so a card that moves relabels once it is placed.
+	$effect(() => {
+		void cardRect;
+		settleSoon();
+	});
+
+	// Focus moves into the panel once it shows: the card stays hidden until it is placed, and a
+	// hidden element cannot take focus.
+	let focusPanel = $state(false);
+	$effect(() => {
+		if (!focusPanel || !sheet) return;
+		if (panelMode === 'card' && !cardRect) return;
+		focusPanel = false;
+		void tick().then(() => panelRef?.focus());
 	});
 
 	function closePanel() {
@@ -329,12 +345,15 @@
 		settleSoon();
 	}
 
+	// Escape closes an open path wherever focus is, even before focus has moved into its panel.
+	function onwindowkeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || open === null || event.defaultPrevented) return;
+		event.preventDefault();
+		closePanel();
+	}
+
 	function onkeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape' && open !== null) {
-			event.preventDefault();
-			// Focus returns to the path without the keyboard reveal, which would pan away from home.
-			closePanel();
-		} else if ((event.key === '+' || event.key === '=') && !event.metaKey && !event.ctrlKey) {
+		if ((event.key === '+' || event.key === '=') && !event.metaKey && !event.ctrlKey) {
 			zoomBy(ZOOM_STEP);
 		} else if (event.key === '-' && !event.metaKey && !event.ctrlKey) {
 			zoomBy(1 / ZOOM_STEP);
@@ -397,7 +416,8 @@
 			),
 			measure,
 			box,
-			blocked: [...chromeRects(), ...geometry.blocked]
+			blocked: [...chromeRects(), ...geometry.blocked],
+			first: treeOpen ? [`path:${treeOpen}`, ...(sheet?.needs && open ? [`path:${open}`] : [])] : []
 		});
 		labelCamera = { ...camera };
 	}
@@ -639,6 +659,8 @@
 	const zoomedIn = $derived(camera.zoom >= MAX_ZOOM - 1e-6);
 	const zoomedOut = $derived(camera.zoom <= homeZoom(screen) + 1e-6);
 </script>
+
+<svelte:window onkeydown={onwindowkeydown} />
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section

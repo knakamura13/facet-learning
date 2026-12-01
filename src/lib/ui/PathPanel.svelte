@@ -48,7 +48,7 @@
 	/** The row glyph in its 24px box: a 20px node, or the diamond that fits the box. */
 	const glyph = (row: SheetRow) =>
 		row.kind === 'checkpoint'
-			? glyphShapes('checkpoint', 12, 12, 6.5, row.state as CheckpointState, hue)
+			? glyphShapes('checkpoint', 12, 12, 7, row.state as CheckpointState, hue)
 			: glyphShapes('skill', 12, 12, 10, row.state as NodeState, hue);
 
 	/** Focus moves into the panel when it opens, so the keyboard reaches its rows next. */
@@ -252,6 +252,7 @@
 
 	.text {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
 		min-width: 0;
 	}
