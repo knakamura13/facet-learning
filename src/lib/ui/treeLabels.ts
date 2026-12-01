@@ -247,7 +247,6 @@ export function spaceAndLabel(highlighted: readonly SpacedNode[], scene: TreeLab
 		edges: [...scene.edges, ...highlighted.map((one) => [[one.path.x, one.path.y], positions.get(one.key)!] as const)]
 	});
 	const label = (only = targets) => placeTreeLabels({ ...scene, ...drawing(), targets: only });
-	const placedCount = (all: Map<string, Placement | null>) => [...all.values()].filter(Boolean).length;
 	let labels = label();
 	for (let round = 0; round < 3; round += 1) {
 		const missing = highlighted.filter((one) => labels.get(one.key) === null);
@@ -266,7 +265,9 @@ export function spaceAndLabel(highlighted: readonly SpacedNode[], scene: TreeLab
 					continue;
 				}
 				const next = label();
-				if (next.get(one.key) && placedCount(next) > placedCount(labels)) {
+				// Every label placed before must still be placed: gaining two for one is still a cost.
+				const keepsEvery = [...labels].every(([key, placement]) => !placement || next.get(key));
+				if (next.get(one.key) && keepsEvery) {
 					labels = next;
 					break;
 				}

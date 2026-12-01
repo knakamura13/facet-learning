@@ -274,6 +274,29 @@ describe('the spacing pass on a small scene', () => {
 		}
 	});
 
+	it('never takes a spot that labels the moved skill by costing a label already placed', () => {
+		// Found by a randomized search. Before any retry, the path is labeled and h1 is not. The
+		// nearest spot that labels h1 also frees room for n2 but takes the path's label: two gained,
+		// one lost. The retry must pass over it for a spot that keeps every placed label.
+		const center = { key: 'path0', x: 120, y: 188, r: 10 };
+		const others = [
+			{ key: 'n0', x: 189, y: 9, r: 7.3 },
+			{ key: 'n1', x: 10, y: 30, r: 8.5 },
+			{ key: 'n2', x: 28, y: 186, r: 5.9 },
+			{ key: 'n3', x: 95, y: 37, r: 9.1 }
+		];
+		const skills = [
+			{ key: 'h0', at: { x: 160, y: 180, r: 5 }, path: center },
+			{ key: 'h1', at: { x: 105, y: 225, r: 5 }, path: center },
+			{ key: 'h2', at: { x: 82, y: 179, r: 5 }, path: center }
+		];
+		const widths: Record<string, number> = { path0: 112, n0: 48, n1: 44, n2: 58, n3: 53, h0: 36, h1: 57, h2: 37 };
+		const nodes = [center, ...others];
+		const { labels } = spaceAndLabel(skills, { nodes, edges: [], targets: nodes.map((n) => n.key), measure: (key) => ({ w: widths[key]!, h: 16 }), box: { w: 300, h: 240 } });
+		expect(labels.get('h1')).not.toBeNull();
+		expect(labels.get('path0')).not.toBeNull();
+	});
+
 	it('reports a skill with no clear spot and leaves it where the layout put it', () => {
 		// Every ring is at least 56px out, but nothing more than 37px from the center of this box keeps a node inside it.
 		const center = { x: 50, y: 50, r: 10 };
