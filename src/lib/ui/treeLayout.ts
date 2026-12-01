@@ -286,9 +286,14 @@ function fanOut(path: SourcePath, pathNode: TreeNode, add: (node: TreeNode) => T
 	const lines = inPathLines(path, rank);
 
 	const offsets = (step: number) => items.map((_, index) => polar(pathNode.dir + (index - (items.length - 1) / 2) * step, FAN_RADIUS));
-	// A line between two fan items passes inside the circle, near the items it skips. Spread the
-	// fan until every such line clears every item it skips by at least 1.
+	// Neighbors on the circle sit a chord of 2 * FAN_RADIUS * sin(step / 2) apart. A line between
+	// two fan items passes inside the circle, near the items it skips. Spread the fan until every
+	// pair of neighbors, and every such line and each item it skips, clear each other by at least 1.
 	const clear = (step: number) => {
+		const chord = 2 * FAN_RADIUS * Math.sin(step / 2);
+		for (let k = 1; k < items.length; k++) {
+			if (chord < NODE_RADIUS[items[k - 1].kind] + NODE_RADIUS[items[k].kind] + 1) return false;
+		}
 		const at = offsets(step);
 		return lines.every(([from, to]) => {
 			if (from === null) return true;

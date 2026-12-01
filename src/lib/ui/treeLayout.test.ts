@@ -305,4 +305,46 @@ describe('fan spacing', () => {
 			expect(closest(fork, n), key).toBeGreaterThanOrEqual(NODE_RADIUS[n.kind] + 1);
 		}
 	});
+
+	it('spreads a large fan until neighbors clear each other', () => {
+		// The largest schema-valid path: four main skills, two four-skill forks, two checkpoints. The
+		// forks split at the path entrance, so no line skips an item and only neighbors set the step.
+		const skill = (id: string, line: string) => ({ id, title: id, line });
+		const main = ['m1', 'm2', 'm3', 'm4'];
+		const [a, b] = [['a1', 'a2', 'a3', 'a4'], ['b1', 'b2', 'b3', 'b4']];
+		const source = {
+			branches: [
+				{
+					id: 'b',
+					title: 'B',
+					paths: [
+						{
+							id: 'p',
+							title: 'P',
+							after: [],
+							skills: [...main.map((id) => skill(id, 'main')), ...a.map((id) => skill(id, 'a')), ...b.map((id) => skill(id, 'b'))],
+							forks: [
+								{ id: 'a', after: null, skillIds: a },
+								{ id: 'b', after: null, skillIds: b }
+							],
+							checkpoints: [
+								{ id: 'c1', title: 'C1', requires: main },
+								{ id: 'c2', title: 'C2', requires: [...main, ...a, ...b] }
+							]
+						}
+					]
+				}
+			]
+		};
+		const fan = layoutTree(source).nodes.filter((n) => n.pathId === 'p' && n.kind !== 'path');
+		expect(fan).toHaveLength(14);
+		const tooClose: string[] = [];
+		for (const [i, p] of fan.entries()) {
+			for (const q of fan.slice(i + 1)) {
+				const d = Math.hypot(p.x - q.x, p.y - q.y);
+				if (d < NODE_RADIUS[p.kind] + NODE_RADIUS[q.kind] + 1) tooClose.push(`${p.key} and ${q.key} (${d.toFixed(1)})`);
+			}
+		}
+		expect(tooClose).toEqual([]);
+	});
 });
