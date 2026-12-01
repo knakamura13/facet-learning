@@ -393,6 +393,14 @@ describe('flags', () => {
 			expect(repo.flags()[0].note).toBe('new');
 		});
 
+		it("takes the server's copy over a different one stamped at the same time", () => {
+			const repo = withFlag({ ...older, note: 'mine' });
+			expect(repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [{ ...older, note: 'theirs' }] })).toBe(true);
+			expect(repo.flags()[0].note).toBe('theirs');
+			// The same copy again is not a change.
+			expect(repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [{ ...older, note: 'theirs' }] })).toBe(false);
+		});
+
 		it('applies a remote deletion that is newer than the local edit', () => {
 			const repo = withFlag(older);
 			const tombstone: Flag = { ...newer, note: '', removed: true };

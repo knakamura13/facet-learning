@@ -387,13 +387,17 @@ export class Repository {
 		});
 	}
 
-	/** Keeps the newer copy of each record. A tie keeps the copy already held. Returns whether any changed. */
+	/**
+	 * Keeps the newer copy of each record. Two devices can stamp different edits with the same time
+	 * (each one a millisecond after the same held copy), and the server keeps the first to arrive, so
+	 * on a tie the server's copy wins and every device ends up with it. Returns whether any changed.
+	 */
 	#merge<T extends { id: string; at: string; removed?: true }>(records: Records<T>, remote: readonly unknown[]): boolean {
 		const held = new Map(this.#all(records).map((record) => [record.id, record]));
 		const superseded = new Set<string>();
 		for (const copy of remote.map(records.read).filter((record) => record !== null)) {
 			const mine = held.get(copy.id);
-			if (mine && mine.at >= copy.at) continue;
+			if (mine && (mine.at > copy.at || (mine.at === copy.at && records.same(mine, copy)))) continue;
 			held.set(copy.id, copy);
 			superseded.add(copy.id);
 		}

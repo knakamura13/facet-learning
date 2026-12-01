@@ -266,6 +266,33 @@ function deviceWithFlags(flags: Flag[]) {
 	return new Repository(memoryStore({ [KEYS.flags]: JSON.stringify(flags) }), () => new Date('2026-10-02T00:00:00.000Z'));
 }
 
+describe('two devices behind the same flag', () => {
+	// Both clocks are a year behind the device that wrote the held copy, so each edit is stamped a
+	// millisecond after it: the same time, with different content.
+	const ahead: Flag = { id: 'deck/q1/question', at: '2027-10-10T12:00:00.000Z', deckId: 'deck', questionId: 'q1', stage: 'question', note: 'seen' };
+
+	it('end with the same copy when both edit it, the one the server kept', async () => {
+		const { api } = await server();
+		const first = device('2026-10-01T00:00:00.000Z', 'a');
+		const second = device('2026-10-01T00:00:00.000Z', 'b');
+		first.repo.applySync({ sent: [], sentFlags: [], cursor: 0, attempts: [], flags: [ahead] });
+		second.repo.applySync({ sent: [], sentFlags: [], cursor: 0, attempts: [], flags: [ahead] });
+		first.repo.upsertFlag({ deckId: 'deck', questionId: 'q1', stage: 'question', note: 'first' });
+		second.repo.removeFlag(ahead.id);
+		expect(first.repo.allFlags()[0].at).toBe(second.repo.allFlags()[0].at);
+
+		await runSync(first.repo, api);
+		await runSync(second.repo, api);
+		await runSync(first.repo, api);
+		// Settled: neither device has anything new to hear.
+		expect(await runSync(second.repo, api)).toEqual({ status: 'ok', changed: false });
+		expect(await runSync(first.repo, api)).toEqual({ status: 'ok', changed: false });
+		expect(second.repo.flags().map((flag) => flag.note)).toEqual(['first']);
+		expect(second.repo.allFlags()).toEqual(first.repo.allFlags());
+		expect(second.repo.pendingFlags()).toEqual([]);
+	});
+});
+
 describe('flags beyond one request', () => {
 	it('syncs more than MAX_FLAGS flags to another device, never over the flag cap', async () => {
 		const { api, calls } = await server();
