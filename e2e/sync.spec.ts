@@ -219,6 +219,36 @@ test.describe('accounts and sync', () => {
 		await expect(page.getByRole('textbox', { name: /What looks wrong/ })).toHaveValue(note);
 	});
 
+	test('a flag that syncs in updates the open Flagged questions list', async ({ browser, page, request, baseURL }) => {
+		const account = await createAccount(request);
+		const note = 'The second option is also correct.';
+
+		// Device A has the list open, empty, before any flag exists.
+		await signIn(page.context(), account, baseURL!);
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'Flagged questions' }).click();
+		const list = page.getByRole('dialog', { name: 'Flagged questions' });
+		await expect(list.getByText('Nothing flagged.')).toBeVisible();
+
+		// Device B flags a question, which reaches the server.
+		const other = await browser.newContext({ baseURL });
+		await signIn(other, account, baseURL!);
+		const phone = await other.newPage();
+		await seenEveryDeck(phone);
+		await phone.goto(learnURL);
+		await expect(phone.locator('fieldset').first()).toBeVisible();
+		await phone.getByRole('button', { name: 'More options' }).click();
+		await phone.getByRole('menu', { name: 'Question options' }).getByRole('menuitem', { name: 'Flag this question' }).click();
+		await phone.getByRole('textbox', { name: /What looks wrong/ }).fill(note);
+		await phone.getByRole('dialog', { name: 'Flag this question' }).getByRole('button', { name: 'Save' }).click();
+		await expect.poll(async () => (await serverState(request, account, baseURL!)).flags.length).toBe(1);
+
+		// Returning to device A's tab syncs in the background; the open list follows without reopening.
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		await expect(list.getByText(note)).toBeVisible();
+		await other.close();
+	});
+
 	test('signing out returns the device to local-only', async ({ page, request, baseURL }) => {
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);

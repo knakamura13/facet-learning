@@ -212,11 +212,11 @@ describe('sync bookkeeping', () => {
 		expect(repo.pendingFlags()).toEqual([edited]);
 	});
 
-	it('keeps a flag pending when it changed in the same millisecond after it was sent', () => {
+	it('keeps a flag pending when it changed in the same millisecond after it was sent, stamped a millisecond later', () => {
 		const repo = new Repository(memoryStore(), fixedNow);
 		const sent = repo.upsertFlag({ deckId: 'd', questionId: 'q1', stage: 'question', note: 'a' });
 		const edited = repo.upsertFlag({ deckId: 'd', questionId: 'q1', stage: 'question', note: 'b' });
-		expect(edited.at).toBe(sent.at);
+		expect(Date.parse(edited.at)).toBe(Date.parse(sent.at) + 1);
 		repo.applySync({ sent: [], sentFlags: [sent], cursor: 1, attempts: [], flags: [sent] });
 		expect(repo.pendingFlags()).toEqual([edited]);
 	});
@@ -327,7 +327,30 @@ describe('flags', () => {
 		const flag = repo.upsertFlag(base);
 		repo.removeFlag(flag.id);
 		expect(repo.flags()).toEqual([]);
-		expect(repo.allFlags()).toEqual([{ ...flag, note: '', removed: true }]);
+		expect(repo.allFlags()).toEqual([{ ...flag, at: new Date(Date.parse(AT) + 1).toISOString(), note: '', removed: true }]);
+	});
+
+	it('stamps an edit or a removal after the copy it holds, even when this clock is behind', () => {
+		const repo = new Repository(memoryStore(), fixedNow);
+		// Written on a device whose clock runs a year ahead.
+		const ahead: Flag = { id: 'deck/q1/question', at: '2027-10-10T12:00:00.000Z', ...base, note: 'seen' };
+		repo.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [ahead] });
+		const edited = repo.upsertFlag({ ...base, note: 'edited' });
+		expect(edited.at).toBe('2027-10-10T12:00:00.001Z');
+		repo.removeFlag(edited.id);
+		expect(repo.allFlags()).toEqual([{ ...edited, at: '2027-10-10T12:00:00.002Z', note: '', removed: true }]);
+		// Flagging again over a removal written on that clock brings the flag back, stamped after it.
+		repo.removeFlag(edited.id);
+		const back = repo.upsertFlag({ ...base, note: 'again' });
+		expect(back).toEqual({ ...edited, at: '2027-10-10T12:00:00.003Z', note: 'again' });
+		expect(repo.flags()).toEqual([back]);
+		// With nothing held, or a held copy older than the clock, the clock's time stands.
+		const fresh = new Repository(memoryStore(), fixedNow);
+		expect(fresh.upsertFlag(base).at).toBe(AT);
+		const older = new Repository(memoryStore(), fixedNow);
+		const behind: Flag = { id: 'deck/q1/question', at: '2026-10-10T00:00:00.000Z', ...base, note: 'old' };
+		older.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [behind] });
+		expect(older.upsertFlag(base).at).toBe(AT);
 	});
 
 	it('ignores removing a flag that does not exist', () => {
@@ -368,6 +391,14 @@ describe('flags', () => {
 			const repo = withFlag(newer);
 			expect(repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [older, newer] })).toBe(false);
 			expect(repo.flags()[0].note).toBe('new');
+		});
+
+		it("takes the server's copy over a different one stamped at the same time", () => {
+			const repo = withFlag({ ...older, note: 'mine' });
+			expect(repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [{ ...older, note: 'theirs' }] })).toBe(true);
+			expect(repo.flags()[0].note).toBe('theirs');
+			// The same copy again is not a change.
+			expect(repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [{ ...older, note: 'theirs' }] })).toBe(false);
 		});
 
 		it('applies a remote deletion that is newer than the local edit', () => {
