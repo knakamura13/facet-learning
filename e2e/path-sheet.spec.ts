@@ -70,7 +70,7 @@ for (const screen of SCREENS) {
 			expect(box.y + box.height).toBeLessThanOrEqual(screen.height + 0.5);
 			if (screen.name === 'phone') expect(box.height).toBeLessThanOrEqual(screen.height * 0.55 + 1);
 			// Labels are placed once the camera settles on the path, keeping out of the panel.
-			await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+			await expect(page.locator('.labels')).not.toHaveClass(/stale/);
 			await expect(page.locator('.labels .label:not(.measure)', { hasText: new RegExp(`^${path.title}$`) })).toBeVisible();
 			const labels = await page.locator('.labels .label:not(.measure)').evaluateAll((all) => all.map((label) => label.getBoundingClientRect().toJSON()));
 			for (const label of labels) {
@@ -160,7 +160,7 @@ test.describe('opening paths one after another', () => {
 		await pathNode(page, 'Pointer scans').dispatchEvent('click');
 		const card = page.getByRole('dialog', { name: 'Pointer scans' });
 		await expect(card).toBeVisible();
-		await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+		await expect(page.locator('.labels')).not.toHaveClass(/stale/);
 		await expect(page.locator('.labels .label:not(.measure)', { hasText: /^Pointer scans$/ })).toBeVisible();
 		const box = (await card.boundingBox())!;
 		const labels = await page.locator('.labels .label:not(.measure)').evaluateAll((all) => all.map((label) => label.getBoundingClientRect().toJSON()));
@@ -172,7 +172,7 @@ test.describe('opening paths one after another', () => {
 		// waits on Arrays and strings: the first path that is open.
 		await openPath(page, 'Hidden work');
 		await expect(page.getByRole('dialog', { name: 'Hidden work' })).toContainText('Needs Operation costs');
-		await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+		await expect(page.locator('.labels')).not.toHaveClass(/stale/);
 		await expect(page.locator('.labels .label:not(.measure)', { hasText: new RegExp(`^${path.title}$`) })).toBeVisible();
 		await expect(page.getByRole('dialog', { name: 'Hidden work' }).locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
 	});

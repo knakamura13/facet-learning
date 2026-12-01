@@ -23,7 +23,7 @@ async function openBranch(page: Page) {
 	await expect(branchNode(page)).toBeVisible();
 	await branchNode(page).dispatchEvent('click');
 	await expect(panel(page)).toBeVisible();
-	await expect(page.locator('.labels')).not.toHaveClass(/hidden/);
+	await expect(page.locator('.labels')).not.toHaveClass(/stale/);
 	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
 }
 

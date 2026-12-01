@@ -20,6 +20,8 @@
  * - Prerequisites that are not a path's parent are dashed and drawn only for the open or hovered
  *   path, never dimmed: they are the lines the learner asked to see.
  * - The radar has one corner per branch with lessons: the share of its skills mastered.
+ * - Peek (Kyle, 2026-12-01): a path the pointer rests on, with no path open, shows a ghost of its
+ *   skills and checkpoint at `PEEK_ALPHA`. Ghosts are never labeled.
  */
 import { pathLocked, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
 import { statusLabel, type CheckpointState, type NodeState } from './glyphs';
@@ -85,6 +87,8 @@ export const TRUNK_WIDTH = 2;
 export const EDGE_WIDTH = 1.5;
 export const PLANNED_DASH = [4, 5] as const;
 export const DIM_ALPHA = 0.3;
+/** A peeked path's ghost fan. */
+export const PEEK_ALPHA = 0.65;
 
 const DONE = new Set<SceneState>(['mastered', 'passed', 'skipped']);
 const STARTED = new Set<SceneState>(['practicing', 'open', 'available']);
@@ -133,14 +137,17 @@ function describe(node: TreeNode, state: SceneState, due: number): string {
  * The scene for a layout and the learner's tree. `open` is the open path's id, `hover` a path the
  * pointer rests on (desktop), whose prerequisites show as well. `focus.show` names skills and
  * checkpoints drawn besides the open path's, as a whole-tree result screen draws the ones a session touched.
+ * `focus.peek` is a path whose skills and checkpoints are drawn as a ghost (no path open).
  */
 export function treeScene(
 	layout: TreeLayout,
 	view: TreeView,
 	open: string | null = null,
 	hover: string | null = null,
-	focus: { also?: string | null; ring?: string | null; show?: ReadonlySet<string> } = {}
+	focus: { also?: string | null; ring?: string | null; show?: ReadonlySet<string>; peek?: string | null } = {}
 ): TreeScene {
+	const peek = open === null ? (focus.peek ?? null) : null;
+	const ghost = (node: TreeNode | undefined) => peek !== null && node !== undefined && node.pathId === peek && node.kind !== 'path';
 	// A locked path opens its prerequisite instead (E): the locked path stays one bright node,
 	// joined to the prerequisite by its route edge, and everything else dims.
 	const also = focus.also ? `path:${focus.also}` : null;
@@ -166,7 +173,7 @@ export function treeScene(
 	}
 
 	const shown = (node: TreeNode) =>
-		node.kind === 'branch' || node.kind === 'path' || (open !== null && node.pathId === open) || (focus.show?.has(node.key) ?? false);
+		node.kind === 'branch' || node.kind === 'path' || (open !== null && node.pathId === open) || (focus.show?.has(node.key) ?? false) || ghost(node);
 	const nodes: SceneNode[] = [];
 	for (const node of layout.nodes) {
 		if (!shown(node)) continue;
@@ -175,7 +182,7 @@ export function treeScene(
 		const due = known?.due ?? 0;
 		const dimmed = open !== null && node.pathId !== open && node.key !== also;
 		const glow = node.kind === 'branch' ? started.has(node.id) : GLOWS.has(state);
-		nodes.push({ node, state, due: MISSED.has(state) ? 0 : due, glow, dimmed, label: describe(node, state, due) });
+		nodes.push({ node, state, due: MISSED.has(state) ? 0 : due, glow, dimmed, label: describe(node, state, due), ...(ghost(node) ? { opacity: PEEK_ALPHA } : {}) });
 	}
 	const byKey = new Map(nodes.map((node) => [node.node.key, node]));
 
@@ -189,7 +196,7 @@ export function treeScene(
 		const style = edgeStyle(edge, to, from, started.has(to.node.branchId));
 		const route = also !== null && open !== null && [edge.from, edge.to].includes(also) && [edge.from, edge.to].includes(`path:${open}`);
 		const dimmed = !route && edge.kind !== 'prerequisite' && (to.dimmed || (from?.dimmed ?? false));
-		edges.push({ edge, ...style, dimmed });
+		edges.push({ edge, ...style, dimmed, ...(ghost(to.node) ? { opacity: PEEK_ALPHA } : {}) });
 	}
 
 	// Branches with no lessons yet are left out of the radar.
