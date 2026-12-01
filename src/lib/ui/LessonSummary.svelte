@@ -1,5 +1,5 @@
 <!--
-	The lesson summary (lesson Round 6, screens 8 and 9; Round 6b): "Lesson complete" in the top bar,
+	The lesson summary (lesson Round 6, screens 8 and 9; Round 6b): "Lesson complete!" in the top bar,
 	the tree piece ending at this lesson's ring, the misses on a raised Night card, then Done and
 	Retry.
 	Phone (Bleed B): the tree is drawn 1.3x from the screen's left edge, and its trunk runs off the
@@ -169,7 +169,7 @@
 
 <div class="summary">
 	<div class="top" bind:offsetHeight={headerHeight}>
-		<div class="column"><LessonTopBar title="Lesson complete" quitLabel="Close" onquit={ondone} ghost={false} /></div>
+		<div class="column"><LessonTopBar title="Lesson complete!" quitLabel="Close" onquit={ondone} ghost={false} /></div>
 	</div>
 
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->

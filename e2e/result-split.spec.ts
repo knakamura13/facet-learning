@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { isChoiceQuestion, type Question } from '../src/lib/content/schema.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
+import { curriculumAt } from '../src/lib/domain/depth.ts';
 import { answerRight, answerWrong, decks, onScreen, playThrough, seenEveryDeck, violations } from './learn-helpers.ts';
 import { seed } from './seed.ts';
 
@@ -137,13 +138,14 @@ const CHECKPOINT = EXAM_PATH.checkpoints[0]!;
 const teaching = curriculum.drills.filter((drill) => drill.pathId === EXAM_PATH.id && (drill.disposition === 'keep' || drill.disposition === 'rewrite'));
 const examPool = curriculum.drills.filter((drill) => drill.pathId === EXAM_PATH.id && drill.disposition === 'exam').map((drill) => question(drill.deckId, drill.questionId));
 /**
- * Paths that wait only on Arrays and strings: passing opens them. Those in its branch hang from it and
- * are drawn; those in other branches are left out until #219's tree-moment round decides how they show.
+ * Paths the learner sees (Interview, the default level) that wait only on Arrays and strings: passing
+ * opens them, in its own branch and in others. The tree moment draws them all (#219, Decisions 1D, 2B).
  */
 const EXAM_BRANCH = curriculum.branches.find((branch) => branch.paths.includes(EXAM_PATH))!;
-const opensAll = paths.filter((path) => path.after.length === 1 && path.after[0] === EXAM_PATH.id);
-const opens = opensAll.filter((path) => EXAM_BRANCH.paths.includes(path));
-const opensElsewhere = opensAll.filter((path) => !opens.includes(path));
+const opens = curriculumAt(curriculum, 'interview')
+	.branches.flatMap((branch) => branch.paths)
+	.filter((path) => path.after.length === 1 && path.after[0] === EXAM_PATH.id);
+const opensElsewhere = opens.filter((path) => !EXAM_BRANCH.paths.some((own) => own.id === path.id));
 
 async function sitExam(page: Page, miss: (index: number) => boolean) {
 	const day = addDays(localDay(new Date()), -5);
@@ -188,7 +190,7 @@ for (const size of SIZES) {
 				if (index % 3 === 1) await answerWrong(page, shown);
 				else await answerRight(page, shown);
 			}
-			await expectSplit(page, size, 'Review complete', '4 of 6', 6, ['Done', 'Retry']);
+			await expectSplit(page, size, 'Review complete!', '4 of 6', 6, ['Done', 'Retry']);
 			// Misses are expanded on their cards, naming their path.
 			await expect(cards(page).locator('.question')).toHaveCount(2);
 			await expect(cards(page).locator('.place')).toHaveCount(2);
@@ -207,21 +209,25 @@ for (const size of SIZES) {
 			for (const path of opens) await expect(tree(page)).not.toHaveAccessibleName(new RegExp(path.title));
 		});
 
-		test('Exam passed: the path zoomed with the paths it opened, then Done', async ({ page }) => {
+		test('Exam passed: the tree moment, the path node with every path it opened, then Done', async ({ page }) => {
 			await sitExam(page, (index) => index === 0);
-			await expectSplit(page, size, 'Exam passed', '4 of 5', 5, ['Done']);
-			await expectLabeled(page, [`path:${EXAM_PATH.id}`]);
-			expect(opens.length).toBeGreaterThan(0);
-			for (const path of opens) await expect(tree(page)).toHaveAccessibleName(new RegExp(path.title));
+			await expectSplit(page, size, 'Exam passed!', '4 of 5', 5, ['Done']);
+			// Every path it opened is lit, in its own branch and in the others.
 			expect(opensElsewhere.length).toBeGreaterThan(0);
-			for (const path of opensElsewhere) await expect(tree(page)).not.toHaveAccessibleName(new RegExp(path.title));
+			for (const path of opens) await expect(tree(page)).toHaveAccessibleName(new RegExp(path.title));
+			// Only the moment is drawn: no skill or checkpoint of the passed path, no other path.
+			await expect(page.locator('.label[data-key^="skill:"], .label[data-key^="checkpoint:"]')).toHaveCount(0);
+			const named = await page.locator('.label[data-key]').evaluateAll((labels) => labels.map((label) => label.getAttribute('data-key')));
+			const allowed = new Set([`path:${EXAM_PATH.id}`, ...opens.map((path) => `path:${path.id}`)]);
+			expect(named.filter((key) => !allowed.has(key!))).toEqual([]);
+			expect(named.length).toBeGreaterThan(opens.length / 2);
 		});
 
 		test('Lesson complete: the path zoomed with the lesson’s skills lit, Done and Retry', async ({ page }) => {
 			await seenEveryDeck(page);
 			await playThrough(page, LESSON_DECK, (index) => index === 0);
 			const total = decks.find((deck) => deck.id === LESSON_DECK)!.questions.length;
-			await expectSplit(page, size, 'Lesson complete', `${total - 1} of ${total}`, total, ['Done', 'Retry']);
+			await expectSplit(page, size, 'Lesson complete!', `${total - 1} of ${total}`, total, ['Done', 'Retry']);
 			await expectLabeled(page, [`path:${lessonPath}`]);
 			await page.getByRole('button', { name: 'Retry', exact: true }).click();
 			await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();

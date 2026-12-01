@@ -9,7 +9,7 @@ import { seed } from './seed.ts';
 
 // Review on the new lesson screen (#217, frames 30869 and 30809): every due and missed card across
 // paths, the top bar reads 'Review', each progress segment takes its card's branch hue, and the
-// summary is pattern C: 'Review complete', the score ring, the misses naming their paths, Done and Retry.
+// summary is pattern C: 'Review complete!', the score ring, the misses naming their paths, Done and Retry.
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 
@@ -83,7 +83,7 @@ for (const size of [
 			await playReview(page, () => false);
 		});
 
-		test("the summary: 'Review complete', the score ring, each miss naming its path in the branch hue, Done and Retry", async ({ page }) => {
+		test("the summary: 'Review complete!', the score ring, each miss naming its path in the branch hue, Done and Retry", async ({ page }) => {
 			// Landscape and desktop show the split result: result-split.spec.ts.
 			test.skip(size.viewport.width > size.viewport.height, 'the split result has its own spec');
 			await page.goto('/review');
@@ -96,7 +96,7 @@ for (const size of [
 				} else await answerRight(page, question);
 			}
 			await expect(page.getByRole('heading', { name: '4 of 6 right the first time' })).toBeVisible();
-			await expect(page.getByText('Review complete', { exact: true })).toBeVisible();
+			await expect(page.getByText('Review complete!', { exact: true })).toBeVisible();
 			const ring = page.locator('svg.ring');
 			await expect(ring.locator('text')).toHaveText('4 of 6');
 			await expect(ring.locator('.segment')).toHaveCount(6);

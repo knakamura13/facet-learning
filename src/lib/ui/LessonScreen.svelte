@@ -413,7 +413,7 @@
 			<Button onclick={leave}>Done</Button>
 			<Button variant="secondary" onclick={() => lesson.restart()}>Retry</Button>
 		{/snippet}
-		<SplitResult title="Lesson complete" {summary} {focus} branchOf={() => branch} {actions} />
+		<SplitResult title="Lesson complete!" {summary} {focus} branchOf={() => branch} {actions} />
 	{:else if lesson.summary && trail}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->
 		<LessonSummary summary={lesson.summary} trail={trail()} ondone={leave} onretry={() => lesson.restart()} />

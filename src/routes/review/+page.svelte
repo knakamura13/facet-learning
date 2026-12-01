@@ -42,10 +42,10 @@
 		{/snippet}
 		<!-- Desktop and landscape: the whole tree with the reviewed skills lit (#220). -->
 		{#if splitLayout.current}
-			<SplitResult title="Review complete" {summary} focus={{ kind: 'whole' }} {branchOf} {place} {actions} />
+			<SplitResult title="Review complete!" {summary} focus={{ kind: 'whole' }} {branchOf} {place} {actions} />
 		{:else}
 			<ScoreSummary
-				title="Review complete"
+				title="Review complete!"
 				results={summary.results}
 				branches={summary.answered.map(branchOf)}
 				misses={summary.missed}

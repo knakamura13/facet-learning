@@ -112,7 +112,7 @@ test.describe('at the Interview level', () => {
 			seen.push(question.id);
 			await answerRight(page, question);
 		}
-		await expect(page.getByText('Exam passed', { exact: true })).toBeVisible();
+		await expect(page.getByText('Exam passed!', { exact: true })).toBeVisible();
 		expect(new Set(seen).size).toBe(5);
 		expect(seen.filter((id) => !interviewIds.includes(id))).toEqual([]);
 	});

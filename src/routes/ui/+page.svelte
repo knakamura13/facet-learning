@@ -84,7 +84,7 @@
 		<h2 id="top-bar">Top bar and progress</h2>
 		<div class="stack">
 			<LessonTopBar title="Boundary search" total={8} done={3} onquit={() => (quitOpen = true)} />
-			<LessonTopBar title="Lesson complete" quitLabel="Close summary" onquit={() => quitCount++} ghost={false} />
+			<LessonTopBar title="Lesson complete!" quitLabel="Close summary" onquit={() => quitCount++} ghost={false} />
 		</div>
 	</section>
 
