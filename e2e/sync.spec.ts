@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createAccount, serverState, signIn } from './account';
 import { answerMain, continuePastWrong, currentQuestion, deck, firstWrongId, openMenu, playDeck } from './helpers';
-import { URL as learnURL, deck as learnDeck, onScreen, playThrough } from './learn-helpers';
+import { URL as learnURL, deck as learnDeck, onScreen, playThrough, seenEveryDeck } from './learn-helpers';
 import { openOldLesson, seed } from './seed';
 import { VERSION_TIMEOUT_MS } from '../src/lib/pwa/protocol.ts';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
@@ -179,6 +179,41 @@ test.describe('accounts and sync', () => {
 		await openMenu(phone);
 		await expect(phone.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: /Flagged questions\s*1/ })).toBeVisible();
 		await other.close();
+	});
+
+	test('a flag that syncs in during a lesson updates the open menu and the flag sheet', async ({ browser, page, request, baseURL }) => {
+		const account = await createAccount(request);
+		const more = (on: typeof page) => on.getByRole('button', { name: 'More options' });
+		const menu = (on: typeof page) => on.getByRole('menu', { name: 'Question options' });
+		const note = 'The second option is also correct.';
+
+		// Device A has the lesson's menu open before any flag exists.
+		await signIn(page.context(), account, baseURL!);
+		await seenEveryDeck(page);
+		await page.goto(learnURL);
+		await expect(page.locator('fieldset').first()).toBeVisible();
+		await more(page).click();
+		await expect(menu(page).getByRole('menuitem')).toHaveText(['Review later', 'Flag this question']);
+
+		// Device B flags the same question, which reaches the server.
+		const other = await browser.newContext({ baseURL });
+		await signIn(other, account, baseURL!);
+		const phone = await other.newPage();
+		await seenEveryDeck(phone);
+		await phone.goto(learnURL);
+		await expect(phone.locator('fieldset').first()).toBeVisible();
+		await more(phone).click();
+		await menu(phone).getByRole('menuitem', { name: 'Flag this question' }).click();
+		await phone.getByRole('textbox', { name: /What looks wrong/ }).fill(note);
+		await phone.getByRole('dialog', { name: 'Flag this question' }).getByRole('button', { name: 'Save' }).click();
+		await expect.poll(async () => (await serverState(request, account, baseURL!)).flags.length).toBe(1);
+		await other.close();
+
+		// Returning to device A's tab syncs in the background; the open menu follows without reopening.
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		await expect(menu(page).getByRole('menuitem')).toHaveText(['Review later', 'Edit flag']);
+		await menu(page).getByRole('menuitem', { name: 'Edit flag' }).click();
+		await expect(page.getByRole('textbox', { name: /What looks wrong/ })).toHaveValue(note);
 	});
 
 	test('signing out returns the device to local-only', async ({ page, request, baseURL }) => {
