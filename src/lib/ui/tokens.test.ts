@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ROLE } from './tokens';
 import { contrast, model, toCss, toFigcraft, toTs } from './tokens/build';
 
 const root = new URL('../../../', import.meta.url);
@@ -14,6 +15,15 @@ describe('generated token files', () => {
 	])('%s matches design/tokens.json (run `pnpm tokens` after editing it)', (path, build) => {
 		expect(read(path)).toBe(build());
 	});
+});
+
+// The browser paints these before any CSS loads (status bar, splash screen), so they must be the page color.
+it('the page and the manifest declare the page color as their theme color', () => {
+	const page = ROLE['surface-page'];
+	expect(read('src/app.html')).toContain(`<meta name="theme-color" content="${page}" />`);
+	const manifest = JSON.parse(read('static/manifest.webmanifest'));
+	expect(manifest.theme_color).toBe(page);
+	expect(manifest.background_color).toBe(page);
 });
 
 describe('contrast', () => {

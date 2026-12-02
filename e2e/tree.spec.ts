@@ -21,7 +21,7 @@ async function violations(page: Page) {
 
 /** The tree is prerendered: wait until the page has hydrated and read progress. */
 async function openTree(page: Page) {
-	await page.goto('/tree');
+	await page.goto('/');
 	await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
 }
 

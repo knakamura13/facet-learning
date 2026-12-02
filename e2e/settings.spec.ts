@@ -4,9 +4,21 @@ import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { createAccount, serverState, signIn } from './account';
-import { answerMain, continuePastWrong, currentQuestion, deck, firstWrongId, openMenu, optionOf } from './helpers';
-import { current, deck as flagDeck, optionLabel, panel, pick, primary, violations } from './learn-helpers';
-import { openOldLesson, seed } from './seed';
+import { deck } from './helpers';
+import {
+	URL as LESSON_URL,
+	current,
+	deck as flagDeck,
+	firstChoice,
+	onScreen,
+	optionLabel,
+	panel,
+	pick,
+	primary,
+	seenEveryDeck,
+	violations
+} from './learn-helpers';
+import { seed } from './seed';
 
 // Settings (UI build 19, #221): the view, its switches, the Depth row and sheet, the Flagged questions
 // list and sheet, and the Account row. The Offline card is #222's; it is checked here in place.
@@ -168,15 +180,10 @@ test.describe('settings view', () => {
 		await expect(page).toHaveURL('/');
 	});
 
-	test('is reached from the tree header and from the old menu', async ({ page }) => {
-		await page.goto('/tree');
+	test('is reached from the tree header', async ({ page }) => {
+		await page.goto('/');
+		await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
 		await page.getByRole('link', { name: 'Settings' }).click();
-		await expect(page).toHaveURL('/settings');
-		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
-
-		await page.goto('/decks');
-		await openMenu(page);
-		await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Settings', exact: true }).click();
 		await expect(page).toHaveURL('/settings');
 		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 	});
@@ -260,42 +267,24 @@ test.describe('preferences', () => {
 
 	test('check on tap checks the pick and still requires the follow-up', async ({ page }) => {
 		await page.addInitScript(() => {
-			localStorage.setItem('facet:v1:preferences', JSON.stringify({ sound: false, haptics: false, checkOnTap: true, theme: 'dark' }));
+			localStorage.setItem('facet:v1:preferences', JSON.stringify({ sound: false, haptics: false, checkOnTap: true }));
 		});
-		await openOldLesson(page);
+		await page.goto(LESSON_URL);
+		const question = await firstChoice(page);
 		await expect(page.getByRole('button', { name: 'Check', exact: true })).toHaveCount(0);
-		const question = await currentQuestion(page);
-		const wrong = plainText(optionOf(question, firstWrongId(question)).text, 1000);
-		await page.getByRole('radio', { name: wrong, exact: true }).check();
-		await expect(page.getByRole('heading', { name: 'Not quite.' })).toBeVisible();
-		await continuePastWrong(page);
+		const wrong = question.options.find((option) => option.id !== question.correct)!;
+		await page.getByRole('button', { name: optionLabel(question, wrong.id), exact: true }).click();
+		await expect(panel(page)).toHaveAccessibleName('Not quite');
+		await primary(page).click();
 		await expect(page.getByText('Follow-up', { exact: true })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Check', exact: true })).toHaveCount(0);
+		expect(await violations(page)).toEqual([]);
+		// The follow-up is checked on tap as well.
+		const followUp = question.followUps[wrong.id]!;
+		const right = followUp.options.find((option) => option.id === followUp.correct)!;
+		await page.getByRole('button', { name: plainText(right.text, 1000), exact: true }).click();
+		await expect(panel(page)).toHaveAccessibleName('Correct');
 	});
-
-	// A saved theme still applies to the old pages until they are replaced (#224); Settings no longer offers it.
-	for (const theme of ['light', 'dark'] as const) {
-		test(`the ${theme} theme passes the axe scans on the old pages`, async ({ page }) => {
-			await page.addInitScript((choice) => {
-				localStorage.setItem('facet:v1:preferences', JSON.stringify({ sound: false, haptics: false, checkOnTap: false, theme: choice }));
-			}, theme);
-
-			await page.goto('/');
-			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-			await expectNoViolations(page);
-
-			await page.goto('/progress');
-			await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
-			await expectNoViolations(page);
-
-			await page.goto(DECK_URL);
-			const question = await current(page, choices);
-			await pick(page, optionLabel(question, firstWrongId(question)));
-			await primary(page).click();
-			await expect(panel(page)).toHaveAccessibleName('Not quite');
-			expect(await violations(page)).toEqual([]);
-		});
-	}
 });
 
 test.describe('depth', () => {
@@ -313,7 +302,7 @@ test.describe('depth', () => {
 
 			await page.reload();
 			await expect(drawer(page).getByRole('button', { name: /^Depth/ })).toContainText('Deeper fundamentals');
-			await page.goto('/tree');
+			await page.goto('/');
 			await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(1);
 		});
 	}
@@ -384,17 +373,22 @@ test.describe('flagged questions', () => {
 	});
 
 	test('a flag saved in a lesson is listed here', async ({ page }) => {
-		await openOldLesson(page);
-		const question = await currentQuestion(page);
-		await answerMain(page, question, question.correct);
-		await page.getByRole('button', { name: 'Flag this question' }).click();
+		await seenEveryDeck(page);
+		await page.goto(LESSON_URL);
+		const question = await onScreen(page);
+		const title = question.heading ?? plainText(question.prompt, 90);
+		await page.getByRole('button', { name: 'More options' }).click();
+		await page.getByRole('menu', { name: 'Question options' }).getByRole('menuitem', { name: 'Flag this question' }).click();
 		const flag = page.getByRole('dialog', { name: 'Flag this question' });
-		await flag.getByLabel('What looks wrong?').fill(NOTE);
-		await flag.getByRole('button', { name: 'Save flag' }).click();
+		await flag.getByRole('textbox', { name: /What looks wrong/ }).fill(NOTE);
+		await flag.getByRole('button', { name: 'Save' }).click();
+		await expect(flag).toBeHidden();
 
 		const dialog = await openSettings(page);
 		await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+		await expect(dialog.getByText(title, { exact: true })).toBeVisible();
 		await expect(dialog.getByText(NOTE)).toBeVisible();
+		expect(await violations(page)).toEqual([]);
 	});
 });
 
@@ -444,6 +438,10 @@ test('an on switch shows its thumb', async ({ page }) => {
 	const sound = dialog.getByRole('switch', { name: 'Sound effects' });
 	if (!(await sound.isChecked())) await sound.click();
 	await expect(sound).toBeChecked();
+	// Reduce effects keeps color transitions, so measure the colors the switch settles on.
+	await sound.evaluate((input) =>
+		Promise.all(input.parentElement!.querySelector('.track')!.getAnimations({ subtree: true }).map((animation) => animation.finished))
+	);
 	const ratio = await sound.evaluate((input) => {
 		const track = input.parentElement!.querySelector('.track')!;
 		const context = document.createElement('canvas').getContext('2d')!;

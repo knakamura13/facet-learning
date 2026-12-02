@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { createAccount, serverState, signIn } from './account';
-import { allDecks, answerMain, continuePastWrong, currentQuestion, deck, firstWrongId, openMenu } from './helpers';
-import { URL as learnURL, deck as learnDeck, answerRight, onScreen, playThrough, seenEveryDeck } from './learn-helpers';
-import { openOldLesson, seed } from './seed';
+import { allDecks, deck } from './helpers';
+import { URL as learnURL, deck as learnDeck, answerRight, onScreen, playThrough, seenEveryDeck, violations } from './learn-helpers';
+import { seed } from './seed';
 import { VERSION_TIMEOUT_MS } from '../src/lib/pwa/protocol.ts';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 
@@ -14,11 +14,11 @@ const allQuestions = allDecks.flatMap((candidate) => candidate.questions);
 test.describe('accounts and sync', () => {
 	test('signed out, settings offers Google sign-in and everything still works locally', async ({ page }) => {
 		await page.goto('/');
-		await openMenu(page);
-		const menu = page.getByRole('dialog', { name: 'Menu' });
-		await expect(menu.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Sign in with Google' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('href', '/settings');
+		await expect(page.getByRole('link', { name: /Sign in/ })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+		expect(await violations(page)).toEqual([]);
 
 		await page.goto('/settings');
 		await expect(page.getByText('Progress is on this device only', { exact: true })).toBeVisible();
@@ -36,7 +36,7 @@ test.describe('accounts and sync', () => {
 		await page.getByRole('link', { name: 'Sign in', exact: true }).click();
 		await expect(page.getByText(/Sign-in didn't finish/)).toBeVisible();
 		// The message is shown once and the URL is cleaned.
-		await expect(page).toHaveURL('/tree');
+		await expect(page).toHaveURL('/');
 		// The service worker, installing since /settings, can take over this page around now. A first
 		// install must not reload it, or the notice is gone a moment after it shows (#191). The race behind
 		// #191 shows up here only some of the time; `src/lib/pwa/register.test.ts` pins it. The page
@@ -70,10 +70,11 @@ test.describe('accounts and sync', () => {
 		await phone.goto('/settings');
 		await expect(phone.getByText(account.email)).toBeVisible();
 		await phone.goto('/');
-		await expect(phone.getByText(`${deck.questions.length} questions due`)).toBeVisible();
+		const review = phone.getByRole('link', { name: `Review, ${deck.questions.length} due` });
+		await expect(review).toBeVisible();
 
 		// Reviewing there syncs back with no save button either.
-		await phone.getByRole('link', { name: `Review ${deck.questions.length}` }).click();
+		await review.click();
 		// Review can swap a due card for a fresh variant from another deck (#41).
 		for (let index = 0; index < deck.questions.length; index++) await answerRight(phone, await onScreen(phone, allQuestions));
 		await expect(phone.getByRole('heading', { name: /right the first time$/ })).toBeVisible();
@@ -164,14 +165,13 @@ test.describe('accounts and sync', () => {
 	test('a flag made on one device appears on the other', async ({ browser, page, request, baseURL }) => {
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
-		// Flagging is on the old lesson screen only, which weak spots still run.
-		await openOldLesson(page);
-		const question = await currentQuestion(page);
-		await answerMain(page, question, firstWrongId(question));
-		await page.getByRole('button', { name: 'Flag this question' }).click();
-		await page.getByRole('textbox').fill('The second option is also defensible.');
-		await page.getByRole('button', { name: 'Save flag' }).click();
-		await continuePastWrong(page);
+		await seenEveryDeck(page);
+		await page.goto(learnURL);
+		await expect(page.locator('fieldset').first()).toBeVisible();
+		await page.getByRole('button', { name: 'More options' }).click();
+		await page.getByRole('menu', { name: 'Question options' }).getByRole('menuitem', { name: 'Flag this question' }).click();
+		await page.getByRole('textbox', { name: /What looks wrong/ }).fill('The second option is also defensible.');
+		await page.getByRole('dialog', { name: 'Flag this question' }).getByRole('button', { name: 'Save' }).click();
 
 		await expect.poll(async () => (await serverState(request, account, baseURL!)).flags.length).toBe(1);
 

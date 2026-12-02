@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadDecks } from '../content/loadDecks.ts';
 import { isChoiceQuestion } from '../content/schema.ts';
-import { LONG_CODE_CHARS, escapeHtml, plainText, renderInline, renderMarkdown, markdownBlocks } from './render';
+import { LONG_CODE_CHARS, escapeHtml, plainText, renderInline, markdownBlocks } from './render';
 
 describe('escapeHtml', () => {
 	it('escapes the five HTML-significant characters', () => {
@@ -39,46 +39,6 @@ describe('renderInline', () => {
 
 	it('keeps formulas with brackets and colons intact', () => {
 		expect(renderInline('`nums[i:j + 1]`')).toBe('<code>nums[i:j + 1]</code>');
-	});
-});
-
-describe('renderMarkdown', () => {
-	it('renders paragraphs and joins soft-wrapped lines', () => {
-		expect(renderMarkdown('First line\nsecond line\n\nNext paragraph')).toBe(
-			'<p>First line second line</p><p>Next paragraph</p>'
-		);
-	});
-
-	it('renders a fenced code block with its language', () => {
-		const source = 'Intro\n\n```python\nx = 1 < 2\n```\n\nOutro';
-		expect(renderMarkdown(source)).toBe(
-			'<p>Intro</p><pre tabindex="0"><code class="language-python">x = 1 &lt; 2</code></pre><p>Outro</p>'
-		);
-	});
-
-	it('renders a fence without a language and preserves indentation', () => {
-		expect(renderMarkdown('```\nif x:\n    y\n```')).toBe('<pre tabindex="0"><code>if x:\n    y</code></pre>');
-	});
-
-	it('closes an unterminated fence at the end of input', () => {
-		expect(renderMarkdown('```js\nlet a = 1')).toBe('<pre tabindex="0"><code class="language-js">let a = 1</code></pre>');
-	});
-
-	it('does not apply inline markup inside code blocks', () => {
-		expect(renderMarkdown('```\n**not bold** `nor code`\n```')).toBe(
-			'<pre tabindex="0"><code>**not bold** `nor code`</code></pre>'
-		);
-	});
-
-	it('handles CRLF input and returns an empty string for blank input', () => {
-		expect(renderMarkdown('a\r\n\r\nb')).toBe('<p>a</p><p>b</p>');
-		expect(renderMarkdown('  \n ')).toBe('');
-	});
-
-	it('escapes HTML in paragraphs', () => {
-		expect(renderMarkdown('<img src=x onerror=alert(1)>')).toBe(
-			'<p>&lt;img src=x onerror=alert(1)&gt;</p>'
-		);
 	});
 });
 
@@ -176,10 +136,12 @@ describe('markdownBlocks', () => {
 			{ kind: 'code', language: '', code: 'x' }
 		]);
 	});
-});
 
-describe('renderMarkdown steps', () => {
-	it('renders numbered steps as an ordered list with inline Markdown', () => {
-		expect(renderMarkdown('1. `a < b`\n2. **done**')).toBe('<ol><li><code>a &lt; b</code></li><li><strong>done</strong></li></ol>');
+	it('reads CRLF input, and blank input as no blocks', () => {
+		expect(markdownBlocks('a\r\n\r\nb')).toEqual([
+			{ kind: 'paragraph', text: 'a' },
+			{ kind: 'paragraph', text: 'b' }
+		]);
+		expect(markdownBlocks('  \n ')).toEqual([]);
 	});
 });

@@ -8,7 +8,6 @@
 	becomes the feedback panel, and a follow-up opens with a recap of the question. The quit control asks first once anything has been answered. Phone first; from 1024px the same parts sit in a 640px column.
 -->
 <script lang="ts">
-	import './theme.css';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack, type Snippet } from 'svelte';
@@ -268,7 +267,6 @@
 
 <svelte:window {onkeydown} />
 
-<div class="new-ui" data-new-ui>
 <div class="lesson" class:playing={view}>
 	{#if view}
 		<div class="top" class:noticed={noticeOpen()} bind:offsetHeight={topHeight}>
@@ -436,14 +434,8 @@
 		<Button onclick={() => (exampleOpen = false)}>Close</Button>
 	{/snippet}
 </Sheet>
-</div>
 
 <style>
-	/* Marks the new UI for the old app.css, without adding a box. */
-	.new-ui {
-		display: contents;
-	}
-
 	.lesson {
 		display: flex;
 		flex-direction: column;

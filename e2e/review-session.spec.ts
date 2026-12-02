@@ -133,7 +133,6 @@ test('a question missed in Review stays due, so the header counts it and Done go
 	await page.getByRole('button', { name: 'Done' }).click();
 	await expect(page).toHaveURL('/');
 	// Weak spots fold into Review (#217): the two misses are due again today.
-	await page.goto('/tree');
 	await expect(page.getByRole('link', { name: 'Review, 2 due' })).toBeVisible();
 	await page.getByRole('link', { name: 'Review, 2 due' }).click();
 	await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '2');

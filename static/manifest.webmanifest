@@ -9,15 +9,10 @@
 	"orientation": "any",
 	"lang": "en",
 	"categories": ["education"],
-	"background_color": "#f6f7fb",
-	"theme_color": "#f6f7fb",
-	"color_scheme_dark": {
-		"background_color": "#1c1c25",
-		"theme_color": "#1c1c25"
-	},
+	"background_color": "#08080A",
+	"theme_color": "#08080A",
 	"shortcuts": [
-		{ "name": "Review", "short_name": "Review", "description": "Questions due today", "url": "/review" },
-		{ "name": "Weak spots", "short_name": "Weak spots", "description": "Questions you miss most", "url": "/weak" }
+		{ "name": "Review", "short_name": "Review", "description": "Questions due today", "url": "/review" }
 	],
 	"icons": [
 		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

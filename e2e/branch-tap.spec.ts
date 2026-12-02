@@ -19,7 +19,7 @@ const panel = (page: Page) => page.getByRole('dialog', { name: BRANCH.title });
 const label = (page: Page, text: string) => page.locator('.labels .label:not(.measure)', { hasText: new RegExp(`^${text}$`) });
 
 async function openBranch(page: Page) {
-	await page.goto('/tree');
+	await page.goto('/');
 	await expect(branchNode(page)).toBeVisible();
 	await branchNode(page).dispatchEvent('click');
 	await expect(panel(page)).toBeVisible();
@@ -156,7 +156,7 @@ test.describe('an open card leaves an idle tree idle', () => {
 	});
 
 	test('the path card', async ({ page }) => {
-		await page.goto('/tree');
+		await page.goto('/');
 		const path = BRANCH.paths[0]!;
 		await expect(pathNode(page, path.title)).toBeVisible();
 		await pathNode(page, path.title).dispatchEvent('click');

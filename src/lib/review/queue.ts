@@ -3,7 +3,7 @@ import type { CurriculumDrill } from '$lib/content/curriculum';
 import type { Deck, DeckSummary } from '$lib/content/schema';
 import type { LessonEntry } from '$lib/domain/lesson';
 import { missedQuestions } from '$lib/domain/mastery';
-import { cardKey, daysUntilNextDue, dueCards, replay } from '$lib/domain/srs';
+import { cardKey, dueCards, replay } from '$lib/domain/srs';
 import type { Attempt, QuestionRef } from '$lib/storage/types';
 
 /** Questions in an exam's targeted review. Review itself runs every saved, due and missed question. */
@@ -13,8 +13,6 @@ export const REVIEW_SIZE = 10;
 export interface ScheduleCounts {
 	/** Questions due today, missed questions and questions saved with 'Review later'. */
 	dueCount: number;
-	/** Days until the next question is due when none is due now. Null when nothing is scheduled. */
-	nextInDays: number | null;
 }
 
 export interface ReviewStatus extends ScheduleCounts {
@@ -63,9 +61,9 @@ function scheduled(
 }
 
 /**
- * The schedule's counts, from deck and question ids alone. The menu, the home
- * screen, and the summary use this, so they never load question text.
- * `saved` are the questions saved with 'Review later'.
+ * The schedule's counts, from deck and question ids alone. The tree header's
+ * Review count uses this, so it never loads question text. `saved` are the
+ * questions saved with 'Review later'.
  */
 export function scheduleCounts(
 	decks: readonly DeckSummary[],
@@ -73,8 +71,8 @@ export function scheduleCounts(
 	today: string,
 	saved: readonly QuestionRef[] = []
 ): ScheduleCounts {
-	const { cards, queue } = scheduled(decks, attempts, today, saved);
-	return { dueCount: queue.length, nextInDays: queue.length > 0 ? 0 : daysUntilNextDue(cards, today) };
+	const { queue } = scheduled(decks, attempts, today, saved);
+	return { dueCount: queue.length };
 }
 
 export interface ReviewOptions {
@@ -139,38 +137,6 @@ export function reviewStatus(
 			if (!variant) return questions.get(key)!;
 			reserved.add(variant);
 			return { ...questions.get(variant)!, reviewOf: { deckId: card.deckId, questionId: card.questionId } };
-		}),
-		nextInDays: due.length > 0 ? 0 : daysUntilNextDue(cards, today)
-	};
-}
-
-export interface DeckProgress {
-	/** Questions answered at least once. */
-	seen: number;
-	/** Questions answered well enough to be scheduled 3 or more days out. */
-	learned: number;
-	/** Questions due today. */
-	due: number;
-}
-
-/** How far along each deck is, keyed by deck id. */
-export function deckProgress(
-	decks: readonly DeckSummary[],
-	attempts: readonly Attempt[],
-	today: string
-): Map<string, DeckProgress> {
-	const cards = replay(attempts);
-	return new Map(
-		decks.map((deck) => {
-			const progress: DeckProgress = { seen: 0, learned: 0, due: 0 };
-			for (const question of deck.questions) {
-				const card = cards.get(`${deck.id}/${question.id}`);
-				if (!card) continue;
-				progress.seen += 1;
-				if (card.interval >= 3) progress.learned += 1;
-				if (card.due <= today) progress.due += 1;
-			}
-			return [deck.id, progress];
 		})
-	);
+	};
 }

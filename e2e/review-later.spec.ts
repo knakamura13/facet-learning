@@ -25,21 +25,20 @@ async function saveFromMenu(page: Page) {
 	await expect(menu(page)).toHaveCount(0, { timeout: 3000 });
 }
 
-/** The home screen's Review card. */
+/** The home header's Review control: a link with the due count, or a disabled button when nothing is due. */
 async function expectDue(page: Page, count: number) {
 	await page.goto('/');
+	await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
 	if (count === 0) {
-		await expect(page.getByRole('link', { name: /^Review \d/ })).toHaveCount(0);
-		await expect(page.getByText(/\d+ questions? due/)).toHaveCount(0);
-	} else {
-		await expect(page.getByText(`${count} ${count === 1 ? 'question' : 'questions'} due`)).toBeVisible();
-		await expect(page.getByRole('link', { name: `Review ${count}` })).toBeVisible();
-	}
+		await expect(page.getByRole('button', { name: 'Review, nothing due' })).toBeDisabled();
+		await expect(page.getByRole('link', { name: /^Review, / })).toHaveCount(0);
+	} else await expect(page.getByRole('link', { name: `Review, ${count} due` })).toBeVisible();
+	expect(await violations(page)).toEqual([]);
 }
 
-/** Starts Review from the home screen and answers its one question right. */
+/** Starts Review from the home header and answers its one question right. */
 async function answerInReview(page: Page) {
-	await page.getByRole('link', { name: 'Review 1' }).click();
+	await page.getByRole('link', { name: 'Review, 1 due' }).click();
 	await answerReview(page);
 }
 

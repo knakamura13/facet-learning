@@ -9,7 +9,7 @@ import type { Deck, DeckSummary } from './schema.ts';
 /**
  * Compiles `content/decks/*.yaml` into virtual modules, so each page loads only what it uses:
  *
- *   virtual:deck-index    every deck without its prompts and options (menu, home, decks, progress)
+ *   virtual:deck-index    every deck's id, title and question ids (the tree's titles and its Review count)
  *   virtual:deck-loaders  one lazy import per deck id (a lesson loads its own deck and nothing else)
  *   virtual:deck/<id>     one deck in full, behind that lazy import
  *   virtual:decks         every deck in full (the routes that mix decks, and the server)
@@ -37,11 +37,7 @@ function summarize(deck: Deck): DeckSummary {
 	return {
 		id: deck.id,
 		title: deck.title,
-		description: deck.description,
-		questions: deck.questions.map((question) => ({
-			id: question.id,
-			...(question.tags ? { tags: question.tags } : {})
-		}))
+		questions: deck.questions.map((question) => ({ id: question.id }))
 	};
 }
 

@@ -87,12 +87,12 @@
 				{:else if item.node.action === 'link'}
 					<a class="row" class:next={item.next} href={item.node.href}>
 						{@render slot(item)}
-						<span class="text">{@render title(item)}<span class="sr-only">, {item.node.status}{item.next ? ', next step' : ''}</span></span>
+						<span class="text">{@render title(item)}<span class="visually-hidden">, {item.node.status}{item.next ? ', next step' : ''}</span></span>
 					</a>
 				{:else}
 					<div class="row inert">
 						{@render slot(item)}
-						<span class="text">{@render title(item)}<span class="sr-only">, {item.node.status}</span></span>
+						<span class="text">{@render title(item)}<span class="visually-hidden">, {item.node.status}</span></span>
 					</div>
 				{/if}
 				{#if item.children.length > 0}{@render rows(item.children, level + 1)}{/if}
@@ -125,7 +125,7 @@
 		{#if term !== '' && matches === 0}
 			<p class="empty">Nothing matches <span class="query">{term}</span></p>
 		{:else if term !== ''}
-			<span class="sr-only">{matches} {matches === 1 ? 'match' : 'matches'}</span>
+			<span class="visually-hidden">{matches} {matches === 1 ? 'match' : 'matches'}</span>
 		{/if}
 	</div>
 	{#if items.length > 0}

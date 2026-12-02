@@ -288,19 +288,6 @@ export function advance(state: LessonState): LessonState {
 	});
 }
 
-/** Fraction of the lesson completed. Reaching a follow-up counts as half a question. */
-export function progress(state: LessonState): number {
-	if (state.plan.length === 0) return 1;
-	const question = currentPlanned(state)?.question;
-	const within =
-		question && isStepTraceQuestion(question)
-			? state.picks.length / question.steps.length
-			: state.stage === 'followUp' && !isFinished(state)
-				? 0.5
-				: 0;
-	return Math.min(1, (state.cursor + within) / state.plan.length);
-}
-
 export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong';
 
 /** One cell of the sequence board, plus how the current answer has marked it. */

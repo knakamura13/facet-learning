@@ -32,28 +32,3 @@ export async function seed(page: Page, attempts: unknown[]) {
 		[ATTEMPTS_KEY, JSON.stringify(attempts)]
 	);
 }
-
-
-/** Every deck question answered wrong, with a wrong follow-up too, `daysAgo` days before today. */
-export function failedHistory(daysAgo: number) {
-	const day = addDays(localDay(new Date()), -daysAgo);
-	return deck.questions.map((question) => ({
-		id: `failed-${daysAgo}-${question.id}`,
-		at: `${day}T12:00:00.000Z`,
-		day,
-		deckId: deck.id,
-		questionId: question.id,
-		pickedId: question.options.find((option) => option.id !== question.correct)!.id,
-		correct: false,
-		followUp: { pickedId: 'x', correct: false }
-	}));
-}
-
-/**
- * The old lesson screen still runs weak spots and exams until #224. With every question of the deck
- * missed, /weak plays the whole deck on it.
- */
-export async function openOldLesson(page: Page) {
-	await seed(page, failedHistory(3));
-	await page.goto('/weak');
-}

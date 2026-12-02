@@ -8,7 +8,7 @@ declare module 'virtual:decks' {
 
 declare module 'virtual:deck-index' {
 	import type { DeckSummary } from '$lib/content/schema';
-	/** Every deck without its prompts and options: all that the menu, home, decks, and progress need. */
+	/** Every deck's id, title and question ids: all that the tree's titles and its Review count need. */
 	export const decks: DeckSummary[];
 }
 

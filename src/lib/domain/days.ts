@@ -24,12 +24,3 @@ export function addDays(day: string, days: number): string {
 	return new Date(toUtcMs(day) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Whole days from `from` to `to`. Negative when `to` is earlier. */
-export function daysBetween(from: string, to: string): number {
-	return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS);
-}
-
-/** 0 for Sunday through 6 for Saturday. */
-export function weekday(day: string): number {
-	return new Date(toUtcMs(day)).getUTCDay();
-}

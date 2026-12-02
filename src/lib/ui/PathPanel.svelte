@@ -95,7 +95,7 @@
 		<button type="button" class="close" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
 	</header>
 
-	<div class="sr-only" role="status" aria-live="polite">{announcement}</div>
+	<div class="visually-hidden" role="status" aria-live="polite">{announcement}</div>
 
 	<ul class="rows">
 		{#each sheet.rows as row (row.key)}

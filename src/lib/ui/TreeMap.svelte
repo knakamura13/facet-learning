@@ -112,7 +112,7 @@
 	let topH = $state(0);
 	const noticeShown = $derived(signInNotice.failure !== null || noticeOpen());
 	const covered = $derived(screen === 'portrait' && noticeShown ? topH : 0);
-	const dueCount = $derived(status.snapshot.review?.dueCount ?? 0);
+	const dueCount = $derived(status.snapshot.dueCount);
 	const dueText = $derived(dueCount > 99 ? '99+' : String(dueCount));
 	let camera = $state<TreeCamera>({ x: 0, y: 0, zoom: 0.36 });
 	/** The path the pointer is on (or peeking): its prerequisites show as dashes. */
@@ -1365,7 +1365,6 @@
 	class:opened={open !== null}
 	class:branched={branchOpen !== null}
 	class:dragging
-	data-new-ui
 	aria-label="Mastery tree"
 	bind:this={map}
 	bind:clientWidth={box.w}

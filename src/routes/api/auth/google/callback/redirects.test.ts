@@ -25,25 +25,25 @@ beforeEach(() => exchange.mockReset());
 
 describe('GET /api/auth/google/callback lands on the home with a reason', () => {
 	it('sends a missing code, a missing cookie and a state mismatch to the failed message', async () => {
-		expect(await landing(cookies, '?state=s')).toBe('/tree?auth=failed');
-		expect(await landing({}, '?code=c&state=s')).toBe('/tree?auth=failed');
-		expect(await landing(cookies, '?code=c&state=other')).toBe('/tree?auth=failed');
+		expect(await landing(cookies, '?state=s')).toBe('/?auth=failed');
+		expect(await landing({}, '?code=c&state=s')).toBe('/?auth=failed');
+		expect(await landing(cookies, '?code=c&state=other')).toBe('/?auth=failed');
 		expect(exchange).not.toHaveBeenCalled();
 	});
 
 	it('sends a failed exchange to the failed message', async () => {
 		exchange.mockResolvedValue(null);
-		expect(await landing(cookies, '?code=c&state=s')).toBe('/tree?auth=failed');
+		expect(await landing(cookies, '?code=c&state=s')).toBe('/?auth=failed');
 	});
 
 	it('sends an account outside ALLOWED_EMAILS, or an unverified one, to the denied message', async () => {
 		exchange.mockResolvedValue({ sub: 'x', email: 'someone@example.com', emailVerified: true, name: null });
-		expect(await landing(cookies, '?code=c&state=s')).toBe('/tree?auth=denied');
+		expect(await landing(cookies, '?code=c&state=s')).toBe('/?auth=denied');
 		exchange.mockResolvedValue({ sub: 'x', email: 'me@example.com', emailVerified: false, name: null });
-		expect(await landing(cookies, '?code=c&state=s')).toBe('/tree?auth=denied');
+		expect(await landing(cookies, '?code=c&state=s')).toBe('/?auth=denied');
 	});
 
-	it('signs an allowed account in and goes to the old home', async () => {
+	it('signs an allowed account in and goes home', async () => {
 		exchange.mockResolvedValue({ sub: 'x', email: 'me@example.com', emailVerified: true, name: null });
 		expect(await landing(cookies, '?code=c&state=s')).toBe('/');
 	});

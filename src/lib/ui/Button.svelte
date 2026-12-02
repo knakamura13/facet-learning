@@ -36,7 +36,6 @@
 		width: 100%;
 		min-height: 52px;
 		padding: 0 var(--space-4);
-		/* Reset here, not only in theme.css: the error page renders a button without that sheet. */
 		appearance: none;
 		border: 0;
 		border-radius: var(--radius-control);

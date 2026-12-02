@@ -60,14 +60,14 @@ const resultTitle = (page: Page, title: string) => page.getByText(title, { exact
 
 /** Pointer scans waits on this checkpoint: the tree names it Locked until it is passed. */
 async function nextPathReads(page: Page, status: 'Locked' | 'Not started') {
-	await page.goto('/tree');
+	await page.goto('/');
 	await expect(pathNode(page, NEXT)).toHaveAccessibleName(new RegExp(`^${NEXT}, ${status}`));
 }
 
 test.describe('checkpoint exam', () => {
 	test('a locked checkpoint sends the learner back to the tree', async ({ page }) => {
 		await page.goto(`/exam/${CHECKPOINT.id}`);
-		await expect(page).toHaveURL(/\/tree$/);
+		await expect(page).toHaveURL(/\/$/);
 	});
 
 	test('an unknown checkpoint shows the not-found page', async ({ page }) => {
@@ -133,7 +133,7 @@ test.describe('checkpoint exam', () => {
 		// A second sitting today would not count, so the exam sends the learner to the tree, whose
 		// path sheet says to retake tomorrow.
 		await page.goto(`/exam/${CHECKPOINT.id}`);
-		await expect(page).toHaveURL(/\/tree$/);
+		await expect(page).toHaveURL(/\/$/);
 	});
 
 	// Codex on PR 248, Kyle's rule (2026-12-01): a sitting begun today is the day's sitting, and
@@ -149,7 +149,7 @@ test.describe('checkpoint exam', () => {
 		await expect(page).toHaveURL(/\/$/);
 
 		await page.goto(`/exam/${CHECKPOINT.id}`);
-		await expect(page).toHaveURL(/\/tree$/);
+		await expect(page).toHaveURL(/\/$/);
 		const node = pathNode(page, PATH_TITLE);
 		await expect(node).toHaveAccessibleName(new RegExp(`^${PATH_TITLE}, `));
 		await node.dispatchEvent('click');
@@ -183,7 +183,7 @@ test.describe('checkpoint exam', () => {
 	test('a path with drills due says how many, and a review sitting holds only one skill', async ({ page }) => {
 		const drill = teaching.find((item) => item.skillId)!;
 		await seed(page, attempts(teaching, true, 10));
-		await page.goto('/tree');
+		await page.goto('/');
 		await expect(pathNode(page, 'Arrays and strings')).toHaveAccessibleName(/^Arrays and strings, Started, \d+ to review$/);
 		await page.goto('/review');
 		await expect(page.getByRole('progressbar')).toBeVisible();

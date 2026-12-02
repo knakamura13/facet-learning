@@ -10,8 +10,7 @@ function memoryStorage() {
 	};
 }
 
-// The store keeps module state, so each test loads a fresh copy. `document` and `window` stay
-// undefined, which skips the theme work.
+// The store keeps module state, so each test loads a fresh copy.
 async function freshStore() {
 	vi.resetModules();
 	return import('./store.svelte');

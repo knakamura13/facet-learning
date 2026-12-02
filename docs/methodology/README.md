@@ -16,7 +16,7 @@ Status: draft for the owner's review. This page, [`pipeline.md`](pipeline.md) an
 
 These parts do not depend on the subject.
 
-- **Attempt log is the truth.** Every answer is an attempt with a stored local `day`. Schedules, skill mastery, exam passing, locking, weak spots and progress are derived by replaying the log. Nothing derived is stored, so a rule change re-derives on every device.
+- **Attempt log is the truth.** Every answer is an attempt with a stored local `day`. Schedules, skill mastery, exam passing, locking and the Review queue are derived by replaying the log. Nothing derived is stored, so a rule change re-derives on every device.
 - **Hub and spokes.** A subject has a small shared hub and branches off it. Inside a branch the content is a ladder: each skill uses only what earlier skills in the branch, the hub, or a named prerequisite path in another branch taught. Cross-branch prerequisites are explicit `after` edges and the graph has no cycle. Keep them few, so each branch can be written, reviewed and merged on its own.
 - **Tree.** A branch holds paths. A path holds an ordered run of skills (two to four on its main line) and ends in a checkpoint. A path lists the paths it comes `after`. A skill is mastered only while its latest answer on each of at least three drills was right.
 - **Three decks per path.** A teaching deck, a review deck (fresh values, no scaffolding) and a checkpoint deck (combines the path's skills, sat as an exam). Every question is mapped to one skill path or the build fails.

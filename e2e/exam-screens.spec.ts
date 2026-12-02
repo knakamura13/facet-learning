@@ -101,7 +101,7 @@ for (const viewport of [
 			await expect(page).toHaveURL(/\/$/);
 			// Sat today: the exam page sends a second sitting back to the tree.
 			await page.goto(`/exam/${CHECKPOINT.id}`);
-			await expect(page).toHaveURL(/\/tree$/);
+			await expect(page).toHaveURL(/\/$/);
 		});
 	});
 }

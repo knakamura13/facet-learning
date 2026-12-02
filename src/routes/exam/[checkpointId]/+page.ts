@@ -28,7 +28,7 @@ export const load: PageLoad = async ({ params }) => {
 	const shown = curriculumAt(curriculum, level);
 	const shownPath = shown.branches.flatMap((branch) => branch.paths).find((item) => item.id === path.id);
 	const shownCheckpoint = shownPath?.checkpoints.find((item) => item.id === checkpoint.id);
-	if (!shownPath || !shownCheckpoint) redirect(307, '/tree');
+	if (!shownPath || !shownCheckpoint) redirect(307, '/');
 
 	const repository = getRepository();
 	const attempts = repository.attempts();
@@ -38,10 +38,10 @@ export const load: PageLoad = async ({ params }) => {
 		.flatMap((item) => item.checkpoints)
 		.find((item) => item.id === checkpoint.id);
 	const pool = examDrills(shownPath, shown.drills).get(checkpoint.id) ?? [];
-	if (view?.state === 'locked' || pool.length === 0) redirect(307, '/tree');
+	if (view?.state === 'locked' || pool.length === 0) redirect(307, '/');
 	// A sitting begun today is the day's sitting, finished or left partway: a fresh one would mix with
 	// it, so the tree's path sheet says when to retake.
-	if (begunToday(pool, attempts, localDay(new Date()))) redirect(307, '/tree');
+	if (begunToday(pool, attempts, localDay(new Date()))) redirect(307, '/');
 
 	const { decks } = await import('virtual:decks');
 	const questions = new Map(

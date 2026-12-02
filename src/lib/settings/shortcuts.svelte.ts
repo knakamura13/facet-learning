@@ -1,7 +1,7 @@
 /**
- * Single-key shortcuts: the number keys choose an answer in a lesson, and "/"
- * moves to the filter on the decks page. A shortcut that uses a single
- * character must be switchable off (WCAG 2.1.4), so Settings has a toggle.
+ * Single-key shortcuts: the number keys choose an answer in a lesson. A
+ * shortcut that uses a single character must be switchable off (WCAG 2.1.4),
+ * so Settings has a toggle.
  *
  * This is a per-browser preference, so it lives in localStorage. Storage can be
  * blocked, in which case the default (on) applies for the visit.

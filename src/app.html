@@ -6,34 +6,10 @@
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
 		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="color-scheme" content="light dark" />
-		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb" />
-		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1c25" />
-		<script src="%sveltekit.assets%/theme.js"></script>
+		<meta name="color-scheme" content="dark" />
+		<meta name="theme-color" content="#08080A" />
 		<script src="%sveltekit.assets%/effects.js"></script>
 		<script src="%sveltekit.assets%/layout.js"></script>
-		<!--
-			Kit 3 fetches the error page as its own module after the document has loaded.
-			If the network drops during that fetch, client startup rejects and never
-			reaches the Svelte listener. This one does not wait for it.
-		-->
-		<script>
-			(function () {
-				var root = document.documentElement;
-				function sync() {
-					root.toggleAttribute('data-offline', navigator.onLine === false);
-				}
-				addEventListener('offline', sync);
-				addEventListener('online', sync);
-				// A launch that is already offline never fires either event.
-				sync();
-			})();
-		</script>
-		<style>
-			html:not([data-offline]) .offline {
-				display: none;
-			}
-		</style>
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
