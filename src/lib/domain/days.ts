@@ -24,3 +24,7 @@ export function addDays(day: string, days: number): string {
 	return new Date(toUtcMs(day) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** Whole days from `from` to `to`: 1 for the next day, negative when `to` comes first. */
+export function daysBetween(from: string, to: string): number {
+	return Math.round((toUtcMs(to) - toUtcMs(from)) / DAY_MS);
+}
