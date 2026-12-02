@@ -80,6 +80,7 @@ pnpm dev      # http://localhost:5173, also reachable on your LAN for phone test
 | `pnpm test`                  | vitest: lesson rules, scheduling, sync, schema, storage, deck validation, and the SQL against a real Postgres engine (PGlite) |
 | `pnpm test:e2e`              | builds the app, starts an in-process Postgres, and runs Playwright on desktop, Android, and iPhone, including two-device sync       |
 | `pnpm build` / `pnpm start`  | production build, then the Node server on `$PORT`                       |
+| `pnpm pilot:report <export.json>` | the pilot report (#9): each day's answers, each skill's misses and days to mastery, every exam sitting, the most-missed questions and open flags, read from an export of a learner's browser storage. `scripts/pilot-report.mjs` has the export snippet. Keep exports in `.reference/`, never in the repo |
 
 `pnpm test:e2e` runs desktop and Android (Chromium) and iPhone (WebKit) projects. Install the browsers with `pnpm exec playwright install chromium webkit`. With Chrome installed, `PW_CHANNEL=chrome pnpm test:e2e` reuses it for the Chromium projects.
 

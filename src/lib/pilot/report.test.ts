@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest';
+import type { CurriculumDrill } from '$lib/content/curriculum';
+import { loadCurriculum } from '$lib/content/loadCurriculum';
+import type { Attempt, Flag, LogEntry } from '$lib/storage/types';
+import { pilotReport, readExport, renderReport } from './report';
+
+const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+const PATH = 'arrays-and-strings';
+const path = curriculum.branches.flatMap((branch) => branch.paths).find((candidate) => candidate.id === PATH)!;
+const lessons = curriculum.drills.filter((drill) => drill.pathId === PATH && drill.disposition === 'keep');
+const teaching = lessons.filter((drill) => !drill.variant);
+const variants = lessons.filter((drill) => drill.variant);
+const exam = curriculum.drills.filter((drill) => drill.pathId === PATH && drill.disposition === 'exam');
+
+let serial = 0;
+function answer(drill: CurriculumDrill, day: string, correct: boolean, extra: Partial<Attempt> = {}): Attempt {
+	serial++;
+	return {
+		id: `a${String(serial).padStart(4, '0')}`,
+		at: `${day}T12:${String(Math.floor(serial / 60) % 60).padStart(2, '0')}:${String(serial % 60).padStart(2, '0')}.000Z`,
+		day,
+		deckId: drill.deckId,
+		questionId: drill.questionId,
+		pickedId: correct ? 'right' : 'wrong',
+		correct,
+		...(correct ? {} : { followUp: { pickedId: 'x', correct: true } }),
+		...extra
+	};
+}
+
+const flag = (id: string, at: string, note: string, removed = false): Flag => ({
+	id,
+	at,
+	deckId: teaching[1]!.deckId,
+	questionId: teaching[1]!.questionId,
+	stage: 'question',
+	note,
+	...(removed ? { removed: true as const } : {})
+});
+
+// Day 1: the lesson, missing the first card, which is answered again the same day (not counted).
+// Day 2: the miss answered right, and every variant in Review: every skill mastered, the exam opens.
+// Day 4: a sitting with two misses. Day 5: a sitting that passes. Day 6: a lesson card missed.
+const [first, ...rest] = teaching;
+const lapsed = teaching.find((drill) => drill.skillId !== first!.skillId)!;
+const log: LogEntry[] = [
+	answer(first!, '2026-12-01', false),
+	...rest.map((drill) => answer(drill, '2026-12-01', true)),
+	answer(first!, '2026-12-01', true),
+	answer(first!, '2026-12-02', true),
+	...variants.map((drill) => answer(drill, '2026-12-02', true, { reviewOf: { deckId: first!.deckId, questionId: first!.questionId } })),
+	...exam.map((drill, index) => answer(drill, '2026-12-04', index > 1)),
+	...exam.map((drill) => answer(drill, '2026-12-05', true)),
+	answer(lapsed, '2026-12-06', false),
+	{ id: 's1', at: '2026-12-06T13:00:00.000Z', skip: { kind: 'path', id: 'growth-rates' } }
+];
+
+describe('readExport', () => {
+	it('reads the snippet export: the attempt log, open flags with the newest copy winning, and the depth level', () => {
+		const exported = readExport({
+			attempts: [...log, log[0], { id: 'broken' }],
+			flags: [flag('f1', '2026-12-01T10:00:00.000Z', 'old note'), flag('f1', '2026-12-02T10:00:00.000Z', 'new note'), flag('f2', '2026-12-02T10:00:00.000Z', '', true), { id: 'x' }],
+			preferences: { depth: 'deep', sound: true }
+		});
+		expect(exported.log).toHaveLength(log.length);
+		expect(exported.flags.map((one) => one.note)).toEqual(['new note']);
+		expect(exported.level).toBe('deep');
+		expect(exported.dropped).toBe(2);
+	});
+
+	it('takes a bare attempt array at the default level, and refuses anything without an attempt log', () => {
+		const exported = readExport(log);
+		expect(exported.level).toBe('interview');
+		expect(exported.flags).toEqual([]);
+		expect(() => readExport({ flags: [] })).toThrow(/attempt log/);
+		expect(() => readExport(null)).toThrow(/attempt log/);
+	});
+});
+
+describe('pilotReport', () => {
+	const report = pilotReport(curriculum, { log, flags: [flag('f1', '2026-12-02T10:00:00.000Z', 'Two answers | both right?')], level: 'interview', dropped: 0 });
+
+	it('lists each day with its gap, counting only the first try of each question that day', () => {
+		expect(report.from).toBe('2026-12-01');
+		expect(report.to).toBe('2026-12-06');
+		expect(report.answers).toBe(log.length - 1);
+		expect(report.skips).toBe(1);
+		expect(report.days.map((day) => [day.day, day.gap])).toEqual([
+			['2026-12-01', null],
+			['2026-12-02', 1],
+			['2026-12-04', 2],
+			['2026-12-05', 1],
+			['2026-12-06', 1]
+		]);
+		const [one, two, four] = report.days;
+		expect(one).toMatchObject({ answers: teaching.length + 1, firstTries: teaching.length, firstTriesRight: teaching.length - 1, newQuestions: teaching.length, variants: 0, examItems: 0 });
+		expect(two).toMatchObject({ firstTries: variants.length + 1, newQuestions: variants.length, variants: variants.length });
+		expect(four).toMatchObject({ examItems: exam.length, firstTriesRight: exam.length - 2 });
+	});
+
+	it('gives each skill its misses, the day it was first mastered and its lapses', () => {
+		const titleOf = (id: string) => path.skills.find((skill) => skill.id === id)!.title;
+		const missedSkill = report.skills.find((row) => row.skill === titleOf(first!.skillId!))!;
+		expect(missedSkill).toMatchObject({ path: path.title, firstSeen: '2026-12-01', masteredOn: '2026-12-02', daysToMaster: 1, lapses: 0, misses: 1, followUpsRight: 1, followUps: 1 });
+		expect(missedSkill.answered).toBe(missedSkill.drills);
+		const lapsedSkill = report.skills.find((row) => row.skill === titleOf(lapsed.skillId!))!;
+		expect(lapsedSkill).toMatchObject({ masteredOn: '2026-12-02', lapses: 1, state: 'Practicing' });
+		// Growth rates was skipped, so it is listed though nothing on it was answered.
+		expect(report.skills.filter((row) => row.path === 'Growth rates').every((row) => row.state === 'Skipped' && row.firstTries === 0)).toBe(true);
+	});
+
+	it('gives each exam the day it opened, every sitting and the day it passed', () => {
+		const row = report.exams.find((candidate) => candidate.path === path.title)!;
+		expect(row).toMatchObject({ checkpoint: path.checkpoints[0]!.title, openedOn: '2026-12-02', passedOn: '2026-12-05', daysOpenToPass: 3, state: 'Passed' });
+		expect(row.sittings).toEqual([
+			{ day: '2026-12-04', items: exam.length, misses: 2, passed: false },
+			{ day: '2026-12-05', items: exam.length, misses: 0, passed: true }
+		]);
+	});
+
+	it('reads a sitting from the whole exam pool, as the app decides a pass at any level', () => {
+		// Weighted paths has deep exam items that the Interview level hides; a sitting holding them still counts.
+		const pool = curriculum.drills.filter((drill) => drill.pathId === 'weighted-paths' && drill.disposition === 'exam');
+		const sat = pilotReport(curriculum, { log: pool.map((drill) => answer(drill, '2026-12-03', true)), flags: [], level: 'interview', dropped: 0 });
+		expect(sat.days[0]!.examItems).toBe(pool.length);
+		const row = sat.exams.find((candidate) => candidate.path === 'Weighted paths')!;
+		expect(row.sittings).toEqual([{ day: '2026-12-03', items: pool.length, misses: 0, passed: true }]);
+		expect(row.state).toBe('Passed');
+	});
+
+	it('ranks the most-missed questions by their counted misses', () => {
+		// Each missed once in two counted tries; the same-day retry of the first card does not count.
+		expect(new Set(report.missed.map((row) => row.questionId))).toEqual(new Set([exam[0]!.questionId, exam[1]!.questionId, first!.questionId, lapsed.questionId]));
+		expect(report.missed.every((row) => row.misses === 1 && row.firstTries === 2)).toBe(true);
+		expect(report.missed.find((row) => row.questionId === exam[0]!.questionId)!.where).toBe(`${path.checkpoints[0]!.title} (exam)`);
+	});
+
+	it('renders Markdown with escaped cells, and says so when there is nothing to report', () => {
+		const markdown = renderReport(report);
+		expect(markdown).toContain('## Exams');
+		expect(markdown).toContain(`2026-12-04: ${exam.length - 2}/${exam.length} fail; 2026-12-05: ${exam.length}/${exam.length} pass`);
+		expect(markdown).toContain('Two answers \\| both right?');
+		expect(renderReport(pilotReport(curriculum, { log: [], flags: [], level: 'interview', dropped: 0 }))).toBe('# Pilot report\n\nThe export holds no answers yet.\n');
+	});
+});
