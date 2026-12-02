@@ -56,14 +56,14 @@ const log: LogEntry[] = [
 ];
 
 describe('readExport', () => {
-	it('reads the snippet export: the attempt log, open flags with the newest copy winning, and the depth level', () => {
+	it('reads the snippet export as the app reads storage: one copy of each entry, open flags only, and the depth level', () => {
 		const exported = readExport({
 			attempts: [...log, log[0], { id: 'broken' }],
-			flags: [flag('f1', '2026-12-01T10:00:00.000Z', 'old note'), flag('f1', '2026-12-02T10:00:00.000Z', 'new note'), flag('f2', '2026-12-02T10:00:00.000Z', '', true), { id: 'x' }],
+			flags: [flag('f1', '2026-12-02T10:00:00.000Z', 'a note'), flag('f2', '2026-12-02T10:00:00.000Z', '', true), { id: 'x' }],
 			preferences: { depth: 'deep', sound: true }
 		});
 		expect(exported.log).toHaveLength(log.length);
-		expect(exported.flags.map((one) => one.note)).toEqual(['new note']);
+		expect(exported.flags.map((one) => one.note)).toEqual(['a note']);
 		expect(exported.level).toBe('deep');
 		expect(exported.dropped).toBe(2);
 	});
@@ -101,10 +101,10 @@ describe('pilotReport', () => {
 	it('gives each skill its misses, the day it was first mastered and its lapses', () => {
 		const titleOf = (id: string) => path.skills.find((skill) => skill.id === id)!.title;
 		const missedSkill = report.skills.find((row) => row.skill === titleOf(first!.skillId!))!;
-		expect(missedSkill).toMatchObject({ path: path.title, firstSeen: '2026-12-01', masteredOn: '2026-12-02', daysToMaster: 1, lapses: 0, misses: 1, followUpsRight: 1, followUps: 1 });
+		expect(missedSkill).toMatchObject({ path: path.title, firstSeen: '2026-12-01', masteredOn: '2026-12-02', daysToMaster: 1, slips: 0, misses: 1, followUpsRight: 1, followUps: 1 });
 		expect(missedSkill.answered).toBe(missedSkill.drills);
 		const lapsedSkill = report.skills.find((row) => row.skill === titleOf(lapsed.skillId!))!;
-		expect(lapsedSkill).toMatchObject({ masteredOn: '2026-12-02', lapses: 1, state: 'Practicing' });
+		expect(lapsedSkill).toMatchObject({ masteredOn: '2026-12-02', slips: 1, state: 'Practicing' });
 		// Growth rates was skipped, so it is listed though nothing on it was answered.
 		expect(report.skills.filter((row) => row.path === 'Growth rates').every((row) => row.state === 'Skipped' && row.firstTries === 0)).toBe(true);
 	});
@@ -116,6 +116,40 @@ describe('pilotReport', () => {
 			{ day: '2026-12-04', items: exam.length, misses: 2, passed: false },
 			{ day: '2026-12-05', items: exam.length, misses: 0, passed: true }
 		]);
+	});
+
+	it('dates a skip by its own time and never counts it as mastery, a slip or an opened exam', () => {
+		// A primer missed on 12-01, skipped on 12-05 (a day with no answers), then missed again on 12-09.
+		const hash = curriculum.branches.flatMap((branch) => branch.paths).find((candidate) => candidate.id === 'hash-lookups')!;
+		const primer = hash.skills.find((skill) => skill.skippable)!;
+		const drill = curriculum.drills.find((candidate) => candidate.pathId === hash.id && candidate.skillId === primer.id && candidate.disposition === 'keep')!;
+		const skipped = pilotReport(curriculum, {
+			log: [answer(drill, '2026-12-01', false), { id: 'skip-1', at: '2026-12-05T12:00:00.000Z', skip: { kind: 'skill', id: primer.id } }, answer(drill, '2026-12-09', false)],
+			flags: [],
+			level: 'interview',
+			dropped: 0
+		});
+		expect(skipped.days.map((day) => [day.day, day.answers])).toEqual([
+			['2026-12-01', 1],
+			['2026-12-05', 0],
+			['2026-12-09', 1]
+		]);
+		expect(skipped.skills.find((row) => row.skill === primer.title)).toMatchObject({ masteredOn: null, daysToMaster: null, slips: 0, state: 'Practicing' });
+		// Growth rates was skipped as a whole in the main log: its exam reads passed, but nothing opened it.
+		expect(report.exams.find((row) => row.path === 'Growth rates')).toBeUndefined();
+	});
+
+	it('takes the earliest day as first seen, whatever order the times put the answers in', () => {
+		// A time-zone change: the later answer carries the earlier day.
+		const moved = pilotReport(curriculum, {
+			log: [answer(first!, '2026-12-02', true, { at: '2026-12-02T01:00:00.000Z' }), answer(rest[0]!, '2026-12-01', true, { at: '2026-12-02T02:00:00.000Z' })],
+			flags: [],
+			level: 'interview',
+			dropped: 0
+		});
+		expect(rest[0]!.skillId).toBe(first!.skillId);
+		const skill = path.skills.find((one) => one.id === first!.skillId)!;
+		expect(moved.skills.find((row) => row.skill === skill.title)).toMatchObject({ answered: 2, firstSeen: '2026-12-01' });
 	});
 
 	it('reads a sitting from the whole exam pool, as the app decides a pass at any level', () => {

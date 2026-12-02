@@ -1,11 +1,12 @@
 import type { Curriculum, CurriculumDrill } from '$lib/content/curriculum';
 import { DEFAULT_LEVEL, type Depth } from '$lib/content/depth';
-import { daysBetween } from '$lib/domain/days';
+import { daysBetween, localDay } from '$lib/domain/days';
 import { checkpointPassed, curriculumAt } from '$lib/domain/depth';
 import { examDrills, projectCurriculum, skillLabel, teachingBySkill, type SkillState, type TreeView } from '$lib/domain/mastery';
 import { cardKey, countedAttempts } from '$lib/domain/srs';
 import { readPreferences } from '$lib/preferences/preferences';
 import { compareAttempts, readFlag, readLogEntry } from '$lib/storage/guards';
+import { KEYS, Repository } from '$lib/storage/repository';
 import { isAnswer, isSkip, type Attempt, type Flag, type LogEntry } from '$lib/storage/types';
 
 /**
@@ -28,28 +29,24 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 /**
  * Reads an export: `{ attempts, flags, preferences }` as the snippet copies them, or a bare attempt
- * array. Each record goes through the same guards as browser storage, and a record seen twice (the
- * union of two devices) is kept once.
+ * array. The records are read by the app's own `Repository` over a read-only copy of that storage,
+ * so the guards, the one-copy-per-id rule and the open-flag rule are the app's.
  */
 export function readExport(raw: unknown): PilotExport {
 	const record = Array.isArray(raw) ? { attempts: raw } : isRecord(raw) ? raw : null;
 	if (!record || !Array.isArray(record.attempts)) throw new Error('The export has no attempt log: expected an "attempts" array.');
-	const entries = record.attempts.map(readLogEntry);
-	const log = [...new Map(entries.filter((entry) => entry !== null).map((entry) => [entry.id, entry])).values()];
 	const flagRecords = Array.isArray(record.flags) ? record.flags : [];
-	const flags = new Map<string, Flag>();
-	let badFlags = 0;
-	for (const value of flagRecords) {
-		const flag = readFlag(value);
-		if (!flag) badFlags++;
-		else if (!flags.has(flag.id) || flags.get(flag.id)!.at < flag.at) flags.set(flag.id, flag);
-	}
+	const stored = new Map<string, string>([
+		[KEYS.attempts, JSON.stringify(record.attempts)],
+		[KEYS.flags, JSON.stringify(flagRecords)]
+	]);
+	const repository = new Repository({ getItem: (key) => stored.get(key) ?? null, setItem: () => {} });
 	const preferences = readPreferences(record.preferences == null ? null : JSON.stringify(record.preferences));
 	return {
-		log,
-		flags: [...flags.values()].filter((flag) => !flag.removed),
+		log: repository.log(),
+		flags: repository.flags(),
 		level: preferences.depth ?? DEFAULT_LEVEL,
-		dropped: entries.filter((entry) => entry === null).length + badFlags
+		dropped: record.attempts.filter((value) => readLogEntry(value) === null).length + flagRecords.filter((value) => readFlag(value) === null).length
 	};
 }
 
@@ -80,11 +77,14 @@ export interface SkillRow {
 	followUpsRight: number;
 	followUps: number;
 	firstSeen: string | null;
-	/** The first day that ended with the skill mastered. */
+	/** The first day that ended with the skill mastered by answers; a standing skip does not count. */
 	masteredOn: string | null;
 	daysToMaster: number | null;
-	/** Times a day ended with the skill no longer mastered after an earlier day ended with it mastered. */
-	lapses: number;
+	/**
+	 * Days that ended with the skill no longer mastered after an earlier day ended with it mastered by
+	 * answers. Not the schedule's `Card.lapses`, which counts misses on one question.
+	 */
+	slips: number;
 	state: string;
 }
 
@@ -98,7 +98,7 @@ export interface Sitting {
 export interface ExamRow {
 	path: string;
 	checkpoint: string;
-	/** The first day that ended with the exam available (or passed). */
+	/** The first day that ended with the exam available (or passed) by answers; a skipped path does not count. */
 	openedOn: string | null;
 	sittings: Sitting[];
 	passedOn: string | null;
@@ -134,37 +134,32 @@ export const MISSED_LIMIT = 10;
 
 const allSkills = (path: TreeView['branches'][number]['paths'][number]) => [...path.main, ...path.forks.flatMap((fork) => fork.skills)];
 
-/** The day each log entry belongs to. A skip has none, so it joins the day of the answer before it, or the first day. */
-function entriesByDay(log: readonly LogEntry[], days: readonly string[]): Map<string, LogEntry[]> {
-	const byDay = new Map<string, LogEntry[]>(days.map((day) => [day, []]));
-	let current = days[0];
-	for (const entry of [...log].sort(compareAttempts)) {
-		if (isAnswer(entry)) current = entry.day;
-		if (current) byDay.get(current)!.push(entry);
-	}
-	return byDay;
-}
+/**
+ * The day a log entry belongs to. An answer carries the learner's day. A skip carries only its time,
+ * so it is dated by this computer's clock, which matches the learner's on a pilot run where they are
+ * the same person.
+ */
+const dayOf = (entry: LogEntry) => (isAnswer(entry) ? entry.day : localDay(new Date(entry.at)));
+
+/** The first day in `history` whose snapshot matches, in day order. */
+const firstDay = <T extends { day: string }>(history: readonly T[], match: (entry: T) => boolean) => history.find(match)?.day ?? null;
 
 export function pilotReport(full: Curriculum, exported: PilotExport): PilotReport {
 	const { level, log, flags, dropped } = exported;
 	const curriculum = curriculumAt(full, level);
 	const attempts = log.filter(isAnswer).sort(compareAttempts);
 	const counted = countedAttempts(attempts);
-	const days = [...new Set(attempts.map((attempt) => attempt.day))].sort();
+	const days = [...new Set(log.map(dayOf))].sort();
 
-	// The tree at the end of each day, as the app would have shown it that night.
-	const byDay = entriesByDay(log, days);
-	const upTo: LogEntry[] = [];
-	const snapshots = days.map((day) => {
-		upTo.push(...byDay.get(day)!);
-		return { day, view: projectCurriculum(full, upTo, level, new Map(), day) };
-	});
-	const skillStates = new Map<string, { day: string; state: SkillState }[]>();
-	const examStates = new Map<string, { day: string; state: string }[]>();
+	// The tree at the end of each day, as the app would have shown it that night. A skip reads as
+	// mastered (or passed) there, so each state keeps whether a skip is behind it.
+	const snapshots = days.map((day) => ({ day, view: projectCurriculum(full, log.filter((entry) => dayOf(entry) <= day), level, new Map(), day) }));
+	const skillStates = new Map<string, { day: string; state: SkillState; skipped: boolean }[]>();
+	const examStates = new Map<string, { day: string; state: string; skipped: boolean }[]>();
 	for (const { day, view } of snapshots) {
 		for (const path of view.branches.flatMap((branch) => branch.paths)) {
-			for (const skill of allSkills(path)) skillStates.set(skill.id, [...(skillStates.get(skill.id) ?? []), { day, state: skill.state }]);
-			for (const checkpoint of path.checkpoints) examStates.set(checkpoint.id, [...(examStates.get(checkpoint.id) ?? []), { day, state: checkpoint.state }]);
+			for (const { id, state, skipped } of allSkills(path)) skillStates.set(id, [...(skillStates.get(id) ?? []), { day, state, skipped }]);
+			for (const { id, state, skipped } of path.checkpoints) examStates.set(id, [...(examStates.get(id) ?? []), { day, state, skipped }]);
 		}
 	}
 	const now = snapshots.at(-1)?.view ?? projectCurriculum(full, log, level);
@@ -226,11 +221,12 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 				const tries = on(keys, counted);
 				if (tries.length === 0 && !skill.skipped) continue;
 				const history = skillStates.get(skill.id) ?? [];
-				const masteredOn = history.find((entry) => entry.state === 'mastered')?.day ?? null;
-				const firstSeen = tries[0]?.day ?? null;
-				let lapses = 0;
+				const earned = (entry: (typeof history)[number]) => entry.state === 'mastered' && !entry.skipped;
+				const masteredOn = firstDay(history, earned);
+				const firstSeen = tries.map((attempt) => attempt.day).sort()[0] ?? null;
+				let slips = 0;
 				for (let index = 1; index < history.length; index++) {
-					if (history[index - 1]!.state === 'mastered' && history[index]!.state !== 'mastered') lapses++;
+					if (earned(history[index - 1]!) && history[index]!.state !== 'mastered') slips++;
 				}
 				const missed = tries.filter((attempt) => !attempt.correct);
 				const followUps = missed.filter((attempt) => attempt.followUp);
@@ -247,7 +243,7 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 					firstSeen,
 					masteredOn,
 					daysToMaster: masteredOn && firstSeen ? daysBetween(firstSeen, masteredOn) : null,
-					lapses,
+					slips,
 					state: skill.skipped ? 'Skipped' : skillLabel(skill.state)
 				});
 			}
@@ -261,9 +257,9 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 			if (!sittable.has(checkpoint.id)) continue;
 			const tries = on(keysOf(examPools.get(checkpoint.id) ?? []), counted);
 			const history = examStates.get(checkpoint.id) ?? [];
-			const openedOn = history.find((entry) => entry.state !== 'locked')?.day ?? null;
+			const openedOn = firstDay(history, (entry) => entry.state !== 'locked' && !entry.skipped);
 			if (tries.length === 0 && !openedOn) continue;
-			const sittings = [...new Set(tries.map((attempt) => attempt.day))].map((day): Sitting => {
+			const sittings = [...new Set(tries.map((attempt) => attempt.day))].sort().map((day): Sitting => {
 				const sitting = tries.filter((attempt) => attempt.day === day);
 				return { day, items: sitting.length, misses: sitting.filter((attempt) => !attempt.correct).length, passed: checkpointPassed(full, checkpoint.id, sitting) };
 			});
@@ -283,7 +279,7 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 	const tally = new Map<string, MissedRow>();
 	for (const attempt of counted) {
 		const key = cardKey(attempt.deckId, attempt.questionId);
-		const row = tally.get(key) ?? { deckId: attempt.deckId, questionId: attempt.questionId, where: whereOf.get(key) ?? 'not on the tree at this level', misses: 0, firstTries: 0 };
+		const row = tally.get(key) ?? { deckId: attempt.deckId, questionId: attempt.questionId, where: whereOf.get(key) ?? 'not on the tree at this level, or no longer in the decks', misses: 0, firstTries: 0 };
 		row.firstTries++;
 		if (!attempt.correct) row.misses++;
 		tally.set(key, row);
@@ -326,7 +322,7 @@ export function renderReport(report: PilotReport): string {
 	out.push(
 		`${report.from} to ${report.to}, at the ${report.level === 'deep' ? 'Deeper fundamentals' : 'Interview'} level. ` +
 			`${report.answers} answers on ${report.days.length} days, ${percent(right, firsts)} right on the first try. ` +
-			`${report.skips} skips.` +
+			`${report.skips} skips. Every day is read at the level the export holds, so days played at another level are approximate.` +
 			(report.dropped > 0 ? ` ${report.dropped} records were unreadable and left out.` : ''),
 		'',
 		'## Days',
@@ -338,10 +334,10 @@ export function renderReport(report: PilotReport): string {
 		'',
 		'## Skills',
 		'',
-		'A miss is a wrong first try of the day. Days to master counts from the first answer to the end of the first day the skill read mastered.',
+		'A miss is a wrong first try of the day. Days to master counts from the first answer to the end of the first day the skill read mastered by answers (a skip does not count). Slips counts the days that ended with it no longer mastered after that.',
 		'',
 		table(
-			['Path', 'Skill', 'Now', 'Answered', 'First tries', 'Miss rate', 'Follow-ups right', 'First seen', 'Mastered', 'Days', 'Lapses'],
+			['Path', 'Skill', 'Now', 'Answered', 'First tries', 'Miss rate', 'Follow-ups right', 'First seen', 'Mastered', 'Days', 'Slips'],
 			report.skills.map((row) => [
 				row.path,
 				row.skill,
@@ -353,7 +349,7 @@ export function renderReport(report: PilotReport): string {
 				row.firstSeen,
 				row.masteredOn,
 				row.daysToMaster,
-				row.lapses
+				row.slips
 			])
 		),
 		'',
@@ -389,7 +385,7 @@ export function renderReport(report: PilotReport): string {
 			? 'No open flags.'
 			: table(
 					['Question', 'Stage', 'Flagged', 'Note'],
-					report.flags.map((flag) => [`${flag.deckId}/${flag.questionId}${flag.optionId ? ` (${flag.optionId})` : ''}`, flag.stage, flag.at.slice(0, 10), flag.note])
+					report.flags.map((flag) => [`${flag.deckId}/${flag.questionId}${flag.optionId ? ` (${flag.optionId})` : ''}`, flag.stage, localDay(new Date(flag.at)), flag.note])
 				)
 	);
 	return out.join('\n') + '\n';
