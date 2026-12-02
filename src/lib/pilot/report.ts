@@ -318,31 +318,35 @@ const table = (head: readonly string[], rows: readonly (readonly (string | numbe
 
 /** The report as Markdown. */
 export function renderReport(report: PilotReport): string {
-	const out: string[] = ['# Pilot report', ''];
-	if (!report.from) {
-		out.push('The export holds no answers yet.');
-		return out.join('\n') + '\n';
-	}
 	const firsts = report.days.reduce((sum, day) => sum + day.firstTries, 0);
 	const right = report.days.reduce((sum, day) => sum + day.firstTriesRight, 0);
-	out.push(
-		`${report.from} to ${report.to}, at the ${depthTitle(report.level)} level. ` +
-			`${report.answers} answers on ${report.days.length} days, ${percent(right, firsts)} right on the first try. ` +
+	// Skips, flags and unreadable records can come before the first answer, so every section renders.
+	const out: string[] = [
+		'# Pilot report',
+		'',
+		(report.from
+			? `${report.from} to ${report.to}, at the ${depthTitle(report.level)} level. ` +
+				`${report.answers} answers on ${report.days.length} days, ${percent(right, firsts)} right on the first try. `
+			: `No answers yet, at the ${depthTitle(report.level)} level. `) +
 			`${report.skips} skips. Every day is read at the level the export holds, so days played at another level are approximate.` +
 			(report.dropped > 0 ? ` ${report.dropped} records were unreadable and left out.` : ''),
 		'',
 		'## Days',
 		'',
-		table(
-			['Day', 'Gap', 'Answers', 'First tries', 'Right first try', 'New', 'Variants', 'Exam items'],
-			report.days.map((day) => [day.day, day.gap, day.answers, day.firstTries, percent(day.firstTriesRight, day.firstTries), day.newQuestions, day.variants, day.examItems])
-		),
+		report.days.length === 0
+			? 'No answers yet.'
+			: table(
+					['Day', 'Gap', 'Answers', 'First tries', 'Right first try', 'New', 'Variants', 'Exam items'],
+					report.days.map((day) => [day.day, day.gap, day.answers, day.firstTries, percent(day.firstTriesRight, day.firstTries), day.newQuestions, day.variants, day.examItems])
+				),
 		'',
 		'## Skills',
 		'',
 		'A miss is a wrong first try of the day. Days to master counts from the first answer to the end of the first day the skill read mastered by answers (a skip does not count). Slips counts the days that ended with it no longer mastered after that.',
 		'',
-		table(
+		report.skills.length === 0
+			? 'No skill answered or skipped yet.'
+			: table(
 			['Path', 'Skill', 'Now', 'Answered', 'First tries', 'Miss rate', 'Follow-ups right', 'First seen', 'Mastered', 'Days', 'Slips'],
 			report.skills.map((row) => [
 				row.path,
@@ -393,6 +397,6 @@ export function renderReport(report: PilotReport): string {
 					['Question', 'Stage', 'Flagged', 'Note'],
 					report.flags.map((flag) => [`${flag.deckId}/${flag.questionId}${flag.optionId ? ` (${flag.optionId})` : ''}`, flag.stage, localDay(new Date(flag.at)), flag.note])
 				)
-	);
+	];
 	return out.join('\n') + '\n';
 }

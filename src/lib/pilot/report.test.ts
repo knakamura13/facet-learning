@@ -192,11 +192,23 @@ describe('pilotReport', () => {
 		expect(report.missed.find((row) => row.questionId === exam[0]!.questionId)!.where).toBe(`${path.checkpoints[0]!.title} (exam)`);
 	});
 
-	it('renders Markdown with escaped cells, and says so when there is nothing to report', () => {
+	it('renders Markdown with escaped cells, and shows skips, flags and unreadable records before the first answer', () => {
 		const markdown = renderReport(report);
 		expect(markdown).toContain('## Exams');
 		expect(markdown).toContain(`2026-12-04: ${exam.length - 2}/${exam.length} fail; 2026-12-05: ${exam.length}/${exam.length} pass`);
 		expect(markdown).toContain('Two answers \\| both right?');
-		expect(renderReport(pilotReport(curriculum, { log: [], flags: [], level: 'interview', dropped: 0 }))).toBe('# Pilot report\n\nThe export holds no answers yet.\n');
+		// No answers yet, but a skip, a flag and an unreadable record still show.
+		const early = renderReport(
+			pilotReport(curriculum, {
+				log: [{ id: 'early-skip', at: localNoon('2026-12-01'), skip: { kind: 'path', id: 'growth-rates' } }],
+				flags: [flag('f1', '2026-12-01T18:00:00.000Z', 'Confusing wording')],
+				level: 'interview',
+				dropped: 1
+			})
+		);
+		expect(early).toContain('No answers yet, at the Interview level. 1 skips.');
+		expect(early).toContain('1 records were unreadable and left out.');
+		expect(early).toMatch(/\| Growth rates \| .+ \| Skipped \|/);
+		expect(early).toContain('Confusing wording');
 	});
 });
