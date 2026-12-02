@@ -15,17 +15,29 @@
 // would track. The domain modules import through `$lib`, so they load through Vite's module runner.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const realRoot = realpathSync(root);
+
+/** The path with every symlink in its existing part followed, so a link into the repo counts as the repo. */
+function real(path) {
+	let existing = resolve(path);
+	const rest = [];
+	while (!existsSync(existing) && dirname(existing) !== existing) {
+		rest.unshift(basename(existing));
+		existing = dirname(existing);
+	}
+	return join(realpathSync(existing), ...rest);
+}
 
 /** Whether git would track `path`: inside the repo and not ignored. */
 function tracked(path) {
-	const inside = relative(root, resolve(path));
-	if (inside === '' || inside.startsWith('..')) return false;
+	const inside = relative(realRoot, real(path));
+	if (inside === '' || isAbsolute(inside) || inside.split(sep)[0] === '..') return false;
 	try {
 		execFileSync('git', ['check-ignore', '-q', inside], { cwd: root, stdio: 'ignore' });
 		return false;
@@ -42,7 +54,7 @@ function fail(message, code = 1) {
 
 const [input, output] = process.argv.slice(2);
 if (!input) fail('Usage: pnpm pilot:report <export.json> [report.md]', 2);
-if (output && resolve(output) === resolve(input)) fail('The report would overwrite the export. Name another file.');
+if (output && real(output) === real(input)) fail('The report would overwrite the export. Name another file.');
 if (output && tracked(output)) fail(`${output} is in the repo and not git-ignored. Write the report under .reference/ instead.`);
 if (tracked(input)) console.error(`Note: ${input} is in the repo and not git-ignored. Move the export under .reference/ so it is never committed.`);
 

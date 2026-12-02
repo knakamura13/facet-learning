@@ -28,6 +28,12 @@ function answer(drill: CurriculumDrill, day: string, correct: boolean, extra: Pa
 	};
 }
 
+/** Noon on `day` on this computer's clock, which dates a skip, so the tests hold in every time zone. */
+const localNoon = (day: string) => {
+	const [year, month, date] = day.split('-').map(Number);
+	return new Date(year!, month! - 1, date!, 12).toISOString();
+};
+
 const flag = (id: string, at: string, note: string, removed = false): Flag => ({
 	id,
 	at,
@@ -52,7 +58,7 @@ const log: LogEntry[] = [
 	...exam.map((drill, index) => answer(drill, '2026-12-04', index > 1)),
 	...exam.map((drill) => answer(drill, '2026-12-05', true)),
 	answer(lapsed, '2026-12-06', false),
-	{ id: 's1', at: '2026-12-06T13:00:00.000Z', skip: { kind: 'path', id: 'growth-rates' } }
+	{ id: 's1', at: localNoon('2026-12-06'), skip: { kind: 'path', id: 'growth-rates' } }
 ];
 
 describe('readExport', () => {
@@ -118,25 +124,42 @@ describe('pilotReport', () => {
 		]);
 	});
 
-	it('dates a skip by its own time and never counts it as mastery, a slip or an opened exam', () => {
-		// A primer missed on 12-01, skipped on 12-05 (a day with no answers), then missed again on 12-09.
+	it('never counts a skip as mastery or a slip, and counts a missed skill as slipped even when a skip follows', () => {
 		const hash = curriculum.branches.flatMap((branch) => branch.paths).find((candidate) => candidate.id === 'hash-lookups')!;
 		const primer = hash.skills.find((skill) => skill.skippable)!;
-		const drill = curriculum.drills.find((candidate) => candidate.pathId === hash.id && candidate.skillId === primer.id && candidate.disposition === 'keep')!;
-		const skipped = pilotReport(curriculum, {
-			log: [answer(drill, '2026-12-01', false), { id: 'skip-1', at: '2026-12-05T12:00:00.000Z', skip: { kind: 'skill', id: primer.id } }, answer(drill, '2026-12-09', false)],
+		const drills = curriculum.drills.filter((candidate) => candidate.pathId === hash.id && candidate.skillId === primer.id && candidate.disposition === 'keep');
+		const skip = (day: string) => ({ id: `skip-${day}`, at: localNoon(day), skip: { kind: 'skill' as const, id: primer.id } });
+		const row = (entries: LogEntry[]) =>
+			pilotReport(curriculum, { log: entries, flags: [], level: 'interview', dropped: 0 }).skills.find((candidate) => candidate.skill === primer.title)!;
+
+		// Missed on 12-01, skipped on 12-05 (no answers that day), missed again on 12-09: never mastered.
+		expect(row([answer(drills[0]!, '2026-12-01', false), skip('2026-12-05'), answer(drills[0]!, '2026-12-09', false)])).toMatchObject({
+			masteredOn: null,
+			daysToMaster: null,
+			slips: 0,
+			state: 'Practicing'
+		});
+		// Mastered by answers on 12-01, missed on 12-02, then skipped the same evening: one slip.
+		const missed = { ...answer(drills[0]!, '2026-12-02', false), at: localNoon('2026-12-02') };
+		const later = { ...skip('2026-12-02'), at: new Date(Date.parse(localNoon('2026-12-02')) + 3_600_000).toISOString() };
+		expect(row([...drills.map((drill) => answer(drill, '2026-12-01', true)), missed, later])).toMatchObject({ masteredOn: '2026-12-01', slips: 1, state: 'Skipped' });
+
+		// Growth rates was skipped as a whole in the main log: its exam reads passed, but it was never offered.
+		expect(report.exams.find((candidate) => candidate.path === 'Growth rates')).toBeUndefined();
+	});
+
+	it('opens an exam on the day a skipped primer opened it, a day with no answers and no row of its own', () => {
+		const hash = curriculum.branches.flatMap((branch) => branch.paths).find((candidate) => candidate.id === 'hash-lookups')!;
+		const primer = hash.skills.find((skill) => skill.skippable)!;
+		const others = curriculum.drills.filter((candidate) => candidate.pathId === hash.id && candidate.disposition === 'keep' && candidate.skillId !== primer.id);
+		const opened = pilotReport(curriculum, {
+			log: [...others.map((drill) => answer(drill, '2026-12-01', true)), { id: 'skip-primer', at: localNoon('2026-12-03'), skip: { kind: 'skill', id: primer.id } }],
 			flags: [],
 			level: 'interview',
 			dropped: 0
 		});
-		expect(skipped.days.map((day) => [day.day, day.answers])).toEqual([
-			['2026-12-01', 1],
-			['2026-12-05', 0],
-			['2026-12-09', 1]
-		]);
-		expect(skipped.skills.find((row) => row.skill === primer.title)).toMatchObject({ masteredOn: null, daysToMaster: null, slips: 0, state: 'Practicing' });
-		// Growth rates was skipped as a whole in the main log: its exam reads passed, but nothing opened it.
-		expect(report.exams.find((row) => row.path === 'Growth rates')).toBeUndefined();
+		expect(opened.days.map((day) => day.day)).toEqual(['2026-12-01']);
+		expect(opened.exams.find((candidate) => candidate.path === hash.title)).toMatchObject({ openedOn: '2026-12-03', sittings: [], state: 'Available' });
 	});
 
 	it('takes the earliest day as first seen, whatever order the times put the answers in', () => {

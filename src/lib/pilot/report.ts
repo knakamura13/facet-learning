@@ -5,6 +5,7 @@ import { checkpointPassed, curriculumAt } from '$lib/domain/depth';
 import { examDrills, projectCurriculum, skillLabel, teachingBySkill, type SkillState, type TreeView } from '$lib/domain/mastery';
 import { cardKey, countedAttempts } from '$lib/domain/srs';
 import { readPreferences } from '$lib/preferences/preferences';
+import { depthTitle } from '$lib/settings/depthLevels';
 import { compareAttempts, readFlag, readLogEntry } from '$lib/storage/guards';
 import { KEYS, Repository } from '$lib/storage/repository';
 import { isAnswer, isSkip, type Attempt, type Flag, type LogEntry } from '$lib/storage/types';
@@ -52,7 +53,7 @@ export function readExport(raw: unknown): PilotExport {
 
 export interface DayRow {
 	day: string;
-	/** Days since the previous day with answers; null on the first. */
+	/** Days since the previous day with answers; null on the first. A day with only a skip has no row. */
 	gap: number | null;
 	answers: number;
 	/** The first answer to each question that day, the one the schedule and mastery count. */
@@ -98,7 +99,11 @@ export interface Sitting {
 export interface ExamRow {
 	path: string;
 	checkpoint: string;
-	/** The first day that ended with the exam available (or passed) by answers; a skipped path does not count. */
+	/**
+	 * The first day that ended with the exam available (or passed): the day the app first offered it.
+	 * A skipped primer can open it, as in the app. Its own path being skipped does not, since that
+	 * marks it passed without offering it.
+	 */
 	openedOn: string | null;
 	sittings: Sitting[];
 	passedOn: string | null;
@@ -149,11 +154,11 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 	const curriculum = curriculumAt(full, level);
 	const attempts = log.filter(isAnswer).sort(compareAttempts);
 	const counted = countedAttempts(attempts);
-	const days = [...new Set(log.map(dayOf))].sort();
+	const days = [...new Set(attempts.map((attempt) => attempt.day))].sort();
 
-	// The tree at the end of each day, as the app would have shown it that night. A skip reads as
-	// mastered (or passed) there, so each state keeps whether a skip is behind it.
-	const snapshots = days.map((day) => ({ day, view: projectCurriculum(full, log.filter((entry) => dayOf(entry) <= day), level, new Map(), day) }));
+	// The tree at the end of each day, as the app would have shown it that night, including days with
+	// only a skip. A skip reads as mastered (or passed) there, so each state keeps whether one is behind it.
+	const snapshots = [...new Set(log.map(dayOf))].sort().map((day) => ({ day, view: projectCurriculum(full, log.filter((entry) => dayOf(entry) <= day), level, new Map(), day) }));
 	const skillStates = new Map<string, { day: string; state: SkillState; skipped: boolean }[]>();
 	const examStates = new Map<string, { day: string; state: string; skipped: boolean }[]>();
 	for (const { day, view } of snapshots) {
@@ -225,8 +230,9 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 				const masteredOn = firstDay(history, earned);
 				const firstSeen = tries.map((attempt) => attempt.day).sort()[0] ?? null;
 				let slips = 0;
+				// A skip after a miss still reads as mastered; the miss is the slip.
 				for (let index = 1; index < history.length; index++) {
-					if (earned(history[index - 1]!) && history[index]!.state !== 'mastered') slips++;
+					if (earned(history[index - 1]!) && !earned(history[index]!)) slips++;
 				}
 				const missed = tries.filter((attempt) => !attempt.correct);
 				const followUps = missed.filter((attempt) => attempt.followUp);
@@ -320,7 +326,7 @@ export function renderReport(report: PilotReport): string {
 	const firsts = report.days.reduce((sum, day) => sum + day.firstTries, 0);
 	const right = report.days.reduce((sum, day) => sum + day.firstTriesRight, 0);
 	out.push(
-		`${report.from} to ${report.to}, at the ${report.level === 'deep' ? 'Deeper fundamentals' : 'Interview'} level. ` +
+		`${report.from} to ${report.to}, at the ${depthTitle(report.level)} level. ` +
 			`${report.answers} answers on ${report.days.length} days, ${percent(right, firsts)} right on the first try. ` +
 			`${report.skips} skips. Every day is read at the level the export holds, so days played at another level are approximate.` +
 			(report.dropped > 0 ? ` ${report.dropped} records were unreadable and left out.` : ''),
