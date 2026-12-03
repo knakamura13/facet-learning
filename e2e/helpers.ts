@@ -23,7 +23,8 @@ function asChoice(question: Question): ChoiceQuestion {
 }
 
 export function firstWrongId(question: Question): string {
-	return asChoice(question).options.find((option) => option.id !== question.correct)!.id;
+	const choice = asChoice(question);
+	return choice.options.find((option) => option.id !== choice.correct)!.id;
 }
 
 /**

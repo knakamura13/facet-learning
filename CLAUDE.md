@@ -4,7 +4,7 @@ SvelteKit 3 (Svelte 5, TypeScript 6) quiz app for coding-interview drills. Local
 
 ## Commands
 
-- `pnpm dev` serves on 5173 and on the LAN. `pnpm check` runs svelte-check plus a type-check of `.railway/railway.ts`. `pnpm test` runs vitest, which also validates every deck, evaluates `.railway/railway.ts`, and runs the SQL against PGlite.
+- `pnpm dev` serves on 5173 and on the LAN. `pnpm check` runs svelte-check plus type-checks of `.railway/railway.ts` and the e2e specs (`tsconfig.e2e.json`). `pnpm test` runs vitest, which also validates every deck, evaluates `.railway/railway.ts`, and runs the SQL against PGlite.
 - `PW_CHANNEL=chrome pnpm test:e2e` builds the app, serves `build/`, and runs desktop, Android (Chromium), and iPhone (WebKit) suites with axe scans. `PW_CHANNEL=chrome` only affects the Chromium projects, and WebKit needs `pnpm exec playwright install webkit`. CI installs both browsers.
 - Use `pnpm`, never npm. Use `fd` and `rg`.
 - Never use Fable 5.1 sub-agents in this project (the owner's standing rule). Leave an Agent call's `model` unset or choose another model explicitly.

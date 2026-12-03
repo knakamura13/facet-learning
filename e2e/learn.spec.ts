@@ -416,7 +416,7 @@ async function checkHoldsStill(page: Page) {
 		});
 		const before = read();
 		[...document.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Check')!.click();
-		const frames = [];
+		const frames: ReturnType<typeof read>[] = [];
 		const start = performance.now();
 		while (performance.now() - start < 400) {
 			await new Promise(requestAnimationFrame);

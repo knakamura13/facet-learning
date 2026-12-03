@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
+import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { deck } from './helpers';
 
 export const ATTEMPTS_KEY = 'facet:v1:attempts';
@@ -8,6 +9,7 @@ export const ATTEMPTS_KEY = 'facet:v1:attempts';
 export function history(daysAgo: number, allRight = false) {
 	const day = addDays(localDay(new Date()), -daysAgo);
 	return deck.questions.map((question, index) => {
+		if (!isChoiceQuestion(question)) throw new Error(`${question.id} is not the multiple-choice card the seed expects`);
 		const wrong = !allRight && index === 0;
 		const wrongId = question.options.find((option) => option.id !== question.correct)!.id;
 		return {

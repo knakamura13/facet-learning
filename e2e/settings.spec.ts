@@ -230,7 +230,7 @@ test.describe('preferences', () => {
 
 	test('sound and haptics fire only when their switches are on', async ({ page }) => {
 		await page.addInitScript(() => {
-			const target = window as Window & { __tones: number; __vibrations: number };
+			const target = window as unknown as Window & { __tones: number; __vibrations: number };
 			target.__tones = 0;
 			target.__vibrations = 0;
 			const original = AudioContext.prototype.createOscillator;
@@ -248,8 +248,8 @@ test.describe('preferences', () => {
 		const first = await current(page, choices);
 		await pick(page, optionLabel(first, first.correct));
 		await primary(page).click();
-		await expect.poll(() => page.evaluate(() => (window as Window & { __tones: number }).__tones)).toBe(0);
-		await expect.poll(() => page.evaluate(() => (window as Window & { __vibrations: number }).__vibrations)).toBe(0);
+		await expect.poll(() => page.evaluate(() => (window as unknown as Window & { __tones: number }).__tones)).toBe(0);
+		await expect.poll(() => page.evaluate(() => (window as unknown as Window & { __vibrations: number }).__vibrations)).toBe(0);
 		await primary(page).click();
 
 		const dialog = await openSettings(page);
@@ -259,9 +259,9 @@ test.describe('preferences', () => {
 		const second = await current(page, choices);
 		await pick(page, optionLabel(second, second.correct));
 		await primary(page).click();
-		await expect.poll(() => page.evaluate(() => (window as Window & { __tones: number }).__tones)).toBeGreaterThan(0);
+		await expect.poll(() => page.evaluate(() => (window as unknown as Window & { __tones: number }).__tones)).toBeGreaterThan(0);
 		await expect
-			.poll(() => page.evaluate(() => (window as Window & { __vibrations: number }).__vibrations))
+			.poll(() => page.evaluate(() => (window as unknown as Window & { __vibrations: number }).__vibrations))
 			.toBeGreaterThan(0);
 	});
 
