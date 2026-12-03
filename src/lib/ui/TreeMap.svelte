@@ -113,7 +113,7 @@
 	const noticeShown = $derived(signInNotice.failure !== null || noticeOpen());
 	const covered = $derived(screen === 'portrait' && noticeShown ? topH : 0);
 	const dueCount = $derived(status.snapshot.dueCount);
-	const dueText = $derived(dueCount > 99 ? '99+' : String(dueCount));
+	const dueText = $derived(dueCount !== null && dueCount > 99 ? '99+' : String(dueCount));
 	let camera = $state<TreeCamera>({ x: 0, y: 0, zoom: 0.36 });
 	/** The path the pointer is on (or peeking): its prerequisites show as dashes. */
 	let hover = $state<string | null>(null);
@@ -1390,7 +1390,13 @@
 			<button type="button" class="control chrome" bind:this={searchButton} aria-label="Search" aria-haspopup="dialog" onclick={() => (listOpen = true)}>
 				<Icon name="search" />
 			</button>
-			{#if dueCount > 0}
+			{#if dueCount === null}
+				<!-- Not read yet (the prerendered page, before hydration): no count and no 'nothing due', in
+				     the nothing-due footprint. It still leads to Review, which sends an empty one home. -->
+				<a class="control review chrome" href={resolve('/review')} aria-label="Review">
+					<Icon name="cards" />
+				</a>
+			{:else if dueCount > 0}
 				<a class="control review chrome" href={resolve('/review')} aria-label="Review, {dueText} due">
 					<Icon name="cards" /><span class="count">{dueText}</span>
 				</a>

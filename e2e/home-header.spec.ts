@@ -265,6 +265,18 @@ test('the sign-in notice does not come back when the learner returns to the tree
 	await expect(notice(page)).toHaveCount(0);
 });
 
+test('the prerendered home leaves the Review count out until it is read', async ({ request }) => {
+	// The page is built with no progress, so it cannot know what is due: Review shows no count and
+	// no 'nothing due' until the device reads the attempt log.
+	const response = await request.get('/');
+	expect(response.ok()).toBe(true);
+	const body = await response.text();
+	expect(body).not.toContain('nothing due');
+	// No count of any kind before the read, and the control is there under its plain name, whatever its attribute order.
+	expect(body).not.toMatch(/aria-label="Review,[^"]*"/);
+	expect(body).toMatch(/<a\b[^>]*\baria-label="Review"[^>]*>/);
+});
+
 test('the Review count moves on at midnight without a reload', async ({ page }) => {
 	// Answered today, so nothing is due until tomorrow.
 	await seed(page, history(0, true));
