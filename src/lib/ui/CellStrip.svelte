@@ -61,6 +61,26 @@
 	);
 	const lastValue = $derived(board.cells.findLast((cell) => !cell.pastEnd)?.index ?? -1);
 
+	// A strip wider than the screen scrolls sideways. When nothing in it takes focus (checked cells, the
+	// board beside a value step), the scroller takes a tab stop of its own so the keyboard can still
+	// scroll it. Read from the DOM: pointer tabs stay focusable after Check, and they scroll it already.
+	const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]';
+	let scroller: HTMLDivElement;
+	let scrollerWidth = $state(0);
+	let trackWidth = $state(0);
+	let scrolls = $state(false);
+	let reachable = $state(true);
+	$effect(() => {
+		void scrollerWidth;
+		void trackWidth;
+		void checked;
+		void readonly;
+		scrolls = scroller.scrollWidth > scroller.clientWidth;
+		// `:disabled` also catches the cells a disabled fieldset turns off after Check.
+		reachable = [...scroller.querySelectorAll<HTMLElement>(FOCUSABLE)].some((node) => node.tabIndex >= 0 && !node.matches(':disabled'));
+	});
+	const keyScroll = $derived(scrolls && !reachable);
+
 	function look(cell: BoardCellView): string {
 		if (oncell || readonly) return 'rest';
 		if (!checked) return cell.tone === 'selected' ? 'selected' : 'rest';
@@ -89,8 +109,9 @@
 {/snippet}
 
 <!-- Padding inside the scroller leaves room for the focus ring, which a scroller would clip. -->
-<div class="scroller">
-	<div class="track" bind:this={track}>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="scroller" bind:this={scroller} bind:clientWidth={scrollerWidth} tabindex={keyScroll ? 0 : undefined}>
+	<div class="track" bind:this={track} bind:clientWidth={trackWidth}>
 		<fieldset class="strip" class:bare={!markerRow || !board.cells.some((cell) => cell.markers.length > 0)} disabled={checked}>
 			<legend class="visually-hidden">{label}</legend>
 			{#each board.cells as cell (cell.id)}

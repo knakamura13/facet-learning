@@ -173,6 +173,21 @@
 	// (answers are disabled once checked).
 	const pane = (label: string) => (twoColumns.current ? { role: 'region', 'aria-label': label, tabindex: 0 } : {});
 
+	// Check, the feedback panel or the tap hint stays pinned over the bottom of the screen, and the
+	// browser's own focus scrolling does not count it, so a pointer tab or a cell could take focus
+	// under it. Focus that lands there scrolls the page just enough to bring it into sight above, never
+	// past the top bar (WCAG 2.4.11). Keyboard focus only, so a tap or a drag never moves the page under
+	// the finger. In landscape the footer sits under the answer column instead.
+	let foot: HTMLDivElement | undefined = $state();
+	function keepFocusInSight(event: FocusEvent) {
+		const bar = foot?.firstElementChild;
+		const target = event.target;
+		if (landscape() || !bar || !(target instanceof Element) || !target.matches(':focus-visible') || bar.contains(target)) return;
+		const box = target.getBoundingClientRect();
+		const hidden = Math.min(box.bottom - bar.getBoundingClientRect().top + 8, box.top - topHeight - 8);
+		if (hidden > 0) window.scrollBy({ top: hidden });
+	}
+
 	// After a cell step's Check the strip shows where the pointer truly went (Trace A). On a phone the
 	// panel would cover it, so the page scrolls just enough to keep it in sight above the panel. In
 	// landscape the panel sits under the answer column, which scrolls instead.
@@ -292,7 +307,7 @@
 		<!-- One card per question, keyed so a new question or follow-up slides in as the last slides
 		     out (lesson Round 7, A Slide). The cards share one grid cell while they pass. A trace's
 		     steps stack on one card. -->
-		<main class="column stage">
+		<main class="column stage" onfocusin={keepFocusInSight}>
 			{#key lesson.questionKey}
 				<div class="content" in:slide={{ direction: 'in' }} out:slide={{ direction: 'out' }}>
 					<!-- The question, then the way to answer it. One column in portrait and on desktop; in
@@ -381,7 +396,7 @@
 		<p class="visually-hidden" role="status">{announcement}</p>
 
 		<!-- Pinned to the bottom edge; in landscape, under the answer column only. -->
-		<div class="foot">
+		<div class="foot" bind:this={foot}>
 		{#if view.verdict}
 			<FeedbackPanel
 				correct={view.verdict.correct}

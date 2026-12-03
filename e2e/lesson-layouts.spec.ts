@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { answerRight, deck, onScreen, optionLabel, panel, pick, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
+import { isCellStep, isDragPointersQuestion, isStepTraceQuestion } from '../src/lib/content/schema.ts';
+import { answerRight, cell, deck, decks, onScreen, optionLabel, panel, pick, placePointer, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
 
 /** A multiple-choice question, so the answer column holds tiles. */
 const openChoice = (page: Page) => reach(page, deck.id, questions[0]!.id).then(() => settled(page));
@@ -205,5 +206,69 @@ test.describe('desktop 1440x900', () => {
 		const menu = await box(page.getByRole('menu', { name: 'Question options' }));
 		expect(menu.width).toBe(232);
 		expect(menu.x + menu.width).toBeCloseTo(1040, 0);
+	});
+});
+
+test.describe('320 wide', () => {
+	test.use({ viewport: { width: 320, height: 640 } });
+
+	// After a step is checked its cells stop taking focus, so a strip wider than the screen takes a
+	// tab stop of its own: the keyboard can still scroll it (WCAG 2.1.1, axe scrollable-region-focusable).
+	test('a checked strip wider than the screen still scrolls from the keyboard', async ({ page }) => {
+		await page.goto('/play/bounded-heaps');
+		const question = await onScreen(page, decks.find((candidate) => candidate.id === 'bounded-heaps')!.questions);
+		if (!isStepTraceQuestion(question)) throw new Error(`${question.id} is not the step trace this test expects first`);
+		const step = question.steps[0]!;
+		if (!isCellStep(step)) throw new Error(`${question.id} does not open on a cell step`);
+		const scroller = page.locator('main .scroller').first();
+		await expect(scroller).not.toHaveAttribute('tabindex');
+		await cell(page, step.misses?.[0]?.index ?? (step.correct === 0 ? 1 : step.correct - 1)).click();
+		await expect(panel(page)).toBeVisible();
+		expect(await scroller.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+		await expect(scroller).toHaveAttribute('tabindex', '0');
+		expect(await violations(page)).toEqual([]);
+	});
+
+	// Pointer tabs stay focusable after Check and already scroll the strip into view, so a checked
+	// pointer strip takes no extra, unlabeled tab stop.
+	test('a checked pointer strip wider than the screen adds no tab stop of its own', async ({ page }) => {
+		await page.goto('/play/boundary-search');
+		const question = await onScreen(page, decks.find((candidate) => candidate.id === 'boundary-search')!.questions);
+		if (!isDragPointersQuestion(question)) throw new Error(`${question.id} is not the drag question this test expects first`);
+		const example = page.getByRole('dialog', { name: 'Worked example' });
+		if (await example.isVisible()) await page.keyboard.press('Escape');
+		await expect(example).toBeHidden();
+		const scroller = page.locator('main .scroller').first();
+		const [first] = question.pointers;
+		await placePointer(page, first!.name, first!.correct === 0 ? 1 : first!.correct - 1);
+		await primary(page).click();
+		await expect(panel(page)).toBeVisible();
+		expect(await scroller.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+		await expect(page.locator('[data-pointer]').first()).toBeVisible();
+		await expect(scroller).not.toHaveAttribute('tabindex');
+		expect(await violations(page)).toEqual([]);
+	});
+});
+
+test.describe('phone 390x844', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	// Check stays pinned over the bottom of the screen, and the browser's focus scrolling does not count
+	// it, so a pointer tab reached by Tab sat hidden under it (WCAG 2.4.11 Focus Not Obscured).
+	test('a pointer tab reached by Tab is in sight above the footer', async ({ page, browserName }) => {
+		test.skip(browserName === 'webkit', 'WebKit Tab order skips buttons by default');
+		await page.goto('/play/boundary-search');
+		await onScreen(page, decks.find((candidate) => candidate.id === 'boundary-search')!.questions);
+		const tabs = page.locator('[data-pointer]');
+		await expect(tabs.first()).toBeVisible();
+		for (let step = 0; step < 12; step++) {
+			await page.keyboard.press('Tab');
+			if (await page.evaluate(() => document.activeElement?.hasAttribute('data-pointer'))) break;
+		}
+		const focused = page.locator('[data-pointer]:focus');
+		await expect(focused).toHaveCount(1);
+		const tab = await box(focused);
+		const footer = await box(page.locator('footer.footer'));
+		expect(tab.y + tab.height).toBeLessThanOrEqual(footer.y);
 	});
 });
