@@ -272,7 +272,9 @@ test('the prerendered home leaves the Review count out until it is read', async 
 	expect(response.ok()).toBe(true);
 	const body = await response.text();
 	expect(body).not.toContain('nothing due');
-	expect(body).toMatch(/<a[^>]*class="control review chrome[^"]*"[^>]*aria-label="Review"/);
+	// No count of any kind before the read, and the control is there under its plain name, whatever its attribute order.
+	expect(body).not.toMatch(/aria-label="Review,[^"]*"/);
+	expect(body).toMatch(/<a\b[^>]*\baria-label="Review"[^>]*>/);
 });
 
 test('the Review count moves on at midnight without a reload', async ({ page }) => {
