@@ -12,7 +12,6 @@ import {
 	isPristine,
 	hintFor,
 	opensWorkedExample,
-	progress,
 	select,
 	summarize,
 	view,
@@ -118,6 +117,19 @@ describe('createLesson', () => {
 		for (const seed of [1, 2, 3]) expect(createLesson(deck, seededRng(seed)).plan.map((p) => p.question.id)).toEqual(ids);
 	});
 
+	it('puts the questions of a skipped skill after every other question, in deck order', () => {
+		const ids = deck.questions.map((q) => q.id);
+		const skipped = new Set([ids[0]!, ids[2]!]);
+		const answered = new Set([ids[1]!]);
+		for (const seed of [1, 2, 3]) {
+			const order = createLesson(deck, seededRng(seed), answered, skipped).plan.map((p) => p.question.id);
+			expect(order.slice(-2)).toEqual([ids[0], ids[2]]);
+			expect(order.slice(0, ids.length - 3)).toEqual(ids.filter((id) => !skipped.has(id) && !answered.has(id)));
+		}
+		// An answered question is not deferred, whatever the skip says.
+		expect(createLesson(deck, seededRng(1), new Set([ids[0]!]), new Set([ids[0]!])).plan.map((p) => p.question.id)[0]).toBe(ids[1]);
+	});
+
 	it('follows the fresh questions with the answered ones, shuffled', () => {
 		const ids = deck.questions.map((q) => q.id);
 		const answered = new Set(ids.filter((_, index) => index % 2 === 0));
@@ -167,11 +179,10 @@ describe('createLesson', () => {
 		expect(answeredIn(attempts, deck.id)).toEqual(new Set(['a', 'c']));
 	});
 
-	it('starts pristine, unfinished, at zero progress', () => {
+	it('starts pristine and unfinished', () => {
 		const state = createLesson(deck, seededRng(1));
 		expect(isFinished(state)).toBe(false);
 		expect(isPristine(state)).toBe(true);
-		expect(progress(state)).toBe(0);
 		expect(state.completed).toEqual([]);
 	});
 
@@ -309,11 +320,6 @@ describe('a wrong answer', () => {
 		expect(followUp.canCheck).toBe(false);
 	});
 
-	it('counts half a question of progress when the follow-up begins', () => {
-		const followUp = advance(answer(start(), 'a'));
-		expect(progress(followUp)).toBe(0.25);
-	});
-
 	it('completes with the follow-up result, right or wrong', () => {
 		const rightFollowUp = advance(answer(advance(answer(start(), 'a')), 'fa-good'));
 		expect(rightFollowUp.completed).toEqual([
@@ -414,7 +420,6 @@ describe('finishing', () => {
 	it('ends after the last question and ignores further input', () => {
 		const state = finishedState();
 		expect(isFinished(state)).toBe(true);
-		expect(progress(state)).toBe(1);
 		expect(select(state, 'yes')).toBe(state);
 		expect(check(state)).toBe(state);
 		expect(advance(state)).toBe(state);
@@ -424,11 +429,17 @@ describe('finishing', () => {
 		expect(summarize(finishedState())).toEqual({
 			total: 2,
 			results: [false, false],
+			// Each with its heading (the question's, else the deck's) and prompt, for the split result's cards (#220).
+			answered: [
+				{ deckId: 'tiny', questionId: 'q1', heading: 'Deck heading', prompt: 'First problem.' },
+				{ deckId: 'tiny', questionId: 'q2', heading: 'Question heading', prompt: 'Second problem.' }
+			],
 			correctFirstTry: 0,
 			followUpsAttempted: 2,
 			followUpsCorrect: 1,
 			missed: [
 				{
+					deckId: 'tiny',
 					questionId: 'q1',
 					heading: 'Deck heading',
 					prompt: 'First problem.',
@@ -437,6 +448,7 @@ describe('finishing', () => {
 					followUpCorrect: true
 				},
 				{
+					deckId: 'tiny',
 					questionId: 'q2',
 					heading: 'Question heading',
 					prompt: 'Second problem.',
@@ -455,6 +467,11 @@ describe('finishing', () => {
 		expect(summarize(state)).toEqual({
 			total: 2,
 			results: [true, true],
+			// Each with its heading (the question's, else the deck's) and prompt, for the split result's cards (#220).
+			answered: [
+				{ deckId: 'tiny', questionId: 'q1', heading: 'Deck heading', prompt: 'First problem.' },
+				{ deckId: 'tiny', questionId: 'q2', heading: 'Question heading', prompt: 'Second problem.' }
+			],
 			correctFirstTry: 2,
 			followUpsAttempted: 0,
 			followUpsCorrect: 0,
@@ -465,7 +482,6 @@ describe('finishing', () => {
 	it('treats an empty plan as complete', () => {
 		const empty = { ...start(), plan: [] };
 		expect(isFinished(empty)).toBe(true);
-		expect(progress(empty)).toBe(1);
 	});
 });
 
@@ -480,7 +496,6 @@ describe('random play over the shipped decks', () => {
 				const rng = seededRng(seed);
 				let state = createLesson(deck, rng);
 				let steps = 0;
-				let lastProgress = 0;
 				while (!isFinished(state)) {
 					const current = view(state)!;
 					const planned = state.plan[state.cursor].question;
@@ -498,9 +513,6 @@ describe('random play over the shipped decks', () => {
 							: ids[Math.floor(rng() * ids.length)];
 					if (!pick) throw new Error('nothing to pick');
 					state = advance(check(select(state, pick)));
-					const now = progress(state);
-					expect(now).toBeGreaterThanOrEqual(lastProgress);
-					lastProgress = now;
 					steps += 1;
 					expect(steps).toBeLessThanOrEqual(deck.questions.length * 6);
 				}
@@ -517,7 +529,6 @@ describe('random play over the shipped decks', () => {
 				}
 				const summary = summarize(state);
 				expect(summary.followUpsAttempted).toBe(choiceMisses);
-				expect(lastProgress).toBe(1);
 			}
 		}
 	}, 60_000);
@@ -742,6 +753,7 @@ describe('drag-pointers lessons', () => {
 		expect(done.completed[0]).toMatchObject({ pickedId: 'l=2,r=3', correct: false });
 		expect(summarize(done).missed).toEqual([
 			{
+				deckId: 'drag-sample',
 				questionId: 'move-ends',
 				heading: 'Place the pointers',
 				prompt: 'Where do `l` and `r` sit after one step?',
@@ -832,7 +844,6 @@ describe('step-trace lessons', () => {
 		expect(next.board?.cells.map((cell) => cell.markers)).toEqual([[], ['l'], [], ['r']]);
 		expect(next.options.map((option) => option.id).sort()).toEqual(['ten', 'twelve']);
 		expect(next.verdict).toBeNull();
-		expect(progress(state)).toBe(0.5);
 	});
 
 	it('records one attempt after the last step, right only when every step was', () => {
@@ -844,6 +855,7 @@ describe('step-trace lessons', () => {
 		expect(oneWrong.completed[0]).toMatchObject({ pickedId: '1,ten', correct: false });
 		expect(summarize(oneWrong).missed).toEqual([
 			{
+				deckId: 'trace-sample',
 				questionId: 'trace-sum',
 				heading: 'Trace it',
 				prompt: 'Trace the scan.',

@@ -6,23 +6,25 @@
  * In order, the first that applies:
  * - Locked path (E): rows dimmed with locks, nothing highlighted, one 'Needs <path>' line, and
  *   Continue opens the prerequisite's next step. The tree opens the prerequisite instead.
- * - Checkpoint failed today (state 3): the x diamond with 'Retake tomorrow'; the skills its missed
- *   drills test show '!', the first highlighted; Review.
+ * - Checkpoint failed today (state 3), including a sitting left partway (#218): the x diamond with
+ *   'Retake tomorrow'; the skills its missed drills test show '!', the first highlighted; Review.
  * - Missed skill (state 1): '!' on the row, the first missed row highlighted; Review.
  * - Checkpoint ready (state 2): the flag diamond highlighted; Take exam.
  * - Otherwise the next skill not yet mastered is highlighted: Start when the path has no progress,
- *   Continue after. A primer skill offers 'I know this' beside Start (#152).
- * - Path finished (state 4): nothing highlighted; Practice opens mixed practice for the path.
+ *   Continue after. A skippable primer (`skill.skippable`, open) offers 'I know this' beside Start, and
+ *   so does an unstarted path the curriculum marks skippable as a whole (#152, #210, Tree home log
+ *   text 9737).
+ * - Path finished (state 4), skipped paths included: nothing highlighted; Practice opens mixed
+ *   practice for the path.
  *
  * Tapping a row selects it instead: it is highlighted, the ring moves to it, and the button acts
- * on it. Locked rows are not selectable.
+ * on it. Locked rows are not selectable. A skipped row stays selectable, and Start opens its lesson:
+ * that is the whole undo, since an attempt after the skip lets the log decide (mastery.ts).
  */
 import type { CheckpointView, PathView, SkillView, TreeView } from '$lib/domain/mastery';
+import type { SkipTarget } from '$lib/storage/types';
 import type { CheckpointState, NodeState } from './glyphs';
-import { checkpointNodeState, examReviewHref, retestSkills, skillNodeState } from './nodeStates';
-
-/** Approved primer skills (#152, Kyle 2026-11-25): the first skill of a path that teaches reading. */
-export const PRIMER_SKILLS: ReadonlySet<string> = new Set(['read-binary', 'read-set-or-dictionary', 'push-pop-recent', 'name-tree-parts']);
+import { checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 
 export type PrimaryLabel = 'Start' | 'Continue' | 'Review' | 'Take exam' | 'Practice';
 
@@ -55,13 +57,15 @@ export interface PathSheet {
 	primary: { label: PrimaryLabel; href: string };
 	/** The tree's selection ring, by node key; `null` on a finished path. */
 	ring: string | null;
-	/** A primer skill the primary button starts, which 'I know this' would skip (#210). */
-	skip: string | null;
+	/**
+	 * What 'I know this' skips (#210): the primer skill the primary button starts, or the whole path.
+	 * Null when the footer keeps its one button.
+	 */
+	skip: SkipTarget | null;
 }
 
 const skillsOf = (path: PathView): SkillView[] => [...path.main, ...path.forks.flatMap((fork) => fork.skills)];
 
-const lessonHref = (skill: SkillView) => (skill.decks[0] ? `/play/${skill.decks[0].deckId}` : null);
 const reviewSkillHref = (skill: SkillView) => `/review?skill=${skill.id}`;
 const examHref = (checkpoint: CheckpointView) => `/exam/${checkpoint.id}`;
 /** The failed sitting's review, without a skill list when it retests the whole path (as the exam's result screen links it). */
@@ -69,6 +73,8 @@ const retestHref = (checkpoint: CheckpointView, path: PathView) =>
 	examReviewHref(checkpoint.id, checkpoint.retest.length === skillsOf(path).length ? [] : checkpoint.retest);
 /** Mixed practice for a path (#216). */
 export const practiceHref = (pathId: string) => `/practice?path=${pathId}`;
+/** Practice across a branch's skills (#216), from the branch bar or card (#208). */
+export const branchPracticeHref = (branchId: string) => `/practice?branch=${branchId}`;
 
 /** A checkpoint that cannot be sat at this level counts as passed (mastery.ts). */
 const passed = (checkpoint: CheckpointView) => checkpoint.state === 'passed' || checkpoint.sitting === 0;
@@ -86,7 +92,8 @@ function actionFor(row: SheetRow, path: PathView, started: boolean): { label: Pr
 	if (row.kind === 'checkpoint') {
 		const checkpoint = path.checkpoints.find((one) => one.id === row.id)!;
 		if (row.state === 'failed') return { label: 'Review', href: retestHref(checkpoint, path) };
-		if (row.state === 'available') return { label: 'Take exam', href: examHref(checkpoint) };
+		// A skipped checkpoint with no exam item at this level cannot be sat, so there is nothing to start.
+		if (row.state === 'available' || (row.state === 'skipped' && checkpoint.sitting > 0)) return { label: 'Take exam', href: examHref(checkpoint) };
 		return null;
 	}
 	const skill = skillsOf(path).find((one) => one.id === row.id)!;
@@ -94,9 +101,10 @@ function actionFor(row: SheetRow, path: PathView, started: boolean): { label: Pr
 		const failed = path.checkpoints.find((one) => one.failedToday && one.retest.includes(skill.id));
 		return { label: 'Review', href: failed ? retestHref(failed, path) : reviewSkillHref(skill) };
 	}
-	const href = lessonHref(skill);
+	const href = skillLessonHref(skill);
 	if (!href || row.state === 'locked') return null;
-	return { label: started ? 'Continue' : 'Start', href };
+	// A skipped skill was never started, so its lesson starts it, whatever the path has done.
+	return { label: started && row.state !== 'skipped' ? 'Continue' : 'Start', href };
 }
 
 /**
@@ -130,7 +138,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 				state,
 				line: state === 'failed' ? 'Retake tomorrow' : null,
 				highlighted: false,
-				selectable: state === 'available' || state === 'failed'
+				selectable: state === 'available' || state === 'failed' || (state === 'skipped' && checkpoint.sitting > 0)
 			};
 		})
 	];
@@ -166,6 +174,13 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 	}
 	chosen.highlighted = true;
 	const primary = actionFor(chosen, path, started)!;
+	const chosenSkill = chosen.kind === 'skill' ? skills.find((skill) => skill.id === chosen.id) : undefined;
+	const skip: SkipTarget | null =
+		chosenSkill?.skippable && chosen.state === 'open'
+			? { kind: 'skill', id: chosenSkill.id }
+			: path.skippable && !started && primary.label === 'Start'
+				? { kind: 'path', id: path.id }
+				: null;
 	return {
 		pathId,
 		branchId,
@@ -175,6 +190,6 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 		rows,
 		primary,
 		ring: chosen.key,
-		skip: primary.label === 'Start' && PRIMER_SKILLS.has(chosen.id) ? chosen.id : null
+		skip
 	};
 }

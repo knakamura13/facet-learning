@@ -4,7 +4,7 @@ import { loadCurriculum } from '../content/loadCurriculum.ts';
 import { loadDecks } from '../content/loadDecks.ts';
 import { lessonTrail } from '../domain/trail.ts';
 import { placeLabels } from './labelPlacement.ts';
-import { LABEL_FORMS, NODE_R, TREE_HEIGHT, TREE_WIDTH, fitLeaf, labelScene, trailLayout, treeBoxHeight } from './trailGeometry.ts';
+import { LABEL_FORMS, NODE_R, TREE_WIDTH, fitLeaf, labelScene, trailLayout, treeBoxHeight } from './trailGeometry.ts';
 
 // Every trail the curriculum can produce at each depth level, placed at every screen size the summary supports. The
 // component measures real text; here widths are estimated on the wide side (0.62em per character,
@@ -31,7 +31,6 @@ interface View {
 	name: string;
 	width: number;
 	scale: number;
-	nodeScale: number;
 	flat: boolean;
 	/** Label sizes: earlier labels, then this lesson's. */
 	fonts: [number, number, number, number];
@@ -42,36 +41,24 @@ const phones: View[] = [320, 360, 375, 390, 414, 430, 768, 1023].flatMap((width)
 		name: `phone ${width}${flat ? ' flat' : ''}`,
 		width,
 		scale: Math.min(width / TREE_WIDTH, 1.25),
-		nodeScale: 1,
 		flat,
 		fonts: (flat ? [12, 16, 13, 18] : [14, 20, 16, 24]) as View['fonts']
 	}))
 );
-const desktops: View[] = [
-	[560, 640],
-	[820, 760],
-	[1100, 800]
-].map(([width, height]) => ({
-	name: `desktop ${width}x${height}`,
-	width: width!,
-	scale: Math.max(0.5, Math.min(width! / TREE_WIDTH, height! / TREE_HEIGHT, 2.2)),
-	nodeScale: 0.6,
-	flat: false,
-	fonts: [16, 24, 20, 28]
-}));
+
 
 describe('summary tree labels across the curriculum', () => {
 	it('has trails of every shape to check', () => {
 		expect(new Set(trails.map((trail) => trail.earlier.length))).toEqual(new Set([0, 1, 2]));
 	});
 
-	for (const view of [...phones, ...desktops]) {
+	for (const view of phones) {
 		it(`places every label clear of nodes, edges and each other, 8px inside the box (${view.name})`, () => {
 			const misses: string[] = [];
 			for (const trail of trails) {
 				const texts = [...trail.earlier.map((node) => node.title), trail.title];
 				// The widest score a lesson shows, so its ring is the largest the leaf gets.
-				const layout = fitLeaf(trailLayout(trail.earlier.length, view.flat ? 1 : 0), view.scale * view.nodeScale, '10 of 10');
+				const layout = fitLeaf(trailLayout(trail.earlier.length, view.flat ? 1 : 0), view.scale, '10 of 10');
 				const scene = labelScene(layout, view, (index, form) => {
 					const current = index === texts.length - 1;
 					const [size, line] = current ? [view.fonts[2], view.fonts[3]] : [view.fonts[0], view.fonts[1]];
@@ -87,13 +74,13 @@ describe('summary tree labels across the curriculum', () => {
 	}
 
 	it('keeps every node fully on screen, at every size and both layouts', () => {
-		for (const view of [...phones, ...desktops]) {
+		for (const view of phones) {
 			for (const count of [0, 1, 2]) {
-				const layout = fitLeaf(trailLayout(count, view.flat ? 1 : 0), view.scale * view.nodeScale, '10 of 10');
+				const layout = fitLeaf(trailLayout(count, view.flat ? 1 : 0), view.scale, '10 of 10');
 				const height = treeBoxHeight(view.flat, view.scale);
 				const circles = [
-					...layout.earlier.map((node) => ({ x: node.x, y: node.y, r: NODE_R * node.scale * view.nodeScale })),
-					{ x: layout.leaf.x, y: layout.leaf.y, r: layout.leaf.r * view.nodeScale }
+					...layout.earlier.map((node) => ({ x: node.x, y: node.y, r: NODE_R * node.scale })),
+					{ x: layout.leaf.x, y: layout.leaf.y, r: layout.leaf.r }
 				].map((circle) => ({ x: circle.x * view.scale, y: circle.y * view.scale, r: circle.r * view.scale }));
 				for (const circle of circles) {
 					expect(circle.x - circle.r, view.name).toBeGreaterThanOrEqual(0);

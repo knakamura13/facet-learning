@@ -8,12 +8,11 @@
 	becomes the feedback panel, and a follow-up opens with a recap of the question. The quit control asks first once anything has been answered. Phone first; from 1024px the same parts sit in a 640px column.
 -->
 <script lang="ts">
-	import './theme.css';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { tick, untrack } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { answersOnTap, hintFor, type LessonView } from '$lib/domain/lesson';
+	import { answersOnTap, hintFor, type LessonView, type Summary } from '$lib/domain/lesson';
 	import type { HintId } from '$lib/domain/hints';
 	import type { LessonTrail } from '$lib/domain/trail';
 	import { createLessonController, type LessonSource } from '$lib/lesson/controller.svelte';
@@ -21,6 +20,7 @@
 	import { playAnswerSound, vibrateAnswer } from '$lib/preferences/feedback';
 	import { initPreferences, markHintSeen, preferences } from '$lib/preferences/store.svelte';
 	import { shortcuts } from '$lib/settings/shortcuts.svelte';
+	import type { QuestionRef } from '$lib/storage/types';
 	import { firstSync } from '$lib/sync/store.svelte';
 	import AnswerTiles from './AnswerTiles.svelte';
 	import Button from './Button.svelte';
@@ -31,6 +31,11 @@
 	import Hint from './Hint.svelte';
 	import LessonFooter from './LessonFooter.svelte';
 	import LessonSummary from './LessonSummary.svelte';
+	import SplitResult, { splitLayout } from './SplitResult.svelte';
+	import { lessonPath, type ResultFocus } from './resultTree';
+	import { curriculum } from 'virtual:curriculum';
+	import { curriculumAt } from '$lib/domain/depth';
+	import { learnerDepth } from '$lib/preferences/store.svelte';
 	import LessonMenu from './LessonMenu.svelte';
 	import LessonTopBar from './LessonTopBar.svelte';
 	import OfflineNotice from './OfflineNotice.svelte';
@@ -47,15 +52,30 @@
 		branch,
 		source,
 		trail,
-		opensExample
+		opensExample,
+		branchOf,
+		result,
+		workedExamples = true,
+		reviewLater = true,
+		quitSheet = { title: 'Quit this lesson?', body: "Your answers so far are saved on this device. The lesson won't count as finished." }
 	}: {
 		title: string;
 		branch: BranchId | null;
 		source: LessonSource;
-		/** The summary's tree piece, read from saved attempts when the lesson ends. */
-		trail: () => LessonTrail;
+		/** The summary's tree piece, read from saved attempts when the lesson ends. Unused with `result`. */
+		trail?: () => LessonTrail;
 		/** Whether this screen opens its worked example by itself (lesson Round 2), read from saved attempts. */
 		opensExample: (screen: LessonView | null) => boolean;
+		/** Each question's branch, when a session spans branches (Review, #217): its progress segment takes that hue. */
+		branchOf?: (card: QuestionRef) => string | null;
+		/** The screen's own result in place of the lesson summary, such as Review's (#217) or an exam's (#218). */
+		result?: Snippet<[Summary, { retry: () => void; done: () => void }]>;
+		/** Shows the "Need help?" link to a question's worked example. An exam sitting hides it (#218). */
+		workedExamples?: boolean;
+		/** Offers 'Review later' in the menu. An exam item never joins Review (#218), so an exam hides it. */
+		reviewLater?: boolean;
+		/** What quitting partway means here: an exam's sitting ends for the day (#218). */
+		quitSheet?: { title: string; body: string };
 	} = $props();
 
 	// Child effects run before the layout's, and the hint rules read the saved choices.
@@ -64,6 +84,7 @@
 	// The route re-creates this component per lesson, so the initial value is the one that matters.
 	const lesson = createLessonController(untrack(() => source));
 	const view = $derived(lesson.screen);
+	const segmentBranches = $derived(branchOf ? lesson.cards.map(branchOf) : undefined);
 
 	// The panel explains the pick (lesson Round 5 dropped the separate Why? step). A wrong
 	// multiple-choice pick carries its own explanation in seeWhy; every other verdict, a missed cell
@@ -246,17 +267,16 @@
 
 <svelte:window {onkeydown} />
 
-<div class="new-ui" data-new-ui>
 <div class="lesson" class:playing={view}>
 	{#if view}
 		<div class="top" class:noticed={noticeOpen()} bind:offsetHeight={topHeight}>
 			<div class="column">
-				<LessonTopBar {title} total={view.total} done={view.position - 1} onquit={quit}>
+				<LessonTopBar {title} total={view.total} done={view.position - 1} branches={segmentBranches} onquit={quit}>
 					{#snippet actions()}
 						<LessonMenu
 							flagged={lesson.flagged}
 							saved={lesson.saved}
-							onreview={() => lesson.saveForReview()}
+							onreview={reviewLater ? () => lesson.saveForReview() : undefined}
 							onremove={() => lesson.removeFromReview()}
 							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ?? lesson.flagLabel)}
 							note={lesson.flagNote}
@@ -293,7 +313,7 @@
 							<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>Question {view.position} of {view.total}</h1>
 						{/if}
 						<Prose source={view.prompt} />
-						{#if view.workedExample}
+						{#if view.workedExample && workedExamples}
 							<!-- Lesson Round 2, Example 10: a line under the prompt opens the worked example. -->
 							<p class="help">
 								Need help?
@@ -380,14 +400,26 @@
 			<aside class="tap-hint" aria-label="Hint"><Hint id="tapToCheck" /></aside>
 		{/if}
 		</div>
-	{:else if lesson.summary}
+	{:else if lesson.summary && result}
+		{@render result(lesson.summary, { retry: () => lesson.restart(), done: leave })}
+	{:else if lesson.summary && trail && splitLayout.current}
+		<!-- Desktop and landscape (#220, frame 43675): the split with the lesson's path zoomed. -->
+		{@const summary = lesson.summary}
+		{@const pathId = lessonPath(curriculumAt(curriculum, learnerDepth()), summary.answered)}
+		{@const focus: ResultFocus = pathId ? { kind: 'path', pathId } : { kind: 'whole' }}
+		{#snippet actions()}
+			<Button onclick={leave}>Done</Button>
+			<Button variant="secondary" onclick={() => lesson.restart()}>Retry</Button>
+		{/snippet}
+		<SplitResult title="Lesson complete!" {summary} {focus} branchOf={() => branch} {actions} />
+	{:else if lesson.summary && trail}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->
 		<LessonSummary summary={lesson.summary} trail={trail()} ondone={leave} onretry={() => lesson.restart()} />
 	{/if}
 </div>
 
-<Sheet bind:open={quitOpen} title="Quit this lesson?">
-	<p>Your answers so far are saved on this device. The lesson won't count as finished.</p>
+<Sheet bind:open={quitOpen} title={quitSheet.title}>
+	<p>{quitSheet.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>
 		<Button variant="secondary" onclick={leave}>Quit</Button>
@@ -402,14 +434,8 @@
 		<Button onclick={() => (exampleOpen = false)}>Close</Button>
 	{/snippet}
 </Sheet>
-</div>
 
 <style>
-	/* Marks the new UI for the old app.css, without adding a box. */
-	.new-ui {
-		display: contents;
-	}
-
 	.lesson {
 		display: flex;
 		flex-direction: column;

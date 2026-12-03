@@ -37,12 +37,6 @@ export function renderInline(source: string): string {
 		.join('');
 }
 
-function renderCode(language: string, lines: string[]): string {
-	const className = language ? ` class="language-${language}"` : '';
-	// A wide block scrolls sideways, so it must be reachable by keyboard.
-	return `<pre tabindex="0"><code${className}>${escapeHtml(lines.join('\n'))}</code></pre>`;
-}
-
 /**
  * A block of deck Markdown: a paragraph (inline Markdown, unrendered), a numbered list of steps
  * (each step inline Markdown, with the number its source line gave it), or a fenced code block.
@@ -113,17 +107,6 @@ export function markdownBlocks(source: string): MarkdownBlock[] {
 	flushParagraph();
 	flushSteps();
 	return blocks;
-}
-
-/** Block rendering: paragraphs, numbered steps and fenced code. */
-export function renderMarkdown(source: string): string {
-	return markdownBlocks(source)
-		.map((block) => {
-			if (block.kind === 'paragraph') return `<p>${renderInline(block.text)}</p>`;
-			if (block.kind === 'steps') return `<ol>${block.steps.map((step) => `<li>${renderInline(step)}</li>`).join('')}</ol>`;
-			return renderCode(block.language, block.code.split('\n'));
-		})
-		.join('');
 }
 
 /** Markdown reduced to one line of plain text, for lists and summaries. */

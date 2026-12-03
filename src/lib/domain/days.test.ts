@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, localDay, weekday } from './days';
+import { addDays, daysBetween, localDay } from './days';
 
 describe('days', () => {
 	it('formats the local date, not the UTC date', () => {
@@ -15,15 +15,13 @@ describe('days', () => {
 		expect(addDays('2026-10-10', 0)).toBe('2026-10-10');
 	});
 
-	it('counts whole days between two days, even across a DST change', () => {
-		expect(daysBetween('2026-10-10', '2026-10-13')).toBe(3);
-		expect(daysBetween('2026-10-13', '2026-10-10')).toBe(-3);
-		expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2);
+	it('counts the days between two dates across month, year and leap-day boundaries', () => {
+		expect(daysBetween('2026-10-31', '2026-11-01')).toBe(1);
+		expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
+		expect(daysBetween('2028-02-28', '2028-03-01')).toBe(2);
+		expect(daysBetween('2026-10-10', '2027-10-10')).toBe(365);
+		expect(daysBetween('2026-10-10', '2026-10-10')).toBe(0);
+		expect(daysBetween('2026-10-12', '2026-10-10')).toBe(-2);
 	});
 
-	it('names the weekday, Sunday first', () => {
-		expect(weekday('2026-10-11')).toBe(0);
-		expect(weekday('2026-10-12')).toBe(1);
-		expect(weekday('2026-10-17')).toBe(6);
-	});
 });

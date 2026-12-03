@@ -30,6 +30,7 @@
 		/** The saved flag note, for the flag sheet. */
 		note: string;
 		/** Saves the question for the next Review session. */
+		/** Without it the menu has no Review item: an exam item never joins Review (#218). */
 		onreview?: () => void;
 		/** Takes the question out of the next Review session. */
 		onremove?: () => void;
@@ -126,10 +127,12 @@
 	</button>
 	{#if open}
 		<div class="menu" id={menuId} role="menu" aria-label="Question options" bind:this={menu}>
-			<button type="button" role="menuitem" class="item" onclick={review}>
-				<Icon name={confirmed ? 'check' : 'cards'} />
-				{confirmed ?? (saved ? 'Remove from Review' : 'Review later')}
-			</button>
+			{#if onreview}
+				<button type="button" role="menuitem" class="item" onclick={review}>
+					<Icon name={confirmed ? 'check' : 'cards'} />
+					{confirmed ?? (saved ? 'Remove from Review' : 'Review later')}
+				</button>
+			{/if}
 			<button type="button" role="menuitem" class="item" onclick={flag}>
 				<Icon name="flag" />
 				{flagged ? 'Edit flag' : 'Flag this question'}

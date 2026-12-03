@@ -1,7 +1,13 @@
 <script lang="ts">
-	import Lesson from '$lib/components/Lesson.svelte';
+	import { curriculum } from 'virtual:curriculum';
 	import { APP_NAME } from '$lib/config';
+	import { pathOfQuestion } from '$lib/content/curriculum';
 	import { createReviewLesson } from '$lib/domain/lesson';
+	import type { QuestionRef } from '$lib/storage/types';
+	import Button from '$lib/ui/Button.svelte';
+	import LessonScreen from '$lib/ui/LessonScreen.svelte';
+	import ScoreSummary from '$lib/ui/ScoreSummary.svelte';
+	import SplitResult, { splitLayout } from '$lib/ui/SplitResult.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -9,16 +15,44 @@
 	// The sitting is fixed when the page loads, so retrying replays the same questions. Answering a
 	// question saved with 'Review later' here clears the save.
 	const source = { create: (rng: () => number) => createReviewLesson(data.entries, rng), clearsSaves: true };
+
+	// A Review spans paths (#217): each card's progress segment, ring segment and miss take its branch
+	// hue. The sitting is fixed, so each card's path is looked up once.
+	const places = $derived(
+		new Map(
+			data.entries.map(({ deckId, question }) => {
+				const found = pathOfQuestion(curriculum, deckId, question.id);
+				return [`${deckId}/${question.id}`, found ? { title: found.path.title, branch: found.branchId } : null];
+			})
+		)
+	);
+	const place = ({ deckId, questionId }: QuestionRef) => places.get(`${deckId}/${questionId}`) ?? null;
+	const branchOf = (card: QuestionRef) => place(card)?.branch ?? null;
 </script>
 
 <svelte:head>
 	<title>Review · {APP_NAME}</title>
 </svelte:head>
 
-<Lesson
-	{source}
-	title="Review"
-	subtitle={data.limited
-		? 'Questions due today on this skill, most overdue first. Each answer sets when you see it next.'
-		: 'Questions due today, most overdue first. Each answer sets when you see it next.'}
-/>
+<LessonScreen title="Review" branch={null} {source} {branchOf} opensExample={() => false}>
+	{#snippet result(summary, { retry, done })}
+		{#snippet actions()}
+			<Button onclick={done}>Done</Button>
+			<Button variant="secondary" onclick={retry}>Retry</Button>
+		{/snippet}
+		<!-- Desktop and landscape: the whole tree with the reviewed skills lit (#220). -->
+		{#if splitLayout.current}
+			<SplitResult title="Review complete!" {summary} focus={{ kind: 'whole' }} {branchOf} {place} {actions} />
+		{:else}
+			<ScoreSummary
+				title="Review complete!"
+				results={summary.results}
+				branches={summary.answered.map(branchOf)}
+				misses={summary.missed}
+				{place}
+				onclose={done}
+				{actions}
+			/>
+		{/if}
+	{/snippet}
+</LessonScreen>

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadCurriculum } from '$lib/content/loadCurriculum';
 import { projectCurriculum } from '$lib/domain/mastery';
-import type { Attempt } from '$lib/storage';
+import type { Attempt, LogEntry } from '$lib/storage';
 import { buildOutline, matchCount, nextStepKey, visibleOutline, type OutlineItem, type OutlineNode } from './outline';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 // Deep, so the whole curriculum is under test, whatever level a new learner starts at.
-const project = (attempts: Attempt[] = []) => projectCurriculum(curriculum, attempts, 'deep');
+const project = (attempts: LogEntry[] = []) => projectCurriculum(curriculum, attempts, 'deep');
 const outline = buildOutline(project());
 const next = nextStepKey(outline);
 const view = (query = '', toggled: string[] = []) => visibleOutline(outline, { query, nextKey: next, toggled: new Set(toggled) });
@@ -29,6 +29,39 @@ function masterAll(): Attempt[] {
 			day: '2026-01-01'
 		}));
 }
+
+/** Arrays and strings finished, which opens Growth rates. */
+function clearArrays(): Attempt[] {
+	const day = '2026-01-01';
+	return curriculum.drills
+		.filter((drill) => drill.pathId === 'arrays-and-strings' && drill.disposition !== 'retire')
+		.map((drill, index) => ({
+			id: `arrays-${index}`,
+			deckId: drill.deckId,
+			questionId: drill.questionId,
+			pickedId: 'x',
+			correct: true,
+			at: `${day}T12:${String(index % 60).padStart(2, '0')}:00.000Z`,
+			day: drill.disposition === 'exam' ? '2026-01-03' : day
+		}));
+}
+
+describe('skips (#210)', () => {
+	it('lists a skipped path, its skills and its checkpoint as skipped, and opens the path after it', () => {
+		const skip = { id: 's1', at: '2026-02-01T00:00:00.000Z', skip: { kind: 'path' as const, id: 'growth-rates' } };
+		const rows = nodes(buildOutline(project([...clearArrays(), skip])));
+		const under = (id: string) => nodes(rows.find((node) => node.id === id)!.children);
+		expect(under('growth-rates').map((node) => node.status)).toEqual(['skipped', 'skipped', 'skipped', 'skipped', 'checkpoint, skipped']);
+		// A skipped skill's row starts its own questions, as the path sheet does.
+		const first = under('growth-rates')[0]!;
+		expect(first.href).toMatch(/^\/play\/[^?]+\?skill=/);
+		expect(first.href!.endsWith(`?skill=${first.id}`)).toBe(true);
+		expect(rows.find((node) => node.id === 'operation-costs')!.status).toBe('');
+		expect(rows.find((node) => node.id === 'operation-costs')!.action).toBe('toggle');
+		const before = nodes(buildOutline(project(clearArrays())));
+		expect(before.find((node) => node.id === 'operation-costs')!.status).toBe('locked');
+	});
+});
 
 describe('buildOutline', () => {
 	it('lists the branches in curriculum order and ends with the inert Role-specific row', () => {

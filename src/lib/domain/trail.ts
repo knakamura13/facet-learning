@@ -1,6 +1,6 @@
 import type { Curriculum } from '$lib/content/curriculum';
 import type { Depth } from '$lib/content/depth';
-import type { Attempt } from '$lib/storage/types';
+import type { LogEntry } from '$lib/storage/types';
 import { curriculumAt } from './depth';
 import { projectCurriculum, rollup, type BranchView } from './mastery';
 
@@ -28,9 +28,9 @@ export interface LessonTrail {
 	title: string;
 }
 
-export function lessonTrail(full: Curriculum, attempts: readonly Attempt[], deckId: string, deckTitle: string, level: Depth): LessonTrail {
+export function lessonTrail(full: Curriculum, log: readonly LogEntry[], deckId: string, deckTitle: string, level: Depth): LessonTrail {
 	const pathIds = new Set(curriculumAt(full, level).drills.filter((drill) => drill.deckId === deckId).map((drill) => drill.pathId));
-	const branches = projectCurriculum(full, attempts, level).branches.filter((candidate) => candidate.paths.some((path) => pathIds.has(path.id)));
+	const branches = projectCurriculum(full, log, level).branches.filter((candidate) => candidate.paths.some((path) => pathIds.has(path.id)));
 	if (branches.length !== 1) return { earlier: [], title: deckTitle };
 	const branch = branches[0]!;
 	if (pathIds.size > 1) return { earlier: [{ kind: 'branch', id: branch.id, title: branch.title, mastered: false }], title: deckTitle };

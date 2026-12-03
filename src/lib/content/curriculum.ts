@@ -44,7 +44,12 @@ const levelSchema = z
 		id,
 		title: text(90),
 		/** Never shallower than the path. */
-		depth
+		depth,
+		/**
+		 * A primer a learner who already knows it may skip with 'I know this' (#152, #210). Only
+		 * the first skill of a path's main line, which teaches reading, can be one.
+		 */
+		skippable: z.literal(true).optional()
 	})
 	.strict();
 
@@ -149,6 +154,11 @@ export const branchSchema = z
 					/** Plan text that does not name a path, so it is not an edge. */
 					afterNote: text(300).optional(),
 					depth,
+					/**
+					 * The whole path may be skipped with 'I know this' (#152, #210): its skills and checkpoints
+					 * then count as done for gating. For background a learner often already has (Big-O).
+					 */
+					skippable: z.literal(true).optional(),
 					/** Extra skill ids the entrance and the single checkpoint wait on. */
 					needs: z.array(id).optional(),
 					levels: z.array(levelSchema).min(2).max(MAX_PATH_SKILLS),
@@ -185,6 +195,8 @@ export interface CurriculumSkill {
 	/** Skill ids that come immediately before this one. */
 	after: readonly string[];
 	depth: Depth;
+	/** A primer the learner may skip. */
+	skippable?: true;
 }
 
 export interface CurriculumCheckpoint {
@@ -216,6 +228,8 @@ export interface CurriculumPath {
 	after: readonly string[];
 	afterNote?: string;
 	depth: Depth;
+	/** The whole path may be skipped. */
+	skippable?: true;
 	skills: readonly CurriculumSkill[];
 	forks: readonly CurriculumFork[];
 	checkpoints: readonly CurriculumCheckpoint[];
@@ -418,7 +432,8 @@ export function compileCurriculum(files: readonly BranchFile[], questions: reado
 				branchId: branch.id,
 				line: 'main',
 				after: index === 0 ? [...entrance] : [path.levels[index - 1]!.id],
-				depth: level.depth ?? pathDepth
+				depth: level.depth ?? pathDepth,
+				...(level.skippable ? { skippable: true as const } : {})
 			};
 			skills.push(skill);
 			skillIndex.set(skill.id, skill);
@@ -433,11 +448,23 @@ export function compileCurriculum(files: readonly BranchFile[], questions: reado
 					branchId: branch.id,
 					line: fork.id,
 					after: index === 0 ? dedupe([...(fork.after ? [fork.after] : entrance), ...(fork.needs ?? [])]) : [fork.levels[index - 1]!.id],
-					depth: level.depth ?? pathDepth
+					depth: level.depth ?? pathDepth,
+					...(level.skippable ? { skippable: true as const } : {})
 				};
 				skills.push(skill);
 				skillIndex.set(skill.id, skill);
 			});
+		}
+		// A primer is the entrance skill that teaches reading, so it is the first of the main line
+		// and the path is not also skippable as a whole: one button must mean one thing.
+		path.levels.forEach((level, index) => {
+			if (level.skippable && index !== 0) throw new ContentError(`skill "${level.id}" is skippable but is not the first skill of path "${pathId}"`);
+			if (level.skippable && path.skippable) throw new ContentError(`path "${pathId}" is skippable, so its first skill "${level.id}" cannot be`);
+		});
+		for (const fork of path.forks ?? []) {
+			for (const level of fork.levels) {
+				if (level.skippable) throw new ContentError(`skill "${level.id}" is on a fork, and only the first skill of a main line can be skippable`);
+			}
 		}
 		for (const skill of skills) assertNotShallower(`skill "${skill.id}"`, skill.depth, 'its path', `"${pathId}"`, pathDepth);
 		skillsByPath.set(pathId, skills);
@@ -554,6 +581,7 @@ export function compileCurriculum(files: readonly BranchFile[], questions: reado
 			after: path.after,
 			...(path.afterNote ? { afterNote: path.afterNote } : {}),
 			depth: path.depth ?? DEFAULT_DEPTH,
+			...(path.skippable ? { skippable: true as const } : {}),
 			skills,
 			forks: (path.forks ?? []).map((fork) => ({
 				id: fork.id,
@@ -701,12 +729,30 @@ export function compileCurriculum(files: readonly BranchFile[], questions: reado
 	};
 }
 
+/**
+ * The exam items, as `deckId/questionId` card keys (the `virtual:exam-items` module). They are
+ * answered only on the exam page (Kyle, 2026-12-01, #218), so Review leaves them out.
+ */
+export function examItemKeys(curriculum: Curriculum): string[] {
+	return curriculum.drills.filter((drill) => drill.disposition === 'exam').map((drill) => `${drill.deckId}/${drill.questionId}`);
+}
+
 /** The branch a deck's drills belong to, for the screen's accent. Null when no drill maps the deck. */
 export function branchOfDeck(curriculum: Curriculum, deckId: string): string | null {
 	const pathId = curriculum.drills.find((drill) => drill.deckId === deckId)?.pathId;
 	if (!pathId) return null;
 	for (const branch of curriculum.branches) {
 		if (branch.paths.some((path) => path.id === pathId)) return branch.id;
+	}
+	return null;
+}
+
+/** The path a question is mapped to, with its branch. Null for a question no path maps. */
+export function pathOfQuestion(curriculum: Curriculum, deckId: string, questionId: string): { path: CurriculumPath; branchId: string } | null {
+	const pathId = curriculum.drills.find((drill) => drill.deckId === deckId && drill.questionId === questionId)?.pathId;
+	for (const branch of curriculum.branches) {
+		const path = branch.paths.find((item) => item.id === pathId);
+		if (path) return { path, branchId: branch.id };
 	}
 	return null;
 }

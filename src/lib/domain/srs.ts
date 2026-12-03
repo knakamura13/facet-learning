@@ -1,5 +1,5 @@
 import type { Attempt, QuestionRef } from '$lib/storage/types';
-import { addDays, daysBetween } from './days';
+import { addDays } from './days';
 
 /**
  * Spaced repetition, derived from the attempt log.
@@ -138,11 +138,4 @@ export function dueCards(cards: Iterable<Card>, today: string): Card[] {
 				(a.due < b.due ? -1 : a.due > b.due ? 1 : 0) ||
 				(cardKey(a.deckId, a.questionId) < cardKey(b.deckId, b.questionId) ? -1 : 1)
 		);
-}
-
-/** Days until the earliest card is due, or null when nothing is scheduled. */
-export function daysUntilNextDue(cards: Iterable<Card>, today: string): number | null {
-	let next: string | null = null;
-	for (const card of cards) if (next === null || card.due < next) next = card.due;
-	return next === null ? null : Math.max(0, daysBetween(today, next));
 }

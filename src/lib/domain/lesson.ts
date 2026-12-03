@@ -135,12 +135,22 @@ function plan(id: string, entries: readonly LessonEntry[], rng: Rng): LessonStat
  * A lesson over one deck. Questions the learner has never answered come first, in the order the
  * deck lists them, so a first exposure follows the authored teaching order (#95). Questions
  * already answered follow in shuffled order, so a deck the learner has seen in full is shuffled.
+ * `skipped` names unanswered questions of a skill the learner skipped with 'I know this' (#210):
+ * they come last, in deck order, so carrying on after a skip does not open on the skipped skill
+ * and answering there lift the skip. The skipped row's own Start leaves the set empty.
  */
-export function createLesson(deck: Deck, rng: Rng = Math.random, answered: ReadonlySet<string> = new Set()): LessonState {
+export function createLesson(
+	deck: Deck,
+	rng: Rng = Math.random,
+	answered: ReadonlySet<string> = new Set(),
+	skipped: ReadonlySet<string> = new Set()
+): LessonState {
 	const entries = deck.questions.map((question) => ({ deckId: deck.id, heading: deck.heading, question }));
-	const fresh = entries.filter((entry) => !answered.has(entry.question.id));
+	const unanswered = entries.filter((entry) => !answered.has(entry.question.id));
+	const fresh = unanswered.filter((entry) => !skipped.has(entry.question.id));
+	const deferred = unanswered.filter((entry) => skipped.has(entry.question.id));
 	const seen = entries.filter((entry) => answered.has(entry.question.id));
-	return plan(deck.id, [...fresh, ...shuffled(seen, rng)], rng);
+	return plan(deck.id, [...fresh, ...shuffled(seen, rng), ...deferred], rng);
 }
 
 /** The ids of the questions in a deck that the learner has answered at least once. */
@@ -276,19 +286,6 @@ export function advance(state: LessonState): LessonState {
 		correct: false,
 		followUp: { pickedId: state.selected, correct: state.selected === followUp.correct }
 	});
-}
-
-/** Fraction of the lesson completed. Reaching a follow-up counts as half a question. */
-export function progress(state: LessonState): number {
-	if (state.plan.length === 0) return 1;
-	const question = currentPlanned(state)?.question;
-	const within =
-		question && isStepTraceQuestion(question)
-			? state.picks.length / question.steps.length
-			: state.stage === 'followUp' && !isFinished(state)
-				? 0.5
-				: 0;
-	return Math.min(1, (state.cursor + within) / state.plan.length);
 }
 
 export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong';
@@ -661,6 +658,7 @@ function dragBoardView(question: DragPointersQuestion, selected: string | null, 
 }
 
 export interface MissedQuestion {
+	deckId: string;
 	questionId: string;
 	/** The question's heading, or its deck's default. Null when neither has one. */
 	heading: string | null;
@@ -674,10 +672,22 @@ export interface MissedQuestion {
 	followUpCorrect: boolean | null;
 }
 
+/** A question the lesson asked, as the result screens list it (#220). */
+export interface AnsweredQuestion extends QuestionRef {
+	/** The question's heading, or its deck's default. Null when neither has one. */
+	heading: string | null;
+	prompt: string;
+}
+
 export interface Summary {
 	total: number;
 	/** Whether each question was right the first time, in the order they were answered. */
 	results: boolean[];
+	/**
+	 * The question behind each result, in the same order. A Review colors each by its branch (#217),
+	 * and the desktop and landscape results list every one (#220).
+	 */
+	answered: AnsweredQuestion[];
 	correctFirstTry: number;
 	followUpsAttempted: number;
 	followUpsCorrect: number;
@@ -686,6 +696,8 @@ export interface Summary {
 
 export function summarize(state: LessonState): Summary {
 	const byQuestion = new Map(state.plan.map((planned) => [`${planned.deckId}/${planned.question.id}`, planned]));
+	// The question's heading, or its deck's default.
+	const headingOf = (planned: PlannedQuestion) => planned.question.heading ?? planned.heading ?? null;
 	const missed: MissedQuestion[] = [];
 	let correctFirstTry = 0;
 	let followUpsAttempted = 0;
@@ -697,11 +709,12 @@ export function summarize(state: LessonState): Summary {
 		}
 		const planned = byQuestion.get(`${done.deckId}/${done.questionId}`)!;
 		const { question } = planned;
-		const heading = question.heading ?? planned.heading ?? null;
+		const heading = headingOf(planned);
 		if (isStepTraceQuestion(question)) {
 			const run = parsePicks(question, done.pickedId);
 			const step = Math.max(0, run ? run.right.indexOf(false) : 0);
 			missed.push({
+				deckId: done.deckId,
 				questionId: question.id,
 				heading,
 				prompt: question.prompt,
@@ -714,6 +727,7 @@ export function summarize(state: LessonState): Summary {
 		if (isDragPointersQuestion(question)) {
 			const placement = parsePlacement(question, done.pickedId) ?? startPlacement(question);
 			missed.push({
+				deckId: done.deckId,
 				questionId: question.id,
 				heading,
 				prompt: question.prompt,
@@ -725,6 +739,7 @@ export function summarize(state: LessonState): Summary {
 		}
 		if (isTapCellQuestion(question)) {
 			missed.push({
+				deckId: done.deckId,
 				questionId: question.id,
 				heading,
 				prompt: question.prompt,
@@ -737,6 +752,7 @@ export function summarize(state: LessonState): Summary {
 		if (done.followUp?.correct) followUpsCorrect += 1;
 		if (done.followUp) followUpsAttempted += 1;
 		missed.push({
+			deckId: done.deckId,
 			questionId: question.id,
 			heading,
 			prompt: question.prompt,
@@ -748,6 +764,10 @@ export function summarize(state: LessonState): Summary {
 	return {
 		total: state.completed.length,
 		results: state.completed.map((done) => done.correct),
+		answered: state.completed.map(({ deckId, questionId }) => {
+			const planned = byQuestion.get(`${deckId}/${questionId}`)!;
+			return { deckId, questionId, heading: headingOf(planned), prompt: planned.question.prompt };
+		}),
 		correctFirstTry,
 		followUpsAttempted,
 		followUpsCorrect,

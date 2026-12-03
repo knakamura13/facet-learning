@@ -35,7 +35,7 @@ describe('applyBranch', () => {
 		expect(dataset.branch).toBe('foundations');
 	});
 
-	// The old app.css also sets --accent on :root. A branch on <html> must win whichever loads last.
+	// tokens.css also sets --accent on a bare :root. A branch on <html> must win whichever rule comes last.
 	it('gives branch rules more weight than a bare :root', () => {
 		const css = readFileSync('src/lib/ui/tokens.css', 'utf8');
 		expect(css).toMatch(/:root\[data-branch='sequences-and-search'\],\n\[data-branch='sequences-and-search'\] \{/);

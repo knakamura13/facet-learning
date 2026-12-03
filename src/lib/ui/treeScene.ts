@@ -9,7 +9,9 @@
  * - An edge takes the state of the node it leads to: done 80% branch hue, started or open 45%,
  *   missed Shade at 80%, locked Twilight. A trunk is 2px and lit at 80% once its branch has any
  *   progress; every other edge is 1.5px. The planned branch is dashed 4/5 at 45%.
- * - Branches with progress, and started, done or missed paths and skills, glow in their hue.
+ * - Branches with progress, and started, done or missed paths and skills, glow in their hue. A skipped
+ *   skill, checkpoint or path (#210) is outlined with a check, does not glow, and its edge lights like a
+ *   done node's.
  * - A path with review cards due gets a ring in its hue at 55%, 3px outside the node. A missed node
  *   gets none: the '!' already says it is due. Rose is never used for due.
  * - With a path open, everything outside it dims to 30%, with its edges, as the label rules for an
@@ -18,8 +20,10 @@
  * - Prerequisites that are not a path's parent are dashed and drawn only for the open or hovered
  *   path, never dimmed: they are the lines the learner asked to see.
  * - The radar has one corner per branch with lessons: the share of its skills mastered.
+ * - Peek (Kyle, 2026-12-01): a path the pointer rests on, with no path open, shows a ghost of its
+ *   skills and checkpoint at `PEEK_ALPHA`. Ghosts are never labeled.
  */
-import type { PathView, SkillView, TreeView } from '$lib/domain/mastery';
+import { pathLocked, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
 import { statusLabel, type CheckpointState, type NodeState } from './glyphs';
 import { checkpointNodeState, retestSkills, skillNodeState } from './nodeStates';
 import { branchColor } from './palette';
@@ -36,6 +40,10 @@ export interface SceneNode {
 	glow: boolean;
 	/** Drawn at 30% and never labeled. */
 	dimmed: boolean;
+	/** The opacity of the layer it is drawn in, when not the home's 30% or full: the result screens' three levels (#220). */
+	opacity?: number;
+	/** Drawn at least this large, in px: a reviewed skill on the whole tree is drawn at its path's size (frame 42184). */
+	minRadius?: number;
 	/** The words a screen reader hears: title, status, and cards due. */
 	label: string;
 }
@@ -47,6 +55,8 @@ export interface SceneEdge {
 	width: number;
 	dash: readonly [number, number] | null;
 	dimmed: boolean;
+	/** As on a node. */
+	opacity?: number;
 }
 
 export interface RadarAxis {
@@ -67,6 +77,8 @@ export interface TreeScene {
 	radar: readonly RadarAxis[];
 	/** The node the open path's highlighted row names, ringed on the tree. */
 	ring: string | null;
+	/** Trunks run from the radar's center, as on the result screens (#220), instead of its 100% ring. */
+	trunkFromCenter?: boolean;
 }
 
 /** Lit, partly lit, and the planned branch's dashed edges (frame 26329). */
@@ -75,8 +87,10 @@ export const TRUNK_WIDTH = 2;
 export const EDGE_WIDTH = 1.5;
 export const PLANNED_DASH = [4, 5] as const;
 export const DIM_ALPHA = 0.3;
+/** A peeked path's ghost fan. */
+export const PEEK_ALPHA = 0.65;
 
-const DONE = new Set<SceneState>(['mastered', 'passed']);
+const DONE = new Set<SceneState>(['mastered', 'passed', 'skipped']);
 const STARTED = new Set<SceneState>(['practicing', 'open', 'available']);
 const MISSED = new Set<SceneState>(['missed', 'failed']);
 const GLOWS = new Set<SceneState>(['practicing', 'mastered', 'missed', 'failed', 'passed']);
@@ -85,11 +99,13 @@ const pathSkills = (path: PathView): SkillView[] => [...path.main, ...path.forks
 
 /** A path stays locked until every checkpoint of each path in its `after` list is passed. */
 function pathState(path: PathView): NodeState {
-	if (path.after.some((prerequisite) => !prerequisite.cleared)) return 'locked';
+	if (pathLocked(path)) return 'locked';
 	const skills = pathSkills(path);
 	// Needs attention: a sitting failed today, or a missed skill (the sheet's states 3 and 1).
 	if (path.checkpoints.some((checkpoint) => checkpoint.failedToday)) return 'failed';
 	if (skills.some((skill) => skill.missed)) return 'missed';
+	// Everything skipped (#210): the node is outlined with a check and does not glow.
+	if (path.skipped) return 'skipped';
 	// A checkpoint with no exam drill at this level cannot be sat, so it counts as passed (as in mastery.ts).
 	const passed = path.checkpoints.every((checkpoint) => checkpoint.state === 'passed' || checkpoint.sitting === 0);
 	if (skills.length > 0 && skills.every((skill) => skill.state === 'mastered') && passed) {
@@ -119,15 +135,19 @@ function describe(node: TreeNode, state: SceneState, due: number): string {
 
 /**
  * The scene for a layout and the learner's tree. `open` is the open path's id, `hover` a path the
- * pointer rests on (desktop), whose prerequisites show as well.
+ * pointer rests on (desktop), whose prerequisites show as well. `focus.show` names skills and
+ * checkpoints drawn besides the open path's, as a whole-tree result screen draws the ones a session touched.
+ * `focus.peek` is a path whose skills and checkpoints are drawn as a ghost (no path open).
  */
 export function treeScene(
 	layout: TreeLayout,
 	view: TreeView,
 	open: string | null = null,
 	hover: string | null = null,
-	focus: { also?: string | null; ring?: string | null } = {}
+	focus: { also?: string | null; ring?: string | null; show?: ReadonlySet<string>; peek?: string | null } = {}
 ): TreeScene {
+	const peek = open === null ? (focus.peek ?? null) : null;
+	const ghost = (node: TreeNode | undefined) => peek !== null && node !== undefined && node.pathId === peek && node.kind !== 'path';
 	// A locked path opens its prerequisite instead (E): the locked path stays one bright node,
 	// joined to the prerequisite by its route edge, and everything else dims.
 	const also = focus.also ? `path:${focus.also}` : null;
@@ -147,12 +167,13 @@ export function treeScene(
 		}
 		const all = branch.paths.map((path) => states.get(`path:${path.id}`)!.state);
 		states.set(`branch:${branch.id}`, {
-			state: all.length > 0 && all.every((state) => state === 'mastered') ? 'mastered' : started.has(branch.id) ? 'practicing' : 'open',
+			state: all.length > 0 && all.every((state) => state === 'mastered' || state === 'skipped') ? 'mastered' : started.has(branch.id) ? 'practicing' : 'open',
 			due: 0
 		});
 	}
 
-	const shown = (node: TreeNode) => node.kind === 'branch' || node.kind === 'path' || (open !== null && node.pathId === open);
+	const shown = (node: TreeNode) =>
+		node.kind === 'branch' || node.kind === 'path' || (open !== null && node.pathId === open) || (focus.show?.has(node.key) ?? false) || ghost(node);
 	const nodes: SceneNode[] = [];
 	for (const node of layout.nodes) {
 		if (!shown(node)) continue;
@@ -161,7 +182,7 @@ export function treeScene(
 		const due = known?.due ?? 0;
 		const dimmed = open !== null && node.pathId !== open && node.key !== also;
 		const glow = node.kind === 'branch' ? started.has(node.id) : GLOWS.has(state);
-		nodes.push({ node, state, due: MISSED.has(state) ? 0 : due, glow, dimmed, label: describe(node, state, due) });
+		nodes.push({ node, state, due: MISSED.has(state) ? 0 : due, glow, dimmed, label: describe(node, state, due), ...(ghost(node) ? { opacity: PEEK_ALPHA } : {}) });
 	}
 	const byKey = new Map(nodes.map((node) => [node.node.key, node]));
 
@@ -175,7 +196,7 @@ export function treeScene(
 		const style = edgeStyle(edge, to, from, started.has(to.node.branchId));
 		const route = also !== null && open !== null && [edge.from, edge.to].includes(also) && [edge.from, edge.to].includes(`path:${open}`);
 		const dimmed = !route && edge.kind !== 'prerequisite' && (to.dimmed || (from?.dimmed ?? false));
-		edges.push({ edge, ...style, dimmed });
+		edges.push({ edge, ...style, dimmed, ...(ghost(to.node) ? { opacity: PEEK_ALPHA } : {}) });
 	}
 
 	// Branches with no lessons yet are left out of the radar.

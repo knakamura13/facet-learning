@@ -6,9 +6,9 @@
  * from the attempt log.
  */
 
-import type { TreeView } from '$lib/domain/mastery';
+import { pathLocked as isPathLocked, type TreeView } from '$lib/domain/mastery';
 import { PLANNED_BRANCH } from './treeLayout';
-import { checkpointNodeState, examReviewHref, retestSkills, skillNodeState } from './nodeStates';
+import { checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 
 export type OutlineKind = 'branch' | 'path' | 'skill' | 'checkpoint';
 
@@ -35,12 +35,12 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 	const branches: OutlineNode[] = tree.branches.map((branch) => {
 		const paths: OutlineNode[] = branch.paths.map((path) => {
 			// A path whose prerequisite paths are not all cleared is locked, and so is everything in it.
-			const pathLocked = path.after.some((before) => !before.cleared);
+			const pathLocked = isPathLocked(path);
 			const retest = retestSkills(path);
 			const skills = [...path.main, ...path.forks.flatMap((fork) => fork.skills)].map((skill): OutlineNode => {
-				const deck = skill.decks[0];
+				const href = skillLessonHref(skill);
 				const locked = pathLocked || skill.lockedBy.length > 0;
-				const open = !locked && deck !== undefined;
+				const open = !locked && href !== null;
 				return {
 					key: `skill:${skill.id}`,
 					kind: 'skill',
@@ -48,7 +48,7 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 					title: skill.title,
 					branchId: branch.id,
 					action: open ? 'link' : 'none',
-					href: open ? `/play/${deck.deckId}` : null,
+					href: open ? href : null,
 					// Missed reads as missed here too, as on the tree and in the path sheet (#207).
 					status: skillNodeState(skill, pathLocked, retest) === 'missed' ? 'missed' : locked ? 'locked' : skill.status.toLowerCase(),
 					pending: open && skill.state !== 'mastered',
@@ -69,7 +69,7 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 					branchId: branch.id,
 					action: open ? 'link' : 'none',
 					href: failed ? examReviewHref(checkpoint.id, checkpoint.retest.length === all ? [] : checkpoint.retest) : open ? `/exam/${checkpoint.id}` : null,
-					status: failed ? 'checkpoint, failed, retake tomorrow' : `checkpoint, ${checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}`,
+					status: failed ? 'checkpoint, failed, retake tomorrow' : `checkpoint, ${checkpoint.skipped && !pathLocked ? 'skipped' : checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}`,
 					pending: open && checkpoint.state === 'available' && !failed,
 					children: []
 				};

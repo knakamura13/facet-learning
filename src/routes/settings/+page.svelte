@@ -4,7 +4,6 @@
 	import { loaders } from 'virtual:deck-loaders';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import '$lib/ui/theme.css';
 	import { APP_NAME } from '$lib/config';
 	import type { Deck } from '$lib/content/schema';
 	import SettingsView from '$lib/ui/SettingsView.svelte';

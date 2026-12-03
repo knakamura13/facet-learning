@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadDecks } from './loadDecks.ts';
 import { loadCurriculum } from './loadCurriculum.ts';
-import { branchSchema, compileCurriculum, MAX_PATH_SKILLS, type BranchFile, type SourceQuestion } from './curriculum.ts';
+import { branchSchema, compileCurriculum, examItemKeys, MAX_PATH_SKILLS, type BranchFile, type SourceQuestion } from './curriculum.ts';
 import { DEFAULT_DEPTH, DEPTHS, depthMap, visibleAt, type Depth } from './depth.ts';
 import { depths } from 'virtual:depths';
+import { examItems } from 'virtual:exam-items';
 import { curriculumAt } from '$lib/domain/depth';
 import { EXAM_SIZE } from '$lib/domain/exam';
 import { examDrills, projectCurriculum, teachingBySkill } from '$lib/domain/mastery';
@@ -342,6 +343,13 @@ describe('shipped curriculum at each depth level', () => {
 		});
 	});
 
+	it('builds virtual:exam-items from every exam drill, as card keys', () => {
+		expect(examItems).toEqual(examItemKeys(curriculum));
+		const exams = curriculum.drills.filter((drill) => drill.disposition === 'exam');
+		expect(exams.length).toBeGreaterThan(0);
+		expect([...examItems].sort()).toEqual(exams.map((drill) => `${drill.deckId}/${drill.questionId}`).sort());
+	});
+
 	it('builds virtual:depths from every drill deeper than the default', () => {
 		expect(depths).toEqual(depthMap(curriculum));
 		expect(Object.keys(depths).sort()).toEqual(curriculum.drills.filter((drill) => drill.depth !== DEFAULT_DEPTH).map((drill) => drill.questionId).sort());
@@ -363,6 +371,20 @@ describe('shipped curriculum at each depth level', () => {
 	});
 });
 
+describe('skippable material (#152, #210)', () => {
+	it('marks exactly the approved primers and the one approved path, from the real curriculum', () => {
+		const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+		const paths = curriculum.branches.flatMap((one) => one.paths);
+		expect(paths.flatMap((one) => one.skills).filter((skill) => skill.skippable).map((skill) => skill.id).sort()).toEqual([
+			'name-tree-parts',
+			'push-pop-recent',
+			'read-binary',
+			'read-set-or-dictionary'
+		]);
+		expect(paths.filter((one) => one.skippable).map((one) => one.id)).toEqual(['growth-rates']);
+	});
+});
+
 describe('compileCurriculum', () => {
 	it('makes the first skill of a fork wait on the skills it needs, and keeps them out of requires', () => {
 		const alpha = path('alpha');
@@ -372,6 +394,26 @@ describe('compileCurriculum', () => {
 		expect(compiledBeta.skills.find((skill) => skill.id === 'side-a')!.after).toEqual(['beta-a', 'gamma-b']);
 		expect(compiledBeta.skills[0]!.after).toEqual(['alpha-b']);
 		expect(compiledBeta.checkpoints[0]!.requires).toEqual(['beta-a', 'beta-b', 'side-a']);
+	});
+
+	it('carries skippable onto a primer skill and onto a whole path, and nowhere else', () => {
+		const primer = { ...path('alpha'), levels: [{ ...level('alpha-a'), skippable: true as const }, level('alpha-b')] };
+		const whole = { ...path('beta'), skippable: true as const };
+		const compiled = compileCurriculum([branch('foundations', 1, [primer, whole])], []);
+		const [alpha, beta] = compiled.branches[0]!.paths;
+		expect(alpha!.skills.map((skill) => skill.skippable)).toEqual([true, undefined]);
+		expect(alpha!.skippable).toBeUndefined();
+		expect(beta!.skippable).toBe(true);
+		expect(beta!.skills.every((skill) => skill.skippable === undefined)).toBe(true);
+	});
+
+	it('rejects a skippable skill that is not first on its main line, is on a fork, or sits on a skippable path', () => {
+		const second = { ...path('alpha'), levels: [level('alpha-a'), { ...level('alpha-b'), skippable: true as const }] };
+		expect(() => compileCurriculum([branch('foundations', 1, [second])], [])).toThrow('skill "alpha-b" is skippable but is not the first skill of path "alpha"');
+		const onFork = { ...path('alpha'), forks: [{ id: 'side', title: 'Side', levels: [{ ...level('side-a'), skippable: true as const }] }] };
+		expect(() => compileCurriculum([branch('foundations', 1, [onFork])], [])).toThrow('skill "side-a" is on a fork');
+		const both = { ...path('alpha'), skippable: true as const, levels: [{ ...level('alpha-a'), skippable: true as const }, level('alpha-b')] };
+		expect(() => compileCurriculum([branch('foundations', 1, [both])], [])).toThrow('path "alpha" is skippable, so its first skill "alpha-a" cannot be');
 	});
 
 	it('rejects a fork that needs an unknown skill, a skill on its own path, or one skill twice', () => {

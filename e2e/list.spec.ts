@@ -19,7 +19,9 @@ async function violations(page: Page) {
 }
 
 async function openList(page: Page) {
-	await page.goto('/list');
+	await page.goto('/');
+	await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
+	await page.getByRole('button', { name: 'Search', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Paths and skills' });
 	await expect(dialog).toBeVisible();
 	// The tree is read on the device after hydration; the next step's row is the sign it has been.

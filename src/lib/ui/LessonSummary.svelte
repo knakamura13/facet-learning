@@ -1,5 +1,5 @@
 <!--
-	The lesson summary (lesson Round 6, screens 8 and 9; Round 6b): "Lesson complete" in the top bar,
+	The lesson summary (lesson Round 6, screens 8 and 9; Round 6b): "Lesson complete!" in the top bar,
 	the tree piece ending at this lesson's ring, the misses on a raised Night card, then Done and
 	Retry.
 	Phone (Bleed B): the tree is drawn 1.3x from the screen's left edge, and its trunk runs off the
@@ -7,9 +7,7 @@
 	tree: drag its handle up, tap it or press Enter, and it opens and the tree lies flat; drag down,
 	tap again or press Escape to close. The handle shows only then. The drawer's motion is the
 	motion pass's.
-	Desktop, from 1024px (Desktop A, Split): the tree fills the left, large, running off the left
-	and bottom edges; the misses card and Done and Retry sit on the right. No drawer: the card
-	scrolls when it must.
+	Desktop and a landscape phone show the split result instead (`SplitResult`, #220).
 -->
 <script lang="ts">
 	import type { Summary } from '$lib/domain/lesson';
@@ -20,36 +18,19 @@
 	import SummaryTree from './SummaryTree.svelte';
 	import { shift, summaryTimeline, tween } from './motion';
 	import { MOTION } from './tokens';
-	import { TREE_HEIGHT, TREE_WIDTH, treeBoxHeight } from './trailGeometry';
+	import { TREE_WIDTH, treeBoxHeight } from './trailGeometry';
 
 	let { summary, trail, ondone, onretry }: { summary: Summary; trail: LessonTrail; ondone: () => void; onretry: () => void } = $props();
 
 	let heading: HTMLElement;
 	$effect(() => heading.focus());
 
-	const DESKTOP = '(min-width: 1024px)';
-	let desktop = $state(typeof matchMedia === 'function' && matchMedia(DESKTOP).matches);
-	$effect(() => {
-		const query = matchMedia(DESKTOP);
-		const update = () => (desktop = query.matches);
-		update();
-		query.addEventListener('change', update);
-		return () => query.removeEventListener('change', update);
-	});
-
-	// Sizes. None is measured inside a box whose scrollbar it could toggle: the phone tree follows
-	// the window, and the desktop tree its grid cell, which does not scroll.
+	// Sizes. None is measured inside a box whose scrollbar it could toggle: the tree follows the window.
 	let innerWidth = $state(TREE_WIDTH);
-	let cellWidth = $state(0);
-	let cellHeight = $state(0);
 	let bodyHeight = $state(0);
 	let listHeight = $state(0);
-	let cardHeight = $state(0);
 
-	const treeWidth = $derived(desktop ? cellWidth : innerWidth);
-	const scale = $derived(
-		desktop ? Math.max(0.5, Math.min(cellWidth / TREE_WIDTH, cellHeight / TREE_HEIGHT, 2.2)) : Math.min(innerWidth / TREE_WIDTH, 1.25)
-	);
+	const scale = $derived(Math.min(innerWidth / TREE_WIDTH, 1.25));
 	// The tree sits 8px below the body's top edge on a phone.
 	// The body starts at the top of the screen, under the header, so the leaf's glow is never cut by
 	// a box edge; its content starts below the header, and the tree 8px below that.
@@ -59,10 +40,9 @@
 	// The card adds 28px above the list and 16px below it. A drawer needs room to show a row closed;
 	// a phone shorter than that scrolls the body instead.
 	const cardNeeds = $derived(listHeight + 44);
-	const drawer = $derived(!desktop && summary.missed.length > 0 && cardNeeds > bodyHeight - closedTop && bodyHeight - closedTop >= 96);
+	const drawer = $derived(summary.missed.length > 0 && cardNeeds > bodyHeight - closedTop && bodyHeight - closedTop >= 96);
 	// Whatever scrolls takes focus, so the keyboard can scroll it.
-	const bodyScrolls = $derived(!desktop && !drawer && closedTop + cardNeeds > bodyHeight);
-	const cardScrolls = $derived(desktop && cardNeeds > cardHeight);
+	const bodyScrolls = $derived(!drawer && closedTop + cardNeeds > bodyHeight);
 
 	let open = $state(false);
 	let dragTop = $state<number | null>(null);
@@ -187,21 +167,19 @@
 
 <svelte:window onkeydown={drawerKey} bind:innerWidth />
 
-<div class="summary" class:desktop>
+<div class="summary">
 	<div class="top" bind:offsetHeight={headerHeight}>
-		<div class="column"><LessonTopBar title="Lesson complete" quitLabel="Close" onquit={ondone} ghost={false} /></div>
+		<div class="column"><LessonTopBar title="Lesson complete!" quitLabel="Close" onquit={ondone} ghost={false} /></div>
 	</div>
 
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<main class="body" class:drawer bind:clientHeight={bodyHeight} tabindex={bodyScrolls ? 0 : undefined} style:padding-top="{desktop ? 0 : headerHeight}px">
+	<main class="body" class:drawer bind:clientHeight={bodyHeight} tabindex={bodyScrolls ? 0 : undefined} style:padding-top="{headerHeight}px">
 		<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>{summary.correctFirstTry} of {summary.total} right the first time</h1>
-		<div class="tree-wrap" class:faded bind:clientWidth={cellWidth} bind:clientHeight={cellHeight}>
-			<!-- On desktop the path spreads over the left half while the nodes stay near their 1.5x design size. -->
-			<SummaryTree {trail} results={summary.results} width={treeWidth} {scale} nodeScale={desktop ? 0.6 : 1} t={drawer ? t : 0} />
+		<div class="tree-wrap" class:faded>
+			<SummaryTree {trail} results={summary.results} width={innerWidth} {scale} t={drawer ? t : 0} />
 		</div>
 		{#if summary.missed.length > 0}
 			<!-- One list in every mode, so its measured height never drops out when the drawer turns on. -->
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<section
 				class="misses"
 				class:sheet={drawer}
@@ -210,8 +188,6 @@
 				class:open={drawer && open}
 				style:top={drawer ? `${top}px` : null}
 				aria-label="Missed questions"
-				bind:clientHeight={cardHeight}
-				tabindex={cardScrolls ? 0 : undefined}
 			>
 				{#if drawer}
 					<button
@@ -412,75 +388,5 @@
 		gap: var(--space-3);
 		max-width: 640px;
 		margin: 0 auto;
-	}
-
-	/* Desktop A, Split: tree on the left, running off the left and bottom edges; misses card and
-	   actions on the right. */
-	.summary.desktop {
-		display: grid;
-		grid-template-columns: 1fr minmax(420px, 540px);
-		grid-template-rows: auto 1fr auto;
-		column-gap: 40px;
-		padding-right: 40px;
-		--trail-label-size: 16px;
-		--trail-label-line: 24px;
-		--trail-current-size: 20px;
-		--trail-current-line: 28px;
-	}
-
-	.desktop .top {
-		position: relative;
-		grid-column: 1 / -1;
-		padding: 40px 0 var(--space-6) 40px;
-	}
-
-	.desktop .top .column {
-		max-width: none;
-		padding: 0;
-	}
-
-	.desktop .body {
-		display: contents;
-	}
-
-	.desktop .tree-wrap {
-		grid-column: 1;
-		grid-row: 2 / 4;
-		width: auto;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		align-items: flex-end;
-		min-height: 0;
-	}
-
-	.desktop .misses {
-		grid-column: 2;
-		grid-row: 2;
-		min-height: 0;
-		max-width: none;
-		margin: 0;
-		padding: var(--space-3) var(--space-6);
-		border-bottom: 1px solid var(--color-border-default);
-		border-radius: var(--radius-sheet);
-		overflow-y: auto;
-		align-self: start;
-		max-height: 100%;
-	}
-
-	.desktop .actions {
-		grid-column: 2;
-		grid-row: 3;
-		border-top: 0;
-		padding: var(--space-6) 0 40px;
-	}
-
-	.desktop .buttons {
-		flex-direction: row;
-		max-width: none;
-	}
-
-	.desktop .buttons > :global(*) {
-		flex: 1;
 	}
 </style>

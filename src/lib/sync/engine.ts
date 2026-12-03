@@ -1,5 +1,5 @@
 import type { Repository } from '$lib/storage/repository';
-import type { Attempt, Flag, Save } from '$lib/storage/types';
+import type { Flag, LogEntry, Save } from '$lib/storage/types';
 import type { SyncApi } from './api';
 import { MAX_FLAGS, MAX_SAVES, MAX_SYNC_BODY_BYTES, SYNC_BATCH, type SyncRequest } from './protocol';
 
@@ -25,7 +25,7 @@ const jsonBytes = (value: unknown): number => encoder.encode(JSON.stringify(valu
  */
 export function fitRequest(
 	cursor: number,
-	attempts: readonly Attempt[],
+	attempts: readonly LogEntry[],
 	flags: readonly Flag[],
 	saves: readonly Save[] = []
 ): SyncRequest {

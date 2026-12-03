@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardKey } from '$lib/domain/srs';
 import { KEYS, MAX_ATTEMPTS, Repository, flagId, saveId, type KeyValueStore } from './repository';
-import { MAX_NOTE_LENGTH, type Attempt, type Flag, type Save } from './types';
+import { MAX_NOTE_LENGTH, isSkip, type Attempt, type Flag, type Save, type Skip } from './types';
 
 function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { data: Map<string, string> } {
 	const data = new Map(Object.entries(initial));
@@ -113,6 +113,74 @@ describe('attempts', () => {
 	});
 });
 
+describe('skips (#210)', () => {
+	const target = { kind: 'skill', id: 'read-binary' } as const;
+	const remoteSkip = (id: string, at = AT): Skip => ({ id, at, skip: target });
+
+	it('records a skip as its own event: in the log, never among the answers', () => {
+		const repo = new Repository(memoryStore(), fixedNow, counter());
+		repo.recordAttempt(attempt('q1'));
+		const skip = repo.recordSkip(target);
+		expect(skip).toEqual({ id: 'a000002', at: AT, skip: target });
+		expect(repo.log().map((entry) => entry.id)).toEqual(['a000001', 'a000002']);
+		expect(repo.log().filter(isSkip)).toEqual([skip]);
+		expect(repo.attempts().map((entry) => entry.id)).toEqual(['a000001']);
+	});
+
+	it('keeps a skip when an answer is recorded after it, and across a new repository on the same store', () => {
+		const store = memoryStore();
+		const repo = new Repository(store, fixedNow, counter());
+		repo.recordSkip({ kind: 'path', id: 'growth-rates' });
+		repo.recordAttempt(attempt('q1'));
+		expect(new Repository(store).log().filter(isSkip).map((skip) => skip.skip)).toEqual([{ kind: 'path', id: 'growth-rates' }]);
+		expect(new Repository(store).attempts()).toHaveLength(1);
+	});
+
+	it('never trims a skip, however many answers follow it', () => {
+		const old = Array.from({ length: MAX_ATTEMPTS }, (_, i) => remote(`b${String(i).padStart(6, '0')}`, '2026-10-11T00:00:00.000Z'));
+		const store = memoryStore({ [KEYS.attempts]: JSON.stringify([remoteSkip('s1', '2026-10-09T00:00:00.000Z'), ...old]) });
+		const repo = new Repository(store, fixedNow, counter());
+		repo.recordAttempt(attempt('q1'));
+		expect(repo.attempts()).toHaveLength(MAX_ATTEMPTS);
+		expect(repo.log().filter(isSkip)).toEqual([remoteSkip('s1', '2026-10-09T00:00:00.000Z')]);
+	});
+
+	it('syncs a skip like an attempt: pending, sent, acknowledged once', () => {
+		const repo = new Repository(memoryStore(), fixedNow, counter());
+		repo.recordAttempt(attempt('q1'));
+		repo.applySync({ sentFlags: [], sent: ['a000001'], cursor: 1, attempts: [], flags: [] });
+		const skip = repo.recordSkip(target);
+		expect(repo.syncState().pending).toEqual([skip.id]);
+		expect(repo.pendingAttempts(10)).toEqual([skip]);
+		repo.applySync({ sentFlags: [], sent: [skip.id], cursor: 2, attempts: [skip], flags: [] });
+		expect(repo.syncState().pending).toEqual([]);
+		expect(repo.log().filter(isSkip)).toEqual([skip]);
+	});
+
+	it('takes a skip from another device, once, and counts it as a change', () => {
+		const repo = new Repository(memoryStore(), fixedNow, counter());
+		expect(repo.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: [remoteSkip('srv1')], flags: [] })).toBe(true);
+		expect(repo.log().filter(isSkip)).toEqual([remoteSkip('srv1')]);
+		expect(repo.attempts()).toEqual([]);
+		expect(repo.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: [remoteSkip('srv1')], flags: [] })).toBe(false);
+		expect(repo.syncState().pending).toEqual([]);
+	});
+
+	it('drops a malformed skip from the server or storage instead of reading it as an answer', () => {
+		const bad = [{ id: 'x1', at: AT, skip: { kind: 'lesson', id: 'a' } }, { id: 'x2', at: AT, skip: {} }, { id: 'x3', at: 'now', skip: target }];
+		const repo = new Repository(memoryStore({ [KEYS.attempts]: JSON.stringify(bad) }), fixedNow, counter());
+		expect(repo.log()).toEqual([]);
+		expect(repo.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: bad as never, flags: [] })).toBe(false);
+		expect(repo.log()).toEqual([]);
+	});
+
+	it('treats a skip as pending before the first sync, so signing in adopts it', () => {
+		const repo = new Repository(memoryStore(), fixedNow, counter());
+		const skip = repo.recordSkip(target);
+		expect(repo.syncState().pending).toEqual([skip.id]);
+	});
+});
+
 describe('sync bookkeeping', () => {
 	it('treats the whole local history as pending before the first sync', () => {
 		const repo = new Repository(memoryStore(), fixedNow, counter());
@@ -212,11 +280,11 @@ describe('sync bookkeeping', () => {
 		expect(repo.pendingFlags()).toEqual([edited]);
 	});
 
-	it('keeps a flag pending when it changed in the same millisecond after it was sent', () => {
+	it('keeps a flag pending when it changed in the same millisecond after it was sent, stamped a millisecond later', () => {
 		const repo = new Repository(memoryStore(), fixedNow);
 		const sent = repo.upsertFlag({ deckId: 'd', questionId: 'q1', stage: 'question', note: 'a' });
 		const edited = repo.upsertFlag({ deckId: 'd', questionId: 'q1', stage: 'question', note: 'b' });
-		expect(edited.at).toBe(sent.at);
+		expect(Date.parse(edited.at)).toBe(Date.parse(sent.at) + 1);
 		repo.applySync({ sent: [], sentFlags: [sent], cursor: 1, attempts: [], flags: [sent] });
 		expect(repo.pendingFlags()).toEqual([edited]);
 	});
@@ -327,7 +395,30 @@ describe('flags', () => {
 		const flag = repo.upsertFlag(base);
 		repo.removeFlag(flag.id);
 		expect(repo.flags()).toEqual([]);
-		expect(repo.allFlags()).toEqual([{ ...flag, note: '', removed: true }]);
+		expect(repo.allFlags()).toEqual([{ ...flag, at: new Date(Date.parse(AT) + 1).toISOString(), note: '', removed: true }]);
+	});
+
+	it('stamps an edit or a removal after the copy it holds, even when this clock is behind', () => {
+		const repo = new Repository(memoryStore(), fixedNow);
+		// Written on a device whose clock runs a year ahead.
+		const ahead: Flag = { id: 'deck/q1/question', at: '2027-10-10T12:00:00.000Z', ...base, note: 'seen' };
+		repo.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [ahead] });
+		const edited = repo.upsertFlag({ ...base, note: 'edited' });
+		expect(edited.at).toBe('2027-10-10T12:00:00.001Z');
+		repo.removeFlag(edited.id);
+		expect(repo.allFlags()).toEqual([{ ...edited, at: '2027-10-10T12:00:00.002Z', note: '', removed: true }]);
+		// Flagging again over a removal written on that clock brings the flag back, stamped after it.
+		repo.removeFlag(edited.id);
+		const back = repo.upsertFlag({ ...base, note: 'again' });
+		expect(back).toEqual({ ...edited, at: '2027-10-10T12:00:00.003Z', note: 'again' });
+		expect(repo.flags()).toEqual([back]);
+		// With nothing held, or a held copy older than the clock, the clock's time stands.
+		const fresh = new Repository(memoryStore(), fixedNow);
+		expect(fresh.upsertFlag(base).at).toBe(AT);
+		const older = new Repository(memoryStore(), fixedNow);
+		const behind: Flag = { id: 'deck/q1/question', at: '2026-10-10T00:00:00.000Z', ...base, note: 'old' };
+		older.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [behind] });
+		expect(older.upsertFlag(base).at).toBe(AT);
 	});
 
 	it('ignores removing a flag that does not exist', () => {
@@ -368,6 +459,14 @@ describe('flags', () => {
 			const repo = withFlag(newer);
 			expect(repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [older, newer] })).toBe(false);
 			expect(repo.flags()[0].note).toBe('new');
+		});
+
+		it("takes the server's copy over a different one stamped at the same time", () => {
+			const repo = withFlag({ ...older, note: 'mine' });
+			expect(repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [{ ...older, note: 'theirs' }] })).toBe(true);
+			expect(repo.flags()[0].note).toBe('theirs');
+			// The same copy again is not a change.
+			expect(repo.applySync({ sentFlags: [], sent: [], cursor: 0, attempts: [], flags: [{ ...older, note: 'theirs' }] })).toBe(false);
 		});
 
 		it('applies a remote deletion that is newer than the local edit', () => {

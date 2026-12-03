@@ -25,7 +25,8 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:e2e": "playwright test",
-		"tokens": "node --experimental-strip-types scripts/build-tokens.mjs"
+		"tokens": "node --experimental-strip-types scripts/build-tokens.mjs",
+		"pilot:report": "node scripts/pilot-report.mjs"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.13.0",

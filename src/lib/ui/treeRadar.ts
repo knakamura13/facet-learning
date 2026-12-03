@@ -3,8 +3,13 @@
  * home log, text 9737): one corner per branch with lessons, at the share of its skills mastered,
  * never below 8% of the 100% ring. Colored through the branch hues with hard stops. Fill 30%,
  * outline 60% at 1.5px, an outer glow at 35% and 40px that breathes slowly (still under Reduce
- * effects), a radial shine from the center at 30%, 2px dots in the branch hue at each corner, and
- * the 100% and 50% rings at 8%.
+ * effects), a radial shine from the center at 30%, and 2px dots in the branch hue at each corner.
+ *
+ * On the home the 100% and 50% rings gave way to one axis per branch (Kyle, 2026-12-01): a faint
+ * line in the branch hue, as wide as a trunk, from the branch's corner out to the 100% mark, where
+ * its trunk continues it. Every branch runs into the radar, and a near-empty radar reads as the hub
+ * the branches meet at instead of a speck inside an empty ring. An axis breaks around any label
+ * over it. The result screens keep the rings.
  */
 import { hexA, ROLE } from './palette';
 import type { RadarAxis } from './treeScene';
@@ -12,6 +17,21 @@ import type { RadarAxis } from './treeScene';
 const TAU = Math.PI * 2;
 export const RADAR_FLOOR = 0.08;
 export const RADAR = { fill: 0.3, stroke: 0.6, strokeWidth: 1.5, glow: 0.35, glowRadius: 40, shine: 0.3, dot: 2, ring: 0.08 } as const;
+/** The home's axes: as wide as a trunk, in the branch hue. A lit axis (hover) is as bright and wide as a lit trunk. */
+export const AXIS = { alpha: 0.2, width: 2, litAlpha: 1, litWidth: 3 } as const;
+/**
+ * How the home lights a line under the pointer: a soft halo `halo` px wider at `haloAlpha`, and the
+ * line itself whitened by `whiten` at full lift. Axes, trunks and edges share it, so a lit route
+ * reads as one line.
+ */
+export const LIT = { halo: 8, haloAlpha: 0.3, whiten: 0.35 } as const;
+
+/** `hex` mixed toward white by `share` (0 to 1), as `#rrggbb`. */
+export function whiten(hex: string, share: number): string {
+	const n = parseInt(hex.slice(1), 16);
+	const mix = (channel: number) => Math.round(channel + (255 - channel) * share);
+	return `#${[n >> 16, (n >> 8) & 255, n & 255].map((channel) => mix(channel).toString(16).padStart(2, '0')).join('')}`;
+}
 /** One slow breath of the glow, in ms (the tree breathes on a 5s loop). */
 const BREATH_MS = 5000;
 
@@ -19,11 +39,17 @@ export interface RadarVertex {
 	angle: number;
 	r: number;
 	color: string;
+	branchId?: string;
 }
 
 /** Corners at `radius` times each value, held at the floor so zero never collapses to the center. */
 export function radarVertices(axes: readonly RadarAxis[], values: readonly number[], radius: number): RadarVertex[] {
-	return axes.map((axis, index) => ({ angle: axis.angle, r: Math.min(1, Math.max(RADAR_FLOOR, values[index] ?? 0)) * radius, color: axis.color }));
+	return axes.map((axis, index) => ({
+		angle: axis.angle,
+		r: Math.min(1, Math.max(RADAR_FLOOR, values[index] ?? 0)) * radius,
+		color: axis.color,
+		branchId: axis.branchId
+	}));
 }
 
 /**
@@ -77,6 +103,38 @@ export function drawRings(g: CanvasRenderingContext2D, cx: number, cy: number, r
 }
 
 /**
+ * The home's axes, from each branch's corner out to the 100% mark, in its hue. Butt ends, so each
+ * meets its trunk without a seam. `lift` (0 to 1, by branch) brightens the one the pointer is on.
+ * They are not label obstacles; the map breaks them around labels instead.
+ */
+export function drawAxes(g: CanvasRenderingContext2D, cx: number, cy: number, radius: number, vertices: readonly RadarVertex[], lift: (branchId: string) => number = () => 0): void {
+	g.save();
+	g.lineCap = 'butt';
+	for (const vertex of vertices) {
+		if (vertex.r >= radius - 0.5) continue;
+		const lit = vertex.branchId ? lift(vertex.branchId) : 0;
+		const [dx, dy] = [Math.cos(vertex.angle), Math.sin(vertex.angle)];
+		const line = () => {
+			g.beginPath();
+			g.moveTo(cx + dx * vertex.r, cy + dy * vertex.r);
+			g.lineTo(cx + dx * radius, cy + dy * radius);
+			g.stroke();
+		};
+		if (lit > 0.02) {
+			g.globalAlpha = LIT.haloAlpha * lit;
+			g.lineWidth = AXIS.width + LIT.halo * lit;
+			g.strokeStyle = vertex.color;
+			line();
+		}
+		g.globalAlpha = AXIS.alpha + (AXIS.litAlpha - AXIS.alpha) * lit;
+		g.lineWidth = AXIS.width + (AXIS.litWidth - AXIS.width) * lit;
+		g.strokeStyle = whiten(vertex.color, LIT.whiten * lit);
+		line();
+	}
+	g.restore();
+}
+
+/**
  * The glow, drawn once per shape into its own canvas: a blurred, wider copy of the outline with the
  * shape cut out, so only the outside glows. The blur goes through a shadow, which every engine
  * draws (WebKit has no canvas `filter`).
@@ -116,8 +174,21 @@ export function glowStrength(now: number, reduced: boolean): number {
 	return RADAR.glow * (reduced ? 1 : 0.8 + 0.2 * Math.sin((now / BREATH_MS) * TAU));
 }
 
-/** Fill, shine, outline and corner dots. The glow is blitted under this by the caller. */
-export function drawRadar(g: CanvasRenderingContext2D, cx: number, cy: number, radius: number, vertices: readonly RadarVertex[], alpha = 1): void {
+/**
+ * Fill, shine, outline and corner dots. The glow is blitted under this by the caller. `lift` grows a
+ * branch's corner dot (hover); `light` moves the shine's brightest point toward a spot in px (the
+ * pointer), up to a third of the way out.
+ */
+export function drawRadar(
+	g: CanvasRenderingContext2D,
+	cx: number,
+	cy: number,
+	radius: number,
+	vertices: readonly RadarVertex[],
+	alpha = 1,
+	lift: (branchId: string) => number = () => 0,
+	light: readonly [number, number] | null = null
+): void {
 	if (vertices.length === 0 || alpha <= 0) return;
 	const path = shape(cx, cy, vertices);
 	g.save();
@@ -128,7 +199,14 @@ export function drawRadar(g: CanvasRenderingContext2D, cx: number, cy: number, r
 	g.save();
 	g.clip(path);
 	g.globalAlpha = alpha;
-	const shine = g.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.9);
+	let [sx, sy] = [cx, cy];
+	if (light) {
+		const [dx, dy] = [light[0] - cx, light[1] - cy];
+		const reach = Math.hypot(dx, dy);
+		const lean = Math.min(reach, radius / 3) / (reach || 1);
+		[sx, sy] = [cx + dx * lean, cy + dy * lean];
+	}
+	const shine = g.createRadialGradient(sx, sy, 0, cx, cy, radius * 0.9);
 	shine.addColorStop(0, hexA(ROLE['text-primary'], 0.5 * RADAR.shine));
 	shine.addColorStop(0.55, hexA(ROLE['text-primary'], 0.12 * RADAR.shine));
 	shine.addColorStop(1, hexA(ROLE['text-primary'], 0));
@@ -145,12 +223,13 @@ export function drawRadar(g: CanvasRenderingContext2D, cx: number, cy: number, r
 	g.globalAlpha = alpha;
 	for (const vertex of vertices) {
 		const [x, y] = [cx + Math.cos(vertex.angle) * vertex.r, cy + Math.sin(vertex.angle) * vertex.r];
+		const dot = RADAR.dot * (1 + 0.9 * (vertex.branchId ? lift(vertex.branchId) : 0));
 		g.beginPath();
-		g.arc(x, y, RADAR.dot + 1.5, 0, TAU);
+		g.arc(x, y, dot + 1.5, 0, TAU);
 		g.fillStyle = ROLE['surface-page'];
 		g.fill();
 		g.beginPath();
-		g.arc(x, y, RADAR.dot, 0, TAU);
+		g.arc(x, y, dot, 0, TAU);
 		g.fillStyle = vertex.color;
 		g.fill();
 	}

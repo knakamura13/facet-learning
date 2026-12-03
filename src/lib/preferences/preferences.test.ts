@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_PREFERENCES,
 	PREFERENCES_KEY,
-	THEME_COLOR,
 	loadPreferences,
 	readPreferences,
-	resolveTheme,
 	savePreferences,
 	type PreferenceStore
 } from './preferences';
@@ -36,7 +33,6 @@ describe('readPreferences', () => {
 			sound: false,
 			haptics: false,
 			checkOnTap: false,
-			theme: 'system',
 			hintsSeen: []
 		});
 	});
@@ -44,13 +40,13 @@ describe('readPreferences', () => {
 	it('keeps valid fields and drops the rest', () => {
 		expect(
 			readPreferences(
+				// `theme` was a preference until the old pages went (#224). A stored one is dropped.
 				JSON.stringify({ sound: true, haptics: 'yes', checkOnTap: true, theme: 'dark', extra: 1 })
 			)
 		).toEqual({
 			sound: true,
 			haptics: false,
 			checkOnTap: true,
-			theme: 'dark',
 			hintsSeen: []
 		});
 	});
@@ -88,9 +84,9 @@ describe('the depth preference', () => {
 describe('loadPreferences and savePreferences', () => {
 	it('round-trips through a store', () => {
 		const store = memoryStore();
-		const saved = { sound: true, haptics: true, checkOnTap: true, theme: 'light' as const, hintsSeen: ['tapToCheck' as const] };
+		const saved = { sound: true, haptics: true, checkOnTap: true, hintsSeen: ['tapToCheck' as const] };
 		savePreferences(store, saved);
-		expect(store.getItem(PREFERENCES_KEY)).toContain('"theme":"light"');
+		expect(store.getItem(PREFERENCES_KEY)).toContain('"checkOnTap":true');
 		expect(loadPreferences(store)).toEqual(saved);
 	});
 
@@ -106,30 +102,5 @@ describe('loadPreferences and savePreferences', () => {
 		};
 		expect(loadPreferences(broken)).toEqual(DEFAULT_PREFERENCES);
 		expect(() => savePreferences(broken, DEFAULT_PREFERENCES)).not.toThrow();
-	});
-});
-
-describe('resolveTheme', () => {
-	it('follows the system only for the system choice', () => {
-		expect(resolveTheme('system', true)).toBe('dark');
-		expect(resolveTheme('system', false)).toBe('light');
-		expect(resolveTheme('light', true)).toBe('light');
-		expect(resolveTheme('dark', false)).toBe('dark');
-	});
-});
-
-describe('theme colors', () => {
-	it('publishes a light and a dark theme color in the page and the manifest', () => {
-		const html = readFileSync('src/app.html', 'utf8');
-		const manifest = readFileSync('static/manifest.webmanifest', 'utf8');
-		const boot = readFileSync('static/theme.js', 'utf8');
-		for (const color of Object.values(THEME_COLOR)) {
-			expect(html).toContain(color);
-			expect(manifest).toContain(color);
-			expect(boot).toContain(color);
-		}
-		expect(html).toContain('(prefers-color-scheme: light)');
-		expect(html).toContain('(prefers-color-scheme: dark)');
-		expect(manifest).toContain('color_scheme_dark');
 	});
 });

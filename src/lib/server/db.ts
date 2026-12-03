@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
 
--- Append-only. seq orders events by arrival so a device can ask for "everything after N".
+-- Append-only log of attempts and skips. seq orders events by arrival so a device can ask for "everything after N".
 CREATE TABLE IF NOT EXISTS attempts (
 	user_id  integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 	id       text NOT NULL,

@@ -6,7 +6,8 @@ import { teachingBySkill } from '$lib/domain/mastery';
 import { replay } from '$lib/domain/srs';
 import type { Deck } from '$lib/content/schema';
 import type { Attempt } from '$lib/storage/types';
-import { REVIEW_SIZE, deckProgress, reviewStatus, scheduleCounts } from './queue';
+import { examItems } from 'virtual:exam-items';
+import { reviewStatus, scheduleCounts } from './queue';
 
 function deck(id: string, questionIds: string[], heading?: string): Deck {
 	return {
@@ -56,22 +57,34 @@ describe('reviewStatus', () => {
 	const decks = [deck('alpha', ['a1', 'a2']), deck('beta', ['b1'])];
 
 	it('has nothing scheduled before any attempt', () => {
-		expect(reviewStatus(decks, [], '2026-10-10')).toEqual({ dueCount: 0, entries: [], nextInDays: null });
+		expect(reviewStatus(decks, [], '2026-10-10')).toEqual({ dueCount: 0, entries: [] });
 	});
 
-	it("offers a skill's missed question the day it was missed, only in a sitting limited to that skill (#207)", () => {
+	it('holds a missed question the day it was missed, in the count too, until it is answered right (#217)', () => {
 		const missed = [attempt('alpha', 'a1', '2026-10-10', false)];
-		const only = new Set(['alpha/a1', 'alpha/a2']);
-		expect(reviewStatus(decks, missed, '2026-10-10', { only }).entries).toEqual([]);
-		const early = new Set(['alpha/a1']);
-		expect(reviewStatus(decks, missed, '2026-10-10', { only, early }).entries.map((entry) => entry.question.id)).toEqual(['a1']);
-		// The everyday Review queue is unchanged.
-		expect(reviewStatus(decks, missed, '2026-10-10', { early }).entries).toEqual([]);
+		expect(reviewStatus(decks, missed, '2026-10-10').entries.map((entry) => entry.question.id)).toEqual(['a1']);
+		expect(scheduleCounts(decks, missed, '2026-10-10')).toEqual({ dueCount: 1 });
+		// A skill's Review holds it as well (#207), and another skill's does not.
+		expect(reviewStatus(decks, missed, '2026-10-10', { only: new Set(['alpha/a1', 'alpha/a2']) }).dueCount).toBe(1);
+		expect(reviewStatus(decks, missed, '2026-10-10', { only: new Set(['beta/b1']) }).dueCount).toBe(0);
+		// A same-day retry answered right clears the miss; the schedule still counts the day's first answer.
+		const retried = [...missed, attempt('alpha', 'a1', '2026-10-10')];
+		expect(reviewStatus(decks, retried, '2026-10-10')).toMatchObject({ dueCount: 0, entries: [] });
+		expect(scheduleCounts(decks, retried, '2026-10-10')).toEqual({ dueCount: 0 });
 	});
 
-	it('is not due on the day of the attempt, and says when the next one is', () => {
+	it('holds a question missed on a later same-day retry, after the due cards', () => {
+		const log = [
+			attempt('beta', 'b1', '2026-10-01'),
+			attempt('alpha', 'a1', '2026-10-10'),
+			attempt('alpha', 'a1', '2026-10-10', false)
+		];
+		expect(reviewStatus(decks, log, '2026-10-10').entries.map((entry) => entry.question.id)).toEqual(['b1', 'a1']);
+	});
+
+	it('is not due on the day of the attempt', () => {
 		const status = reviewStatus(decks, [attempt('alpha', 'a1', '2026-10-10')], '2026-10-10');
-		expect(status).toMatchObject({ dueCount: 0, entries: [], nextInDays: 1 });
+		expect(status).toMatchObject({ dueCount: 0, entries: [] });
 	});
 
 	it('collects due questions from every deck, most overdue first', () => {
@@ -83,7 +96,6 @@ describe('reviewStatus', () => {
 		const status = reviewStatus(decks, attempts, '2026-10-10');
 		expect(status.dueCount).toBe(3);
 		expect(status.entries.map((e) => `${e.deckId}/${e.question.id}`)).toEqual(['alpha/a1', 'beta/b1', 'alpha/a2']);
-		expect(status.nextInDays).toBe(0);
 	});
 
 	it('brings back a missed question the next day', () => {
@@ -91,12 +103,12 @@ describe('reviewStatus', () => {
 		expect(status.entries.map((e) => e.question.id)).toEqual(['a1']);
 	});
 
-	it('limits a sitting to the most overdue, but reports the full count', () => {
+	it('runs every due question, most overdue first, with no sitting limit (#217)', () => {
 		const many = deck('many', Array.from({ length: 14 }, (_, i) => `m${String(i).padStart(2, '0')}`));
 		const attempts = many.questions.map((q, i) => attempt('many', q.id, `2026-09-${String(i + 1).padStart(2, '0')}`));
 		const status = reviewStatus([many], attempts, '2026-10-10');
 		expect(status.dueCount).toBe(14);
-		expect(status.entries).toHaveLength(REVIEW_SIZE);
+		expect(status.entries).toHaveLength(14);
 		expect(status.entries[0].question.id).toBe('m00');
 	});
 
@@ -125,27 +137,10 @@ describe('reviewStatus limited to some questions', () => {
 	});
 });
 
-describe('deckProgress', () => {
-	const decks = [deck('alpha', ['a1', 'a2', 'a3']), deck('beta', ['b1'])];
-
-	it('counts seen, learned, and due per deck', () => {
-		const attempts = [
-			// a1: good twice, so it is scheduled 3 days out: learned, not due on the 12th.
-			attempt('alpha', 'a1', '2026-10-10'),
-			attempt('alpha', 'a1', '2026-10-11'),
-			// a2: answered once, due the next day.
-			attempt('alpha', 'a2', '2026-10-11')
-		];
-		const progress = deckProgress(decks, attempts, '2026-10-12');
-		expect(progress.get('alpha')).toEqual({ seen: 2, learned: 1, due: 1 });
-		expect(progress.get('beta')).toEqual({ seen: 0, learned: 0, due: 0 });
-	});
-});
-
 describe('scheduleCounts', () => {
 	const decks = [deck('alpha', ['a1', 'a2']), deck('beta', ['b1'])];
 
-	it('agrees with reviewStatus on what is due and when the next question is', () => {
+	it('agrees with reviewStatus on what is due', () => {
 		const attempts = [
 			attempt('beta', 'b1', '2026-10-05'),
 			attempt('alpha', 'a1', '2026-10-01'),
@@ -153,15 +148,12 @@ describe('scheduleCounts', () => {
 		];
 		for (const today of ['2026-10-03', '2026-10-10']) {
 			const full = reviewStatus(decks, attempts, today);
-			expect(scheduleCounts(decks, attempts, today)).toEqual({ dueCount: full.dueCount, nextInDays: full.nextInDays });
+			expect(scheduleCounts(decks, attempts, today)).toEqual({ dueCount: full.dueCount });
 		}
 	});
 
 	it('ignores attempts on questions that no longer exist', () => {
-		expect(scheduleCounts(decks, [attempt('gone', 'x', '2026-10-01')], '2026-10-10')).toEqual({
-			dueCount: 0,
-			nextInDays: null
-		});
+		expect(scheduleCounts(decks, [attempt('gone', 'x', '2026-10-01')], '2026-10-10')).toEqual({ dueCount: 0 });
 	});
 });
 
@@ -175,8 +167,8 @@ describe('questions saved with Review later', () => {
 		const saved = [ref('alpha', 'a1'), ref('beta', 'b1')];
 		const status = reviewStatus(decks, attempts, '2026-10-10', { saved });
 		expect(ids(status)).toEqual(['alpha/a1', 'beta/b1']);
-		expect(status).toMatchObject({ dueCount: 2, nextInDays: 0 });
-		expect(scheduleCounts(decks, attempts, '2026-10-10', saved)).toEqual({ dueCount: 2, nextInDays: 0 });
+		expect(status).toMatchObject({ dueCount: 2 });
+		expect(scheduleCounts(decks, attempts, '2026-10-10', saved)).toEqual({ dueCount: 2 });
 	});
 
 	it('leads the sitting in the order saved, ahead of due cards, and counts a due one once', () => {
@@ -184,7 +176,6 @@ describe('questions saved with Review later', () => {
 		const status = reviewStatus(decks, attempts, '2026-10-10', { saved: [ref('beta', 'b1'), ref('alpha', 'a2')] });
 		expect(ids(status)).toEqual(['beta/b1', 'alpha/a2', 'alpha/a1']);
 		expect(status.dueCount).toBe(3);
-		expect(reviewStatus(decks, attempts, '2026-10-10', { saved: [ref('beta', 'b1')], limit: 1 }).entries).toHaveLength(1);
 	});
 
 	it('skips a saved question that no longer exists or is outside the sitting', () => {
@@ -202,7 +193,37 @@ describe('questions saved with Review later', () => {
 		expect(ids(reviewStatus(decks, attempts, '2026-10-10', { saved }))).toEqual(['alpha/a3', 'alpha/a1']);
 		const answered = [...attempts, attempt('alpha', 'a3', '2026-10-10')];
 		expect(ids(reviewStatus(decks, answered, '2026-10-10', { saved: [] }))).toEqual(['alpha/a1']);
-		expect(scheduleCounts(decks, answered, '2026-10-10', [])).toEqual({ dueCount: 1, nextInDays: 0 });
+		expect(scheduleCounts(decks, answered, '2026-10-10', [])).toEqual({ dueCount: 1 });
+	});
+});
+
+// Kyle, 2026-12-01 (#218): exam items are answered only on the exam page. A sitting begun today is
+// the day's sitting, so Review must never ask one, or count one.
+describe('exam items', () => {
+	const [exam] = examItems;
+	const [examDeck, examQuestion] = exam!.split('/') as [string, string];
+	const decks = [deck(examDeck, [examQuestion, 'not-an-exam-item'])];
+	const keys = (status: ReturnType<typeof reviewStatus>) => status.entries.map((e) => `${e.deckId}/${e.question.id}`);
+
+	it('never joins Review or its count, missed, due or saved', () => {
+		const missed = [attempt(examDeck, examQuestion, '2026-10-10', false), attempt(examDeck, 'not-an-exam-item', '2026-10-10', false)];
+		expect(keys(reviewStatus(decks, missed, '2026-10-10'))).toEqual([`${examDeck}/not-an-exam-item`]);
+		expect(scheduleCounts(decks, missed, '2026-10-10').dueCount).toBe(1);
+
+		const due = [attempt(examDeck, examQuestion, '2026-10-01')];
+		expect(reviewStatus(decks, due, '2026-10-10')).toEqual({ dueCount: 0, entries: [] });
+		const saved = [{ deckId: examDeck, questionId: examQuestion }];
+		expect(scheduleCounts(decks, [], '2026-10-10', saved)).toEqual({ dueCount: 0 });
+	});
+
+	it('so a Review sitting never begins the day\'s exam sitting', () => {
+		const pool = examItems.map((key) => {
+			const [deckId, questionId] = key.split('/') as [string, string];
+			return { deckId, questionId };
+		});
+		const missedYesterday = pool.slice(0, 5).map((ref) => attempt(ref.deckId, ref.questionId, '2026-10-09', false));
+		const sittingDecks = [...new Set(pool.map((ref) => ref.deckId))].map((id) => deck(id, pool.filter((ref) => ref.deckId === id).map((ref) => ref.questionId)));
+		expect(reviewStatus(sittingDecks, missedYesterday, '2026-10-10').entries).toEqual([]);
 	});
 });
 
@@ -295,6 +316,14 @@ describe('fresh review variants', () => {
 		expect(status.entries.every((entry) => !entry.reviewOf)).toBe(true);
 	});
 
+	it('asks a missed question as itself, so answering it right is what clears the miss', () => {
+		// The day's first answer was right, so the card reads correct, but a retry missed it.
+		const log = [attempt('alpha', 'a1', '2026-10-08'), attempt('alpha', 'a1', '2026-10-10'), attempt('alpha', 'a1', '2026-10-10', false)];
+		const status = reviewStatus(decks, log, '2026-10-10', { bySkill });
+		expect(status.entries.map((entry) => entry.question.id)).toEqual(['a1']);
+		expect(status.entries[0]!.reviewOf).toBeUndefined();
+	});
+
 	it('falls back when siblings are due or have already been seen today', () => {
 		const log = [
 			attempt('beta', 'older', '2026-10-07', false),
@@ -316,6 +345,5 @@ describe('fresh review variants', () => {
 		expect(status.dueCount).toBe(1);
 		expect(status.entries.map((entry) => entry.question.id)).toEqual(['older']);
 		expect(scheduleCounts(shown, log, '2026-10-10').dueCount).toBe(1);
-		expect(deckProgress(shown, log, '2026-10-10').get('alpha')).toEqual({ seen: 1, learned: 0, due: 1 });
 	});
 });

@@ -279,3 +279,34 @@ export async function playThrough(page: Page, deckId: string, miss: (index: numb
 /** How many numbered steps a worked example has. */
 export const exampleSteps = (markdown: string) =>
 	markdownBlocks(markdown).reduce((count, block) => count + (block.kind === 'steps' ? block.steps.length : 0), 0);
+
+/**
+ * A result screen's score ring as frame 30809 draws it (#219): an 88.4 ring 7.8 wide in a 98.8 box,
+ * which keeps the frame's 14 above and 20 below. A short score never grows it.
+ */
+export async function expectScoreRing(page: Page) {
+	const ring = page.locator('svg.ring');
+	const box = (await ring.boundingBox())!;
+	expect(box.width).toBeCloseTo(98.8, 1);
+	expect(box.height).toBeCloseTo(98.8, 1);
+	// A path's box is its center line, so the stroke adds half its width on each side.
+	const stroke = Number(await ring.locator('.segment').first().getAttribute('stroke-width'));
+	expect(stroke).toBeCloseTo(7.8, 2);
+	const segments = await ring.locator('.segment').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()));
+	const outer = Math.max(...segments.map((one) => one.right)) - Math.min(...segments.map((one) => one.left)) + stroke;
+	expect(outer).toBeCloseTo(88.4, 0);
+	expect(Number(await ring.locator('.core').getAttribute('r'))).toBeCloseTo(36.4, 2);
+}
+
+/** A miss row's type in frames 6443 and 30809: the question 16/24 SemiBold, the pick and answer 15/22. */
+export async function expectMissType(page: Page) {
+	const row = page.getByRole('list', { name: 'Missed questions' }).getByRole('listitem').first();
+	const question = row.locator('.question');
+	await expect(question).toHaveCSS('font-size', '16px');
+	await expect(question).toHaveCSS('line-height', '24px');
+	await expect(question).toHaveCSS('font-weight', '600');
+	for (const line of await row.locator('.line:not(.follow-up)').all()) {
+		await expect(line).toHaveCSS('font-size', '15px');
+		await expect(line).toHaveCSS('line-height', '22px');
+	}
+}

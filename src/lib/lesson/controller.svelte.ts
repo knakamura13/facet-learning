@@ -1,11 +1,9 @@
 import { isChoiceQuestion, isDragPointersQuestion } from '$lib/content/schema';
 import {
 	advance,
-	answersOnTap,
 	check,
 	isFinished,
 	isPristine,
-	progress,
 	select,
 	summarize,
 	view,
@@ -13,7 +11,6 @@ import {
 } from '$lib/domain/lesson';
 import { movePointer } from '$lib/domain/drag';
 import type { Rng } from '$lib/domain/shuffle';
-import { preferences } from '$lib/preferences/store.svelte';
 import { getRepository, type Flag } from '$lib/storage';
 import { account, syncSoon } from '$lib/sync/store.svelte';
 
@@ -95,11 +92,12 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		get pristine() {
 			return isPristine(state);
 		},
-		get progress() {
-			return progress(state);
-		},
 		get selectedId() {
 			return state.selected;
+		},
+		/** The planned questions in order, one per progress segment. */
+		get cards() {
+			return state.plan.map((planned) => ({ deckId: planned.deckId, questionId: planned.question.id }));
 		},
 		/** Changes whenever the learner reaches a new question or follow-up, or a trace's next step. */
 		get stepKey() {
@@ -108,10 +106,6 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		/** Like `stepKey`, but a trace's steps share it: they stack on one screen. */
 		get questionKey() {
 			return `${state.cursor}:${state.stage}`;
-		},
-		/** Flags created or updated during this run, for the summary. */
-		get flags() {
-			return sessionFlags;
 		},
 		/** A human label for what a flag on the current screen would refer to. */
 		get flagLabel() {
@@ -147,10 +141,9 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 			saves += 1;
 			syncSoon();
 		},
-		/** `atOnce` lets a screen decide whether this pick is also the answer; otherwise the old UI's rule applies. */
-		select(optionId: string, atOnce?: boolean) {
-			const immediate = atOnce ?? (screen ? answersOnTap(screen.format, preferences.checkOnTap) : false);
-			state = select(state, optionId, immediate);
+		/** `atOnce`: whether this pick is also the answer (Check on tap, or a format that always answers on tap). */
+		select(optionId: string, atOnce: boolean) {
+			state = select(state, optionId, atOnce);
 		},
 		/** Moves one pointer of a drag question. The answer is every pointer's cell, checked on Check. */
 		place(name: string, at: number) {

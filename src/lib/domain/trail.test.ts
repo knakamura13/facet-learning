@@ -64,6 +64,21 @@ describe('lessonTrail', () => {
 		expect(slipped).toMatchObject({ id: 'exact', mastered: false });
 	});
 
+	it('counts a skipped lesson as done in the trail, and stops once an answer on it comes after the skip (#210)', () => {
+		const skippable: Curriculum = {
+			...curriculum,
+			branches: [
+				{
+					...curriculum.branches[0]!,
+					paths: curriculum.branches[0]!.paths.map((one) => (one.id === 'exact' ? { ...one, skippable: true as const } : one))
+				}
+			]
+		};
+		const skip = { id: 's1', at: '2026-01-01T00:00:00.000Z', skip: { kind: 'path' as const, id: 'exact' } };
+		expect(lessonTrail(skippable, [skip], 'boundary-deck', '', 'deep').earlier[1]).toMatchObject({ id: 'exact', mastered: true });
+		expect(lessonTrail(skippable, [skip, attempt('exact', false)], 'boundary-deck', '', 'deep').earlier[1]).toMatchObject({ id: 'exact', mastered: false });
+	});
+
 	it('is no one path for a deck that mixes paths: its branch, then the deck', () => {
 		const mixed: Curriculum = {
 			...curriculum,

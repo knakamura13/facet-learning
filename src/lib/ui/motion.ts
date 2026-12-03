@@ -93,3 +93,28 @@ export function summaryTimeline(earlierCount: number, questions: number) {
 		misses: segments + Math.max(0, questions - 1) * 45 + step
 	};
 }
+
+/**
+ * The split result's motion, in ms (Lesson decisions log, desktop result screens, 2026-11-28): the
+ * title appears centered at 32 over 500, holds 500, then moves to rest at 24 over 400; then each card
+ * rises 8px over 200, 500 apart, and its tree node lights with it; the score appears when the first
+ * card starts, with no count-up; the buttons enter 300 after the last card, over 500. The tree fades in
+ * while the title moves, as in the Result Layout Lab. With Reduce effects the screen fades in over 150.
+ */
+export const RESULT_MOTION = { titleIn: 500, hold: 500, titleMove: 400, card: 200, stagger: 500, buttonsDelay: 300, buttons: 500 } as const;
+
+export function resultTimeline(cards: number) {
+	const m = RESULT_MOTION;
+	const titleMove = m.titleIn + m.hold;
+	const first = titleMove + m.titleMove;
+	const card = (index: number) => first + index * m.stagger;
+	// The last card has risen: nodes no card names (a passed path, the paths it opened) light here.
+	const risen = card(Math.max(0, cards - 1)) + m.card;
+	return {
+		titleMove,
+		first,
+		card,
+		lightAt: (index: number) => (index < cards ? card(index) : risen),
+		buttons: risen + m.buttonsDelay
+	};
+}

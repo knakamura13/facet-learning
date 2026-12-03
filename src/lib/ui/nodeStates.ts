@@ -3,8 +3,11 @@
  * place, so the three never disagree. Derived from the tree view, nothing stored.
  *
  * - Locked when its path waits on a prerequisite, or the skill waits on another path.
+ * - Skipped ('I know this', #210) reads as an outlined check on a skill or checkpoint, and counts as
+ *   done for gating; an attempt after the skip lets the log decide again (mastery.ts).
  * - Missed (rose '!') when its latest answer was wrong, or a sitting failed today tests it.
- * - A checkpoint failed today reads failed until tomorrow, when a retake can count.
+ * - A checkpoint failed today, or left partway today (#218), reads failed until tomorrow, when a
+ *   retake can count.
  * - A checkpoint with no exam item at this level cannot be sat and counts as passed.
  */
 import type { CheckpointView, PathView, SkillView } from '$lib/domain/mastery';
@@ -17,13 +20,27 @@ export function retestSkills(path: PathView): Set<string> {
 
 export function skillNodeState(skill: SkillView, pathLocked: boolean, retest: ReadonlySet<string>): NodeState {
 	if (pathLocked || skill.lockedBy.length > 0) return 'locked';
+	// A sitting failed today names the skills to review, skipped or not, so '!' comes first.
 	if (skill.missed || retest.has(skill.id)) return 'missed';
+	if (skill.skipped) return 'skipped';
 	if (skill.state === 'mastered') return 'mastered';
 	return skill.state === 'practicing' ? 'practicing' : 'open';
 }
 
+/**
+ * Where a skill's lesson is, or null when its path has no deck for it. A skipped skill's Start
+ * carries `?skill=`, so the lesson keeps its own questions in order instead of saving them for last:
+ * starting it is the undo (#210).
+ */
+export function skillLessonHref(skill: SkillView): string | null {
+	const deck = skill.decks[0];
+	if (!deck) return null;
+	return skill.skipped ? `/play/${deck.deckId}?skill=${skill.id}` : `/play/${deck.deckId}`;
+}
+
 export function checkpointNodeState(checkpoint: CheckpointView, pathLocked: boolean): CheckpointState {
 	if (pathLocked) return 'locked';
+	if (checkpoint.skipped) return 'skipped';
 	if (checkpoint.failedToday) return 'failed';
 	if (checkpoint.state === 'passed' || checkpoint.sitting === 0) return 'passed';
 	return checkpoint.state === 'available' ? 'available' : 'sealed';

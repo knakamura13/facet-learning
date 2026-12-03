@@ -54,6 +54,17 @@ describe('ringArcs', () => {
 		expect(ringArcs(31, 0)).toEqual([]);
 		expect(ringArcs(31, 1)[0]).toContain(' 1 1 ');
 	});
+
+	it('keeps every arc shorter than its share of the ring, even for a long Review', () => {
+		for (const count of [8, 40, 100]) {
+			for (const arc of ringArcs(31, count)) {
+				const [x1, y1, , , , , , x2, y2] = arc.replace(/[MA]/g, ' ').trim().split(/\s+/).map(Number);
+				const span = (Math.atan2(y2!, x2!) - Math.atan2(y1!, x1!) + 4 * Math.PI) % (2 * Math.PI);
+				expect(span).toBeGreaterThan(0);
+				expect(span).toBeLessThan((2 * Math.PI) / count);
+			}
+		}
+	});
 });
 
 describe('fitLeaf', () => {

@@ -3,7 +3,7 @@ import { loadCurriculum } from '$lib/content/loadCurriculum';
 import { projectCurriculum, type BranchView, type CheckpointView, type PathView, type SkillState, type SkillView, type TreeView } from '$lib/domain/mastery';
 import { BRANCH_COLORS, ROLE } from './tokens';
 import { layoutTree, withPlanned, type TreeSource } from './treeLayout';
-import { EDGE_ALPHA, EDGE_WIDTH, PLANNED_DASH, TRUNK_WIDTH, treeScene } from './treeScene';
+import { EDGE_ALPHA, EDGE_WIDTH, PEEK_ALPHA, PLANNED_DASH, TRUNK_WIDTH, treeScene } from './treeScene';
 
 // A small tree: Foundations has a, b (after a) and c (after a, and z from the other branch); the
 // other branch has z.
@@ -27,10 +27,10 @@ const source: TreeSource = {
 };
 const layout = layoutTree(withPlanned(source));
 
-const skill = (id: string, state: SkillState, due = 0, missed = false) => ({ id, title: id.toUpperCase(), state, due, missed, lockedBy: [] }) as unknown as SkillView;
+const skill = (id: string, state: SkillState, due = 0, missed = false, skipped = false) => ({ id, title: id.toUpperCase(), state, due, missed, skipped, lockedBy: [] }) as unknown as SkillView;
 const path = (id: string, skills: SkillView[], extra: Partial<PathView> = {}) =>
 	({ id, title: id.toUpperCase(), after: [], main: skills, forks: [], checkpoints: [], ...extra }) as unknown as PathView;
-const gate = (id: string, state: CheckpointView['state']) => ({ id, title: id.toUpperCase(), state }) as CheckpointView;
+const gate = (id: string, state: CheckpointView['state'], skipped = false) => ({ id, title: id.toUpperCase(), state, skipped }) as CheckpointView;
 const after = (id: string, cleared: boolean) => ({ id, cleared }) as PathView['after'][number];
 const viewOf = (paths: Record<string, PathView[]>): TreeView =>
 	({ branches: Object.entries(paths).map(([id, list]) => ({ id, title: id, paths: list }) as unknown as BranchView) }) as unknown as TreeView;
@@ -212,5 +212,73 @@ describe('treeScene, the real curriculum', () => {
 		expect(real.nodes.some((one) => one.glow)).toBe(false);
 		expect(real.radar.every((axis) => axis.value === 0)).toBe(true);
 		expect(real.radar.some((axis) => axis.branchId === 'role-specific')).toBe(false);
+	});
+});
+
+describe('treeScene, skipped (#210)', () => {
+	// a is skipped whole (Growth rates' case), b waits on it and is open, and c skips only a primer.
+	const skippedView = viewOf({
+		foundations: [
+			path('a', [skill('a1', 'mastered', 0, false, true), skill('a2', 'mastered', 0, false, true)], { skipped: true, checkpoints: [gate('ax', 'passed', true)] }),
+			path('b', [skill('b1', 'unexplored')], { after: [after('a', true)] }),
+			path('c', [skill('c1', 'mastered', 0, false, true), skill('c2', 'unexplored')], { after: [after('a', true)] })
+		]
+	});
+
+	it('draws the skipped path, its skills and its checkpoint outlined, and none of them glowing', () => {
+		const scene = treeScene(layout, skippedView, 'a');
+		expect(['path:a', 'skill:a1', 'skill:a2', 'checkpoint:ax'].map((key) => scene.byKey.get(key)!.state)).toEqual(['skipped', 'skipped', 'skipped', 'skipped']);
+		expect(['path:a', 'skill:a1', 'skill:a2', 'checkpoint:ax'].some((key) => scene.byKey.get(key)!.glow)).toBe(false);
+		expect(scene.byKey.get('path:a')!.label).toBe('A, Skipped');
+		expect(scene.byKey.get('checkpoint:ax')!.label).toBe('AX, Skipped');
+	});
+
+	it('lights the edge into a skipped node like a done one, and the path after it counts as open and started', () => {
+		const scene = treeScene(layout, skippedView);
+		expect(scene.edges.find((edge) => edge.edge.to === 'path:a')).toMatchObject({ color: teal, alpha: EDGE_ALPHA.done });
+		expect(scene.byKey.get('path:b')!.state).toBe('open');
+		// Skipping only a primer starts the path: it is practicing, not outlined as skipped.
+		expect(scene.byKey.get('path:c')!.state).toBe('practicing');
+		expect(scene.byKey.get('path:c')!.glow).toBe(true);
+	});
+
+	it('reads a branch whose paths are all mastered or skipped as done, as the radar counts it', () => {
+		const done = viewOf({
+			foundations: [
+				path('a', [skill('a1', 'mastered')], { checkpoints: [gate('ax', 'passed')] }),
+				path('b', [skill('b1', 'mastered', 0, false, true)], { skipped: true, after: [after('a', true)] })
+			]
+		});
+		const scene = treeScene(layout, done);
+		expect(scene.byKey.get('path:b')!.state).toBe('skipped');
+		expect(scene.byKey.get('branch:foundations')!.state).toBe('mastered');
+		expect(scene.radar.find((axis) => axis.branchId === 'foundations')!.value).toBe(1);
+	});
+
+	it('lets a path that is no longer wholly skipped fall back to the rules for its skills', () => {
+		const partly = viewOf({
+			foundations: [path('a', [skill('a1', 'practicing'), skill('a2', 'mastered', 0, false, true)], { skipped: false, checkpoints: [gate('ax', 'passed', true)] })]
+		});
+		const scene = treeScene(layout, partly, 'a');
+		expect(['path:a', 'skill:a1', 'skill:a2', 'checkpoint:ax'].map((key) => scene.byKey.get(key)!.state)).toEqual(['practicing', 'practicing', 'skipped', 'skipped']);
+	});
+});
+
+describe('treeScene, peek (2026-12-01)', () => {
+	it("draws a peeked path's skills and checkpoint as a ghost, with their lines", () => {
+		const scene = treeScene(layout, view, null, 'a', { peek: 'a' });
+		const ghosts = scene.nodes.filter((one) => one.node.pathId === 'a' && one.node.kind !== 'path');
+		expect(ghosts.map((one) => one.node.key).sort()).toEqual(['checkpoint:ax', 'skill:a1', 'skill:a2']);
+		expect(ghosts.every((one) => one.opacity === PEEK_ALPHA)).toBe(true);
+		const lines = scene.edges.filter((edge) => edge.edge.kind === 'inPath');
+		expect(lines.length).toBeGreaterThan(0);
+		expect(lines.every((edge) => edge.opacity === PEEK_ALPHA)).toBe(true);
+		// The path itself stays as it is.
+		expect(scene.byKey.get('path:a')!.opacity).toBeUndefined();
+	});
+
+	it('shows no ghost while a path is open', () => {
+		const scene = treeScene(layout, view, 'b', null, { peek: 'a' });
+		expect(scene.nodes.some((one) => one.node.pathId === 'a' && one.node.kind !== 'path')).toBe(false);
 	});
 });

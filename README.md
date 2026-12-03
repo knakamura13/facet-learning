@@ -6,48 +6,42 @@ Each question asks for a pattern, a complexity, or an output. Pick wrongly and t
 
 Live: https://facetlearning.app
 
-Status: early. Sixteen decks, spaced review, weak spots, path and branch practice, a progress screen, offline support, and optional Google sign-in that syncs progress between devices automatically.
+Status: early. A branching skill tree of paths with lessons, checkpoint exams, spaced review, path and branch practice, offline support, and optional Google sign-in that syncs progress between devices automatically.
 
 ## The lesson loop
 
-1. Pick an option and press **Check**.
-2. Right: a green sheet explains why. **Continue**.
-3. Wrong: a red sheet shows the right answer. **See why again** opens the explanation for the option you picked and for the right one. **Continue** opens the follow-up written for the option you picked, with the original problem pinned above it.
-4. The follow-up gets the same Check and feedback. A missed follow-up shows the answer and its explanation and moves on. Follow-ups do not have follow-ups.
-5. The summary lists misses and follow-up results. The flag icon on any feedback sheet saves a bad question, and Settings lists the flags and links each to a prefilled GitHub issue.
+1. Pick an answer and press **Check**. With **Check on tap** on in Settings, a multiple-choice pick is the answer, and tap-cell and step-trace questions always answer on tap.
+2. The footer becomes the feedback panel: **Correct** or **Not quite**. **Continue**.
+3. A wrong pick opens the follow-up written for that pick, with a recap of the question above it. Follow-ups do not have follow-ups.
+4. The '...' menu on a question saves it for **Review later** or flags it. Settings lists the flags and links each to a prefilled GitHub issue.
 
 ## Finding your way
 
-Every page outside a lesson has a top bar. The app name goes home, and the menu button opens a drawer with every section, the review and weak-spot counts, a link to Settings, and the install prompt. Settings holds the sound, haptics, Check on tap, shortcut and Reduce effects switches, the Depth level, the flagged questions, and sign-in. A lesson has no top bar, so leaving one uses the lesson's own control, which asks first.
+The home screen is the skill tree, and node states are the only progress display. Tap a path for its sheet (a card on desktop and landscape), which lists its skills and checkpoints and offers the next step. Tap a branch for that branch's Practice. The header holds Search, which opens the tree as a list with a search field (also the keyboard and screen-reader alternative to the canvas), and the Review count. The map's controls hold zoom and Settings. Settings holds the sound, haptics, Check on tap, shortcut and Reduce effects switches, the Depth level, the flagged questions, and sign-in. A lesson has its own top bar, and its quit control asks first once anything has been answered.
 
-Single-key shortcuts are on by default: 1 to 9 choose an answer in a lesson, and `/` moves to the filter on the Decks page. Settings turns them off.
+Single-key shortcuts are on by default: 1 to 9 choose an answer in a lesson. Settings turns them off.
 
 ## Spaced review
 
-Every question you answer enters a schedule, and the home screen shows a **Review** card with what is due today (the ten most overdue per sitting). A review runs through the same lesson loop, follow-ups included.
+Every question you answer enters a schedule, and the tree's header shows a **Review** count of what is due today. A Review session runs every due question, every question saved with 'Review later', and every question whose latest answer was wrong (a miss is always due, so weak spots fold into Review), on the same lesson screen, follow-ups included.
 
 - **Grading is by outcome.** Right first try is *good*. Wrong, then the follow-up right, is *hard*. Wrong twice is *again*. Speed is ignored.
 - **The first attempt of the day counts.** Retaking a deck the same day is logged but does not move the schedule.
 - **Intervals** follow the SM-2 family from learning-korean: 1 day, 3 days, then growing by the question's ease, capped at a year. *Again* resets to tomorrow.
-- **The schedule is derived, never stored.** `src/lib/domain/srs.ts` replays the attempt log, so every device that holds the same attempts shows the same Review card. It is pure and takes the clock as a parameter.
-- The home screen shows the day streak and the next deck to study. The Decks page shows progress for every deck, and the summary says when the next review is due.
+- **The schedule is derived, never stored.** `src/lib/domain/srs.ts` replays the attempt log, so every device that holds the same attempts shows the same Review count. It is pure and takes the clock as a parameter.
 
-## More ways to practice
+## Path and branch practice
 
-- **Weak spots** (`/weak`): replays the questions you have failed most often (wrong, then the follow-up wrong too), up to ten, whether or not they are due. Ties go to the most recent miss.
-- **Practice** (`/practice?path=<id>` or `/practice?branch=<id>`): up to ten questions across the skills of one path or one branch of the tree, nothing needs to be due. It draws from skills you have started, spread across them, least recently practiced first. The rules are in `src/lib/review/practice.ts`.
-- **Progress** (`/progress`): a calendar of the last twelve weeks, plus streak, first-try accuracy, and learned counts per topic tag and per deck.
-
-All three run through the same lesson loop, follow-ups included, and every answer feeds the review schedule exactly like a deck session. They are derived from the attempt log in `src/lib/domain/stats.ts` and `src/lib/review/`, so they sync across devices with no extra storage.
+**Practice** (`/practice?path=<id>` from a finished path's sheet, or `/practice?branch=<id>` from a branch) asks up to ten questions across the skills of one path or one branch, and nothing needs to be due. It draws from skills you have started, spread across them, least recently practiced first. It runs through the same lesson loop, follow-ups included, and every answer feeds the review schedule. The rules are in `src/lib/review/practice.ts`, derived from the attempt log, so practice syncs across devices with no extra storage.
 
 ## Installable and offline
 
-The app is a PWA. `static/manifest.webmanifest` makes it installable (with Review and Weak spots shortcuts), and `src/service-worker.ts` caches the build, the static files, the prerendered pages, and the pages that render only in the browser (a lesson, review, weak spots, practice). Decks are compiled into the JavaScript, so every lesson works with no connection, and answers are saved on the device first and sync when the connection returns.
+The app is a PWA. `static/manifest.webmanifest` makes it installable (with a Review shortcut), and `src/service-worker.ts` caches the build, the static files, the prerendered pages, and the pages that render only in the browser (a lesson, an exam, review, practice). Decks are compiled into the JavaScript, so every lesson works with no connection, and answers are saved on the device first and sync when the connection returns.
 
 - Page loads go to the network first (4 second timeout) and fall back to the cache, so a deploy shows up on the next load. `/api/*` is never cached.
 - A new version takes over immediately (`skipWaiting` and `clients.claim`) and the page reloads when the worker changes, so a deploy during a lesson can reload the page. Answered questions are already saved.
 - The service worker is registered only in production builds (`src/lib/pwa/register.ts`), because in development it would cache stale modules.
-- On Android, Chromium offers an Install button. On iPhone there is no install prompt, so the menu shows "tap Share, then Add to Home Screen" until dismissed.
+- On Android, Chromium offers its own install prompt. On iPhone, Safari installs through Share, then Add to Home Screen.
 
 ## Accounts and sync
 
@@ -86,6 +80,7 @@ pnpm dev      # http://localhost:5173, also reachable on your LAN for phone test
 | `pnpm test`                  | vitest: lesson rules, scheduling, sync, schema, storage, deck validation, and the SQL against a real Postgres engine (PGlite) |
 | `pnpm test:e2e`              | builds the app, starts an in-process Postgres, and runs Playwright on desktop, Android, and iPhone, including two-device sync       |
 | `pnpm build` / `pnpm start`  | production build, then the Node server on `$PORT`                       |
+| `pnpm pilot:report <export.json>` | the pilot report (#9): each day's answers, each skill's misses and days to mastery, every exam sitting, the most-missed questions and open flags, read from an export of a learner's browser storage at the level it holds (days played at another level are approximate). `scripts/pilot-report.mjs` has the export snippet. Keep exports in `.reference/`, never in the repo |
 
 `pnpm test:e2e` runs desktop and Android (Chromium) and iPhone (WebKit) projects. Install the browsers with `pnpm exec playwright install chromium webkit`. With Chrome installed, `PW_CHANNEL=chrome pnpm test:e2e` reuses it for the Chromium projects.
 
@@ -96,12 +91,12 @@ Decks are YAML files in `content/decks/`. The build validates them, and a deck w
 ## How it is built
 
 - SvelteKit 3, Svelte 5, TypeScript, pnpm. Plain CSS with design tokens. No runtime dependencies in the client bundle beyond the framework.
-- A Vite plugin compiles `content/decks/*.yaml` into virtual modules and validates them with zod at build time: a small index of deck titles and question ids for the menu, home, decks, and progress; and one lazily loaded module per deck, so a lesson downloads only its own deck.
+- A Vite plugin compiles `content/decks/*.yaml` into virtual modules and validates them with zod at build time: a small index of deck titles and question ids for the tree and its Review count, and one lazily loaded module per deck, so a lesson downloads only its own deck.
 - The lesson is a pure state machine (`src/lib/domain/lesson.ts`) with unit tests, including randomized play over every shipped deck. Svelte wraps it in `src/lib/lesson/controller.svelte.ts`.
 - Attempts and flags are stored in `localStorage` first, so the app works offline and signed out. A signed-in device also syncs them to Postgres through `/api/sync`.
 - `/play/[deckId]` renders on the client: option order is shuffled each run, and question order depends on which questions the attempt log says were answered. Other pages are prerendered.
 - Accessibility: the target is WCAG 2.2 AA. Options are native radio buttons, dialogs are native `<dialog>` elements that keep Tab inside while open, and axe scans run in the e2e suite. Single-key shortcuts can be switched off on the Settings page.
-- Performance: each deck is its own module, so a lesson downloads one deck's content. The home screen reserves space for stored progress, and the e2e suite checks that it does not shift.
+- Performance: each deck is its own module, so a lesson downloads one deck's content.
 
 ## Deploy on Railway
 

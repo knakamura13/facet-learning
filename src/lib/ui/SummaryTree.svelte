@@ -18,7 +18,6 @@
 		results,
 		width,
 		scale,
-		nodeScale = 1,
 		t = 0
 	}: {
 		trail: LessonTrail;
@@ -27,8 +26,6 @@
 		width: number;
 		/** Px per drawing unit: 1 on a 390px phone. */
 		scale: number;
-		/** Shrinks the nodes against the spread of the path, for a large drawing on desktop. */
-		nodeScale?: number;
 		t?: number;
 	} = $props();
 
@@ -36,7 +33,7 @@
 	const timeline = $derived(summaryTimeline(trail.earlier.length, results.length));
 	// Mid-morph between the curve and the flat branch, labels step aside and return when it settles.
 	const settled = $derived(t <= 0.1 || t >= 0.99);
-	const layout = $derived(fitLeaf(trailLayout(trail.earlier.length, t), scale * nodeScale, `${right} of ${results.length}`));
+	const layout = $derived(fitLeaf(trailLayout(trail.earlier.length, t), scale, `${right} of ${results.length}`));
 	const arcs = $derived(ringArcs(layout.leaf.r - layout.leaf.ring / 2, results.length));
 	const flat = $derived(t > 0.5);
 	// The score is the summary's heading, so the drawing names only the path.
@@ -55,7 +52,7 @@
 	let formWidths = $state<number[][]>(LABEL_FORMS.map(() => []));
 	let formHeights = $state<number[][]>(LABEL_FORMS.map(() => []));
 	const placements = $derived.by(() => {
-		const scene = labelScene(layout, { scale, nodeScale, width, flat }, (index, form) => {
+		const scene = labelScene(layout, { scale, width, flat }, (index, form) => {
 			const f = LABEL_FORMS.indexOf(form);
 			return { w: formWidths[f]![index] ?? 0, h: formHeights[f]![index] ?? 0 };
 		});
@@ -93,7 +90,7 @@
 		{#each layout.edges as edge, index (index)}<path class="edge draw" style:--delay="{timeline.edge(index)}ms" d={curvePath(edge)} />{/each}
 		{#each trail.earlier as node, index (node.id)}
 			{@const placed = layout.earlier[index]!}
-			<g class="arrive" style:--delay="{timeline.node(index)}ms" transform="translate({placed.x} {placed.y}) scale({placed.scale * nodeScale})">
+			<g class="arrive" style:--delay="{timeline.node(index)}ms" transform="translate({placed.x} {placed.y}) scale({placed.scale})">
 				{#if node.kind === 'branch'}
 					<circle class="hollow" r="17" />
 					<path class="branch-mark" d="M-8 -2h16v7h-16z M-2.7 -2v7 M2.7 -2v7" />
@@ -106,7 +103,7 @@
 				{/if}
 			</g>
 		{/each}
-		<g class="arrive" style:--delay="{timeline.leaf}ms" transform="translate({layout.leaf.x} {layout.leaf.y}) scale({nodeScale})">
+		<g class="arrive" style:--delay="{timeline.leaf}ms" transform="translate({layout.leaf.x} {layout.leaf.y})">
 			<circle r={layout.leaf.r * 2.1} fill="url(#leaf-glow)" />
 			<!-- Opaque under the ring, so the edge that runs to the leaf's center never shows in a ring gap. -->
 			<circle class="ring-base" r={layout.leaf.r} />
@@ -273,20 +270,20 @@
 		font-weight: 600;
 	}
 
-	/* Sizes from the summary: 14 and 16 on a phone, larger on desktop. */
+	/* Sizes from the summary: 14 and 16. */
 	.label {
 		position: absolute;
 		color: var(--color-text-secondary);
-		font-size: var(--trail-label-size, 14px);
-		line-height: var(--trail-label-line, 20px);
+		font-size: 14px;
+		line-height: 20px;
 		font-weight: 500;
 		white-space: nowrap;
 	}
 
 	.label.current {
 		color: var(--color-text-primary);
-		font-size: var(--trail-current-size, 16px);
-		line-height: var(--trail-current-line, 24px);
+		font-size: 16px;
+		line-height: 24px;
 		font-weight: 600;
 	}
 
@@ -298,13 +295,13 @@
 	}
 
 	.label.small {
-		font-size: calc(var(--trail-label-size, 14px) - 1px);
-		line-height: calc(var(--trail-label-line, 20px) - 2px);
+		font-size: 13px;
+		line-height: 18px;
 	}
 
 	.label.current.small {
-		font-size: calc(var(--trail-current-size, 16px) - 1px);
-		line-height: calc(var(--trail-current-line, 24px) - 2px);
+		font-size: 15px;
+		line-height: 22px;
 	}
 
 	/* Flat, under the open drawer, the labels are a size smaller so they fit under their nodes. */
