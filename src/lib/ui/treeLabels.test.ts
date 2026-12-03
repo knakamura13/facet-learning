@@ -200,9 +200,9 @@ describe('path labels past 0.525', () => {
 
 describe('an opened path', () => {
 	for (const [name, box, share] of [
-		['phone, above the sheet', PHONE_ABOVE_SHEET, 0.94],
-		['landscape', LANDSCAPE, 0.98],
-		['desktop', DESKTOP, 0.98]
+		['phone, above the sheet', PHONE_ABOVE_SHEET, 0.97],
+		['landscape', LANDSCAPE, 0.99],
+		['desktop', DESKTOP, 0.99]
 	] as const) {
 		it(`labels its node and nearly every skill and checkpoint at zoom ${PATH_ZOOM}, clear of everything (${name})`, () => {
 			const placements: Map<string, Placement | null>[] = [];
