@@ -76,7 +76,7 @@ pnpm dev      # http://localhost:5173, also reachable on your LAN for phone test
 
 | Command                      | What it does                                                            |
 | ---------------------------- | ----------------------------------------------------------------------- |
-| `pnpm check`                 | svelte-check, plus a type-check of `.railway/railway.ts`                |
+| `pnpm check`                 | svelte-check, plus type-checks of `.railway/railway.ts` and the e2e specs |
 | `pnpm test`                  | vitest: lesson rules, scheduling, sync, schema, storage, deck validation, and the SQL against a real Postgres engine (PGlite) |
 | `pnpm test:e2e`              | builds the app, starts an in-process Postgres, and runs Playwright on desktop, Android, and iPhone, including two-device sync       |
 | `pnpm build` / `pnpm start`  | production build, then the Node server on `$PORT`                       |
