@@ -128,6 +128,14 @@ test.describe('path sheet states', () => {
 		await expect(highlighted(page)).toHaveCount(0);
 	});
 
+	test('a checkpoint still sealed by skills says what it needs', async ({ page }) => {
+		await openPath(page);
+		const first = path.skills.find((skill) => skill.id === CHECKPOINT.requires[0])!;
+		const row = panel(page).getByRole('listitem').filter({ hasText: CHECKPOINT.title });
+		await expect(row).toContainText(`Needs ${CHECKPOINT.requires.length} more: ${first.title}`);
+		await expect(row.getByRole('img')).toHaveAccessibleName('Locked');
+	});
+
 	test('a locked path names its prerequisite, locks its rows, and continues there', async ({ page }) => {
 		await openPath(page, 'Pointer scans');
 		const locked = page.getByRole('dialog', { name: 'Pointer scans' });

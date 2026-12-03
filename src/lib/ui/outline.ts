@@ -8,7 +8,7 @@
 
 import { pathLocked as isPathLocked, type TreeView } from '$lib/domain/mastery';
 import { PLANNED_BRANCH } from './treeLayout';
-import { checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
+import { checkpointNeeds, checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 
 export type OutlineKind = 'branch' | 'path' | 'skill' | 'checkpoint';
 
@@ -61,6 +61,8 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 				const open = !pathLocked && checkpoint.state !== 'locked' && checkpoint.sitting > 0;
 				const failed = checkpointNodeState(checkpoint, pathLocked) === 'failed';
 				const all = path.main.length + path.forks.reduce((sum, fork) => sum + fork.skills.length, 0);
+				// Sealed by skills on an open path: say what it still needs, as the path sheet's row does.
+				const needs = !pathLocked && checkpoint.state === 'locked' && checkpoint.sitting > 0 ? checkpointNeeds(checkpoint) : null;
 				return {
 					key: `checkpoint:${checkpoint.id}`,
 					kind: 'checkpoint',
@@ -69,7 +71,9 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 					branchId: branch.id,
 					action: open ? 'link' : 'none',
 					href: failed ? examReviewHref(checkpoint.id, checkpoint.retest.length === all ? [] : checkpoint.retest) : open ? `/exam/${checkpoint.id}` : null,
-					status: failed ? 'checkpoint, failed, retake tomorrow' : `checkpoint, ${checkpoint.skipped && !pathLocked ? 'skipped' : checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}`,
+					status: failed
+						? 'checkpoint, failed, retake tomorrow'
+						: `checkpoint, ${checkpoint.skipped && !pathLocked ? 'skipped' : checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}${needs ? `, ${needs.toLowerCase()}` : ''}`,
 					pending: open && checkpoint.state === 'available' && !failed,
 					children: []
 				};

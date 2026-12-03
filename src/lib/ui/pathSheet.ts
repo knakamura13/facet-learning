@@ -28,7 +28,7 @@
 import type { CheckpointView, PathView, SkillView, TreeView } from '$lib/domain/mastery';
 import type { SkipTarget } from '$lib/storage/types';
 import type { CheckpointState, NodeState } from './glyphs';
-import { checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
+import { checkpointNeeds, checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 
 export type PrimaryLabel = 'Start' | 'Continue' | 'Review' | 'Take exam' | 'Practice';
 
@@ -91,30 +91,18 @@ function findPath(view: TreeView, pathId: string): { path: PathView; branchId: s
 	return null;
 }
 
-/** A checkpoint sealed by skills says what it still needs: the first in requirement order. */
-function needsLine(checkpoint: CheckpointView): string | null {
-	const first = checkpoint.remaining[0];
-	return first ? `Needs ${checkpoint.remaining.length} more: ${first.title}` : null;
-}
-
 /**
- * Where a sealed exam's first remaining skill is worked, wherever it lives: Review when it is
- * missed, else Continue to its lesson. Null when that skill is locked or has no lesson.
+ * Where a sealed exam's first remaining skill is worked, wherever it lives: whatever that skill's own
+ * path sheet offers with the skill selected (Review, a retest after a failed sitting, Start or
+ * Continue, or Continue toward a prerequisite when its path is locked). Null when that sheet has
+ * nothing but Practice. The nested sheet does not follow its own sealed exams, so two paths whose
+ * exams wait on each other cannot recurse.
  */
 function remainingAction(view: TreeView, skillId: string): { label: PrimaryLabel; href: string } | null {
-	for (const branch of view.branches) {
-		for (const path of branch.paths) {
-			const skill = skillsOf(path).find((one) => one.id === skillId);
-			if (!skill) continue;
-			const pathLocked = path.after.some((prerequisite) => !prerequisite.cleared);
-			const state = skillNodeState(skill, pathLocked, retestSkills(path));
-			if (state === 'locked') return null;
-			if (state === 'missed') return { label: 'Review', href: reviewSkillHref(skill) };
-			const href = skillLessonHref(skill);
-			return href ? { label: 'Continue', href } : null;
-		}
-	}
-	return null;
+	const owner = view.branches.flatMap((branch) => branch.paths).find((path) => skillsOf(path).some((skill) => skill.id === skillId));
+	if (!owner) return null;
+	const sheet = pathSheet(view, owner.id, `skill:${skillId}`, false);
+	return sheet && sheet.primary.label !== 'Practice' ? sheet.primary : null;
 }
 
 /** What the primary button does for a row. */
@@ -141,7 +129,7 @@ function actionFor(row: SheetRow, path: PathView, started: boolean): { label: Pr
  * The sheet for `pathId`, or null when the view has no such path. `selected` is a row the learner
  * tapped (a node key); it wins over the default highlight when it can act.
  */
-export function pathSheet(view: TreeView, pathId: string, selected: string | null = null): PathSheet | null {
+export function pathSheet(view: TreeView, pathId: string, selected: string | null = null, followSealed = true): PathSheet | null {
 	const found = findPath(view, pathId);
 	if (!found) return null;
 	const { path, branchId } = found;
@@ -166,7 +154,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 				key: `checkpoint:${checkpoint.id}`,
 				title: checkpoint.title,
 				state,
-				line: state === 'failed' ? 'Retake tomorrow' : state === 'sealed' ? needsLine(checkpoint) : null,
+				line: state === 'failed' ? 'Retake tomorrow' : state === 'sealed' ? checkpointNeeds(checkpoint) : null,
 				highlighted: false,
 				selectable: state === 'available' || state === 'failed' || (state === 'skipped' && checkpoint.sitting > 0)
 			};
@@ -202,7 +190,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 	if (!chosen) {
 		// Nothing left to do on this path, but its exam still waits on a skill (often on another path):
 		// lead there instead of to Practice.
-		const sealed = path.checkpoints.find((checkpoint) => checkpointNodeState(checkpoint, false) === 'sealed' && checkpoint.remaining.length > 0);
+		const sealed = followSealed ? path.checkpoints.find((checkpoint) => checkpointNodeState(checkpoint, false) === 'sealed' && checkpoint.remaining.length > 0) : undefined;
 		const primary = (sealed && remainingAction(view, sealed.remaining[0]!.id)) ?? { label: 'Practice' as const, href: practiceHref(pathId) };
 		return { pathId, branchId, title: path.title, needs: null, opens: pathId, rows, primary, ring: null, skip: null };
 	}
