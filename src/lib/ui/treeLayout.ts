@@ -291,6 +291,7 @@ function prerequisite(from: TreeNode, to: TreeNode): TreeEdge {
  * A path with no child paths centers its fan on its direction. A path with child paths leaves a
  * corridor there for its links to them and puts its items either side, split where no line inside
  * would cross the corridor, as far round as the fan must reach on the side nearest the corridor.
+ * When no split and step clears every rule in teaching order, the children are tried in other orders.
  */
 function fanOut(path: SourcePath, pathNode: TreeNode, add: (node: TreeNode) => TreeNode, edges: TreeEdge[], childLinks: readonly TreeEdge[]) {
 	const main = path.skills.filter((skill) => skill.line === 'main');
@@ -307,70 +308,96 @@ function fanOut(path: SourcePath, pathNode: TreeNode, add: (node: TreeNode) => T
 			.map((checkpoint) => ({ kind: 'checkpoint' as const, id: checkpoint.id, title: checkpoint.title }))
 	];
 	const lines = inPathLines(path, new Map(teaching.map((item, index) => [item.id, index])));
-
-	// Depth-first from the path node over the lines, each item's children in teaching order.
 	const byId = new Map(teaching.map((item) => [item.id, item]));
-	const children = new Map<string | null, string[]>();
-	for (const [from, to] of lines) children.set(from, [...(children.get(from) ?? []), to]);
-	const items: Item[] = [];
-	const walk = (id: string | null) => {
-		for (const child of children.get(id) ?? []) {
-			items.push(byId.get(child)!);
-			walk(child);
-		}
-	};
-	walk(null);
-	const rank = new Map(items.map((item, index) => [item.id, index]));
-	const n = items.length;
+	const teachingChildren = new Map<string | null, string[]>();
+	for (const [from, to] of lines) teachingChildren.set(from, [...(teachingChildren.get(from) ?? []), to]);
+	const n = teaching.length;
 
 	// The corridor: the angles, from the path's direction, at which its child links cross the band
 	// the fan sits in, widened so every item clears them by the line clearance.
-	const reach = Math.max(0, ...items.map((item) => NODE_RADIUS[item.kind])) + LINE_CLEARANCE;
+	const reach = Math.max(0, ...teaching.map((item) => NODE_RADIUS[item.kind])) + LINE_CLEARANCE;
 	const seen = childLinks.flatMap((edge) => anglesInBand(edge, pathNode, FAN_RADIUS - reach, FAN_RADIUS + reach));
 	const widen = Math.asin(Math.min(1, reach / FAN_RADIUS));
 	const corridor = childLinks.length > 0 ? ([Math.min(0, ...seen) - widen, Math.max(0, ...seen) + widen] as const) : null;
 
-	// Items before `split` run anticlockwise from the corridor, the rest clockwise. Without a
-	// corridor the fan is centered.
-	const anglesFor = (step: number, split: number) =>
-		items.map((_, index) => {
-			if (corridor === null) return (index - (n - 1) / 2) * step;
-			return index < split ? corridor[0] - (split - 1 - index) * step : corridor[1] + (index - split) * step;
-		});
-	// Spread the fan until neighbors clear each other by 1, and every line between two fan items
-	// clears each item it skips by the line clearance.
-	const clear = (angles: readonly number[]) => {
-		const at = angles.map((angle) => polar(angle, FAN_RADIUS));
-		for (let i = 0; i < n; i++) {
-			for (let j = i + 1; j < n; j++) {
-				if (Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) < NODE_RADIUS[items[i].kind] + NODE_RADIUS[items[j].kind] + 1) return false;
+	type Fan = { items: Item[]; angles: number[]; slack: number; width: number };
+	/** Every fan one depth-first order allows: one per split that no line inside crosses. */
+	const fansFor = (children: ReadonlyMap<string | null, readonly string[]>): Fan[] => {
+		const items: Item[] = [];
+		const walk = (id: string | null) => {
+			for (const child of children.get(id) ?? []) {
+				items.push(byId.get(child)!);
+				walk(child);
 			}
-		}
-		return lines.every(([from, to]) => {
-			if (from === null) return true;
-			const [i, j] = [rank.get(from)!, rank.get(to)!];
-			for (let k = Math.min(i, j) + 1; k < Math.max(i, j); k++) {
-				if (distanceToSegment(at[k], at[i], at[j]) < NODE_RADIUS[items[k].kind] + LINE_CLEARANCE) return false;
+		};
+		walk(null);
+		const rank = new Map(items.map((item, index) => [item.id, index]));
+		// The path node is -1: at the fan's center, with its own radius.
+		const ranked = lines.map(([from, to]) => [from === null ? -1 : rank.get(from)!, rank.get(to)!] as const);
+		const radius = (k: number) => (k < 0 ? NODE_RADIUS.path : NODE_RADIUS[items[k].kind]);
+
+		// Items before `split` run anticlockwise from the corridor, the rest clockwise. Without a
+		// corridor the fan is centered.
+		const anglesFor = (step: number, split: number) =>
+			items.map((_, index) => {
+				if (corridor === null) return (index - (n - 1) / 2) * step;
+				return index < split ? corridor[0] - (split - 1 - index) * step : corridor[1] + (index - split) * step;
+			});
+		// How far the tightest rule is from failing, in world units (negative when one fails):
+		// neighbors clear each other by 1, every line inside clears every node it does not end at
+		// (the path node too) by the line clearance, and no item wraps round into the corridor.
+		const slack = (angles: readonly number[]) => {
+			const at = angles.map((angle) => polar(angle, FAN_RADIUS));
+			const point = (k: number): Point => (k < 0 ? [0, 0] : at[k]);
+			let worst = Infinity;
+			for (let i = 0; i < n; i++) {
+				for (let j = i + 1; j < n; j++) worst = Math.min(worst, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) - radius(i) - radius(j) - 1);
 			}
-			return true;
-		});
+			for (const [from, to] of ranked) {
+				for (let k = -1; k < n; k++) {
+					if (k !== from && k !== to) worst = Math.min(worst, distanceToSegment(point(k), point(from), point(to)) - radius(k) - LINE_CLEARANCE);
+				}
+			}
+			if (corridor !== null) {
+				const span = corridor[1] - corridor[0];
+				for (const angle of angles) {
+					const into = (((angle - corridor[0]) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+					if (into > 1e-9 && into < span - 1e-9) worst = Math.min(worst, -Math.min(into, span - into) * FAN_RADIUS);
+				}
+			}
+			return worst;
+		};
+		// Spread the fan until every rule holds, or until it would go all the way round; then keep
+		// the step that came closest.
+		const spread = (split: number): Fan => {
+			let best: Fan | null = null;
+			for (let step = Math.min(FAN_MAX_STEP, FAN_SPREAD / Math.max(n, 1)); ; step += 0.01) {
+				const angles = anglesFor(step, split);
+				const fan = { items, angles, slack: slack(angles), width: Math.max(0, ...angles.map(Math.abs)) };
+				if (best === null || fan.slack > best.slack) best = fan;
+				if (fan.slack >= 0 || step * n >= 2 * Math.PI) return fan.slack >= 0 ? fan : best;
+			}
+		};
+		// A split is open where no line inside joins an item before it to one after it.
+		const open = (split: number) => ranked.every(([from, to]) => from < 0 || (from < split) === (to < split));
+		if (corridor === null) return [spread(0)];
+		return Array.from({ length: n + 1 }, (_, split) => split).filter(open).map(spread);
 	};
-	const spread = (split: number) => {
-		let step = Math.min(FAN_MAX_STEP, FAN_SPREAD / Math.max(n, 1));
-		while (!clear(anglesFor(step, split)) && step * n < 2 * Math.PI) step += 0.01;
-		return anglesFor(step, split);
+
+	// The first depth-first order with a clear fan wins, each item's children in teaching order
+	// first, and in it the fan that reaches least far round. If no order has a clear fan, the one
+	// whose tightest rule fails by least is drawn, so the layout never throws.
+	const better = (fan: Fan, than: Fan | null) => {
+		if (than === null) return true;
+		if ((fan.slack >= 0) !== (than.slack >= 0)) return fan.slack >= 0;
+		return fan.slack >= 0 ? fan.width < than.width : fan.slack > than.slack;
 	};
-	// A split is open where no line inside joins an item before it to one after it.
-	const open = (split: number) => lines.every(([from, to]) => from === null || (rank.get(from)! < split) === (rank.get(to)! < split));
-	let angles = spread(0);
-	if (corridor !== null) {
-		const widest = (list: readonly number[]) => Math.max(0, ...list.map(Math.abs));
-		for (let split = 1; split <= n; split++) {
-			if (!open(split)) continue;
-			const candidate = spread(split);
-			if (widest(candidate) < widest(angles)) angles = candidate;
-		}
+	let chosen: Fan | null = null;
+	for (const children of siblingOrders(teachingChildren)) {
+		for (const fan of fansFor(children)) if (better(fan, chosen)) chosen = fan;
+		if (chosen!.slack >= 0) break;
 	}
+	const { items, angles } = chosen!;
 
 	const keys = new Map<string | null, TreeNode>([[null, pathNode]]);
 	angles.forEach((angle, index) => {
@@ -410,6 +437,37 @@ function inPathLines(path: SourcePath, rank: ReadonlyMap<string, number>): [stri
 		lines.push([own.sort((a, b) => rank.get(a)! - rank.get(b)!).at(-1) ?? null, checkpoint.id]);
 	}
 	return lines;
+}
+
+/**
+ * Every way to order each item's children in a fan's depth-first walk, the teaching order first.
+ * A path holds at most a handful of lines, so there are few.
+ */
+function* siblingOrders(children: ReadonlyMap<string | null, readonly string[]>): Generator<ReadonlyMap<string | null, readonly string[]>> {
+	const parents = [...children.keys()].filter((id) => children.get(id)!.length > 1);
+	const order = new Map(children);
+	function* from(index: number): Generator<ReadonlyMap<string | null, readonly string[]>> {
+		if (index === parents.length) {
+			yield new Map(order);
+			return;
+		}
+		for (const kids of permutations(children.get(parents[index])!)) {
+			order.set(parents[index], kids);
+			yield* from(index + 1);
+		}
+	}
+	yield* from(0);
+}
+
+/** Every order of a list, the list as given first. */
+function* permutations<T>(list: readonly T[]): Generator<T[]> {
+	if (list.length <= 1) {
+		yield [...list];
+		return;
+	}
+	for (const [index, first] of list.entries()) {
+		for (const rest of permutations([...list.slice(0, index), ...list.slice(index + 1)])) yield [first, ...rest];
+	}
 }
 
 /** Where a cubic runs between two distances of a node, as angles from the node's direction. */

@@ -16,7 +16,8 @@ import {
 	withPlanned,
 	type Point,
 	type TreeEdge,
-	type TreeNode
+	type TreeNode,
+	type TreeSource
 } from './treeLayout';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
@@ -452,5 +453,81 @@ describe('fan spacing', () => {
 			}
 		}
 		expect(tooClose).toEqual([]);
+	});
+
+	const skill = (id: string, line: string) => ({ id, title: id, line });
+	/** A branch holding path `p`, and with `child` a path after it, so `p` opens its fan round a corridor. */
+	const withPath = (p: TreeSource['branches'][number]['paths'][number], child: boolean): TreeSource => ({
+		branches: [
+			{
+				id: 'b',
+				title: 'B',
+				paths: [
+					p,
+					...(child ? [{ id: 'q', title: 'Q', after: ['p'], skills: [skill('q1', 'main'), skill('q2', 'main')], forks: [], checkpoints: [{ id: 'qc', title: 'QC', requires: ['q1', 'q2'] }] }] : [])
+				]
+			}
+		]
+	});
+	/** Every rule a fan keeps, as the gap left over (negative when broken): neighbors clear by 1, lines by the line clearance. */
+	function fanGaps(source: TreeSource): string[] {
+		const small = layoutTree(source);
+		const fan = small.nodes.filter((n) => n.pathId === 'p' && n.kind !== 'path');
+		const pathNode = small.byKey.get('path:p')!;
+		const lines = small.edges.filter((e) => (e.kind === 'inPath' && fan.some((n) => n.key === e.to)) || (e.kind === 'link' && e.from === 'path:p'));
+		const gaps: string[] = [];
+		for (const [i, a] of fan.entries()) {
+			for (const b of fan.slice(i + 1)) gaps.push(`${a.key} and ${b.key}: ${(Math.hypot(a.x - b.x, a.y - b.y) - NODE_RADIUS[a.kind] - NODE_RADIUS[b.kind] - 1).toFixed(2)}`);
+		}
+		for (const line of lines) {
+			for (const n of line.kind === 'link' ? fan : [...fan, pathNode]) {
+				if (n.key !== line.from && n.key !== line.to) gaps.push(`${line.from} -> ${line.to} past ${n.key}: ${(closest(line, n) - NODE_RADIUS[n.kind] - LINE_CLEARANCE).toFixed(2)}`);
+			}
+		}
+		return gaps;
+	}
+	const broken = (gaps: readonly string[]) => gaps.filter((gap) => Number(gap.split(': ')[1]) < 0);
+
+	it('reorders a fan when no split or step clears it in teaching order', () => {
+		// Four main skills, and a 3-skill and a 4-skill fork both after the third (Codex on PR 247):
+		// in teaching order the line from m3 to the first fork skips m4 one step away, and no step
+		// short of a full turn clears it, so the forks go before m4.
+		const [main, a, b] = [['m1', 'm2', 'm3', 'm4'], ['a1', 'a2', 'a3'], ['b1', 'b2', 'b3', 'b4']];
+		const p = {
+			id: 'p',
+			title: 'P',
+			after: [],
+			skills: [...main.map((id) => skill(id, 'main')), ...a.map((id) => skill(id, 'a')), ...b.map((id) => skill(id, 'b'))],
+			forks: [
+				{ id: 'a', after: 'm3', skillIds: a },
+				{ id: 'b', after: 'm3', skillIds: b }
+			],
+			checkpoints: [{ id: 'c', title: 'C', requires: [...main, ...a, ...b] }]
+		};
+		for (const child of [false, true]) expect(broken(fanGaps(withPath(p, child))), child ? 'with a child path' : 'alone').toEqual([]);
+	});
+
+	it('draws the fan whose tightest rule fails by least when no arrangement is clear', () => {
+		// A fork of two after m1, and a second checkpoint gating only m2. In any order one line from
+		// m1 skips three items, so it passes the path node too close unless the step reaches a full turn.
+		const p = {
+			id: 'p',
+			title: 'P',
+			after: [],
+			skills: [skill('m1', 'main'), skill('m2', 'main'), skill('m3', 'main'), skill('f1', 'f'), skill('f2', 'f')],
+			forks: [{ id: 'f', after: 'm1', skillIds: ['f1', 'f2'] }],
+			checkpoints: [
+				{ id: 'c1', title: 'C1', requires: ['m1', 'm3', 'f1', 'f2'] },
+				{ id: 'c2', title: 'C2', requires: ['m2'] }
+			]
+		};
+		for (const child of [false, true]) {
+			const name = child ? 'with a child path' : 'alone';
+			expect(layoutTree(withPath(p, child)).nodes.filter((n) => n.pathId === 'p'), name).toHaveLength(8);
+			// Nodes stay apart and no line touches a node; two lines pass closer than the line
+			// clearance, the worst by 1.43 (4.57 from m3's edge). A search that finds a clear fan
+			// here should make this list empty.
+			expect(broken(fanGaps(withPath(p, child))), name).toEqual(['skill:m1 -> skill:m2 past path:p: -0.85', 'skill:m2 -> checkpoint:c2 past skill:m3: -1.43']);
+		}
 	});
 });
