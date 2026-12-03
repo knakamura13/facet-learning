@@ -61,6 +61,19 @@
 	);
 	const lastValue = $derived(board.cells.findLast((cell) => !cell.pastEnd)?.index ?? -1);
 
+	// A strip wider than the screen scrolls sideways. Once nothing in it takes focus (after Check, or
+	// beside a value step), the scroller takes a tab stop of its own so the keyboard can still scroll it.
+	let scroller: HTMLDivElement;
+	let scrollerWidth = $state(0);
+	let trackWidth = $state(0);
+	let scrolls = $state(false);
+	$effect(() => {
+		void scrollerWidth;
+		void trackWidth;
+		scrolls = scroller.scrollWidth > scroller.clientWidth;
+	});
+	const keyScroll = $derived(scrolls && (checked || readonly));
+
 	function look(cell: BoardCellView): string {
 		if (oncell || readonly) return 'rest';
 		if (!checked) return cell.tone === 'selected' ? 'selected' : 'rest';
@@ -89,8 +102,9 @@
 {/snippet}
 
 <!-- Padding inside the scroller leaves room for the focus ring, which a scroller would clip. -->
-<div class="scroller">
-	<div class="track" bind:this={track}>
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="scroller" bind:this={scroller} bind:clientWidth={scrollerWidth} tabindex={keyScroll ? 0 : undefined}>
+	<div class="track" bind:this={track} bind:clientWidth={trackWidth}>
 		<fieldset class="strip" class:bare={!markerRow || !board.cells.some((cell) => cell.markers.length > 0)} disabled={checked}>
 			<legend class="visually-hidden">{label}</legend>
 			{#each board.cells as cell (cell.id)}
