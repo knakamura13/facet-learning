@@ -787,12 +787,15 @@ export function answersOnTap(format: LessonView['format'], checkOnTap: boolean):
 /**
  * The hint this screen would show, if the learner has not seen it. It follows the first time the
  * event appears, not a fixed card: a question that waits for Check shows 'Pick one, then Check',
- * one that answers on tap shows 'Tap an answer to check it', and a first wrong multiple-choice
- * pick (the one with a follow-up to come) shows 'A follow-up checks why' in its panel.
+ * a drag-pointers question shows 'Place each pointer, then Check' (its own id, so a learner who
+ * saw the choice line still learns once how to place pointers), one that answers on tap shows
+ * 'Tap an answer to check it', and a first wrong multiple-choice pick (the one with a follow-up
+ * to come) shows 'A follow-up checks why' in its panel.
  */
 export function hintFor(screen: LessonView, checkOnTap: boolean, seen: readonly HintId[]): HintId | null {
 	let hint: HintId | null;
 	if (screen.verdict) hint = screen.stage === 'question' && screen.seeWhy && !screen.verdict.correct ? 'followUpChecksWhy' : null;
+	else if (screen.format === 'drag-pointers') hint = 'placeThenCheck';
 	else hint = answersOnTap(screen.format, checkOnTap) ? 'tapToCheck' : 'pickThenCheck';
 	return hint && !seen.includes(hint) ? hint : null;
 }

@@ -949,8 +949,15 @@ describe('hintFor', () => {
 		expect(hintFor(screen(start(traceLesson())), false, [])).toBe('tapToCheck');
 	});
 
-	it("shows 'Pick one, then Check' for drag-pointers even with Check on tap", () => {
-		expect(hintFor(screen(start(dragLesson())), true, [])).toBe('pickThenCheck');
+	it("shows 'Place each pointer, then Check' for drag-pointers, with Check on tap on or off", () => {
+		expect(hintFor(screen(start(dragLesson())), false, [])).toBe('placeThenCheck');
+		expect(hintFor(screen(start(dragLesson())), true, [])).toBe('placeThenCheck');
+	});
+
+	it('gives drag-pointers its own hint, so seeing the choice hint does not hide it', () => {
+		expect(hintFor(screen(start(dragLesson())), false, ['pickThenCheck'])).toBe('placeThenCheck');
+		expect(hintFor(screen(start(dragLesson())), false, ['placeThenCheck'])).toBeNull();
+		expect(hintFor(screen(start()), false, ['placeThenCheck'])).toBe('pickThenCheck');
 	});
 
 	it('shows each hint once', () => {

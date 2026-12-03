@@ -7,6 +7,7 @@ import { seed } from './seed.ts';
 // Check on tap and the first-time hints (#214).
 
 const PICK = 'Pick one, then Check';
+const PLACE = 'Place each pointer, then Check';
 const TAP = 'Tap an answer to check it';
 const WHY = 'A follow-up checks why';
 
@@ -75,12 +76,22 @@ test.describe('Check on tap off', () => {
 		await expect(hint(page, PICK)).toHaveCount(0);
 	});
 
-	test('drag-pointers waits for Check and shows the same hint', async ({ page }) => {
+	test('drag-pointers waits for Check and shows its own hint, once', async ({ page }) => {
+		// A learner who already saw the multiple-choice hint still sees the drag one.
+		await preferences(page, { hintsSeen: ['pickThenCheck'] });
 		await leadWith(page, DRAG);
 		await page.goto(lessonUrl);
 		await expect(page.locator('[data-pointer]').first()).toBeVisible();
 		await expect(footer(page)).toBeVisible();
-		await expect(hint(page, PICK)).toBeVisible();
+		await expect(hint(page, PLACE)).toBeVisible();
+		await expect(hint(page, PICK)).toHaveCount(0);
+		expect(await violations(page)).toEqual([]);
+		expect((await saved(page)).hintsSeen).toContain('placeThenCheck');
+
+		await page.goto(lessonUrl);
+		await expect(page.locator('[data-pointer]').first()).toBeVisible();
+		await expect(footer(page)).toBeVisible();
+		await expect(hint(page, PLACE)).toHaveCount(0);
 	});
 
 	test('a tap-cell question has no footer and shows the tap hint, once', async ({ page }) => {
@@ -140,7 +151,8 @@ test.describe('Check on tap on', () => {
 		await expect(page.locator('[data-pointer]').first()).toBeVisible();
 		await expect(footer(page)).toBeVisible();
 		await expect(primary(page)).toHaveText('Check');
-		await expect(hint(page, PICK)).toBeVisible();
+		await expect(hint(page, PLACE)).toBeVisible();
+		await expect(hint(page, TAP)).toHaveCount(0);
 	});
 });
 
