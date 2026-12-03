@@ -12,11 +12,14 @@ import { getRepository } from '$lib/storage';
  * `refreshStatus` from mounted code.
  */
 export interface NavStatus {
-	/** Questions due today, missed questions and questions saved with 'Review later'. */
-	dueCount: number;
+	/**
+	 * Questions due today, missed questions and questions saved with 'Review later'. Null until the
+	 * first `refreshStatus`: the prerendered home has no progress, so it must not claim nothing is due.
+	 */
+	dueCount: number | null;
 }
 
-let current = $state.raw<NavStatus>({ dueCount: 0 });
+let current = $state.raw<NavStatus>({ dueCount: null });
 
 export const status = {
 	get snapshot(): NavStatus {
