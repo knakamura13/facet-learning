@@ -1,5 +1,5 @@
-import type { Deck } from '$lib/content/schema';
-import type { Attempt } from '$lib/storage/types';
+import type { Deck } from '#lib/content/schema.ts';
+import type { Attempt } from '#lib/storage/types.ts';
 
 /** A small deck, for tests that need decks but not real content. */
 export function deck(id: string, questions: { id: string }[], heading?: string): Deck {

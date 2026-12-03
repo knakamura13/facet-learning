@@ -10,8 +10,8 @@
 	Desktop and a landscape phone show the split result instead (`SplitResult`, #220).
 -->
 <script lang="ts">
-	import type { Summary } from '$lib/domain/lesson';
-	import type { LessonTrail } from '$lib/domain/trail';
+	import type { Summary } from '#lib/domain/lesson.ts';
+	import type { LessonTrail } from '#lib/domain/trail.ts';
 	import Button from './Button.svelte';
 	import LessonTopBar from './LessonTopBar.svelte';
 	import MissList from './MissList.svelte';

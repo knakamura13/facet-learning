@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Flag } from '$lib/storage/types';
+import type { Flag } from '#lib/storage/types.ts';
 import { issueBody, issueTitle, issueUrl } from './issueUrl';
 
 const flag: Flag = {

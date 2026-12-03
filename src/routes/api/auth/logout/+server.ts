@@ -2,8 +2,8 @@
 
 import { dev } from '$app/env';
 import type { RequestHandler } from './$types';
-import { emptyResponse } from '$lib/server/http';
-import { clearSessionCookie } from '$lib/server/session';
+import { emptyResponse } from '#lib/server/http.ts';
+import { clearSessionCookie } from '#lib/server/session.ts';
 
 export const prerender = false;
 

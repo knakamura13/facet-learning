@@ -16,7 +16,7 @@
 	import Icon from './Icon.svelte';
 	import Shapes from './Shapes.svelte';
 	import { glyphShapes, statusLabel, type CheckpointState, type NodeState } from './glyphs';
-	import type { SkipTarget } from '$lib/storage/types';
+	import type { SkipTarget } from '#lib/storage/types.ts';
 	import type { PathSheet, SheetRow } from './pathSheet';
 	import { branchColor } from './palette';
 

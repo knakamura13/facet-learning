@@ -11,7 +11,7 @@
  * deep and either way (Decision 2B, Kyle 2026-12-01, who accepts that bend of rule 4 in this view).
  * So a route can only meet another route or an opened path.
  */
-import type { TreeView } from '$lib/domain/mastery';
+import type { TreeView } from '#lib/domain/mastery.ts';
 import { branchColor } from './palette';
 import type { Size } from './labelPlacement';
 import { sampleEdge, toScreen, type TreeCamera } from './treeLabels';

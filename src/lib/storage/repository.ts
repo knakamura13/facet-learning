@@ -1,7 +1,7 @@
-import { localDay } from '$lib/domain/days';
-import { cardKey } from '$lib/domain/srs';
+import { localDay } from '#lib/domain/days.ts';
+import { cardKey } from '#lib/domain/srs.ts';
 import { cleanNote, compareAttempts, parseLogEntry, parseSave, readFlag, readLogEntry } from './guards';
-import { MAX_CURSOR } from '$lib/sync/protocol';
+import { MAX_CURSOR } from '#lib/sync/protocol.ts';
 import { isAnswer, isSkip, type Attempt, type Flag, type FlagStage, type LogEntry, type QuestionRef, type Save, type Skip, type SkipTarget } from './types';
 
 /** The slice of the Web Storage API this app uses. */

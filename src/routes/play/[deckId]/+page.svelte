@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { APP_NAME } from '$lib/config';
+	import { APP_NAME } from '#lib/config.ts';
 	import { curriculum } from 'virtual:curriculum';
-	import { answeredIn, createLesson, opensWorkedExample, type LessonView } from '$lib/domain/lesson';
-	import { projectCurriculum } from '$lib/domain/mastery';
-	import { lessonTrail } from '$lib/domain/trail';
-	import { getRepository } from '$lib/storage';
-	import LessonScreen from '$lib/ui/LessonScreen.svelte';
+	import { answeredIn, createLesson, opensWorkedExample, type LessonView } from '#lib/domain/lesson.ts';
+	import { projectCurriculum } from '#lib/domain/mastery.ts';
+	import { lessonTrail } from '#lib/domain/trail.ts';
+	import { getRepository } from '#lib/storage/index.ts';
+	import LessonScreen from '#lib/ui/LessonScreen.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

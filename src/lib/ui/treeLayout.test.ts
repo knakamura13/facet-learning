@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
 import {
 	BRANCH_DISTANCE,
 	HOME_ZOOM,

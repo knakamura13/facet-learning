@@ -12,7 +12,7 @@
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
-	import type { BoardView, OptionState, PointerView } from '$lib/domain/lesson';
+	import type { BoardView, OptionState, PointerView } from '#lib/domain/lesson.ts';
 	import CellStrip from './CellStrip.svelte';
 	import Icon from './Icon.svelte';
 	import { stackRows } from './tabRows';

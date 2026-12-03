@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
-import { projectCurriculum, type BranchView, type CheckpointView, type PathView, type SkillState, type SkillView, type TreeView } from '$lib/domain/mastery';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
+import { projectCurriculum, type BranchView, type CheckpointView, type PathView, type SkillState, type SkillView, type TreeView } from '#lib/domain/mastery.ts';
 import { BRANCH_COLORS, ROLE } from './tokens';
 import { layoutTree, withPlanned, type TreeSource } from './treeLayout';
 import { EDGE_ALPHA, EDGE_WIDTH, PEEK_ALPHA, PLANNED_DASH, TRUNK_WIDTH, treeScene } from './treeScene';

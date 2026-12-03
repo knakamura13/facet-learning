@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Curriculum, CurriculumPath } from '$lib/content/curriculum';
-import type { Attempt } from '$lib/storage/types';
+import type { Curriculum, CurriculumPath } from '#lib/content/curriculum.ts';
+import type { Attempt } from '#lib/storage/types.ts';
 import { lessonTrail } from './trail';
 
 function path(id: string, title: string): CurriculumPath {

@@ -1,15 +1,15 @@
 import { building, dev } from '$app/env';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { getDb } from '$lib/server/db';
-import { apiOriginAllowed } from '$lib/server/http';
-import { createRepo } from '$lib/server/repo';
+import { getDb } from '#lib/server/db.ts';
+import { apiOriginAllowed } from '#lib/server/http.ts';
+import { createRepo } from '#lib/server/repo.ts';
 import {
 	SESSION_COOKIE,
 	SESSION_EXTEND_BELOW_MS,
 	SESSION_TTL_MS,
 	hashSessionToken,
 	setSessionCookie
-} from '$lib/server/session';
+} from '#lib/server/session.ts';
 
 /**
  * Only /api/* touches the database. Pages are prerendered and the lesson route

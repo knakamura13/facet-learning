@@ -1,8 +1,8 @@
 import { decks as allDecks } from 'virtual:deck-index';
-import { localDay } from '$lib/domain/days';
-import { decksAtLearnerLevel } from '$lib/review/level';
-import { scheduleCounts } from '$lib/review/queue';
-import { getRepository } from '$lib/storage';
+import { localDay } from '#lib/domain/days.ts';
+import { decksAtLearnerLevel } from '#lib/review/level.ts';
+import { scheduleCounts } from '#lib/review/queue.ts';
+import { getRepository } from '#lib/storage/index.ts';
 
 /**
  * The tree header's Review count, derived from the local attempt log. The tree

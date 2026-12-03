@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Curriculum, CurriculumDrill, Disposition } from '$lib/content/curriculum';
-import type { Attempt, Skip, SkipTarget } from '$lib/storage/types';
+import type { Curriculum, CurriculumDrill, Disposition } from '#lib/content/curriculum.ts';
+import type { Attempt, Skip, SkipTarget } from '#lib/storage/types.ts';
 import {
 	dispositionLabel,
 	drillsOfSkill,

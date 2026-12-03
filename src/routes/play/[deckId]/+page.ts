@@ -2,10 +2,10 @@ import { error } from '@sveltejs/kit';
 import { loaders } from 'virtual:deck-loaders';
 import { curriculum } from 'virtual:curriculum';
 import { depths } from 'virtual:depths';
-import { branchOfDeck } from '$lib/content/curriculum';
-import { deckAt } from '$lib/domain/depth';
-import { learnerDepth } from '$lib/preferences/store.svelte';
-import type { BranchId } from '$lib/ui/branch';
+import { branchOfDeck } from '#lib/content/curriculum.ts';
+import { deckAt } from '#lib/domain/depth.ts';
+import { learnerDepth } from '#lib/preferences/store.svelte.ts';
+import type { BranchId } from '#lib/ui/branch.ts';
 import type { PageLoad } from './$types';
 
 // Option order is random and lesson state lives in the browser, so this route renders on the

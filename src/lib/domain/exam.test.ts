@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CurriculumDrill } from '$lib/content/curriculum';
-import type { Attempt } from '$lib/storage/types';
+import type { CurriculumDrill } from '#lib/content/curriculum.ts';
+import type { Attempt } from '#lib/storage/types.ts';
 import { curriculum } from 'virtual:curriculum';
 import { examDrills, projectCurriculum } from './mastery';
 import { EXAM_SIZE, PASS_RULE, begunToday, drawExam, examPassed, failedToday, orderForReview, sittingPassed } from './exam';

@@ -7,8 +7,8 @@
 	border with a check, a wrong pick a rose border and '!', and every other answer dims to Mist.
 -->
 <script lang="ts">
-	import { renderInline } from '$lib/markdown/render';
-	import type { OptionView } from '$lib/domain/lesson';
+	import { renderInline } from '#lib/markdown/render.ts';
+	import type { OptionView } from '#lib/domain/lesson.ts';
 	import Icon from './Icon.svelte';
 	import { roving } from './roving';
 

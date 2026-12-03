@@ -8,16 +8,16 @@
 -->
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import type { Curriculum } from '$lib/content/curriculum';
-	import { DEFAULT_LEVEL, type Depth } from '$lib/content/depth';
-	import type { Deck } from '$lib/content/schema';
-	import { issueUrl } from '$lib/flags/issueUrl';
-	import { learnerDepth, preferences, setPreference } from '$lib/preferences/store.svelte';
-	import { DEPTH_LEVELS, depthTitle } from '$lib/settings/depthLevels';
-	import { flagEntries, type FlagEntry } from '$lib/settings/flagEntries';
-	import { setShortcuts, shortcuts } from '$lib/settings/shortcuts.svelte';
-	import { getRepository, type Flag } from '$lib/storage';
-	import { account, signOut, syncSoon } from '$lib/sync/store.svelte';
+	import type { Curriculum } from '#lib/content/curriculum.ts';
+	import { DEFAULT_LEVEL, type Depth } from '#lib/content/depth.ts';
+	import type { Deck } from '#lib/content/schema.ts';
+	import { issueUrl } from '#lib/flags/issueUrl.ts';
+	import { learnerDepth, preferences, setPreference } from '#lib/preferences/store.svelte.ts';
+	import { DEPTH_LEVELS, depthTitle } from '#lib/settings/depthLevels.ts';
+	import { flagEntries, type FlagEntry } from '#lib/settings/flagEntries.ts';
+	import { setShortcuts, shortcuts } from '#lib/settings/shortcuts.svelte.ts';
+	import { getRepository, type Flag } from '#lib/storage/index.ts';
+	import { account, signOut, syncSoon } from '#lib/sync/store.svelte.ts';
 	import Button from './Button.svelte';
 	import { effects } from './effects.svelte';
 	import Icon from './Icon.svelte';

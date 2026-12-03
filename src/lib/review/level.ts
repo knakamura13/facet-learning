@@ -1,7 +1,7 @@
 import { depths } from 'virtual:depths';
-import type { Depth } from '$lib/content/depth';
-import { decksAt } from '$lib/domain/depth';
-import { learnerDepth } from '$lib/preferences/store.svelte';
+import type { Depth } from '#lib/content/depth.ts';
+import { decksAt } from '#lib/domain/depth.ts';
+import { learnerDepth } from '#lib/preferences/store.svelte.ts';
 
 type DeckLike = { questions: readonly { id: string }[] };
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
-import { projectCurriculum } from '$lib/domain/mastery';
-import type { Attempt, LogEntry } from '$lib/storage';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
+import { projectCurriculum } from '#lib/domain/mastery.ts';
+import type { Attempt, LogEntry } from '#lib/storage/index.ts';
 import { buildOutline, matchCount, nextStepKey, visibleOutline, type OutlineItem, type OutlineNode } from './outline';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');

@@ -5,8 +5,8 @@
 	shows how it went. The summaries' misses list and the split result's cards (#220) both use it.
 -->
 <script lang="ts">
-	import type { MissedQuestion } from '$lib/domain/lesson';
-	import { plainText, renderInline } from '$lib/markdown/render';
+	import type { MissedQuestion } from '#lib/domain/lesson.ts';
+	import { plainText, renderInline } from '#lib/markdown/render.ts';
 	import Icon from './Icon.svelte';
 
 	let { miss, where = null }: { miss: MissedQuestion; where?: { title: string } | null } = $props();

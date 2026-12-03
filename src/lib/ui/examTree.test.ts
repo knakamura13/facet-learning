@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
-import { curriculumAt } from '$lib/domain/depth';
-import { projectCurriculum, type TreeView } from '$lib/domain/mastery';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
+import { curriculumAt } from '#lib/domain/depth.ts';
+import { projectCurriculum, type TreeView } from '#lib/domain/mastery.ts';
 import { placeResult, resultTree } from './resultTree';
 import { clearRoutes, examTreeCamera, examTreeScene, routeFaults, ROUTE_WIDTH } from './examTree';
 import { EDGE_ALPHA, PLANNED_DASH, type TreeScene } from './treeScene';

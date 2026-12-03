@@ -1,5 +1,5 @@
-import { DEFAULT_LEVEL, type Depth } from '$lib/content/depth';
-import type { HintId } from '$lib/domain/hints';
+import { DEFAULT_LEVEL, type Depth } from '#lib/content/depth.ts';
+import type { HintId } from '#lib/domain/hints.ts';
 import { DEFAULT_PREFERENCES, loadPreferences, savePreferences, type PreferenceStore, type Preferences } from './preferences';
 
 export const preferences = $state<Preferences>({ ...DEFAULT_PREFERENCES });

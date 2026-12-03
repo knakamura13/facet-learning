@@ -1,14 +1,14 @@
-import type { Curriculum, CurriculumDrill } from '$lib/content/curriculum';
-import { DEFAULT_LEVEL, type Depth } from '$lib/content/depth';
-import { daysBetween, localDay } from '$lib/domain/days';
-import { checkpointPassed, curriculumAt } from '$lib/domain/depth';
-import { examDrills, projectCurriculum, skillLabel, teachingBySkill, type SkillState, type TreeView } from '$lib/domain/mastery';
-import { cardKey, countedAttempts } from '$lib/domain/srs';
-import { readPreferences } from '$lib/preferences/preferences';
-import { depthTitle } from '$lib/settings/depthLevels';
-import { compareAttempts, readFlag, readLogEntry } from '$lib/storage/guards';
-import { KEYS, Repository } from '$lib/storage/repository';
-import { isAnswer, isSkip, type Attempt, type Flag, type LogEntry } from '$lib/storage/types';
+import type { Curriculum, CurriculumDrill } from '#lib/content/curriculum.ts';
+import { DEFAULT_LEVEL, type Depth } from '#lib/content/depth.ts';
+import { daysBetween, localDay } from '#lib/domain/days.ts';
+import { checkpointPassed, curriculumAt } from '#lib/domain/depth.ts';
+import { examDrills, projectCurriculum, skillLabel, teachingBySkill, type SkillState, type TreeView } from '#lib/domain/mastery.ts';
+import { cardKey, countedAttempts } from '#lib/domain/srs.ts';
+import { readPreferences } from '#lib/preferences/preferences.ts';
+import { depthTitle } from '#lib/settings/depthLevels.ts';
+import { compareAttempts, readFlag, readLogEntry } from '#lib/storage/guards.ts';
+import { KEYS, Repository } from '#lib/storage/repository.ts';
+import { isAnswer, isSkip, type Attempt, type Flag, type LogEntry } from '#lib/storage/types.ts';
 
 /**
  * The pilot report (#9, milestone 3): what one learner's attempt log says about the mastery, exam

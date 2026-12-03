@@ -1,5 +1,5 @@
-import type { Repository } from '$lib/storage/repository';
-import type { Flag, LogEntry, Save } from '$lib/storage/types';
+import type { Repository } from '#lib/storage/repository.ts';
+import type { Flag, LogEntry, Save } from '#lib/storage/types.ts';
 import type { SyncApi } from './api';
 import { MAX_FLAGS, MAX_SAVES, MAX_SYNC_BODY_BYTES, SYNC_BATCH, type SyncRequest } from './protocol';
 

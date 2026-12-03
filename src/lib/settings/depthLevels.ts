@@ -1,4 +1,4 @@
-import { DEPTHS, type Depth } from '$lib/content/depth';
+import { DEPTHS, type Depth } from '#lib/content/depth.ts';
 
 /** What each level is called on the Depth row and sheet (lesson decisions log, 2026-11-26). */
 const COPY: Record<Depth, { title: string; description: string }> = {

@@ -4,9 +4,9 @@
 	import { loaders } from 'virtual:deck-loaders';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { APP_NAME } from '$lib/config';
-	import type { Deck } from '$lib/content/schema';
-	import SettingsView from '$lib/ui/SettingsView.svelte';
+	import { APP_NAME } from '#lib/config.ts';
+	import type { Deck } from '#lib/content/schema.ts';
+	import SettingsView from '#lib/ui/SettingsView.svelte';
 
 	async function loadDeck(deckId: string): Promise<Deck | undefined> {
 		return (await loaders[deckId]?.())?.deck;

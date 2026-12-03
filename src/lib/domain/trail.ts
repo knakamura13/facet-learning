@@ -1,6 +1,6 @@
-import type { Curriculum } from '$lib/content/curriculum';
-import type { Depth } from '$lib/content/depth';
-import type { LogEntry } from '$lib/storage/types';
+import type { Curriculum } from '#lib/content/curriculum.ts';
+import type { Depth } from '#lib/content/depth.ts';
+import type { LogEntry } from '#lib/storage/types.ts';
 import { curriculumAt } from './depth';
 import { projectCurriculum, rollup, type BranchView } from './mastery';
 

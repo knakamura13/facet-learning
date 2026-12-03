@@ -4,7 +4,7 @@
 	and screen readers hear it as expandable.
 -->
 <script lang="ts">
-	import { renderInline } from '$lib/markdown/render';
+	import { renderInline } from '#lib/markdown/render.ts';
 	import Icon from './Icon.svelte';
 	import Prose from './Prose.svelte';
 

@@ -7,7 +7,7 @@
  */
 
 import type { RequestHandler } from './$types';
-import { jsonResponse } from '$lib/server/http';
+import { jsonResponse } from '#lib/server/http.ts';
 
 export const prerender = false;
 

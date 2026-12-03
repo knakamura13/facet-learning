@@ -1,5 +1,5 @@
-import { REPO_URL } from '$lib/config';
-import type { Flag } from '$lib/storage/types';
+import { REPO_URL } from '#lib/config.ts';
+import type { Flag } from '#lib/storage/types.ts';
 
 /** A GitHub "new issue" link prefilled from a flag, so the report reaches the repo. */
 

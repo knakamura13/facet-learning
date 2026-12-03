@@ -6,7 +6,7 @@
  * from the attempt log.
  */
 
-import { pathLocked as isPathLocked, type TreeView } from '$lib/domain/mastery';
+import { pathLocked as isPathLocked, type TreeView } from '#lib/domain/mastery.ts';
 import { PLANNED_BRANCH } from './treeLayout';
 import { checkpointNeeds, checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 

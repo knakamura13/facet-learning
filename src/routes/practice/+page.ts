@@ -1,10 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { curriculum } from 'virtual:curriculum';
-import { learnerDepth } from '$lib/preferences/store.svelte';
-import { decksAtLearnerLevel } from '$lib/review/level';
-import { practiceEntries, practiceSession, type PracticeScope } from '$lib/review/practice';
-import { getRepository } from '$lib/storage';
-import type { BranchId } from '$lib/ui/branch';
+import { learnerDepth } from '#lib/preferences/store.svelte.ts';
+import { decksAtLearnerLevel } from '#lib/review/level.ts';
+import { practiceEntries, practiceSession, type PracticeScope } from '#lib/review/practice.ts';
+import { getRepository } from '#lib/storage/index.ts';
+import type { BranchId } from '#lib/ui/branch.ts';
 import type { PageLoad } from './$types';
 
 // The draw depends on this device's attempts and is random, so it is chosen in the browser. A

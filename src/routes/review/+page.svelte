@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { curriculum } from 'virtual:curriculum';
-	import { APP_NAME } from '$lib/config';
-	import { pathOfQuestion } from '$lib/content/curriculum';
-	import { createReviewLesson } from '$lib/domain/lesson';
-	import type { QuestionRef } from '$lib/storage/types';
-	import Button from '$lib/ui/Button.svelte';
-	import LessonScreen from '$lib/ui/LessonScreen.svelte';
-	import ScoreSummary from '$lib/ui/ScoreSummary.svelte';
-	import SplitResult, { splitLayout } from '$lib/ui/SplitResult.svelte';
+	import { APP_NAME } from '#lib/config.ts';
+	import { pathOfQuestion } from '#lib/content/curriculum.ts';
+	import { createReviewLesson } from '#lib/domain/lesson.ts';
+	import type { QuestionRef } from '#lib/storage/types.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import LessonScreen from '#lib/ui/LessonScreen.svelte';
+	import ScoreSummary from '#lib/ui/ScoreSummary.svelte';
+	import SplitResult, { splitLayout } from '#lib/ui/SplitResult.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

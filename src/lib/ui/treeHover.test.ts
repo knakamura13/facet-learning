@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
 import { axisKey, edgeKey, hitTest, LIFT, litBy, routes, type HitScene } from './treeHover';
 import { layoutTree, withPlanned } from './treeLayout';
 

@@ -8,7 +8,7 @@
 	(screen 9). The drawing is decoration: its words are in the accessible name.
 -->
 <script lang="ts">
-	import type { LessonTrail } from '$lib/domain/trail';
+	import type { LessonTrail } from '#lib/domain/trail.ts';
 	import { placeLabels, type Side } from './labelPlacement';
 	import { summaryTimeline } from './motion';
 	import { LABEL_FORMS, TREE_HEIGHT, TREE_WIDTH, curvePath, fitLeaf, labelScene, ringArcs, trailLayout, treeBoxHeight } from './trailGeometry';

@@ -1,20 +1,20 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { APP_NAME } from '$lib/config';
-	import { sittingPassed } from '$lib/domain/exam';
-	import { curriculumAt } from '$lib/domain/depth';
-	import { createReviewLesson, type MissedQuestion, type Summary } from '$lib/domain/lesson';
-	import { openedPaths, projectCurriculum, skillsChecked } from '$lib/domain/mastery';
-	import { getRepository } from '$lib/storage';
-	import Button from '$lib/ui/Button.svelte';
-	import ExamTree from '$lib/ui/ExamTree.svelte';
-	import LessonScreen from '$lib/ui/LessonScreen.svelte';
+	import { APP_NAME } from '#lib/config.ts';
+	import { sittingPassed } from '#lib/domain/exam.ts';
+	import { curriculumAt } from '#lib/domain/depth.ts';
+	import { createReviewLesson, type MissedQuestion, type Summary } from '#lib/domain/lesson.ts';
+	import { openedPaths, projectCurriculum, skillsChecked } from '#lib/domain/mastery.ts';
+	import { getRepository } from '#lib/storage/index.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import ExamTree from '#lib/ui/ExamTree.svelte';
+	import LessonScreen from '#lib/ui/LessonScreen.svelte';
 	import { curriculum } from 'virtual:curriculum';
-	import { learnerDepth } from '$lib/preferences/store.svelte';
-	import ScoreSummary from '$lib/ui/ScoreSummary.svelte';
-	import SplitResult, { splitLayout } from '$lib/ui/SplitResult.svelte';
-	import { examReviewHref } from '$lib/ui/nodeStates';
-	import { layoutTree, withPlanned } from '$lib/ui/treeLayout';
+	import { learnerDepth } from '#lib/preferences/store.svelte.ts';
+	import ScoreSummary from '#lib/ui/ScoreSummary.svelte';
+	import SplitResult, { splitLayout } from '#lib/ui/SplitResult.svelte';
+	import { examReviewHref } from '#lib/ui/nodeStates.ts';
+	import { layoutTree, withPlanned } from '#lib/ui/treeLayout.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

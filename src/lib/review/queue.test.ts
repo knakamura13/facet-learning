@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { CurriculumDrill, CurriculumPath, CurriculumSkill } from '$lib/content/curriculum';
-import { decksAt } from '$lib/domain/depth';
-import { advance, check, createReviewLesson, select } from '$lib/domain/lesson';
-import { teachingBySkill } from '$lib/domain/mastery';
-import { replay } from '$lib/domain/srs';
-import type { Deck } from '$lib/content/schema';
-import type { Attempt } from '$lib/storage/types';
+import type { CurriculumDrill, CurriculumPath, CurriculumSkill } from '#lib/content/curriculum.ts';
+import { decksAt } from '#lib/domain/depth.ts';
+import { advance, check, createReviewLesson, select } from '#lib/domain/lesson.ts';
+import { teachingBySkill } from '#lib/domain/mastery.ts';
+import { replay } from '#lib/domain/srs.ts';
+import type { Deck } from '#lib/content/schema.ts';
+import type { Attempt } from '#lib/storage/types.ts';
 import { examItems } from 'virtual:exam-items';
 import { reviewStatus, scheduleCounts } from './queue';
 

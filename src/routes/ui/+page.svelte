@@ -4,15 +4,15 @@
 	on <html> (applyBranch), so the sheets, which render outside <main>, follow it too.
 -->
 <script lang="ts">
-	import Button from '$lib/ui/Button.svelte';
-	import CodeBlock from '$lib/ui/CodeBlock.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
-	import LessonFooter from '$lib/ui/LessonFooter.svelte';
-	import LessonTopBar from '$lib/ui/LessonTopBar.svelte';
-	import OfflineNotice from '$lib/ui/OfflineNotice.svelte';
-	import ViewDrawer from '$lib/ui/ViewDrawer.svelte';
-	import Sheet from '$lib/ui/Sheet.svelte';
-	import { applyBranch } from '$lib/ui/branch';
+	import Button from '#lib/ui/Button.svelte';
+	import CodeBlock from '#lib/ui/CodeBlock.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import LessonFooter from '#lib/ui/LessonFooter.svelte';
+	import LessonTopBar from '#lib/ui/LessonTopBar.svelte';
+	import OfflineNotice from '#lib/ui/OfflineNotice.svelte';
+	import ViewDrawer from '#lib/ui/ViewDrawer.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import { applyBranch } from '#lib/ui/branch.ts';
 
 	const searchCode = `def search(a, t):
     lo, hi = 0, len(a) - 1

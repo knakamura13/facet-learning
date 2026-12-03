@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardKey } from '$lib/domain/srs';
+import { cardKey } from '#lib/domain/srs.ts';
 import { KEYS, MAX_ATTEMPTS, Repository, flagId, saveId, type KeyValueStore } from './repository';
 import { MAX_NOTE_LENGTH, isSkip, type Attempt, type Flag, type Save, type Skip } from './types';
 

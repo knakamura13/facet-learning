@@ -12,7 +12,7 @@
 //
 // The export and the report are personal data, and the repo is public. Keep both under
 // `.reference/` (git-ignored): the script refuses to write a report anywhere in the repo that git
-// would track. The domain modules import through `$lib`, so they load through Vite's module runner.
+// would track. The domain modules import through `#lib` (package.json `imports`), so they load through Vite's module runner.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -59,7 +59,7 @@ if (output && tracked(output)) fail(`${output} is in the repo and not git-ignore
 if (tracked(input)) console.error(`Note: ${input} is in the repo and not git-ignored. Move the export under .reference/ so it is never committed.`);
 
 try {
-	const config = { root, configFile: false, logLevel: 'error', resolve: { alias: { $lib: `${root}src/lib` } } };
+	const config = { root, configFile: false, logLevel: 'error' };
 	const [{ module: report }, { module: content }] = await Promise.all([
 		runnerImport('/src/lib/pilot/report.ts', config),
 		runnerImport('/src/lib/content/loadCurriculum.ts', config)

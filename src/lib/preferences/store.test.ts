@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_LEVEL } from '$lib/content/depth';
+import { DEFAULT_LEVEL } from '#lib/content/depth.ts';
 import { PREFERENCES_KEY } from './preferences';
 
 function memoryStorage() {

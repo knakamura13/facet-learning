@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { replay } from '$lib/domain/srs';
-import { createMemoryRepo } from '$lib/testing/memoryRepo';
-import { KEYS, Repository, type KeyValueStore } from '$lib/storage/repository';
-import type { Attempt, Flag } from '$lib/storage/types';
+import { replay } from '#lib/domain/srs.ts';
+import { createMemoryRepo } from '#lib/testing/memoryRepo.ts';
+import { KEYS, Repository, type KeyValueStore } from '#lib/storage/repository.ts';
+import type { Attempt, Flag } from '#lib/storage/types.ts';
 import type { SyncApi, SyncResult } from './api';
 import { fitRequest, runSync } from './engine';
 import { MAX_FLAGS, MAX_SAVES, MAX_SYNC_BODY_BYTES, SYNC_BATCH, SYNC_PAGE, type SyncRequest } from './protocol';

@@ -1,4 +1,4 @@
-import type { DragPointersQuestion } from '$lib/content/schema';
+import type { DragPointersQuestion } from '#lib/content/schema.ts';
 
 /**
  * Checking a drag-pointers answer.

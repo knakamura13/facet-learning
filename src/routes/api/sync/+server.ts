@@ -7,9 +7,9 @@
  */
 
 import type { RequestHandler } from './$types';
-import { jsonResponse, readJsonBody } from '$lib/server/http';
-import { parseFlag, parseLogEntry, parseSave } from '$lib/storage/guards';
-import { MAX_CURSOR, MAX_FLAGS, MAX_SAVES, MAX_SYNC_BODY_BYTES, SYNC_BATCH, type SyncRequest } from '$lib/sync/protocol';
+import { jsonResponse, readJsonBody } from '#lib/server/http.ts';
+import { parseFlag, parseLogEntry, parseSave } from '#lib/storage/guards.ts';
+import { MAX_CURSOR, MAX_FLAGS, MAX_SAVES, MAX_SYNC_BODY_BYTES, SYNC_BATCH, type SyncRequest } from '#lib/sync/protocol.ts';
 
 export const prerender = false;
 

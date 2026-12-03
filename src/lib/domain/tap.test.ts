@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TapCellQuestion } from '$lib/content/schema';
+import type { TapCellQuestion } from '#lib/content/schema.ts';
 import { cellCount, cellLabel, checkTap, isCellIndexId, parseCellIndex } from './tap';
 
 function question(patch: Partial<TapCellQuestion> = {}): TapCellQuestion {

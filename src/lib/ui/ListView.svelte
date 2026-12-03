@@ -5,7 +5,7 @@
 	What is shown comes from `outline.ts`; this file only draws it and holds the query.
 -->
 <script lang="ts">
-	import type { TreeView } from '$lib/domain/mastery';
+	import type { TreeView } from '#lib/domain/mastery.ts';
 	import BranchIcon from './BranchIcon.svelte';
 	import Icon from './Icon.svelte';
 	import ViewDrawer from './ViewDrawer.svelte';

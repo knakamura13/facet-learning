@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
 import type { Placement, Size } from './labelPlacement';
 import { HOME_ZOOM, PATH_ZOOM, RADAR_RADIUS, layoutTree, withPlanned, type Point, type TreeEdge, type TreeNode } from './treeLayout';
 import {

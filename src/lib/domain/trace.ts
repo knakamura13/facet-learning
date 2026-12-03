@@ -1,4 +1,4 @@
-import { isCellStep, type StepTraceQuestion, type TraceStep } from '$lib/content/schema';
+import { isCellStep, type StepTraceQuestion, type TraceStep } from '#lib/content/schema.ts';
 import { isCellIndexId } from './tap';
 
 /**

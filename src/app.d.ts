@@ -1,6 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 // for information about these interfaces
-import type { Repo, SessionUser } from '$lib/server/repo';
+import type { Repo, SessionUser } from '#lib/server/repo.ts';
 
 declare global {
 	namespace App {

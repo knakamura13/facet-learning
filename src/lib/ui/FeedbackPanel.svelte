@@ -8,7 +8,7 @@
 	in, so the panel below the edge never makes the page taller, and focus never scrolls to reach it.
 -->
 <script lang="ts">
-	import type { HintId } from '$lib/domain/hints';
+	import type { HintId } from '#lib/domain/hints.ts';
 	import Button from './Button.svelte';
 	import Hint from './Hint.svelte';
 	import Icon from './Icon.svelte';

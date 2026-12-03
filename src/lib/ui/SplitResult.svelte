@@ -27,13 +27,13 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { curriculum } from 'virtual:curriculum';
-	import { curriculumAt } from '$lib/domain/depth';
-	import type { AnsweredQuestion, MissedQuestion, Summary } from '$lib/domain/lesson';
-	import { projectCurriculum } from '$lib/domain/mastery';
-	import { plainText } from '$lib/markdown/render';
-	import { today } from '$lib/nav/today.svelte';
-	import { learnerDepth } from '$lib/preferences/store.svelte';
-	import { getRepository } from '$lib/storage';
+	import { curriculumAt } from '#lib/domain/depth.ts';
+	import type { AnsweredQuestion, MissedQuestion, Summary } from '#lib/domain/lesson.ts';
+	import { projectCurriculum } from '#lib/domain/mastery.ts';
+	import { plainText } from '#lib/markdown/render.ts';
+	import { today } from '#lib/nav/today.svelte.ts';
+	import { learnerDepth } from '#lib/preferences/store.svelte.ts';
+	import { getRepository } from '#lib/storage/index.ts';
 	import { effects } from './effects.svelte';
 	import Icon from './Icon.svelte';
 	import MissRow from './MissRow.svelte';

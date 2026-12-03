@@ -1,14 +1,14 @@
 import { redirect } from '@sveltejs/kit';
-import { localDay } from '$lib/domain/days';
+import { localDay } from '#lib/domain/days.ts';
 import { curriculum } from 'virtual:curriculum';
-import { curriculumAt } from '$lib/domain/depth';
-import { teachingBySkill } from '$lib/domain/mastery';
-import { cardKey } from '$lib/domain/srs';
-import { learnerDepth } from '$lib/preferences/store.svelte';
-import { decksAtLearnerLevel } from '$lib/review/level';
-import { reviewStatus } from '$lib/review/queue';
-import { getRepository } from '$lib/storage';
-import { firstSyncOrTimeout } from '$lib/sync/store.svelte';
+import { curriculumAt } from '#lib/domain/depth.ts';
+import { teachingBySkill } from '#lib/domain/mastery.ts';
+import { cardKey } from '#lib/domain/srs.ts';
+import { learnerDepth } from '#lib/preferences/store.svelte.ts';
+import { decksAtLearnerLevel } from '#lib/review/level.ts';
+import { reviewStatus } from '#lib/review/queue.ts';
+import { getRepository } from '#lib/storage/index.ts';
+import { firstSyncOrTimeout } from '#lib/sync/store.svelte.ts';
 import type { PageLoad } from './$types';
 
 // Which questions are due depends on this device's attempts and today's date,
