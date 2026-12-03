@@ -388,13 +388,15 @@ const SCREENS: View[] = [
 	}
 ];
 
-type Target = { name: string; x: number; y: number; width: number; height: number; inline: boolean };
+type Target = { name: string; x: number; y: number; width: number; height: number; inline: boolean; scroller: number; onScreen: boolean };
 
 /**
- * Every visible control on screen: links, buttons, form fields and widgets with a role. A visually
- * hidden input is measured by its label, which is what the finger hits.
+ * Every visible control, on screen or scrolled out of sight in the page or a pane: links, buttons,
+ * form fields and widgets with a role. A visually hidden input is measured by its label, which is
+ * what the finger hits. Each records its nearest scroll container, since only targets that scroll
+ * together keep their distance apart.
  */
-function targetsOnScreen(page: Page): Promise<Target[]> {
+function visibleTargets(page: Page): Promise<Target[]> {
 	return page.evaluate(() => {
 		const selector = [
 			'a[href]',
@@ -415,6 +417,18 @@ function targetsOnScreen(page: Page): Promise<Target[]> {
 		].join(', ');
 		const seen = new Set<Element>();
 		const found: Target[] = [];
+		const scrollers = new Map<Element | null, number>();
+		const scrollerOf = (element: Element) => {
+			let node = element.parentElement;
+			while (node && node !== document.documentElement) {
+				const { overflowX, overflowY } = getComputedStyle(node);
+				if (/(auto|scroll)/.test(overflowX + overflowY)) break;
+				node = node.parentElement;
+			}
+			const key = node === document.documentElement ? null : node;
+			if (!scrollers.has(key)) scrollers.set(key, scrollers.size);
+			return scrollers.get(key)!;
+		};
 		for (const node of document.querySelectorAll(selector)) {
 			let target: Element = node;
 			if (node instanceof HTMLInputElement && node.labels?.[0]) target = node.labels[0];
@@ -424,9 +438,9 @@ function targetsOnScreen(page: Page): Promise<Target[]> {
 			if (!target.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
 			const box = target.getBoundingClientRect();
 			if (box.width < 1 || box.height < 1) continue;
-			if (box.right <= 0 || box.bottom <= 0 || box.left >= innerWidth || box.top >= innerHeight) continue;
+			const onScreen = box.right > 0 && box.bottom > 0 && box.left < innerWidth && box.top < innerHeight;
 			const name = (target.getAttribute('aria-label') ?? target.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 50) || target.tagName;
-			found.push({ name, x: box.x, y: box.y, width: box.width, height: box.height, inline: getComputedStyle(target).display === 'inline' });
+			found.push({ name, x: box.x, y: box.y, width: box.width, height: box.height, inline: getComputedStyle(target).display === 'inline', scroller: scrollerOf(target), onScreen });
 		}
 		return found;
 	});
@@ -435,6 +449,7 @@ function targetsOnScreen(page: Page): Promise<Target[]> {
 /**
  * WCAG 2.5.8: a target is at least 24x24, or a 24px circle on its center keeps clear of every other
  * target (and of the other undersized targets' circles). A link inline in a sentence is exempt.
+ * Spacing is measured only against targets that scroll with it or are on screen with it now.
  */
 function undersized(targets: Target[]) {
 	const small = (target: Target) => target.width < 23.99 || target.height < 23.99;
@@ -446,6 +461,7 @@ function undersized(targets: Target[]) {
 		.filter((target) =>
 			targets.some((other) => {
 				if (other === target) return false;
+				if (other.scroller !== target.scroller && !(other.onScreen && target.onScreen)) return false;
 				const here = center(target);
 				return small(other) ? Math.hypot(here.x - center(other).x, here.y - center(other).y) < 24 : toBox(here, other) < 12;
 			})
@@ -457,7 +473,7 @@ async function expectFits(page: Page, primaryAction: Locator, where: string) {
 	await animationsDone(page);
 	const wide = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, width: window.innerWidth }));
 	expect(wide.scroll, `${where}: the page scrolls sideways`).toBeLessThanOrEqual(wide.width);
-	expect(undersized(await targetsOnScreen(page)), `${where}: targets under 24x24 without spacing`).toEqual([]);
+	expect(undersized(await visibleTargets(page)), `${where}: targets under 24x24 without spacing`).toEqual([]);
 	await primaryAction.scrollIntoViewIfNeeded();
 	await expect(primaryAction, `${where}: the primary action is out of sight`).toBeInViewport({ ratio: 0.99 });
 	const box = (await primaryAction.boundingBox())!;
