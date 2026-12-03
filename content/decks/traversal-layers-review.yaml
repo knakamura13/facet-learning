@@ -3,7 +3,6 @@ title: 'Traversal layers: review'
 description: Recall queue layers, fewest-move labels and simultaneous sources on fresh problems.
 questions:
   - id: traversal-review-round-count
-    tags: [bfs, queue]
     prompt: >-
       A BFS round reads `n = len(queue)` once, then pops `n` nodes. A round starts with six nodes in
       the queue, and processing them appends four new nodes. How many pops does that round make?
@@ -45,7 +44,6 @@ questions:
         explanation: '`range(6)` counts 0, 1, 2, 3, 4, 5: six values, one pop each.'
 
   - id: traversal-review-pending-peer
-    tags: [bfs, queue]
     prompt: >-
       A queue holds C, then D. `popleft()` removes C, and processing C appends E, then F. What is
       the queue now, front first?
@@ -87,7 +85,6 @@ questions:
         explanation: A queue is first in, first out. Only `pop()` on a list takes the item added last.
 
   - id: traversal-review-layer-label
-    tags: [bfs]
     prompt: >-
       A round starts with P and Q in the queue, both at distance 3. Processing P finds R and labels
       it 4. Which nodes are left in the distance-3 layer?
@@ -131,7 +128,6 @@ questions:
         explanation: '`n` was 2, so the round pops P and then Q before the distance-4 layer begins.'
 
   - id: traversal-review-count-edges
-    tags: [bfs, grid]
     prompt: |-
       Moves go up, down, left or right through open cells, and `#` is a wall. What label does BFS from S give T?
 
@@ -180,7 +176,6 @@ questions:
         explanation: The wall fills column 1 down to row 1, so every route goes around it through row 2.
 
   - id: traversal-review-unreachable-target
-    tags: [bfs, grid]
     prompt: |-
       BFS from S runs until the queue is empty, and T still has no label. Moves go up, down, left or right, and `#` is a wall. What does that mean for this grid?
 
@@ -231,7 +226,6 @@ questions:
         explanation: BFS runs until the queue is empty. Any cell with a route from S, however long, is found first.
 
   - id: traversal-review-first-label
-    tags: [bfs]
     prompt: >-
       Every edge is one move. A node was labeled 2 when it was found. Later, a node at distance 3 is
       processed and has an edge to it. What label should the first node keep?
@@ -277,7 +271,6 @@ questions:
         explanation: The edge from the distance-3 node adds one move, which makes 4, more than the label of 2.
 
   - id: traversal-review-no-offset
-    tags: [bfs]
     prompt: R and S are both sources that start at minute 0. The queue starts with R, then S. What label does S get?
     options:
       - id: zero
@@ -319,7 +312,6 @@ questions:
         explanation: A source starts at minute 0 and goes into the first queue, so its label is 0 before any edge is crossed.
 
   - id: traversal-review-tied-sources
-    tags: [bfs]
     prompt: |-
       Two sources at the ends of this row both start at minute 0 and spread one index per minute. When does X first get reached?
 
@@ -366,7 +358,6 @@ questions:
         explanation: Each move goes one index, so index 0 to index 3 is `3 - 0`, which is 3 moves.
 
   - id: traversal-review-source-revisit
-    tags: [bfs]
     prompt: >-
       Two adjacent sources, A and B, are put in the queue at minute 0 and marked seen. When A is
       processed, it finds B beside it. What should it do?
@@ -410,7 +401,6 @@ questions:
         explanation: B joined the queue with A at the start. It has its turn coming, so appending it again repeats work.
 
   - id: traversal-review-separated-sources
-    tags: [bfs, grid]
     prompt: |-
       Both cells marked S are sources that start at minute 0, and `#` is a wall. Moves go up, down, left or right. What label does BFS give the top-right cell?
 

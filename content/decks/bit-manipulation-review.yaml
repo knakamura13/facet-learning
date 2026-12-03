@@ -7,7 +7,6 @@ questions:
   - format: tap-cell
     id: bits-review-bit-worth
     heading: Tap the bit worth 16
-    tags: [bit-manipulation, python]
     prompt: >-
       The cells show `x` from line 1, highest bit first. Tap the bit worth 16.
     code: |
@@ -43,7 +42,6 @@ questions:
 
   - id: bits-review-read-binary
     heading: What does this print?
-    tags: [bit-manipulation, python]
     prompt: |-
       ```python
       print(0b1011001)
@@ -106,7 +104,6 @@ questions:
 
   - id: bits-review-low-mask
     heading: What does this print?
-    tags: [bit-manipulation, python]
     prompt: |-
       ```python
       x = 0b10110110
@@ -171,7 +168,6 @@ questions:
 
   - id: bits-review-xor-print
     heading: What does this print?
-    tags: [bit-manipulation, python]
     prompt: |-
       ```python
       print(13 ^ 6)
@@ -234,7 +230,6 @@ questions:
   - id: bits-review-shift-drag
     format: drag-pointers
     heading: Where does each 1 land?
-    tags: [bit-manipulation, python]
     prompt: >-
       The cells show `x = 0b01011000` (88), highest bit first. `hi` marks its highest set bit and
       `lo` its lowest set bit. Drag each pointer to where that bit sits after line 2.
@@ -274,7 +269,6 @@ questions:
   - id: bits-review-tap-two-clears
     format: tap-cell
     heading: Tap the lowest set bit
-    tags: [bit-manipulation, python]
     prompt: >-
       The cells show `n` from line 1, highest bit first. They do not change when lines 2 and 3
       run. Tap the digit that is the lowest set bit of `n` after line 3.
@@ -316,7 +310,6 @@ questions:
 
   - id: bits-review-which-power
     heading: Which call passes?
-    tags: [bit-manipulation, python]
     prompt: |-
       ```python
       def check(n):
@@ -380,7 +373,6 @@ questions:
 
   - id: bits-review-popcount-passes
     heading: How many passes?
-    tags: [bit-manipulation, complexity, python]
     prompt: |-
       ```python
       n = (1 << 30) + 1
@@ -447,7 +439,6 @@ questions:
 
   - id: bits-review-build-mask
     heading: Which mask picks these items?
-    tags: [bit-manipulation, python]
     prompt: |-
       ```python
       items = ['a', 'b', 'c', 'd']
@@ -512,7 +503,6 @@ questions:
   - id: bits-review-trace-xor
     format: step-trace
     heading: Predict each step
-    tags: [bit-manipulation, python]
     prompt: >-
       Every value in `vals` appears twice except one. Predict `acc` at each step before it is
       shown.
@@ -600,7 +590,6 @@ questions:
 
   - id: bits-review-toggle
     heading: What does this print?
-    tags: [bit-manipulation, python]
     prompt: |-
       ```python
       m = 0b0101

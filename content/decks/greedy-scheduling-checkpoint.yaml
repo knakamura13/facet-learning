@@ -6,7 +6,6 @@ heading: Which schedule is kept?
 questions:
   - id: sched-exam-retained-set
     heading: Which meetings stay?
-    tags: [intervals, greedy, sorting]
     prompt: >-
       Touching meetings may both stay. The loop sorts by end and keeps each meeting that starts at
       or after the last kept end:
@@ -70,7 +69,6 @@ questions:
   - id: sched-exam-trace-inclusive
     format: step-trace
     heading: Predict each step
-    tags: [intervals, greedy, python]
     prompt: >-
       Each booking `[a, b]` holds a room on days `a` through `b`, both included. The board shows
       `days` after the sort. Predict each step before it is shown.
@@ -167,7 +165,6 @@ questions:
 
   - id: sched-exam-stays-ahead
     heading: Can another schedule keep more?
-    tags: [intervals, greedy]
     prompt: >-
       Touching intervals may both be kept. On some list, the earliest-finish loop keeps 3
       intervals, which end at 3, 6 and 10. Another valid schedule has 3 intervals that end at 4,
@@ -230,7 +227,6 @@ questions:
 
   - id: sched-exam-which-plan
     heading: Which plan removes the fewest?
-    tags: [intervals, greedy, sorting]
     prompt: >-
       Remove as few intervals as possible so that the rest never overlap. Touching intervals,
       like `[1, 2]` and `[2, 3]`, may both stay. Each plan below reads the intervals once. Which
@@ -294,7 +290,6 @@ questions:
 
   - id: sched-exam-debug-last-end
     heading: Which call does it fail on?
-    tags: [intervals, greedy, python]
     prompt: |-
       A suggested solution should return the most intervals that can be kept with no two
       overlapping. Touching intervals may both be kept. `float('-inf')` is smaller than every
@@ -369,7 +364,6 @@ questions:
 
   - id: sched-exam-second-swap-end
     heading: What does the second swap need?
-    tags: [intervals, greedy]
     prompt: >-
       Touching intervals may both be kept. The earliest-finish loop sorts a list by end and keeps
       each interval that starts at or after the last kept end. On some list it keeps `[1, 5]`

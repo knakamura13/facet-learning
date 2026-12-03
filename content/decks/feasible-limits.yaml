@@ -7,7 +7,6 @@ questions:
   - id: pack-one-limit
     format: step-trace
     heading: Predict each step
-    tags: [binary-search, greedy]
     workedExample: |-
       Some problems ask for the smallest number that works. Here files of sizes `[4, 7, 2, 5]`
       upload in their given order, whole, in sessions that share one size limit `x`, and the task
@@ -109,7 +108,6 @@ questions:
 
   - id: file-over-limit
     heading: Is this limit feasible?
-    tags: [binary-search, greedy]
     workedExample: |-
       Consider `sizes = [6, 3, 8]`, `x = 9` and `d = 2`. A limit `x` is feasible when the files fit,
       whole and in order, into at most `d` sessions whose loads are each at most `x`.
@@ -199,7 +197,6 @@ questions:
 
   - id: larger-limit-fits
     heading: What follows from one result?
-    tags: [binary-search]
     workedExample: |-
       Consider `sizes = [5, 3, 6, 2]` and `d = 2`. A limit `x` gets the answer yes when
       `sessions(sizes, x) <= 2`.
@@ -284,7 +281,6 @@ questions:
   - id: first-within-d
     format: tap-cell
     heading: Tap the smallest feasible limit
-    tags: [binary-search]
     workedExample: |-
       Consider `needs = [7, 5, 4, 3, 3, 2]`, which holds the session counts at limits 20 to 25, so
       `needs[i]` is the count at limit `20 + i`, and `d = 3`. A limit is feasible when its count is
@@ -337,7 +333,6 @@ questions:
 
   - id: upper-bound
     heading: Which `hi` is safe?
-    tags: [binary-search]
     workedExample: |-
       Consider `sizes = [4, 9, 2]`. A limit `x` is feasible only if every session's load is at most
       `x`, and a file can't be split across sessions.
@@ -429,7 +424,6 @@ questions:
   - id: passing-probe
     format: drag-pointers
     heading: Place the bounds
-    tags: [binary-search]
     workedExample: |-
       Consider the candidate limits 40 to 47, with `lo, hi = 40, 47`. The answers turn from no to
       yes only once, so when a limit fails, every smaller limit fails too.
@@ -480,7 +474,6 @@ questions:
   - id: trace-limit-search
     format: step-trace
     heading: Predict each step
-    tags: [binary-search]
     workedExample: |-
       Consider `lo, hi = 30, 33`, where `sessions(sizes, x) <= d` holds for every `x` from 31 up. A
       probe that passes sets `hi = mid`, and a probe that fails sets `lo = mid + 1`.
@@ -571,7 +564,6 @@ questions:
 
   - id: count-search-reads
     heading: How many reads?
-    tags: [binary-search, complexity]
     workedExample: |-
       Consider a search over 64 candidate limits for a list of 30 files. Each probe halves the
       candidates still possible, and each probe runs `sessions` once, which reads every size.

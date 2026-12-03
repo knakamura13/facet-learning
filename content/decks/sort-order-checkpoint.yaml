@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: checkpoint-alias-and-ties
     heading: What does this print?
-    tags: [sorting, python]
     prompt: |-
       ```python
       names = ["dot", "Bea", "al", "Cy"]
@@ -79,7 +78,6 @@ questions:
 
   - id: checkpoint-which-lists
     heading: Which names hold this list?
-    tags: [sorting, python]
     prompt: |-
       ```python
       xs = [4, 1, 3]
@@ -134,7 +132,6 @@ questions:
 
   - id: checkpoint-tuple-key
     heading: In what order do they come out?
-    tags: [sorting, python]
     prompt: |-
       ```python
       people = [("Kai", 31), ("ana", 25), ("Zed", 25), ("bo", 31)]
@@ -203,7 +200,6 @@ questions:
   - id: checkpoint-first-code
     format: tap-cell
     heading: Tap the code it prints
-    tags: [sorting, python]
     prompt: Tap the code that this prints.
     code: |
       codes = ["b7", "b2", "a9", "A7", "B2"]
@@ -236,7 +232,6 @@ questions:
 
   - id: checkpoint-debug-leaderboard
     heading: Which call does it fail on?
-    tags: [sorting, python]
     prompt: |-
       A suggested solution should list players from the highest score to the lowest, and
       players with equal scores by name from A to Z. Each row is a `(score, name)` pair. One

@@ -5,7 +5,6 @@ heading: What must it return?
 
 questions:
   - id: two-sum-indices-review
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       # Return the indices i < j of the two numbers in nums
@@ -78,7 +77,6 @@ questions:
           index 3.
 
   - id: unique-values-review
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       # Return the values that appear exactly once,
@@ -148,7 +146,6 @@ questions:
 
   - format: tap-cell
     id: second-largest-index-review
-    tags: [python, arrays-strings]
     prompt: Tap the cell whose index `second_index` must return.
     code: |
       # Return the index, in nums, of the
@@ -179,7 +176,6 @@ questions:
 
   - id: zero-start-min-review
     heading: Which test exposes the bug?
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       # Return the smallest value in a non-empty list.
@@ -255,7 +251,6 @@ questions:
 
   - id: first-or-last-review
     heading: Which test separates them?
-    tags: [python, arrays-strings]
     prompt: |-
       Both functions try to return the index of the first `target` in `nums`, or -1:
 
@@ -337,7 +332,6 @@ questions:
 
   - id: empty-run-review
     heading: Which test exposes the bug?
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       # Return the length of the longest run of equal
@@ -421,7 +415,6 @@ questions:
   - format: step-trace
     id: trace-repeat-pair-review
     heading: Trace the brute force
-    tags: [python, arrays-strings]
     prompt: >-
       The function returns the first pair (i, j), in loop order, whose values are equal. Trace
       `first_repeat([3, 8, 5, 5, 8])` and predict each step before it is shown.
@@ -494,7 +487,6 @@ questions:
 
   - id: count-down-pairs-review
     heading: Trace the brute force
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       def count_down_pairs(nums):
@@ -557,7 +549,6 @@ questions:
   - format: tap-cell
     id: most-larger-later-review
     heading: Trace the brute force
-    tags: [python, arrays-strings]
     prompt: >-
       For each index, this brute force counts the later values that are larger, and returns the
       index with the highest count, the first one on a tie. Tap the cell whose index it returns.
@@ -597,7 +588,6 @@ questions:
   - format: drag-pointers
     id: closest-pair-review
     heading: Trace the brute force
-    tags: [python, arrays-strings]
     prompt: Run `closest([20, 6, 13, 27, 10])`. Drag `i` and `j` to the pair it returns.
     code: |
       def closest(nums):

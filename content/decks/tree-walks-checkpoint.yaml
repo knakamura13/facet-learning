@@ -6,7 +6,6 @@ heading: Trace the walk
 questions:
   - id: tree-walks-exam-waiting-calls
     heading: Which calls are still live?
-    tags: [tree, dfs, recursion]
     prompt: |-
       ```python
       def walk(node, out):
@@ -86,7 +85,6 @@ questions:
   - id: tree-walks-exam-inorder-depth
     format: step-trace
     heading: Trace the walk and its live calls
-    tags: [tree, dfs, recursion]
     prompt: |-
       `walk(root, out)` walks the left subtree, records the node, then walks the right subtree. The
       cells list the nodes level by level; they are not the visiting order. Count only calls on real
@@ -187,7 +185,6 @@ questions:
 
   - id: tree-walks-exam-third-group
     heading: What is the third line printed?
-    tags: [tree, bfs, queue]
     prompt: |-
       ```python
       queue = deque([root])
@@ -274,7 +271,6 @@ questions:
 
   - id: tree-walks-exam-right-subtree
     heading: What is in `out` afterward?
-    tags: [tree, dfs, recursion]
     prompt: |-
       ```python
       def walk(node, out):
@@ -352,7 +348,6 @@ questions:
 
   - id: tree-walks-exam-debug-height
     heading: Which tree gets a wrong height?
-    tags: [tree, recursion]
     prompt: |-
       A suggested solution should return a tree's height, the number of nodes on its longest path
       from the root down to a leaf, with 0 for the empty tree.

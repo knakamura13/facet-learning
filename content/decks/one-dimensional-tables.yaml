@@ -6,7 +6,6 @@ heading: What does the table hold?
 questions:
   - id: entry-read-from-code
     heading: What does an entry mean?
-    tags: [dp, python]
     workedExample: |-
       Dynamic programming can also fill a table: a loop computes the answers from the smallest case
       up, so every entry it reads is already there. Consider `ways = [1, 1]`, extended by
@@ -105,7 +104,6 @@ questions:
   - id: entry-answer-cell
     format: tap-cell
     heading: Tap the answer
-    tags: [dp]
     workedExample: |-
       Consider `nums = [1, -3, 5, -2]` and `end[i]`, the largest total of a subarray that ends
       exactly at index `i`. The table is `end = [1, -2, 5, 3]`.
@@ -153,7 +151,6 @@ questions:
 
   - id: entry-keeps-count
     heading: Which meaning fits?
-    tags: [dp]
     workedExample: |-
       Consider a climb of 1 or 2 steps at a time, where `ways[i]` is the number of step orders that
       end on step `i`. The entry covers the whole climb up to step `i`.
@@ -240,7 +237,6 @@ questions:
 
   - id: empty-start-counts-one
     heading: Which setup is right?
-    tags: [dp, python]
     workedExample: |-
       Consider counting the orders of 1-steps and 2-steps that reach step `i`, with
       `ways[i] = ways[i - 1] + ways[i - 2]` and an index below 0 counted as 0.
@@ -335,7 +331,6 @@ questions:
 
   - id: max-needs-minus-inf
     heading: Which setup is right?
-    tags: [dp, python]
     workedExample: |-
       Consider the fewest coins of 2 and 5 that make an amount, with
       `few[a] = min(few[a], 1 + few[a - c])`. Amount 0 takes 0 coins, and every other amount starts
@@ -432,7 +427,6 @@ questions:
   - id: stone-route-trace
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     workedExample: |-
       Consider `cheapest([2, None, 4, 5])`: the frog starts on stone 0, hops 1 or 2 stones, and pays
       for each stone it lands on. Every entry starts at `inf`, `best[0] = 2`, and the loop skips a
@@ -546,7 +540,6 @@ questions:
   - id: subarray-restart-trace
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     workedExample: |-
       Consider `nums = [2, -3, 4]` and `end[i]`, the largest total of a subarray that ends exactly
       at index `i`. Each entry keeps the larger of two choices: extend the subarray counted in
@@ -683,7 +676,6 @@ questions:
   - id: lis-predecessor-tap
     format: tap-cell
     heading: Which value comes just before?
-    tags: [dp]
     workedExample: |-
       Consider `nums = [2, 5, 9, 1, 7]` and `lis[i]`, the length of the longest increasing
       subsequence that ends with `nums[i]`. The table so far is `lis = [1, 2, 3, 1]`, and `lis[4]`,
@@ -743,7 +735,6 @@ questions:
   - id: decode-last-piece
     format: tap-cell
     heading: Tap the entry it adds
-    tags: [dp]
     workedExample: |-
       Consider `s = '1226'`, where `ways[i]` counts the readings of the first `i` digits and `1` to
       `26` stand for A to Z. The last piece of a reading is one digit or two.

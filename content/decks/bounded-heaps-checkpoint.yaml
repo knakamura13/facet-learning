@@ -7,7 +7,6 @@ questions:
   - format: step-trace
     id: checkpoint-pushpop-trace
     heading: Follow the evictions
-    tags: [heap, python]
     prompt: >-
       The heap starts with the first 3 scores. Each later score goes through `heappushpop(h, x)`,
       which pushes `x` and then pops the root, in one call, and returns the score it pops. Unlike
@@ -97,7 +96,6 @@ questions:
 
   - id: checkpoint-closest-names
     heading: What does this print?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heappush, heappop
@@ -176,7 +174,6 @@ questions:
 
   - id: checkpoint-debug-kth-read
     heading: Which call does it fail on?
-    tags: [heap, python]
     prompt: |-
       A suggested `kth_largest` should return the `k`th largest value of `nums`, the same value as
       `sorted(nums)[-k]`. One detail is slightly off:
@@ -259,7 +256,6 @@ questions:
 
   - id: checkpoint-frequent-tie
     heading: What does this print?
-    tags: [heap, hash-map, python]
     prompt: |-
       Python compares tuples item by item from the left, and moves to the next item only on a tie.
 
@@ -345,7 +341,6 @@ questions:
 
   - id: checkpoint-refill-line
     heading: Which line completes it?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heapify, heappop, heappush
@@ -425,7 +420,6 @@ questions:
   - format: tap-cell
     id: checkpoint-next-push-tap
     heading: Which value is pushed?
-    tags: [heap, python]
     prompt: >-
       The cells lay out `runs[0]`, `runs[1]` and `runs[2]` side by side (indices 0 to 2, 3 to 4,
       and 5 to 7). The runs are merged with a heap of `(value, run, index)` entries, where `index`
@@ -466,7 +460,6 @@ questions:
   - format: tap-cell
     id: checkpoint-tied-fronts-tap
     heading: Which 4 comes out last?
-    tags: [heap, python]
     prompt: >-
       The cells lay out `runs[0]`, `runs[1]` and `runs[2]` side by side (indices 0 to 1, 2 to 3,
       and 4 to 5). The runs are merged with a heap of `(value, run, index)` entries, where `index`
@@ -505,7 +498,6 @@ questions:
   - format: tap-cell
     id: checkpoint-median-first-move
     heading: Which arrival makes the move?
-    tags: [heap, python]
     prompt: >-
       `add` places each value of `stream` in `lo`, the smaller half stored negated, or in `hi`, the
       larger half, and then rebalances. An empty `lo` counts as false, so `and` stops early and the
@@ -566,7 +558,6 @@ questions:
 
   - id: checkpoint-median-route-lo
     heading: Which values go to hi?
-    tags: [heap, python]
     prompt: |-
       This version of `medians` pushes every arrival into `lo` first. `lo` holds the smaller half,
       stored negated, and `hi` holds the larger half.

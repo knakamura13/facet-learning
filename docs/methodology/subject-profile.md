@@ -40,7 +40,6 @@ If a kind of claim has no oracle, say what limits content of that kind.
 
 ## 5. Vocabulary
 
-- **Tags.** The fixed list, with the reason each exists. Tags drive progress topics and practice filters.
 - **Term owners.** Terms that need one defining path, and the path.
 - **Naming rules.** House spellings, forms of address, notation, and anything the learner reads on every card.
 

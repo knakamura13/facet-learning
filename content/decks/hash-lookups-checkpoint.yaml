@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: checkpoint-which-starts
     heading: Which values start a run?
-    tags: [hash-map]
     prompt: |-
       ```python
       nums = [31, 4, 30, 6, 5, 32, 10]
@@ -75,7 +74,6 @@ questions:
   - id: checkpoint-longest-start
     format: tap-cell
     heading: Tap the start of the longest run
-    tags: [hash-map]
     prompt: >-
       The call below returns 4. Tap the value whose walk counts those 4.
     code: |
@@ -117,7 +115,6 @@ questions:
 
   - id: checkpoint-why-linear
     heading: Why is it linear?
-    tags: [hash-map, complexity]
     prompt: |-
       ```python
       def longest(nums):
@@ -195,7 +192,6 @@ questions:
 
   - id: checkpoint-list-duplicates
     heading: How many tests run?
-    tags: [hash-map, complexity]
     prompt: |-
       This version loops over the list instead of the set:
 
@@ -274,7 +270,6 @@ questions:
 
   - id: checkpoint-gap-lookup
     heading: Which test belongs in the if?
-    tags: [hash-map, python]
     prompt: |-
       `has_gap(nums, k)` should return `True` when two values in `nums` differ by exactly `k`,
       where `k` is greater than 0. It keeps the values it has passed in a set and tests each new
@@ -357,7 +352,6 @@ questions:
 
   - id: checkpoint-debug-store-first
     heading: Which call does it fail on?
-    tags: [hash-map, python]
     prompt: |-
       A suggested solution to two-sum should return two different indices whose values add up
       to `target`. Each call below has exactly one such pair. One detail is slightly

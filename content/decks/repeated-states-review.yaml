@@ -7,7 +7,6 @@ questions:
   - id: fewest-hops-ends-review
     format: drag-pointers
     heading: Which calls are the ends?
-    tags: [dp, recursion]
     prompt: >-
       `fewest(i)` returns the fewest hops from stone `i` to the last stone, where `reach[i]` is the
       longest hop allowed from stone `i`, and `float('inf')` is a value larger than any number.
@@ -59,7 +58,6 @@ questions:
 
   - id: walk-key-review
     heading: Which key is safe?
-    tags: [dp, hash-map, recursion]
     prompt: |-
       `walks(pos, steps)` counts the ways to make `steps` moves of -1 or +1 from `pos` and end
       at 0. Without a cache, `walks(0, 4)` is 6.
@@ -142,7 +140,6 @@ questions:
 
   - id: outside-state-review
     heading: What does the cache return?
-    tags: [dp, backtracking, recursion]
     prompt: |-
       `count(i)` counts the ways to extend `path` with items from `nums[i:]`, taken in order, where
       each item added must be larger than the current last item of `path`. Without a cache,
@@ -231,7 +228,6 @@ questions:
 
   - id: list-argument-review
     heading: What happens?
-    tags: [hash-map, python, recursion]
     prompt: |-
       ```python
       from functools import cache
@@ -312,7 +308,6 @@ questions:
   - id: first-repeat-split-review
     format: tap-cell
     heading: Which call repeats?
-    tags: [dp, recursion]
     prompt: >-
       The cells list the arguments of `t(12)`'s calls in the order they start, with no cache. Tap
       the first call whose argument already appeared.
@@ -355,7 +350,6 @@ questions:
   - id: shared-grandchild-review
     format: drag-pointers
     heading: Which call is shared?
-    tags: [dp, recursion]
     prompt: >-
       `diff(i, j)` is the best lead the player to move can get from the values `v[i]` to `v[j]`,
       taking from either end. `diff(1, 6)` calls `diff(2, 6)` and `diff(1, 5)`. Drag `i` and `j` to
@@ -411,7 +405,6 @@ questions:
   - id: trace-hits-offset-review
     format: step-trace
     heading: Which calls hit the cache?
-    tags: [dp, hash-map, recursion]
     prompt: >-
       The cells are the arguments 0 to 7, and `call` marks one call. Predict each step of `t(7)`.
     code: |
@@ -494,7 +487,6 @@ questions:
 
   - id: falsy-false-review
     heading: What does the cache save?
-    tags: [dp, hash-map, recursion]
     prompt: |-
       `s` is 18 `a`s and then a `b`, and `words` is `["a", "aa", "aaa"]`. With `if i in memo`,
       `can_split(0)` makes 52 calls. This version checks with `get`:
@@ -582,7 +574,6 @@ questions:
 
   - id: stale-memo-review
     heading: What do the prints show?
-    tags: [dp, hash-map, recursion]
     prompt: |-
       ```python
       words = ["ab", "abc", "cd"]
@@ -668,7 +659,6 @@ questions:
 
   - id: cache-info-review
     heading: How often does the body run?
-    tags: [dp, python, recursion]
     prompt: |-
       ```python
       from functools import cache

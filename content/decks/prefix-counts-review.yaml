@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: prefix-list-review
     heading: Which list is the prefix?
-    tags: [prefix-sum, python]
     prompt: >-
       `prefix[i]` is the sum of the first `i` values of `nums = [-3, 4, 0, -1]`. Which list is
       `prefix`?
@@ -76,7 +75,6 @@ questions:
 
   - id: prefix-start-review
     heading: Which first line is right?
-    tags: [prefix-sum, python]
     prompt: |-
       ```python
       nums = [7, -4, 2]
@@ -152,7 +150,6 @@ questions:
   - id: trace-prefix-review
     format: step-trace
     heading: Predict each step
-    tags: [prefix-sum, python]
     prompt: Step through the loop and predict each value before it is shown.
     code: |
       nums = [-2, 5, -3, 0]
@@ -225,7 +222,6 @@ questions:
   - id: tap-larger-prefix-review
     format: tap-cell
     heading: Tap the larger prefix
-    tags: [prefix-sum, python]
     prompt: >-
       The values at indices 2 through 4 sum to `prefix[?] - prefix[2]`. Tap the entry that goes
       in place of `?`.
@@ -265,7 +261,6 @@ questions:
 
   - id: subarray-from-zero-review
     heading: Which subtraction is right?
-    tags: [prefix-sum, python]
     prompt: |-
       ```python
       nums = [-4, 5, 2, -1]
@@ -338,7 +333,6 @@ questions:
   - id: drag-target-sum-review
     format: drag-pointers
     heading: Find the subarray that sums to 4
-    tags: [prefix-sum, python]
     prompt: >-
       Drag `i` and `j`, with `i < j`, so that `prefix[j] - prefix[i]` is 4. Exactly one placement
       works.
@@ -390,7 +384,6 @@ questions:
 
   - id: subarrays-ending-here-review
     heading: How many subarrays end here?
-    tags: [prefix-sum, hash-map]
     prompt: >-
       `k = -2`. The prefix sums before the current value, starting with the empty prefix, were 0,
       3, -4, 3 and 6, and the current prefix sum is 1. How many subarrays ending at the current
@@ -461,7 +454,6 @@ questions:
 
   - id: empty-seed-review
     heading: What does it return?
-    tags: [prefix-sum, hash-map, python]
     prompt: |-
       This version starts `seen` empty:
 
@@ -525,7 +517,6 @@ questions:
 
   - id: store-first-review
     heading: What does it return?
-    tags: [prefix-sum, hash-map, python]
     prompt: |-
       This version stores the prefix sum before looking it up:
 
@@ -589,7 +580,6 @@ questions:
   - id: trace-count-subarrays-review
     format: step-trace
     heading: Predict each step
-    tags: [prefix-sum, hash-map, python]
     prompt: Step through the call and predict each value before it is shown.
     code: |
       def count_subarrays(nums, k):

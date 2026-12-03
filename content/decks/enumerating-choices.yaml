@@ -7,7 +7,6 @@ questions:
   - id: pairs-leaf-trace
     format: step-trace
     heading: Trace the leaves
-    tags: [backtracking, recursion]
     workedExample: |-
       A search's output is the leaves that record, so this path asks which leaves a search
       reaches, which repeat, and which branches it can cut. `pick(start)` chooses 2 of
@@ -122,7 +121,6 @@ questions:
 
   - id: count-three-of-five
     heading: How many lists?
-    tags: [backtracking, recursion]
     workedExample: |-
       Consider choosing 3 of `items = [2, 4, 6, 8]` with the `pick` loop, which records `path` once
       it holds 3 items. Each call loops only past the index just taken, so the items in a list are
@@ -215,7 +213,6 @@ questions:
 
   - id: orderings-count
     heading: How many orderings?
-    tags: [backtracking, recursion]
     workedExample: |-
       Consider the ordering search over `items = "pq"`. `used[i]` is `True` while `items[i]` is in
       `path`, and a call records once `path` holds every item.
@@ -315,7 +312,6 @@ questions:
   - id: reuse-takes-again
     format: tap-cell
     heading: Which item comes next?
-    tags: [backtracking, recursion]
     workedExample: |-
       Consider `nums = [2, 3]` and a target of 8, where a value may be used again. After taking
       `nums[i]`, the search calls `explore(i, left - nums[i])`, so the call below loops from index
@@ -370,7 +366,6 @@ questions:
 
   - id: equal-values-distinct-subsets
     heading: How many different lists?
-    tags: [backtracking]
     workedExample: |-
       Consider the take-or-skip search over `items = [3, 3]`. At each index it first takes the item
       and then skips it, and it records `path` after the last index.
@@ -467,7 +462,6 @@ questions:
   - id: skip-repeat-sibling
     format: tap-cell
     heading: Which index is skipped?
-    tags: [backtracking, sorting]
     workedExample: |-
       Consider sorted `nums = [1, 3, 3]` and `explore(0)`, the top call of a search that records
       `path` at every call and skips index `i` when `i > start` and `nums[i] == nums[i - 1]`.
@@ -512,7 +506,6 @@ questions:
   - id: repeat-down-the-path
     format: tap-cell
     heading: Which item comes next?
-    tags: [backtracking, sorting]
     workedExample: |-
       Consider sorted `nums = [3, 3]` and the loop that skips index `i` when `i > start` and
       `nums[i] == nums[i - 1]`. The skip stops one value from opening two branches in the same loop.
@@ -564,7 +557,6 @@ questions:
 
   - id: skip-from-zero
     heading: Which lists are lost?
-    tags: [backtracking, sorting]
     workedExample: |-
       Consider sorted `nums = [1, 4, 4]` and `explore(start)`, which records `path` and then loops
       `i` from `start`, skipping `i` when `i > start` and `nums[i] == nums[i - 1]`.
@@ -658,7 +650,6 @@ questions:
 
   - id: negative-value-stop
     heading: Which assumption makes it safe?
-    tags: [backtracking]
     workedExample: |-
       Consider `nums = [4, 3, 5]` with target 7. `left` starts at 7, taking a value `x` changes it
       to `left - x`, and a branch stops as soon as `left < 0`.
@@ -754,7 +745,6 @@ questions:
   - id: sorted-break-drag
     format: drag-pointers
     heading: Where does the loop stop?
-    tags: [backtracking, sorting]
     workedExample: |-
       Consider sorted `weights = [2, 3, 6, 8]` and a call with `left = 6` whose loop starts at
       index 0. The loop runs `break` at the first `weights[i] > left`.
@@ -811,7 +801,6 @@ questions:
   - id: ordering-skip-used-twin
     format: tap-cell
     heading: Which item does the loop take next?
-    tags: [backtracking, sorting]
     workedExample: |-
       Consider sorted `nums = [2, 9, 9]`. With no second skip test, `[2, 9, 9]` comes out twice,
       once per order of the two 9s. The subset test `i > start` cannot help, since every call

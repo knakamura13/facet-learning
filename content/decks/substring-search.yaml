@@ -6,7 +6,6 @@ heading: Where does the pattern match?
 questions:
   - id: naive-search-rereads
     heading: How many comparisons?
-    tags: [arrays-strings, complexity]
     workedExample: |-
       This path finds a short string, the pattern, inside a longer one, the text, without going
       back over text it has already passed. It starts with the plain search, which tries the pattern at each start
@@ -89,7 +88,6 @@ questions:
 
   - id: prefix-suffix-match
     heading: Which prefix is also a suffix?
-    tags: [arrays-strings]
     workedExample: |-
       Consider `s = "abcab"`. A prefix is `s[:n]`, its first `n` letters, and a suffix is `s[-n:]`,
       its last `n` letters. A proper one is shorter than `s`, so the check tries the longest proper
@@ -162,7 +160,6 @@ questions:
   - format: tap-cell
     id: failure-entry-tap
     heading: Where does the prefix end?
-    tags: [arrays-strings]
     workedExample: |-
       Consider `p = "aabaa"`. Its failure table has one entry for each index `j`, the length of the
       longest proper prefix of `p[:j + 1]` that is also a suffix of it. Take `j = 4`.
@@ -218,7 +215,6 @@ questions:
   - format: step-trace
     id: failure-build-trace
     heading: Build the failure table
-    tags: [arrays-strings, python]
     workedExample: |-
       Consider `p = "abac"`. The build has stored `fail[:3]` as `[0, 0, 1]`, and `k` is 1 when
       `j` reaches 3.
@@ -328,7 +324,6 @@ questions:
   - format: tap-cell
     id: resume-tap
     heading: Which letter is tested next?
-    tags: [arrays-strings]
     workedExample: |-
       Consider `p = "abab"` and `fail = [0, 0, 1, 2]`. The search has matched `aba`, so `j` is 3,
       and the next text letter is `a`, which does not match `p[3]`, `b`.
@@ -385,7 +380,6 @@ questions:
   - format: step-trace
     id: kmp-search-trace
     heading: Follow the search
-    tags: [arrays-strings, python]
     workedExample: |-
       Consider `p = "aac"`, `fail = [0, 1, 0]` and `text = "aaac"`. After `i = 1`, `j` is 2.
 
@@ -478,7 +472,6 @@ questions:
 
   - id: kmp-linear-bound
     heading: What sets the cost?
-    tags: [complexity, arrays-strings]
     workedExample: |-
       Consider a loop over 6 letters with a counter `c` that starts at 0. In each pass an inner
       loop may run `c -= 1` several times, but only while `c > 0`, and then the pass runs

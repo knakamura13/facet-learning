@@ -6,7 +6,6 @@ heading: What does the caller see?
 questions:
   - id: checkpoint-process-call
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       def process(items, extra):
@@ -84,7 +83,6 @@ questions:
   - format: tap-cell
     id: checkpoint-marked-rows
     heading: Which other row changed?
-    tags: [python]
     prompt: >-
       The cells show the rows of `grid` before the call. `mark(grid, 3)` writes `'x'` through row 3.
       Which other row also starts with `'x'` after the call? Tap it.
@@ -114,7 +112,6 @@ questions:
 
   - id: checkpoint-shallow-dict
     heading: What does this print?
-    tags: [python, hash-map]
     prompt: |-
       ```python
       def add(groups, team, name):
@@ -191,7 +188,6 @@ questions:
 
   - id: checkpoint-pad-rows
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       def pad_all(rows):
@@ -266,7 +262,6 @@ questions:
 
   - id: checkpoint-debug-doubled
     heading: Which line is wrong?
-    tags: [python]
     prompt: |-
       A suggested solution should return a new list with every value doubled, and leave the
       caller's list as it was. After the call below, `scores` prints `[6, 8]`. Which line is wrong?

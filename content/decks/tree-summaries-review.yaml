@@ -7,7 +7,6 @@ questions:
   - id: tree-summaries-review-heights-trace
     format: step-trace
     heading: What does each call return?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `height(root)` runs on the tree below. It counts nodes: 0 for an empty subtree, 1 for a leaf.
       The cells list the nodes level by level. Predict each step.
@@ -90,7 +89,6 @@ questions:
 
   - id: tree-summaries-review-base-one
     heading: What does it return now?
-    tags: [tree, recursion]
     prompt: |-
       This `height` returns 1 for an empty subtree instead of 0. It should count the nodes on the
       longest downward path.
@@ -153,7 +151,6 @@ questions:
   - id: tree-summaries-review-taller-child
     format: tap-cell
     heading: Which child decides it?
-    tags: [tree, recursion]
     prompt: |-
       `height` counts nodes: 0 for an empty subtree, 1 for a leaf, and `1 + max(left, right)` for any
       other node. The call on L returns 4.
@@ -201,7 +198,6 @@ questions:
 
   - id: tree-summaries-combine-line
     heading: Which line completes it?
-    tags: [tree, recursion]
     workedExample: |-
       Say a node's left child reports `left = 2` and its right child reports `right = 1`. A height
       counts the nodes on the longest path from a node down to a leaf.
@@ -287,7 +283,6 @@ questions:
 
   - id: tree-summaries-review-one-sided
     heading: What leaves the call, and how long is the path?
-    tags: [tree, recursion]
     prompt: |-
       `height` counts nodes, and a path's length counts edges. The longest path with X as its highest
       node goes down X's left side and down X's right side, as far as each side reaches.
@@ -360,7 +355,6 @@ questions:
   - id: tree-summaries-review-one-side-ends
     format: drag-pointers
     heading: Where does the path end?
-    tags: [tree, dfs]
     prompt: |-
       Find the longest path whose highest node is B. Drag `left` to its end in B's left subtree, and
       `right` to its end in B's right subtree. If a side is empty, that end is B itself. The cells
@@ -415,7 +409,6 @@ questions:
   - id: tree-summaries-review-highest-node
     format: tap-cell
     heading: Where is the path recorded?
-    tags: [tree, dfs]
     prompt: |-
       In the diameter walk each call records `left + right`, the length of the longest path whose
       highest node is its own node. The largest of those candidates is the diameter.
@@ -465,7 +458,6 @@ questions:
   - id: tree-summaries-review-best-node
     format: tap-cell
     heading: Which call sets the answer?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `diameter(root)` runs on the tree below and returns 6. Tap the node whose call first raises `best` to 6.
 
@@ -522,7 +514,6 @@ questions:
 
   - id: tree-summaries-review-no-nonlocal
     heading: What happens without `nonlocal`?
-    tags: [tree, recursion, python]
     prompt: |-
       The `nonlocal best` line was left out, and `root` is a non-empty tree.
 
@@ -583,7 +574,6 @@ questions:
 
   - id: tree-summaries-review-overwrite
     heading: What does this version return?
-    tags: [tree, recursion]
     prompt: |-
       This version assigns `best` at every node instead of keeping the larger value. `height` counts
       nodes.
@@ -654,7 +644,6 @@ questions:
   - id: tree-summaries-review-best-trace
     format: step-trace
     heading: How does `best` change?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `diameter(root)` runs on the tree below. `height` counts nodes. The cells list the nodes level
       by level. Predict each step.

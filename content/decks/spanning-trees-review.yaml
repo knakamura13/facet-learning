@@ -6,7 +6,6 @@ heading: Which edges make the tree?
 questions:
   - id: spanning-trees-review-pick
     heading: Which edges form a spanning tree?
-    tags: [graph]
     prompt: >-
       The graph has nodes `A` to `F` and the undirected edges `A-B`, `A-D`, `B-C`, `B-E`, `C-F`,
       `D-E` and `E-F`. A spanning tree is a set of the graph's edges that joins every node with no
@@ -68,7 +67,6 @@ questions:
   - format: tap-cell
     id: spanning-trees-review-skip-tap
     heading: Which edge is skipped first?
-    tags: [graph, greedy, sorting]
     prompt: >-
       Kruskal's loop takes edges cheapest first and skips an edge whose ends already `find` the
       same root. The cells list the edges sorted by weight. Tap the first edge it skips.
@@ -112,7 +110,6 @@ questions:
   - format: step-trace
     id: spanning-trees-review-kruskal-trace
     heading: Follow Kruskal's loop
-    tags: [graph, greedy, python]
     prompt: >-
       Kruskal's loop takes edges cheapest first, skips an edge whose ends already share a root,
       and breaks once `taken` reaches `n - 1`. Here `n` is 6. The first three edges are taken, so
@@ -208,7 +205,6 @@ questions:
   - format: tap-cell
     id: spanning-trees-review-prim-tap
     heading: Which node joins next?
-    tags: [graph, greedy]
     prompt: >-
       Prim's algorithm grows one tree from `S` and adds the cheapest edge with exactly one end in
       the tree. Edges can be walked both ways. The tree holds `S`, `C` and `E`, joined by `S-C`
@@ -244,7 +240,6 @@ questions:
 
   - id: spanning-trees-review-dijkstra-edge
     heading: Which edge differs?
-    tags: [graph, greedy]
     prompt: >-
       The graph has the undirected edges `S-A 3`, `S-B 4`, `A-B 2`, `A-C 5` and `B-C 2`.
       Dijkstra's tree from `S` keeps, for each other node, the edge its cheapest route from `S`

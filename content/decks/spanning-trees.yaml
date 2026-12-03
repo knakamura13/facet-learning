@@ -6,7 +6,6 @@ heading: Which edges make the tree?
 questions:
   - id: spanning-tree-pick
     heading: Which edges form a spanning tree?
-    tags: [graph]
     workedExample: |-
       This path finds the cheapest set of edges that still joins every node of a graph, the way a
       network links every site with the least cable. It starts with the shape of that set.
@@ -80,7 +79,6 @@ questions:
 
   - id: minimum-not-shortest
     heading: Which edges does the minimum tree keep?
-    tags: [graph, greedy]
     workedExample: |-
       Consider the triangle `P-Q 1`, `Q-R 4` and `P-R 3`. The minimum spanning tree is the
       spanning tree whose weights add up to the least.
@@ -139,7 +137,6 @@ questions:
   - format: tap-cell
     id: kruskal-skip-tap
     heading: Which edge is skipped first?
-    tags: [graph, greedy, sorting]
     workedExample: |-
       Consider the sorted edges `0-1 1`, `1-2 2` and `0-2 3`, with each node its own root at the
       start. Kruskal takes an edge only when its ends `find` to different roots.
@@ -201,7 +198,6 @@ questions:
   - format: step-trace
     id: kruskal-trace
     heading: Follow Kruskal's loop
-    tags: [graph, greedy, python]
     workedExample: |-
       Consider the sorted edges `1-2 1`, `0-1 5`, `0-2 9` and `2-3 11` on nodes 0 to 3, with
       `total` starting at 0. A taken edge adds its weight to `total`.
@@ -306,7 +302,6 @@ questions:
 
   - id: kruskal-cost
     heading: What sets the cost?
-    tags: [graph, complexity, sorting]
     workedExample: |-
       Consider a function that sorts `n` numbers and then makes one pass over them, with `n` at
       1,024. Sorting costs about n log2 n steps, and the pass costs about n steps.
@@ -380,7 +375,6 @@ questions:
   - format: tap-cell
     id: prim-next-node-tap
     heading: Which node joins next?
-    tags: [graph, greedy]
     workedExample: |-
       Consider a tree that holds `S` and `P`, and the edges `S-P 1`, `S-Q 4`, `P-Q 2` and
       `P-R 3`. Prim's algorithm looks only at edges with exactly one end in the tree.
@@ -429,7 +423,6 @@ questions:
   - format: step-trace
     id: prim-heap-trace
     heading: Follow Prim's pops
-    tags: [graph, heap, python]
     workedExample: |-
       Consider `S-X 6`, `S-Y 1` and `Y-X 3`, and Prim's loop from `S`, which pushes the edge
       weight. `heap` starts as `[(0, "S")]`.

@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: two-push-trace
     heading: What does this print?
-    tags: [stack, python]
     workedExample: |-
       A stack is a pile you add to and take from at the same end, the top, so the last item in is
       the first one out. This path uses a stack to check that brackets such as `(` and `]` pair up.
@@ -79,7 +78,6 @@ questions:
 
   - id: peek-or-pop
     heading: What does this print?
-    tags: [stack, python]
     workedExample: |-
       Consider `stack = [7, 2, 5]`, a list used as a stack, so its top is the end of the list. A
       negative index counts back from the end, and `-1` names the last item.
@@ -165,7 +163,6 @@ questions:
 
   - id: empty-pop-raises
     heading: What happens?
-    tags: [stack, python]
     workedExample: |-
       Consider `stack = [6, 1]`, with `pop()` called twice. Each `pop()` removes and returns the
       top item, the end of the list, so every pop leaves one fewer item behind.
@@ -251,7 +248,6 @@ questions:
   - format: tap-cell
     id: which-opener-matches
     heading: Which opener does it pop?
-    tags: [stack, python]
     workedExample: |-
       A string of brackets is balanced when each closer, such as `)` or `]`, matches the most
       recent opener that is still open, of its own type, and nothing is left open. A stack checks
@@ -311,7 +307,6 @@ questions:
   - format: drag-pointers
     id: wrong-type-closer
     heading: Where does the check fail?
-    tags: [stack, python]
     workedExample: |-
       Consider `balanced('{(]}')`. A closer pops the top of the stack and compares it with
       `PAIRS[ch]`, the opener of its own type.
@@ -377,7 +372,6 @@ questions:
 
   - id: closer-compares-top
     heading: Which string slips through?
-    tags: [stack, python]
     workedExample: |-
       Consider a matcher that pops, with `stack = ['{', '(']` when a `}` arrives. It compares only
       the popped opener with `PAIRS['}']`, which is `{`.
@@ -473,7 +467,6 @@ questions:
 
   - id: decode-nested-string
     heading: What does it decode to?
-    tags: [stack, python]
     workedExample: |-
       Consider `decode('x2[yz]')`. At a `[`, the code pushes the text built so far onto `texts` and
       starts a new piece. At the matching `]`, it pops that saved text and the count, and puts the
@@ -576,7 +569,6 @@ questions:
   - format: step-trace
     id: calculator-signed-terms
     heading: Predict each step
-    tags: [stack, python]
     workedExample: |-
       Consider `s = '8/4-1+'`, the string `8/4-1` with the extra `+`. Each time the loop reads an
       operator, it stores `num` by `op`, the operator before `num`, and then sets `op` to the
@@ -687,7 +679,6 @@ questions:
 
   - id: pop-empty-guard
     heading: What happens?
-    tags: [stack, python]
     workedExample: |-
       Consider `nums = []` and the test `not nums or nums[0] > 5`. `or` checks its left side first,
       and when that side is true the whole test is already true, so the right side never runs.
@@ -782,7 +773,6 @@ questions:
   - format: tap-cell
     id: unmatched-opener
     heading: Which opener is left?
-    tags: [stack, python]
     workedExample: |-
       Consider `balanced('{{}')`. A closer pops the top of the stack, which is the newest opener
       still unmatched.
@@ -835,7 +825,6 @@ questions:
   - format: step-trace
     id: asteroid-survivors
     heading: Which rocks remain?
-    tags: [stack, python]
     workedExample: |-
       Consider `rocks = [1, 4, -2, -9]`. A left-moving rock meets the top of `stack` while that top
       moves right: a smaller top is popped and the rock moves on, and a larger top destroys the
@@ -970,7 +959,6 @@ questions:
 
   - id: leftover-opener
     heading: Which string slips through?
-    tags: [stack, python]
     workedExample: |-
       Consider `balanced('(()')`. A mismatch inside the loop returns `False` early. After the loop,
       `return not stack` returns `True` only when the stack is empty.

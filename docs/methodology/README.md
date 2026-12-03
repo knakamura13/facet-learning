@@ -47,7 +47,7 @@ Everything below is set in the profile, not here.
 - The source of truth for scope, and how scope is weighted.
 - The verification oracle for facts.
 - Which question formats and representations the subject needs.
-- The tag vocabulary and the depth axis.
+- The depth axis.
 - Which terms need owners, and the house style for naming.
 - Legal and sourcing limits.
 

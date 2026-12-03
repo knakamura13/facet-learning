@@ -7,7 +7,6 @@ questions:
   - id: checkpoint-trace-limits
     format: step-trace
     heading: Predict each step
-    tags: [binary-search, greedy]
     prompt: >-
       `sessions(sizes, x)` packs the files in order and opens a new session when the next file
       would push the load over `x`. Each cell is a candidate limit. Predict each step before it is
@@ -99,7 +98,6 @@ questions:
   - id: checkpoint-tap-smallest-limit
     format: tap-cell
     heading: Tap the smallest feasible limit
-    tags: [binary-search, greedy]
     prompt: >-
       The files stay in order and can't be split, and a session's load may equal the limit. The
       cells are the limits 11 to 18. Tap the smallest feasible limit, the smallest that fits the
@@ -136,7 +134,6 @@ questions:
 
   - id: checkpoint-reads-per-search
     heading: How many reads?
-    tags: [binary-search, complexity]
     prompt: |-
       ```python
       lo, hi = max(sizes), sum(sizes)   # 1,000 and 8,999
@@ -210,7 +207,6 @@ questions:
 
   - id: checkpoint-pick-speed-search
     heading: Which search finds it?
-    tags: [binary-search]
     prompt: >-
       A reader must finish `n` chapters, `pages[i]` pages each, within `h` days, where `h` is at
       least `n`. Each day they read at most `k` pages, all from one chapter, so a 7-page chapter
@@ -277,7 +273,6 @@ questions:
 
   - id: checkpoint-debug-sessions
     heading: Which call does it fail on?
-    tags: [binary-search, greedy, python]
     prompt: |-
       A suggested solution counts the sessions the greedy pass needs at limit `x`: files stay in
       order and whole, and a new session opens when the next file would push the load over `x`.

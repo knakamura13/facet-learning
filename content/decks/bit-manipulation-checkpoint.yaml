@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: bits-exam-sparse-count
     heading: Which loop is best?
-    tags: [bit-manipulation, complexity, python]
     prompt: >-
       A settings mask `m` covers 60 features, with bit `j` on when feature `j` is on, and any of
       the 60 can be on. A typical mask has only two or three bits set. Which loop leaves the number
@@ -68,7 +67,6 @@ questions:
 
   - id: bits-exam-shared-tags
     heading: Which check fits?
-    tags: [bit-manipulation, python]
     prompt: >-
       A site has 60 interest tags, numbered 0 to 59, and stores each user's tags as one int, with
       bit `j` set when the user has tag `j`. It checks millions of times whether two users `a` and
@@ -133,7 +131,6 @@ questions:
   - id: bits-exam-tap-isolate
     format: tap-cell
     heading: Tap the only set bit
-    tags: [bit-manipulation, python]
     prompt: >-
       The cells show `n` from line 1, highest bit first. Tap the only digit that is 1 in `m` after
       line 3.
@@ -177,7 +174,6 @@ questions:
 
   - id: bits-exam-shift-mask-xor
     heading: What does this print?
-    tags: [bit-manipulation, python]
     prompt: |-
       ```python
       n = 0b11010110
@@ -245,7 +241,6 @@ questions:
 
   - id: bits-exam-debug-subset-sums
     heading: Which change fixes it?
-    tags: [bit-manipulation, backtracking, python]
     prompt: |-
       A suggested solution should return the sum of each subset of `nums`, in mask order, where
       bit `j` of `mask` is set when `nums[j]` is in the subset.

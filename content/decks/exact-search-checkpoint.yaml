@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: checkpoint-one-change
     heading: Which change still works?
-    tags: [binary-search]
     prompt: |-
       ```python
       def search(a, t):
@@ -85,7 +84,6 @@ questions:
   - id: checkpoint-stalled-bounds
     format: drag-pointers
     heading: Find where it stalls
-    tags: [binary-search]
     prompt: >-
       This version updates `lo` with `lo = mid`. The call below never returns. Drag `lo` and `hi`
       from where they start to the range the loop repeats forever.
@@ -144,7 +142,6 @@ questions:
 
   - id: checkpoint-exposing-input
     heading: Which call shows the bug?
-    tags: [binary-search]
     prompt: |-
       This version keeps inclusive bounds but tests `lo < hi`.
 
@@ -225,7 +222,6 @@ questions:
 
   - id: checkpoint-repair-hang
     heading: Which fix works?
-    tags: [binary-search]
     prompt: |-
       ```python
       def search(a, t):
@@ -305,7 +301,6 @@ questions:
 
   - id: checkpoint-pick-past-end-loop
     heading: Which loop is correct?
-    tags: [binary-search]
     prompt: >-
       A search looks for `t` in a sorted list `a` of distinct values and returns its index, or
       `-1` when `t` is absent. This time `hi` starts past the end: all four loops start with
@@ -383,7 +378,6 @@ questions:
 
   - id: checkpoint-debug-search
     heading: Which line is wrong?
-    tags: [binary-search]
     prompt: |-
       A suggested solution searches a sorted list `a` for `t` and returns its index, or `-1` when
       `t` is absent. It has one wrong line: changing that line alone makes it correct. Which line

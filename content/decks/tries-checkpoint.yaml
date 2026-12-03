@@ -7,7 +7,6 @@ questions:
   - id: tries-exam-shared-end
     format: tap-cell
     heading: Where does the walk stop?
-    tags: [tree, hash-map]
     prompt: |-
       The trie holds `"baker"`, `"bake"` and `"bakery"`, built with `insert`. The cells list its
       nodes level by level, root first, each labeled by the prefix it spells. Tap the node
@@ -51,7 +50,6 @@ questions:
 
   - id: tries-exam-most-nodes
     heading: Which word adds the most?
-    tags: [tree, hash-map]
     prompt: |-
       The trie holds `"carpet"`, `"car"` and `"dog"`. `insert` makes a new node only for a letter
       that is not yet a key of the node it is on. Which word, inserted next, makes the most new
@@ -112,7 +110,6 @@ questions:
 
   - id: tries-exam-count-words
     heading: What does it return?
-    tags: [tree, hash-map, recursion]
     prompt: |-
       The trie holds `"bead"`, `"beam"`, `"bet"`, `"be"`, `"beta"`, `"bat"` and `"cab"`.
 
@@ -184,7 +181,6 @@ questions:
 
   - id: tries-exam-wildcard
     heading: How far does the wildcard reach?
-    tags: [tree, recursion, hash-map]
     prompt: |-
       In `match`, a `"."` stands for any one letter, so it tries every child. The trie holds
       `"bat"`, `"bad"` and `"cab"`.
@@ -249,7 +245,6 @@ questions:
 
   - id: tries-exam-debug-insert
     heading: Which input breaks it?
-    tags: [tree, hash-map]
     prompt: |-
       A suggested solution should insert a word into a trie, so that `search(root, w)`, which
       follows one link per letter and returns `node.is_word`, is `True` exactly for the words

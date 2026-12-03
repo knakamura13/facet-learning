@@ -6,7 +6,6 @@ heading: Which queue fits?
 questions:
   - id: checkpoint-which-structure
     heading: Which structure produced this log?
-    tags: [queue, heap, python]
     prompt: |-
       A worker's log, oldest entry first:
 
@@ -77,7 +76,6 @@ questions:
 
   - id: checkpoint-timed-stream
     heading: In what order do the jobs run?
-    tags: [queue, heap]
     prompt: |-
       A worker runs one job per minute. At the start of each minute it starts the waiting job with
       the lowest priority number. A job that arrives at a minute is already waiting for that
@@ -151,7 +149,6 @@ questions:
 
   - id: checkpoint-fifo-fits
     heading: Which structure fits?
-    tags: [queue, heap]
     prompt: >-
       Support tickets must be answered in the order they arrive. Each ticket also has a severity,
       shown on a dashboard but not used for ordering. Tickets keep arriving while agents work.
@@ -221,7 +218,6 @@ questions:
   - format: tap-cell
     id: checkpoint-next-served
     heading: Which job is served?
-    tags: [heap, python]
     prompt: >-
       Jobs are pushed as they arrive and served by priority. The cells show every priority in the
       order it was pushed. Which job does the last `heappop` serve? Tap it.
@@ -262,7 +258,6 @@ questions:
 
   - id: checkpoint-debug-front-pop
     heading: Which call does it fail on?
-    tags: [heap, python]
     prompt: |-
       A suggested `serve_order` should return the priorities in the order a worker serves them,
       smallest first. `h.pop(0)` removes and returns `h[0]`, the item at the front of the list.

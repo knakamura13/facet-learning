@@ -6,7 +6,6 @@ heading: What does the search hold?
 questions:
   - id: skip-first-path-review
     heading: What does path hold?
-    tags: [backtracking, recursion]
     prompt: |-
       This search tries the skip branch before the take branch. `items` is `[1, 5, 8]`.
 
@@ -87,7 +86,6 @@ questions:
   - id: piece-start-review
     format: drag-pointers
     heading: Where does the next call start?
-    tags: [backtracking, recursion]
     prompt: >-
       `split` cuts a word into pieces and records each way to do it. `split(1)` has
       `path == ['b']`. Its loop is at `end = 4`, so it appends `s[1:4]`, which is `'ana'`, and
@@ -132,7 +130,6 @@ questions:
   - id: first-call-with-path-review
     format: tap-cell
     heading: Which call is this?
-    tags: [backtracking, recursion]
     prompt: >-
       `explore(i)` decides `items[i]`, take branch first. Which call is the first to start with
       `path == [8]`? Tap the item it is about to decide (the slot past the end is the leaf).
@@ -175,7 +172,6 @@ questions:
   - id: trace-combo-undo-review
     format: step-trace
     heading: Trace the undo
-    tags: [backtracking, recursion]
     prompt: >-
       `pick` chooses two of `items = [4, 7, 9, 2]`. `pick(1)` holds `[4]`, its loop is at
       `j = 1`, and `pick(2)` has just recorded `[4, 7]` and returned. The arrow `j` is the loop
@@ -265,7 +261,6 @@ questions:
 
   - id: pop-after-loop-review
     heading: What does this record?
-    tags: [backtracking, recursion]
     prompt: |-
       The pop sits after the loop instead of inside it:
 
@@ -330,7 +325,6 @@ questions:
   - id: stale-item-review
     format: tap-cell
     heading: Which item leaked?
-    tags: [backtracking, recursion]
     prompt: >-
       The pop is missing. `items` is `[2, 6, 3]`. `explore(1)` has finished its take branch and
       now makes its skip call. The cells show `path` as that call starts.
@@ -364,7 +358,6 @@ questions:
 
   - id: used-flag-review
     heading: What does this return?
-    tags: [backtracking, recursion]
     prompt: |-
       This builds every ordering of the letters. `used[j]` marks a letter already in `path`, so the
       loop skips it. The search pops `path`, but never sets a flag back:
@@ -455,7 +448,6 @@ questions:
 
   - id: record-line-review
     heading: Which line records it?
-    tags: [backtracking, python]
     prompt: |-
       ```python
       def subsets(items):
@@ -538,7 +530,6 @@ questions:
 
   - id: joined-record-review
     heading: What does this return?
-    tags: [backtracking, python]
     prompt: |-
       This search records each finished path as a joined string, with no copy of `path`:
 
@@ -605,7 +596,6 @@ questions:
 
   - id: new-list-per-call-review
     heading: Does it need a copy?
-    tags: [backtracking, python]
     prompt: |-
       Here each call gets `path` as an argument:
 

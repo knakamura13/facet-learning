@@ -7,7 +7,6 @@ questions:
   - format: drag-pointers
     id: name-arrows-review
     heading: Which list does each name refer to?
-    tags: [python]
     prompt: >-
       Cell 0 is the list that line 1 builds and cell 1 is the list that line 2 builds. Drag `n`,
       `k` and `j` to the list each one refers to after the code runs.
@@ -54,7 +53,6 @@ questions:
 
   - id: which-is-false-review
     heading: Which one is False?
-    tags: [python]
     prompt: |-
       ```python
       x = [3, 3]
@@ -126,7 +124,6 @@ questions:
 
   - id: alias-or-copy-review
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       row = [4, 4, 4]
@@ -178,7 +175,6 @@ questions:
 
   - id: negative-write-review
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       xs = [2, 4, 6]
@@ -232,7 +228,6 @@ questions:
 
   - id: swap-params-review
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       def swap_names(a, b):
@@ -312,7 +307,6 @@ questions:
 
   - id: clear-or-rebind-review
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       def reset(log):
@@ -395,7 +389,6 @@ questions:
   - format: step-trace
     id: trace-sort-then-slice-review
     heading: Follow the names
-    tags: [python]
     prompt: >-
       The cells are list objects. `list A` is the list `data` names, and `list B` is built on
       line 3. `xs.sort()` reorders the list in place. The trace starts inside the call
@@ -479,7 +472,6 @@ questions:
 
   - id: list-or-string-plus-equals-review
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       a = [1]
@@ -556,7 +548,6 @@ questions:
 
   - id: append-or-rebind-review
     heading: Which one changes the caller's list?
-    tags: [python]
     prompt: |-
       Each option is the whole body of `def f(xs):`. Each version is called as `f(nums)` on a
       fresh `nums = [4, 2]`.
@@ -626,7 +617,6 @@ questions:
   - format: tap-cell
     id: shared-board-row-review
     heading: Which row is unchanged?
-    tags: [python]
     prompt: >-
       The cells show the rows of `board` before line 3 runs. Which row still prints `[0, 0]` after
       line 3? Tap it.
@@ -652,7 +642,6 @@ questions:
 
   - id: slice-of-rows-review
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       table = [[0] * 2 for _ in range(3)]
@@ -726,7 +715,6 @@ questions:
 
   - id: returned-row-review
     heading: What does this print?
-    tags: [python]
     prompt: |-
       ```python
       def first_row(grid):

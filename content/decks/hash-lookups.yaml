@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: read-the-dictionary
     heading: What does this print?
-    tags: [hash-map, python]
     workedExample: |-
       A dictionary stores values under keys, and a set stores keys alone. Either one answers "is
       this key here?" without scanning, which lets a loop remember what it has already seen.
@@ -95,7 +94,6 @@ questions:
   - id: count-with-get
     format: step-trace
     heading: Predict each step
-    tags: [hash-map, python]
     workedExample: |-
       Consider `words = ["ab", "ab"]` and `counts = {}`. Each pass runs
       `counts[w] = counts.get(w, 0) + 1`: it reads the old count, or 0 for a missing key, and stores
@@ -182,7 +180,6 @@ questions:
 
   - id: missing-key-reads
     heading: What does this print?
-    tags: [hash-map, python]
     workedExample: |-
       Consider `c = Counter("aa")` and an empty `d = defaultdict(int)`. `Counter("aa")` counts each
       letter of the string, so `c` holds `"a": 2`, one key.
@@ -277,7 +274,6 @@ questions:
 
   - id: missing-complement
     heading: Which key does it look up?
-    tags: [hash-map]
     workedExample: |-
       Consider the target `10` and the loop at `x = 7`. It needs the complement `y`, a value seen
       earlier, with `x + y == target`.
@@ -356,7 +352,6 @@ questions:
 
   - id: key-keeps-repeats
     heading: What is the key?
-    tags: [hash-map, python]
     workedExample: |-
       Consider `w = "tops"` and `key = "".join(sorted(w))`. Anagrams use the same letters, so they
       should get the same key.
@@ -421,7 +416,6 @@ questions:
 
   - id: anagram-key-choice
     heading: What goes in the dictionary?
-    tags: [hash-map, python]
     workedExample: |-
       Consider counting visits by date, where each date arrives as a list `[month, day]`. A
       dictionary files each entry under its key's hash, so a key must be a value that cannot
@@ -503,7 +497,6 @@ questions:
   - id: one-below-lookup
     format: tap-cell
     heading: Tap the value it finds
-    tags: [hash-map]
     workedExample: |-
       Consider `s = {4, 5, 6}`. A value `x` starts a run of consecutive numbers only when the value
       one below, `x - 1`, is not in `s`.
@@ -546,7 +539,6 @@ questions:
   - id: count-walk-steps
     format: step-trace
     heading: Predict each step
-    tags: [hash-map, python]
     workedExample: |-
       Consider `s = {1, 2, 3}` and a walk that starts at `x` and runs `y += 1` while `y + 1` is in
       `s`. Each `y += 1` steps onto the next value.
@@ -664,7 +656,6 @@ questions:
   - id: trace-seen-pairs
     format: step-trace
     heading: Predict each step
-    tags: [hash-map, python]
     workedExample: |-
       Consider `pair([2, 4], 6)`, so `target = 6`. Each pass first looks up `need = target - x` in
       `seen`, and only after that stores `seen[x] = i`.
@@ -772,7 +763,6 @@ questions:
   - id: first-repeat-stop
     format: tap-cell
     heading: Tap where it returns
-    tags: [hash-map, python]
     workedExample: |-
       Consider `first_repeat_at([4, 1, 4])`. Each pass first checks whether `x` is in `seen`, and
       only after that adds it.

@@ -6,7 +6,6 @@ heading: Which method fits?
 questions:
   - id: select-review-sortable-task
     heading: Which task survives sorting?
-    tags: [sorting, arrays-strings]
     prompt: >-
       Each task below reads a list of daily readings in date order. For which one can you sort the
       readings first without changing the answer?
@@ -64,7 +63,6 @@ questions:
 
   - id: select-review-monotone-minutes
     heading: Which fact makes it legal?
-    tags: [binary-search]
     prompt: >-
       Printers each take a fixed number of minutes per job, for example 2, 3 and 7. They all work
       at once, and a printer that takes `m` minutes per job finishes `t // m` jobs in `t` minutes.
@@ -120,7 +118,6 @@ questions:
 
   - id: select-review-fixed-width
     heading: Which fact allows it?
-    tags: [sliding-window]
     prompt: |-
       Two tasks on daily rainfall:
 
@@ -183,7 +180,6 @@ questions:
   - id: contrast-review-tap-unsorted
     format: tap-cell
     heading: Tap the value it drops first
-    tags: [two-pointers, hash-map]
     prompt: >-
       A scan from both ends runs on this unsorted list with `target = 6` and returns `False`,
       though 2 + 4 = 6. Tap the value of that pair the scan drops first.
@@ -226,7 +222,6 @@ questions:
 
   - id: contrast-review-prefix-or-window
     heading: Which method is fastest?
-    tags: [prefix-sum, sliding-window]
     prompt: >-
       A list holds `n` daily sales. Then `q` questions arrive, each asking for the total from day
       `a` to day `b`, with a different start and length each time. Which method answers them all
@@ -284,7 +279,6 @@ questions:
   - id: contrast-review-drag-grow
     format: drag-pointers
     heading: Drag the pointers
-    tags: [sliding-window]
     prompt: >-
       Find the longest subarray with total at most `S = 10`, where no value is negative. The window
       holds `3, 1, 2` (total 6). The next two passes add the 1 and then the 5. Drag `left` and
@@ -327,7 +321,6 @@ questions:
 
   - id: contrast-review-bfs-dfs
     heading: What does it give?
-    tags: [bfs, dfs, grid]
     prompt: >-
       On a grid with walls, each move goes one cell up, down, left or right, and every move costs
       the same. You need the fewest moves from S to T. A depth-first search (DFS) and a
@@ -386,7 +379,6 @@ questions:
   - id: justify-trace-capacity
     format: step-trace
     heading: Predict each step
-    tags: [binary-search, python]
     prompt: >-
       The search below finds the smallest truck capacity that ships parcels `2, 4, 1, 5`, in the
       order given, within `D = 2` days. The cells are the capacities 5 to 12. Predict each step.
@@ -470,7 +462,6 @@ questions:
 
   - id: justify-window-counterexample
     heading: Which input rules it out?
-    tags: [prefix-sum, sliding-window, hash-map]
     prompt: |-
       The task: count the subarrays that total exactly `k`, where values can be negative. Prefix sums with a dictionary of counts do it in O(n) time on average. A teammate offers this window instead:
 
@@ -542,7 +533,6 @@ questions:
   - id: justify-review-trace-rate
     format: step-trace
     heading: Predict each step
-    tags: [binary-search, python]
     prompt: >-
       A batch of `b` jobs at rate `r` takes `(b + r - 1) // r` hours, which rounds up. Batches `6,
       1, 8, 5` must finish within 6 hours, one batch at a time. The cells are the rates 1 to 8.
@@ -610,7 +600,6 @@ questions:
 
   - id: justify-review-exists-counterexample
     heading: Which input rules it out?
-    tags: [prefix-sum, sliding-window]
     prompt: |-
       Values can be negative, and the task asks whether any subarray totals exactly `k`. A teammate wants this window instead of a set of prefix sums:
 
@@ -679,7 +668,6 @@ questions:
 
   - id: justify-review-pick-pair
     heading: Which method fits?
-    tags: [hash-map, two-pointers]
     prompt: >-
       A list of `n` prices is not sorted. Find whether two of them total exactly the budget `b`,
       in O(n) time on average. Which method fits?

@@ -5,7 +5,6 @@ heading: What does this print?
 
 questions:
   - id: checkpoint-unique-pairs
-    tags: [two-pointers]
     prompt: |-
       ```python
       def unique_pairs(nums, target):
@@ -76,7 +75,6 @@ questions:
           and `l < r` still holds.
 
   - id: checkpoint-compact-dupes
-    tags: [two-pointers]
     prompt: |-
       ```python
       def compact(nums):
@@ -154,7 +152,6 @@ questions:
           0.
 
   - id: checkpoint-keep-two
-    tags: [two-pointers]
     prompt: |-
       This keeps each value at most twice.
 
@@ -236,7 +233,6 @@ questions:
           an item is skipped, `read` runs ahead of `write`, and the two give different cells.
 
   - id: checkpoint-compact-then-pair
-    tags: [two-pointers]
     prompt: |-
       `dedupe` is the read/write loop that keeps one copy of each value and returns how many it
       kept. `has_pair` scans from both ends with `while l < r`.
@@ -292,7 +288,6 @@ questions:
 
   - id: checkpoint-duplicate-strategy
     heading: Which handling of duplicates is correct?
-    tags: [two-pointers]
     prompt: >-
       A sorted list may repeat values: `[3, 3, 5, 6, 6, 6, 9, 9]`. The task is to report every
       distinct pair of values `(a, b)` with `a <= b` that adds up to 12, each pair once. A value
@@ -374,7 +369,6 @@ questions:
 
   - id: checkpoint-three-sum
     heading: What does this print?
-    tags: [two-pointers]
     prompt: |-
       `nums` is sorted. Each `i` fixes `nums[i]`, and a scan from both ends over the later
       indices finds totals of 0. `continue` skips an `i` that repeats the value before it.
@@ -467,7 +461,6 @@ questions:
 
   - id: checkpoint-sorted-squares
     heading: What does it hold?
-    tags: [two-pointers]
     prompt: |-
       `nums` is sorted and holds negative numbers. `[0] * len(nums)` makes a list of zeros, one
       per item. The loop runs while `l <= r`, so the cell where the two pointers meet is used
@@ -559,7 +552,6 @@ questions:
 
   - id: checkpoint-debug-unsorted
     heading: Which call does it fail on?
-    tags: [two-pointers]
     prompt: |-
       A suggested solution answers whether two items at different indices of `nums` add up to
       `target`. Here `nums` can be in any order.

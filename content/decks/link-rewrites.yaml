@@ -7,7 +7,6 @@ questions:
   - format: tap-cell
     id: three-node-hops
     heading: Which node does it reach?
-    tags: [linked-list, python]
     workedExample: |-
       A linked list keeps its values in nodes. Each node holds a value, `val`, and a link, `next`,
       to the node after it, or `None` when no node follows. The first node is the head and the last
@@ -65,7 +64,6 @@ questions:
 
   - id: empty-tail
     heading: What does this do?
-    tags: [linked-list, python]
     workedExample: |-
       Consider `head = Node(2, Node(6))`, the list `2 -> 6`. A node made without a second argument
       has `next = None`, which means no node follows it.
@@ -137,7 +135,6 @@ questions:
   - format: tap-cell
     id: lost-remainder
     heading: Where does the walk stop?
-    tags: [linked-list, python]
     workedExample: |-
       Consider the list `6 -> 1 -> 3`, with `p` on the 6, and the line `p.next = Node(8)`. The link
       out of `p` is the only way to reach the 1 and the 3.
@@ -186,7 +183,6 @@ questions:
 
   - id: insert-order
     heading: Which order keeps the rest?
-    tags: [linked-list, python]
     workedExample: |-
       Consider the list `4 -> 9`, with `p` on the 4, and the one line `p.next = Node(5, p.next)`.
       Python works out the right side of an assignment before it changes the left side.
@@ -273,7 +269,6 @@ questions:
 
   - id: unlink-next
     heading: What does this print?
-    tags: [linked-list, python]
     workedExample: |-
       Consider the list `7 -> 3 -> 6`, with `p` on the 7, and the line `p.next = p.next.next`.
       Python works out the right side of an assignment before it changes the left side.
@@ -357,7 +352,6 @@ questions:
 
   - id: linked-list-cost
     heading: Which cost stays the same?
-    tags: [linked-list, complexity]
     workedExample: |-
       Consider the linked list `3 -> 8 -> 1 -> 6 -> 4`, with `head` on the 3, and the Python list
       `nums = [3, 8, 1, 6, 4]`.
@@ -441,7 +435,6 @@ questions:
   - format: drag-pointers
     id: reverse-one-pass
     heading: Where do the names go?
-    tags: [linked-list, python]
     workedExample: |-
       Consider the list `1 -> 2 -> 3` with `prev = None` and `cur` on the 1. One pass runs
       `nxt = cur.next`, `cur.next = prev`, `prev = cur` and `cur = nxt`, in that order.
@@ -518,7 +511,6 @@ questions:
 
   - id: push-front-return
     heading: What does this print?
-    tags: [linked-list, python]
     workedExample: |-
       Consider `head = Node(5, Node(3))`, the list `5 -> 3`, and the line `head = Node(1, head)`.
       The right side runs first, and the assignment then moves the name on its left.
@@ -607,7 +599,6 @@ questions:
   - format: tap-cell
     id: first-node-missed
     heading: Which node is never tested?
-    tags: [linked-list, python]
     workedExample: |-
       Consider this `remove_val` on `5 -> 8 -> 5` with `target = 8`. Each pass tests
       `node.next`, the node after `node`, and removes it with `node.next = node.next.next` when it
@@ -659,7 +650,6 @@ questions:
   - format: tap-cell
     id: sentinel-only-node
     heading: Which link changes?
-    tags: [linked-list, python]
     workedExample: |-
       Consider `head` on the list `4 -> 6`, and `dummy = Node(0, head)`. In a singly linked list, a
       node is removed by changing the `next` of the node before it.
@@ -710,7 +700,6 @@ questions:
   - format: drag-pointers
     id: merge-sorted-drag
     heading: Where do the names go?
-    tags: [linked-list, python]
     workedExample: |-
       Consider `merge` on `a = 2 -> 7` and `b = 5`. Each pass links the smaller of the two front
       nodes after `tail`, moves that list's name one node on, and moves `tail` onto the node just

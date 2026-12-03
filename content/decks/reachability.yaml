@@ -5,7 +5,6 @@ questions:
   - id: reachability-tap-east
     format: tap-cell
     heading: Which cell is one step right?
-    tags: [grid]
     workedExample: |-
       Reachability asks which land cells a walk can get to from a start cell. The map is a grid of
       `1` (land) and `0` (water), and each step moves one cell up, down, left or right, onto land
@@ -37,7 +36,6 @@ questions:
 
   - id: reachability-diagonal-neighbor
     heading: Which cell is one legal move away?
-    tags: [grid]
     workedExample: |-
       A grid is a list of rows, so `grid[r][c]` is the cell in row `r` and column `c`, written
       `(r, c)`. A legal move goes one cell up, down, left or right, so it changes exactly one
@@ -110,7 +108,6 @@ questions:
   - id: reachability-negative-wraps
     format: tap-cell
     heading: Which row does it read?
-    tags: [grid, python]
     workedExample: |-
       Consider `grid = [[1, 0], [0, 0], [0, 1], [1, 1]]`, which has 4 rows, and a step down from
       row 3. A step down adds one to the row.
@@ -148,7 +145,6 @@ questions:
 
   - id: reachability-reject-negative-row
     heading: Which test keeps the walk inside the grid?
-    tags: [grid, python]
     workedExample: |-
       Consider `row = [1, 0, 1, 1, 0]`, so `len(row)` is 5, and the test `0 < c < len(row)`. A
       test is right only if it accepts every real index and rejects every index off either end.
@@ -222,7 +218,6 @@ questions:
   - id: reachability-frontier-trace
     format: step-trace
     heading: Follow the search
-    tags: [grid, graph]
     workedExample: |-
       Consider `row = [1, 1, 0, 1]` and `start = 0`. The search keeps a frontier of cells found but
       not yet processed, and adds a cell to `seen` when it adds it to the frontier.
@@ -306,7 +301,6 @@ questions:
 
   - id: reachability-mark-convergence
     heading: What should C do?
-    tags: [grid, graph]
     workedExample: |-
       Consider `row = [1, 1, 1]` and a search from index 0 that adds a cell to `seen` when it adds
       it to the frontier.
@@ -380,7 +374,6 @@ questions:
 
   - id: reachability-mark-start
     heading: What goes wrong?
-    tags: [grid, graph]
     workedExample: |-
       Consider `row = [1, 1, 0]` and `start = 0`, with `seen = {start}` as the frontier is set
       up.
@@ -464,7 +457,6 @@ questions:
 
   - id: reachability-stop-at-water
     heading: Which land does the fill reach?
-    tags: [grid]
     workedExample: |-
       Consider the one-row grid `[[0, 1, 1, 0, 1]]`, where 1 is land and 0 is water, and a search
       from `(0, 1)`. It steps only onto land, one cell up, down, left or right.
@@ -525,7 +517,6 @@ questions:
 
   - id: reachability-empty-frontier
     heading: What does seen hold?
-    tags: [graph]
     workedExample: |-
       Consider `links = {"P": ["Q", "R"], "Q": ["P"], "R": ["P"]}` and the search from `"P"`, with
       `seen = {"P"}` at the start.
@@ -594,7 +585,6 @@ questions:
   - id: reachability-next-region
     format: tap-cell
     heading: Where does the next fill start?
-    tags: [grid]
     workedExample: |-
       Consider `row = [0, 1, 1, 1, 0, 1]`. A scan walks it left to right and starts a flood fill
       from land, and each fill marks its whole island. Each island must be counted once.

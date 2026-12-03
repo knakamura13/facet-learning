@@ -7,7 +7,6 @@ questions:
   - id: tree-walks-follow-links
     format: tap-cell
     heading: Which node is it?
-    tags: [tree]
     workedExample: |-
       A binary tree stores values in nodes. The top node is the root, and each node links to at
       most two children, `.left` and `.right`. A missing child is `None`. Here `root` is P:
@@ -82,7 +81,6 @@ questions:
 
   - id: tree-walks-subtree-members
     heading: Which nodes are in the subtree?
-    tags: [tree]
     workedExample: |-
       Take `TreeNode(1, TreeNode(2, TreeNode(4)), TreeNode(3))`: 1 has children 2 and 3, and 2
       has the left child 4. A subtree is a node plus every node below it, however many levels
@@ -164,7 +162,6 @@ questions:
 
   - id: tree-walks-review-leaves
     heading: Which nodes are leaves?
-    tags: [tree]
     workedExample: |-
       Consider `TreeNode(1, TreeNode(2), TreeNode(3, TreeNode(4)))`. A leaf is a node whose
       `.left` and `.right` are both `None`.
@@ -243,7 +240,6 @@ questions:
 
   - id: tree-walks-three-node-orders
     heading: What is in `out` afterward?
-    tags: [tree, dfs, recursion]
     workedExample: |-
       A tree walk visits every node once. A recursive `walk` returns at `None`; otherwise it calls
       itself on both children and records the node with `out.append(node.val)`. Take
@@ -322,7 +318,6 @@ questions:
   - id: tree-walks-preorder-trace
     format: step-trace
     heading: Which node is recorded next?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `walk(root, out)` is a preorder walk: it records a node, then walks its left subtree, then its
       right subtree. The cells list the nodes level by level; they are not the visiting order. The call on A has just recorded A.
@@ -407,7 +402,6 @@ questions:
 
   - id: tree-walks-postorder-list
     heading: What is in `out` afterward?
-    tags: [tree, dfs, recursion]
     workedExample: |-
       Take `TreeNode(1, TreeNode(2, None, TreeNode(3)), TreeNode(4))` and a postorder `walk`, which
       records a node only after both of its calls have returned.
@@ -519,7 +513,6 @@ questions:
 
   - id: tree-walks-level-order
     heading: In what order does the queue visit the nodes?
-    tags: [tree, bfs, queue]
     workedExample: |-
       Take `TreeNode(1, TreeNode(2), TreeNode(3, TreeNode(4)))` and the loop in the question. The
       queue starts holding only the root, 1.
@@ -601,7 +594,6 @@ questions:
   - id: tree-walks-round-boundary
     format: tap-cell
     heading: Where does the round end?
-    tags: [tree, bfs, queue]
     workedExample: |-
       Take `TreeNode(6, TreeNode(4, TreeNode(2), TreeNode(7)), TreeNode(9))`: 6 has children 4
       and 9, and 4 has children 2 and 7. A round starts with the queue `[4, 9]`.
@@ -659,7 +651,6 @@ questions:
 
   - id: tree-walks-height-two-shapes
     heading: What are the heights?
-    tags: [tree, complexity]
     prompt: |-
       Height here is the number of nodes on the longest path from the root down to a leaf. One node has
       height 1 and the empty tree has height 0. Each level holds at most twice as many nodes as the
@@ -719,7 +710,6 @@ questions:
   - id: tree-walks-live-calls-trace
     format: step-trace
     heading: How many calls are live?
-    tags: [tree, recursion]
     prompt: |-
       `height(root)` runs on the tree below. A call is live from the moment it starts until it
       returns. Count only calls on real nodes, not calls on `None`. Predict each step.
@@ -813,7 +803,6 @@ questions:
 
   - id: tree-walks-chain-recursion-limit
     heading: Which runs stop with RecursionError?
-    tags: [tree, recursion]
     workedExample: |-
       Consider `height` on a chain of 800 nodes, each the right child of the one before. A call
       stays live until it returns, and it returns only after its own child calls have returned.

@@ -6,7 +6,6 @@ heading: What does the heap do?
 questions:
   - id: checkpoint-heapify-then-pop
     heading: What does this print?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heapify, heappop
@@ -80,7 +79,6 @@ questions:
 
   - id: checkpoint-repair-ties
     heading: Which entry fixes it?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heappush
@@ -155,7 +153,6 @@ questions:
   - format: tap-cell
     id: checkpoint-heapify-index-one
     heading: Which value lands at x[1]?
-    tags: [heap, python]
     prompt: >-
       After `heapify(x)`, which value sits at `x[1]`? The cells show `x` before the call. Tap the
       cell where that value starts.
@@ -194,7 +191,6 @@ questions:
 
   - id: checkpoint-next-tied-pop
     heading: What does this print?
-    tags: [heap, python]
     prompt: |-
       ```python
       import itertools
@@ -267,7 +263,6 @@ questions:
 
   - id: checkpoint-build-for-arrivals
     heading: Which build fits each job?
-    tags: [heap, complexity]
     prompt: |-
       Two jobs each need a min-heap of up to `n` numbers:
 
@@ -337,7 +332,6 @@ questions:
 
   - id: checkpoint-debug-sift-child
     heading: Which list does it leave broken?
-    tags: [heap, python]
     prompt: |-
       A suggested `sift_down` should swap `h[i]` with its smaller child for as long as that child
       is smaller. `and` stops at its first false part, so `h[c]` is read only when `c < n`. One

@@ -7,7 +7,6 @@ questions:
   - format: step-trace
     id: kth-node-trace-review
     heading: Follow the links
-    tags: [linked-list, python]
     prompt: >-
       `kth` walks `k` links from `head` on the list `2 -> 6 -> 5 -> 9 -> 1`. The cells are the
       nodes in list order. Predict each step before it is shown.
@@ -77,7 +76,6 @@ questions:
 
   - id: three-node-review
     heading: What does this print?
-    tags: [linked-list, python]
     prompt: |-
       `Node(val, next=None)` stores a value and a link.
 
@@ -155,7 +153,6 @@ questions:
 
   - id: values-after-review
     heading: What does this print?
-    tags: [linked-list, python]
     prompt: |-
       ```python
       def values_after(node):
@@ -235,7 +232,6 @@ questions:
 
   - id: delete-after-review
     heading: What does this print?
-    tags: [linked-list, python]
     prompt: |-
       `values(n)` lists the values a walk from `n` reaches.
 
@@ -311,7 +307,6 @@ questions:
 
   - id: insert-three-lines-review
     heading: Which order works?
-    tags: [linked-list, python]
     prompt: >-
       `head` is `7 -> 1 -> 5`, `p` is the node holding 1, and `new = Node(9)`. `values(n)` lists
       the values a walk from `n` reaches. Which order of lines makes `values(head)` give
@@ -383,7 +378,6 @@ questions:
   - format: tap-cell
     id: unsaved-hop-review
     heading: Where does `cur` go?
-    tags: [linked-list, python]
     prompt: >-
       The cells are the list `4 -> 7 -> 1 -> 5` in its original order. One pass of a reversal has
       already turned 4's link to `None`, so `prev` is on 4 and `cur` is on 7. This pass forgets to
@@ -416,7 +410,6 @@ questions:
 
   - id: two-passes-review
     heading: What does this print?
-    tags: [linked-list, python]
     prompt: |-
       `values(n)` lists the values a walk from `n` reaches.
 
@@ -497,7 +490,6 @@ questions:
 
   - id: drop-first-review
     heading: What does this print?
-    tags: [linked-list, python]
     prompt: |-
       `values(n)` lists the values a walk from `n` reaches.
 
@@ -560,7 +552,6 @@ questions:
   - format: tap-cell
     id: sentinel-two-matches-review
     heading: Where does `p` stop?
-    tags: [linked-list, python]
     prompt: >-
       `remove_val` removes every node holding `target`. The cells are the dummy, the two nodes of
       `8 -> 8`, and the `None` after them. Tap the node `p` is on when the loop ends.
@@ -602,7 +593,6 @@ questions:
 
   - id: return-head-review
     heading: What does this print?
-    tags: [linked-list, python]
     prompt: |-
       This `remove_val` returns `head` instead of `dummy.next`. `values(n)` lists the values a walk
       from `n` reaches.
@@ -686,7 +676,6 @@ questions:
 
   - id: merge-runs-out-review
     heading: What does this give?
-    tags: [linked-list, python]
     prompt: |-
       `values(n)` lists the values a walk from `n` reaches.
 

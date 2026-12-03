@@ -6,7 +6,6 @@ heading: Where does the order send you?
 questions:
   - id: bst-order-rule-out-subtree
     heading: What can one comparison rule out?
-    tags: [tree, binary-search]
     workedExample: |-
       A binary search tree, or BST, keeps its values in order: every value in a node's left
       subtree is smaller than the node, and every value in its right subtree is larger. So a search
@@ -103,7 +102,6 @@ questions:
   - id: bst-order-search-trace
     format: step-trace
     heading: Where does the search go next?
-    tags: [tree, binary-search]
     workedExample: |-
       Take the BST below and `search(root, 10)`. Each pass of the loop compares `target` with
       `node.val`, returns `node` on a match, and otherwise moves `node` one level down: left for a
@@ -208,7 +206,6 @@ questions:
   - id: bst-order-insert-parent
     format: tap-cell
     heading: Where does the new value go?
-    tags: [tree, binary-search, recursion]
     workedExample: |-
       Take the BST below and `insert(root, 5)`. Each call compares `val` with its node and passes
       it on to the left child if it is smaller, or the right child otherwise. A call on an empty
@@ -281,7 +278,6 @@ questions:
   - id: bst-order-kth-inorder
     format: tap-cell
     heading: Which value comes back?
-    tags: [tree, dfs, recursion]
     workedExample: |-
       Take the BST below. An inorder walk records a node after its whole left subtree and before
       its right subtree, and in a BST the left subtree holds the smaller values.
@@ -367,7 +363,6 @@ questions:
 
   - id: bst-order-inherited-range
     heading: What range is allowed here?
-    tags: [tree]
     workedExample: |-
       In the BST below, find the limits that ancestors put on the position of 53. Being in an
       ancestor's left subtree means smaller than it, and being in its right subtree means larger.
@@ -459,7 +454,6 @@ questions:
 
   - id: bst-order-range-passed
     heading: What range does this call receive?
-    tags: [tree, recursion]
     workedExample: |-
       Take the tree below and `valid(root, float('-inf'), float('inf'))`. Each call checks its node
       against `low` and `high`, then passes its own value down as one bound of each child call.
@@ -564,7 +558,6 @@ questions:
   - id: bst-order-grandparent-violation
     format: tap-cell
     heading: Which node breaks the rule?
-    tags: [tree, recursion]
     workedExample: |-
       Take the tree below and `valid(root, float('-inf'), float('inf'))`. A node passes when it
       lies strictly between the `low` and `high` its call receives, and those bounds come from
@@ -630,7 +623,6 @@ questions:
 
   - id: bst-order-split-node
     heading: Where do the two targets part ways?
-    tags: [tree, binary-search]
     workedExample: |-
       Take the BST below and find the lowest common ancestor of `3` and `11`. Walking down from
       the root, the two values stay together while both go the same way. The first node where they
@@ -721,7 +713,6 @@ questions:
   - id: bst-order-target-is-ancestor
     format: step-trace
     heading: Where does the walk stop?
-    tags: [tree, binary-search]
     workedExample: |-
       Take the BST below and `lca(root, 10, 14)`. Each pass moves `node` left while both values are
       smaller than it, moves right while both are larger, and otherwise returns `node`.

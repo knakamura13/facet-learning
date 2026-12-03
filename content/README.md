@@ -64,7 +64,6 @@ heading: Which pattern best fits? # default line above each problem card (option
 questions:
   - id: window-max-sum-k
     heading: Which pattern best fits? # overrides the deck heading (optional)
-    tags: [sliding-window] # optional
     workedExample: A short solved case of the same idea. # optional
     prompt: Find the maximum sum of any contiguous subarray of exactly size `k`.
     options:
@@ -123,7 +122,6 @@ A question with `format: tap-cell` asks the learner to tap one cell of an array 
 ```yaml
 - id: read-index-cell
   format: tap-cell
-  tags: [python]
   prompt: Which cell does `nums[1]` read?
   code: |
     nums = [3, 0, 1, 2]
@@ -150,7 +148,6 @@ A question with `format: drag-pointers` asks the learner to move named pointers 
 ```yaml
 - id: move-small-sum-review
   format: drag-pointers
-  tags: [python, two-pointers]
   prompt: Where do `l` and `r` sit when this pass ends?
   code: |
     total = nums[l] + nums[r]
@@ -179,7 +176,6 @@ A question with `format: step-trace` shows a numbered snippet with the running l
 ```yaml
 - id: trace-scan-to-target
   format: step-trace
-  tags: [python, two-pointers]
   prompt: Predict each step before it is shown.
   code: | # lines are numbered from 1
     total = nums[l] + nums[r]
@@ -238,10 +234,6 @@ A path, each skill (an entry in a path's or a fork's `levels`) and each drill ca
 A path can set `skippable: true`, and the first skill of its main line can set it too (but not both on one path). The path sheet then offers 'I know this' beside Start: on that primer skill, or on the whole path while it has no progress. A skip is an event in the attempt log and counts as done for gating until the learner answers one of its drills, so a skippable primer must be something a later skill does not teach only there (a worked example in the next skill's lesson restates what it needs). Only the approved primers (`read-binary`, `read-set-or-dictionary`, `push-pop-recent`, `name-tree-parts`) and the Growth rates path (#152) are marked; a test pins the list, so a new one needs Kyle's approval first. The build fails on `skippable` anywhere but the first main-line skill or a path.
 
 A prerequisite only a deeper fork uses belongs on that fork, not on the path: a fork can list `needs`, skills on other paths that its first skill waits on. A path's `after` and `needs` hold at every level, so a path-level prerequisite that only a deep fork uses would lock interview learners out for nothing. Weighted paths, for example, comes after Traversal layers, and only its deep Dijkstra fork needs `predict-push-pop` from Priority order.
-
-## Tags
-
-Tags are optional, and no screen shows them since the swap deleted the Progress screen (#224). #257 decides whether to delete them or give them a use, so new questions can leave them out. A question with tags takes one to three. They come from the fixed list in `src/lib/content/tags.ts` (`hash-map`, `sliding-window`, `dp`, and so on), and the build rejects any other value, so near-duplicates such as `queue` and `queues` cannot appear. To add a topic, add it to that list.
 
 ## Rules the build enforces
 

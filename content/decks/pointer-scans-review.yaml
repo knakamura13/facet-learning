@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: trace-pairs-review
     heading: Which pairs does it check?
-    tags: [two-pointers]
     prompt: >-
       `has_pair` scans from both ends with `while l < r`, moving `l` right when the sum is too
       small and `r` left when it is too large. For `has_pair([2, 3, 5, 9, 12], 8)`, which `(l, r)`
@@ -75,7 +74,6 @@ questions:
 
   - id: self-pair-review
     heading: What does it return?
-    tags: [two-pointers]
     prompt: >-
       This version of `has_pair` loops `while l <= r` instead of `while l < r`. Otherwise it moves
       `l` right on a sum that is too small and `r` left on one that is too large. What does
@@ -146,7 +144,6 @@ questions:
 
   - id: equal-copies-review
     heading: What does it return?
-    tags: [two-pointers]
     prompt: >-
       `pair_indices` scans from both ends with `while l < r` and returns `(l, r)` on a match or
       `None` if there is none. What does `pair_indices([3, 5, 5, 5, 8], 10)` return?
@@ -213,7 +210,6 @@ questions:
 
   - id: skip-right-run-review
     heading: Where does the right index stop?
-    tags: [two-pointers]
     prompt: |-
       `nums = [1, 3, 4, 9, 9, 9]` and the target is 10. A match is recorded with `l = 0` and
       `r = 5`, and `l` has already moved to 1. Then `r` steps over its run:
@@ -290,7 +286,6 @@ questions:
 
   - id: repeat-trace-review
     heading: What does it return?
-    tags: [two-pointers]
     prompt: |-
       ```python
       def pairs(nums, target):
@@ -374,7 +369,6 @@ questions:
 
   - id: remove-value-review
     heading: What does the list hold afterwards?
-    tags: [two-pointers]
     prompt: |-
       ```python
       nums = [9, 9, 2, 9, 4]
@@ -447,7 +441,6 @@ questions:
 
   - id: read-cursor-review
     heading: What does this step write?
-    tags: [two-pointers]
     prompt: |-
       ```python
       write = 0
@@ -520,7 +513,6 @@ questions:
 
   - id: decide-write-review
     heading: Is this item written?
-    tags: [two-pointers]
     prompt: |-
       ```python
       def dedupe(nums):
@@ -580,7 +572,6 @@ questions:
 
   - id: first-write-review
     heading: What does it return?
-    tags: [two-pointers]
     prompt: >-
       `dedupe` is the read/write loop that writes an item when `write == 0 or nums[read] !=
       nums[write - 1]`, and returns `write`. What does `dedupe([7, 7, 7])` return?
@@ -630,7 +621,6 @@ questions:
   - format: drag-pointers
     id: move-small-sum-review
     heading: Place the pointers
-    tags: [python, two-pointers]
     prompt: >-
       The scan looks for two values in the sorted list that add up to `target`. Two passes have
       run, and the pointers show `l` and `r` at the top of the third pass. Drag each one to where
@@ -688,7 +678,6 @@ questions:
   - format: drag-pointers
     id: skip-both-runs-review
     heading: Place the pointers
-    tags: [python, two-pointers]
     prompt: >-
       The scan collects each distinct pair of values once. Its first test finds 2 + 7 = 9 and
       records the pair. Drag `l` and `r` to where they sit at the next sum test.
@@ -762,7 +751,6 @@ questions:
   - format: drag-pointers
     id: compact-step-review
     heading: Place the pointers
-    tags: [python, two-pointers]
     prompt: >-
       `drop_zeros` removes the zeros in place. The call is partway through. The cells show `nums`
       after four passes, so the 3 is already copied to index 1, and the pointers sit at the top of
@@ -815,7 +803,6 @@ questions:
 
   - id: three-sum-repeats-review
     heading: What does it return?
-    tags: [two-pointers]
     prompt: |-
       `nums` is sorted. For each `i`, the outer loop fixes `nums[i]` and scans the indices after
       it from both ends for two values that bring the total to 0. This version has no line that
@@ -908,7 +895,6 @@ questions:
 
   - id: merge-from-back-review
     heading: What does the list hold?
-    tags: [two-pointers]
     prompt: |-
       `a` holds `m` sorted values, then one spare slot for each value of the sorted list `b`.
       `merge_into` fills `a` from the back. `i >= 0 and ...` reads `a[i]` only while `i >= 0`,
@@ -998,7 +984,6 @@ questions:
 
   - id: rotate-three-reversals-review
     heading: What does it print?
-    tags: [two-pointers]
     prompt: |-
       `reverse` reverses `nums` from index `l` to index `r` in place, both included.
 

@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: min-after-pops-review
     heading: What does this print?
-    tags: [stack, python]
     prompt: |-
       Each entry is `(value, smallest so far)`, and `pop()` removes the top entry.
 
@@ -94,7 +93,6 @@ questions:
 
   - id: moves-in-run-review
     heading: How many items move?
-    tags: [stack, queue, python]
     prompt: |-
       A queue built from two stacks moves items from `inbox` to `outbox` only when `outbox` is
       empty.
@@ -178,7 +176,6 @@ questions:
   - format: tap-cell
     id: lru-evict-review
     heading: Which key is evicted?
-    tags: [hash-map, python]
     prompt: >-
       This LRU cache holds at most 3 keys and keeps them in an `OrderedDict`: a new key goes to the
       end, `move_to_end(key)` moves a key to the end, and `popitem(last=False)` removes the key at
@@ -226,7 +223,6 @@ questions:
 
   - id: forward-walk-review
     heading: What does the walk read?
-    tags: [linked-list, python]
     prompt: |-
       Each node has `next`, the node after it, and `prev`, the node before it. The list is
       `3 <-> 6 <-> 1`, linked both ways, with `head` on the 3 and `c` on the 6. To unlink `c`, only
@@ -303,7 +299,6 @@ questions:
 
   - id: nested-rollback-review
     heading: What is left in the store?
-    tags: [hash-map, stack, python]
     prompt: |-
       `undo` is a stack with one dict per open transaction. `data.get(key)` returns `None` for a
       missing key, and no stored value is `None`.

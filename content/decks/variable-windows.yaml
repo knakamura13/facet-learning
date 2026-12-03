@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: slide-fixed-sum
     heading: Which update is right?
-    tags: [sliding-window, python]
     workedExample: |-
       A window is a subarray that a scan slides along a list. This path starts with windows of a
       fixed size `k`, then lets the edges move on their own. Consider `nums = [2, 7, 1, 8, 2]` and
@@ -84,7 +83,6 @@ questions:
   - id: drag-fixed-window
     format: drag-pointers
     heading: Drag the window edges
-    tags: [sliding-window, python]
     workedExample: |-
       Consider `nums = [1, 2, 3, 4, 5, 6, 7]`, `k = 4` and the loop `for right in range(k, 7)`, so
       `right` takes 4, 5 and then 6. The window starts on cells 0 to 3, and each pass runs
@@ -139,7 +137,6 @@ questions:
   - id: tap-leaving-cell
     format: tap-cell
     heading: Tap the cell that leaves
-    tags: [sliding-window, python]
     workedExample: |-
       Consider `k = 2`, with `right` moving to 5. The update is `s += nums[right] - nums[right - k]`,
       and the value it subtracts belongs to the cell that leaves the window.
@@ -178,7 +175,6 @@ questions:
 
   - id: drop-one-copy
     heading: What does the dictionary hold?
-    tags: [sliding-window, hash-map]
     workedExample: |-
       Consider the window `p, q, q` with `counts = {"p": 1, "q": 2}`. `len(counts)` counts the
       types, so a key must stay as long as at least one copy of its letter is in the window.
@@ -254,7 +250,6 @@ questions:
   - id: trace-window-types
     format: step-trace
     heading: Predict each step
-    tags: [sliding-window, hash-map, python]
     workedExample: |-
       Consider `types_per_window("aab", 2)`, so `k = 2`. Each pass adds `s[right]`. Once
       `right >= k` it also removes `s[right - k]`, and it deletes a key whose count reaches 0.
@@ -369,7 +364,6 @@ questions:
   - id: drag-shrink-to-valid
     format: drag-pointers
     heading: Where does the left edge stop?
-    tags: [sliding-window, hash-map]
     workedExample: |-
       Consider `s = "xxyz"` with at most 2 types allowed. The window `s[0:3]` is `x, x, y`, the `z` at
       index 3 has just come in, and `counts` is `{"x": 2, "y": 1, "z": 1}`.
@@ -422,7 +416,6 @@ questions:
 
   - id: record-after-repair
     heading: Which plan fits?
-    tags: [sliding-window, hash-map]
     workedExample: |-
       Consider `s = "ppqr"` with at most 2 types. Each pass adds the letter at `right`, and a
       `while` then drops letters from the left until the window holds at most 2 types.
@@ -517,7 +510,6 @@ questions:
 
   - id: count-suffixes-here
     heading: How many valid substrings end here?
-    tags: [sliding-window]
     workedExample: |-
       Consider `s = "pqrr"` with at most 2 types. On the pass with `right` at 3, the shrink leaves
       `left` at 1, so the window `s[1:4]` is `q, r, r`, which is valid.
@@ -591,7 +583,6 @@ questions:
 
   - id: cover-record-first
     heading: Which plan fits?
-    tags: [sliding-window, hash-map]
     workedExample: |-
       Consider `s = "cbcb"` and `need = {"b": 2}`. `missing` starts at 1, since `need` names one
       letter. It drops when a count rises to what `need` asks for, and it rises when a count
@@ -689,7 +680,6 @@ questions:
   - id: left-moves-total
     format: step-trace
     heading: Predict each step
-    tags: [sliding-window, complexity, hash-map]
     workedExample: |-
       Consider `longest("abc", 1)`. `left` starts at 0, and line 11 is the only line that changes
       it, always by 1.

@@ -7,7 +7,6 @@ questions:
   - id: merge-two-drawn
     format: drag-pointers
     heading: Place the merged interval
-    tags: [intervals]
     workedExample: |-
       An interval `[start, end]` covers every point from `start` to `end`. This path merges
       intervals that share a point into one interval that covers them all. Consider `a = [3, 6]`
@@ -57,7 +56,6 @@ questions:
 
   - id: overlap-either-order
     heading: Which call gets it wrong?
-    tags: [intervals, python]
     workedExample: |-
       Consider `a = [2, 5]` and `b = [4, 9]` on a number line. Two intervals share a point when each
       one starts at or before the other one ends: `a[0] <= b[1]` and `b[0] <= a[1]`.
@@ -135,7 +133,6 @@ questions:
 
   - id: touching-test
     heading: Which test merges them?
-    tags: [intervals]
     workedExample: |-
       Consider `[1, 3]` and `[3, 5]`. They share only the point 3, so they touch. Each problem has to
       say whether touching intervals count as overlapping.
@@ -220,7 +217,6 @@ questions:
 
   - id: gap-stays-open
     heading: What does the merge give?
-    tags: [intervals]
     workedExample: |-
       Consider `[2, 5]` and `[5, 8]` under the rule that touching intervals merge. Two intervals
       merge when some point lies in both.
@@ -280,7 +276,6 @@ questions:
   - id: first-clash-tap
     format: tap-cell
     heading: Tap where it returns
-    tags: [intervals, python]
     workedExample: |-
       Consider `first_clash([[1, 3], [3, 5], [4, 6]])`. A meeting that ends at 3 frees the room for
       one that starts at 3, so only a start strictly before the previous end is a clash.
@@ -325,7 +320,6 @@ questions:
 
   - id: gap-closes-range
     heading: What does the scan do?
-    tags: [intervals, sorting]
     workedExample: |-
       Consider a scan over intervals sorted by start, where touching intervals merge. It holds
       `[1, 5]` and reads `[3, 9]`.
@@ -403,7 +397,6 @@ questions:
 
   - id: unsorted-loses-start
     heading: What does this print?
-    tags: [intervals, sorting, python]
     workedExample: |-
       Consider the merge scan on `[[1, 4], [2, 6], [8, 9]]`, which is sorted by start. It keeps the
       merged intervals in `out` and compares each start with `out[-1][1]`, the end of the last one.
@@ -484,7 +477,6 @@ questions:
   - id: running-end-trace
     format: step-trace
     heading: Predict each step
-    tags: [intervals, python]
     workedExample: |-
       Consider `spans = [[1, 4], [3, 8], [10, 12]]`, sorted by start, with `out = [[1, 4]]`. An
       interval merges when its start is at most `out[-1][1]`, the running end.

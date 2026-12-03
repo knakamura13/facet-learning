@@ -6,7 +6,6 @@ heading: What does the sweep see?
 questions:
   - id: meeting-to-events
     heading: What does this print?
-    tags: [intervals, python]
     workedExample: |-
       How many rooms does a list of meetings need? As many as the most meetings in progress at
       one time. A sweep finds that number by turning each meeting into two events, each a pair
@@ -103,7 +102,6 @@ questions:
   - id: end-event-tap
     format: tap-cell
     heading: Tap the event
-    tags: [intervals, python]
     workedExample: |-
       Consider `meetings = [[1, 4], [4, 6]]`. The loop appends each meeting's start as `(s, 1)` and
       then its end as `(e, -1)`, so the list is `[(1, 1), (4, -1), (4, 1), (6, -1)]`.
@@ -151,7 +149,6 @@ questions:
 
   - id: ends-before-starts
     heading: Which comes first?
-    tags: [intervals, sorting, python]
     workedExample: |-
       Consider `sorted([(5, 1), (5, -1)])`. Python compares tuples item by item from the left,
       and the first item that differs decides the order.
@@ -222,7 +219,6 @@ questions:
 
   - id: inclusive-end-key
     heading: Which sort makes it count?
-    tags: [intervals, sorting, python]
     workedExample: |-
       Consider desk bookings `[2, 4]` and `[4, 7]`, with events
       `[(2, 1), (4, -1), (4, 1), (7, -1)]`. Here a desk is still in use at its end time. `active`
@@ -316,7 +312,6 @@ questions:
 
   - id: one-event-update
     heading: What do they become?
-    tags: [intervals, python]
     workedExample: |-
       Consider `active = 1` and `peak = 1`, and the next event `(t, d) = (4, 1)`. `active` counts
       the meetings in progress, and `peak` is the largest value `active` has reached.
@@ -385,7 +380,6 @@ questions:
   - id: trace-active-count
     format: step-trace
     heading: Predict each step
-    tags: [intervals, sorting, python]
     workedExample: |-
       Consider the sorted events `[(2, 1), (4, 1), (5, -1)]`, with `active = peak = 0`. Each pass
       adds the event's change `d` to `active`, then sets `peak = max(peak, active)`.
@@ -486,7 +480,6 @@ questions:
   - id: peak-span-drag
     format: drag-pointers
     heading: Drag the pointers
-    tags: [intervals, python]
     workedExample: |-
       Consider `meetings = [[0, 3], [1, 5]]`, whose sorted events are
       `[(0, 1), (1, 1), (3, -1), (5, -1)]`. Each event adds its change to `active`.

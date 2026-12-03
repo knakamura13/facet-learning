@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: include-empty-prefix
     heading: Which list is the prefix?
-    tags: [prefix-sum, python]
     workedExample: |-
       Adding up a subarray value by value takes one step per value. A prefix sum list answers any
       subarray sum with one subtraction instead. Consider `nums = [3, 1, 2]`. `prefix[i]` is the
@@ -95,7 +94,6 @@ questions:
   - id: trace-build-prefix
     format: step-trace
     heading: Predict each step
-    tags: [prefix-sum, python]
     workedExample: |-
       Consider `nums = [2, 5]` with `prefix = [0]` to start. Each pass appends `prefix[-1] + x`: the
       last entry so far plus the current value.
@@ -183,7 +181,6 @@ questions:
   - id: trapped-water-tap
     format: tap-cell
     heading: Tap the bar with the most water
-    tags: [prefix-sum, python]
     workedExample: |-
       Consider `height = [3, 1, 2]`. The water above bar `i` rises to the shorter of
       `left_max[i]`, the tallest bar from the left end through `i`, and `right_max[i]`, the
@@ -254,7 +251,6 @@ questions:
   - id: tap-subtracted-prefix
     format: tap-cell
     heading: Tap the prefix to subtract
-    tags: [prefix-sum, python]
     workedExample: |-
       Consider `nums = [4, 1, 2]` and `prefix = [0, 4, 5, 7]`, where `prefix[i]` is the sum of the
       values before index `i`. The goal is `sum(nums[1:3])`, which is `1 + 2`.
@@ -302,7 +298,6 @@ questions:
 
   - id: subarray-from-zero
     heading: Which subtraction is right?
-    tags: [prefix-sum, python]
     workedExample: |-
       Consider `nums = [2, 7, -3, 4, 1]` and `prefix = [0, 2, 9, 6, 10, 11]`, where `prefix[i]` is
       the sum of the values before index `i`. The goal is the sum of `nums[1]` through `nums[3]`.
@@ -388,7 +383,6 @@ questions:
   - id: drag-equal-prefixes
     format: drag-pointers
     heading: Find the subarray that sums to 0
-    tags: [prefix-sum, python]
     workedExample: |-
       Consider `nums = [1, 4, 2, 3, -5]` and `prefix = [0, 1, 5, 7, 10, 5]`. A subarray sum is
       `sum(nums[i:j]) == prefix[j] - prefix[i]`.
@@ -439,7 +433,6 @@ questions:
 
   - id: needed-earlier-prefix
     heading: Which prefix sum does it need?
-    tags: [prefix-sum, hash-map]
     workedExample: |-
       Consider `nums = [2, 4, 1, 3]` and `k = 4`, with the scan at the last value, so the prefix
       sum through it is `p = 10`. A subarray that ends here and starts at index `i` sums to
@@ -523,7 +516,6 @@ questions:
 
   - id: count-ending-here
     heading: How many subarrays end here?
-    tags: [prefix-sum, hash-map]
     workedExample: |-
       Consider `k = 3`, the earlier prefix sums `0, 5, 2, 5, 1, 5` (starting with the empty
       prefix), and a current prefix sum of `8`. A subarray that ends here sums to 8 minus the
@@ -610,7 +602,6 @@ questions:
   - id: trace-count-subarrays
     format: step-trace
     heading: Predict each step
-    tags: [prefix-sum, hash-map, python]
     workedExample: |-
       Consider `count_subarrays([2], 2)`, so `k = 2`. `seen` starts as `{0: 1}`: the prefix sum 0
       of the empty prefix, seen once.

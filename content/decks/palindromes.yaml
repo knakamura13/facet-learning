@@ -7,7 +7,6 @@ questions:
   - format: drag-pointers
     id: mirrored-pair-third
     heading: Which pair is compared?
-    tags: [two-pointers, arrays-strings]
     workedExample: |-
       A palindrome reads the same forwards and backwards, like `noon` or `kayak`. To check a
       string, compare its mirrored pairs: the first and last characters, then the second and the
@@ -69,7 +68,6 @@ questions:
   - format: drag-pointers
     id: first-mismatch-stops
     heading: Where does the check stop?
-    tags: [two-pointers, arrays-strings]
     workedExample: |-
       Consider `is_palindrome("rover")`. The check compares mirrored pairs from the outside in,
       and `return False` runs at the first pair that differs.
@@ -128,7 +126,6 @@ questions:
   - format: drag-pointers
     id: skip-non-letters
     heading: Which pair is compared?
-    tags: [two-pointers, arrays-strings]
     workedExample: |-
       Consider `s = "Ab,a"`. A character that is not a letter or digit is skipped, case is
       ignored, and each inner loop also tests `l < r`, so the pointers never pass each other.
@@ -195,7 +192,6 @@ questions:
 
   - id: one-deletion-checks
     heading: Which checks run?
-    tags: [two-pointers, arrays-strings]
     workedExample: |-
       Consider `almost("abca")`. At the first mirrored pair that differs, one of those two
       characters must be the one to delete, so `almost` checks the part between them with the
@@ -297,7 +293,6 @@ questions:
   - format: drag-pointers
     id: grow-odd-center
     heading: How far does it grow?
-    tags: [two-pointers, arrays-strings]
     workedExample: |-
       Consider `grow("abcbd", 2, 2)`. Both pointers start on the center index, and each pass
       steps `l` left and `r` right while both stay inside the string and their characters
@@ -359,7 +354,6 @@ questions:
 
   - id: even-center-missed
     heading: What does it return?
-    tags: [two-pointers, arrays-strings]
     workedExample: |-
       Consider `s = "abba"`. A center can be one index, as in `grow(s, i, i)`, or the gap
       between two neighbors, as in `grow(s, i, i + 1)`.
@@ -457,7 +451,6 @@ questions:
 
   - id: count-comparisons
     heading: How many comparisons?
-    tags: [two-pointers, arrays-strings]
     workedExample: |-
       Consider `s = "aaa"`, which has 3 characters and 2 gaps, so 5 centers. Each center grows
       until a pair differs or a pointer passes an end, and every test of `s[l] == s[r]` counts as

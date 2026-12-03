@@ -6,7 +6,6 @@ heading: What does the sweep see?
 questions:
   - id: event-count-review
     heading: How many events?
-    tags: [intervals, python]
     prompt: |-
       A list of six meetings goes through this loop:
 
@@ -65,7 +64,6 @@ questions:
 
   - id: swapped-signs-review
     heading: What does this print?
-    tags: [intervals, python]
     prompt: |-
       ```python
       def rooms(meetings):
@@ -132,7 +130,6 @@ questions:
   - id: free-room-tap-review
     format: tap-cell
     heading: Tap the event
-    tags: [intervals, python]
     prompt: >-
       The cells are the list this code builds, written without spaces. Tap the event that frees the
       room used by `[12, 14]`.
@@ -167,7 +164,6 @@ questions:
   - id: tie-landing-tap-review
     format: tap-cell
     heading: Tap the event
-    tags: [intervals, sorting, python]
     prompt: >-
       The cells are `events` before the sort, written without spaces. Tap the event that
       `events.sort()` puts at index 4.
@@ -204,7 +200,6 @@ questions:
 
   - id: inclusive-rooms-review
     heading: What does this print?
-    tags: [intervals, sorting, python]
     prompt: |-
       ```python
       meetings = [[10, 13], [13, 15], [15, 17]]
@@ -268,7 +263,6 @@ questions:
 
   - id: tie-rule-review
     heading: Which goes first?
-    tags: [intervals, sorting]
     prompt: >-
       Clinic visits are `[start, end]` pairs in minutes. A visit that ends at minute 30 frees its
       room for a visit that starts at minute 30. When an end and a start share a time, which should
@@ -340,7 +334,6 @@ questions:
   - id: trace-peak-review
     format: step-trace
     heading: Predict each step
-    tags: [intervals, sorting, python]
     prompt: >-
       The cells are the sorted events of `[[1, 6], [2, 3], [3, 8], [5, 7]]`, written without spaces.
       After the passes with `i` at 0 and 1, `active` is 2. Predict each step before it is shown.
@@ -419,7 +412,6 @@ questions:
   - id: peak-event-tap-review
     format: tap-cell
     heading: Tap the event
-    tags: [intervals, python]
     prompt: >-
       The cells are the sorted events of `[[10, 14], [11, 13], [12, 16], [13, 15]]`, written
       without spaces. Tap the event on whose pass `active` first reaches the final `peak`.
@@ -457,7 +449,6 @@ questions:
 
   - id: return-active-review
     heading: What does this print?
-    tags: [intervals, python]
     prompt: |-
       ```python
       def rooms(meetings):
@@ -523,7 +514,6 @@ questions:
 
   - id: start-update-review
     heading: What do they become?
-    tags: [intervals, python]
     prompt: |-
       The sweep has `active = 4` and `peak = 5`. The next event is `(20, 1)`:
 

@@ -7,7 +7,6 @@ questions:
   - id: storage-tap-oldest-needed
     format: tap-cell
     heading: Which entry is still needed?
-    tags: [dp, python]
     workedExample: |-
       This path saves memory in dynamic programming (DP). A table often reads only a few recent
       entries, so the older ones can be dropped. An entry is still needed only while some later
@@ -63,7 +62,6 @@ questions:
 
   - id: storage-window-width
     heading: How much must stay?
-    tags: [dp, complexity]
     workedExample: |-
       Consider `dp[i] = dp[i-1] + dp[i-4]`, filled for `i` from 4 upward. A past entry must stay
       until the last step that reads it.
@@ -161,7 +159,6 @@ questions:
   - id: storage-trace-two-variables
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     workedExample: |-
       Consider `a = 1` and `b = 2`, then the line `a, b = b, a + b`. Python builds the whole right
       side from the old values before it assigns any name.
@@ -267,7 +264,6 @@ questions:
 
   - id: rolling-row-paths
     heading: Which cells do the reads stand for?
-    tags: [dp, grid, python]
     workedExample: |-
       Consider a grid with 4 columns where a piece moves right or down, so
       `ways[r][c] = ways[r - 1][c] + ways[r][c - 1]`. One list `row` starts as row 0,
@@ -350,7 +346,6 @@ questions:
 
   - id: knapsack-two-rows
     heading: What does the cell hold?
-    tags: [dp, python]
     workedExample: |-
       Consider item 1, weight 2 and worth 3, and item 2, weight 3 and worth 4. `best[i][c]` is the
       best value from the first `i` items in a bag that holds weight `c`, each item packed at most
@@ -432,7 +427,6 @@ questions:
   - id: storage-tap-reused-item
     format: tap-cell
     heading: Where does the row go wrong?
-    tags: [dp, python]
     workedExample: |-
       Consider `dp = [0, 0, 3, 3, 3, 3]`, the best value per capacity for one item of weight 2
       worth 3. A pass adds an item of weight 1 worth 2 that may be packed once, with
@@ -488,7 +482,6 @@ questions:
 
   - id: storage-unlimited-direction
     heading: Which direction is right?
-    tags: [dp, python]
     workedExample: |-
       Consider `dp = [0, 0, 0, 0, 0]` for capacities 0 to 4 and an item of weight 2 worth 5, with
       `dp[w] = max(dp[w], dp[w - 2] + 5)`. The loop's direction decides whether `dp[w - 2]` is read
@@ -585,7 +578,6 @@ questions:
 
   - id: storage-count-lis
     heading: What is the time?
-    tags: [dp, complexity]
     workedExample: |-
       Consider `dp[a]` for amounts `a` from 0 to `A`, where entry `a` runs `for c in coins:` and
       checks `dp[a - c]` once per coin. The time of a table is the sum, over its entries, of the
@@ -679,7 +671,6 @@ questions:
 
   - id: storage-count-memo-calls
     heading: How much work and depth?
-    tags: [dp, recursion, complexity]
     workedExample: |-
       Consider `f(n)` under `@cache`, which returns 1 when `n <= 2` and `f(n - 2) + f(n - 3)`
       otherwise, called as `f(10)`. The cache stores a result when its call returns, and a call

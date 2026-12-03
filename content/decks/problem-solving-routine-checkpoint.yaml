@@ -5,7 +5,6 @@ heading: Which test separates them?
 
 questions:
   - id: checkpoint-first-max-index
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       # Return the index of the largest value. If it
@@ -92,7 +91,6 @@ questions:
           their starting `best`, index 0. A single item cannot contain a tie.
 
   - id: checkpoint-pair-count
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       # Return how many index pairs i < j
@@ -181,7 +179,6 @@ questions:
           Both functions return 2.
 
   - id: checkpoint-letter-counts
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       # Return True if t uses exactly the same letters
@@ -259,7 +256,6 @@ questions:
           so this test separates nothing.
 
   - id: checkpoint-final-run
-    tags: [python, arrays-strings]
     prompt: |-
       ```python
       # Return the length of the longest run of equal
@@ -354,7 +350,6 @@ questions:
 
   - id: checkpoint-debug-two-sum
     heading: Which input does it fail on?
-    tags: [python, arrays-strings]
     prompt: |-
       A suggested solution tries every pair, as a brute force should, but one line is slightly
       off:

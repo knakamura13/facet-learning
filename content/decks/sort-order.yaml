@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: key-by-remainder
     heading: What does this print?
-    tags: [sorting, python]
     workedExample: |-
       Python's `sorted` puts items in order, smallest first. This path covers what a sort
       compares, what happens to ties, and whether a list changes. `sorted(items, key=f)` calls
@@ -96,7 +95,6 @@ questions:
   - id: uppercase-first
     format: tap-cell
     heading: Tap the word it prints
-    tags: [sorting, python]
     workedExample: |-
       Consider `sorted(["bat", "Cow"])`. Strings compare one character at a time by code point, the
       number `ord` gives each character.
@@ -137,7 +135,6 @@ questions:
 
   - id: pair-comparison
     heading: What does this print?
-    tags: [sorting, python]
     workedExample: |-
       Consider `(2, 9) < (3, 1)` and `(2, 4) < (2, 9)`. Tuples compare item by item from the left,
       and the comparison moves to the next item only on a tie.
@@ -223,7 +220,6 @@ questions:
 
   - id: two-record-tie
     heading: In what order do they come out?
-    tags: [sorting, python]
     workedExample: |-
       Consider `sorted([("ann", 90), ("bo", 85), ("cy", 90)], key=lambda r: r[1])`. Python's sort is
       stable: items with equal keys keep the order they came in.
@@ -307,7 +303,6 @@ questions:
 
   - id: tie-break-key
     heading: Which key gives this order?
-    tags: [sorting, python]
     workedExample: |-
       Consider `rows = [("dee", 4), ("cal", 6), ("abe", 4)]` sorted with
       `key=lambda r: (r[1], r[0])`. A key can return a tuple, and tuples compare from the left.
@@ -388,7 +383,6 @@ questions:
   - id: tied-landing
     format: tap-cell
     heading: Tap the name at index 2
-    tags: [sorting, python]
     workedExample: |-
       Consider `sorted(["ab", "c", "de"], key=len)`. The sort is stable: items with equal keys keep
       their input order.
@@ -427,7 +421,6 @@ questions:
   - id: sorted-leaves-original
     format: tap-cell
     heading: Tap the value it prints
-    tags: [sorting, python]
     workedExample: |-
       Consider `a = [2, 1]`. Python has two ways to sort a list: the function `sorted(a)` and the
       method `a.sort()`. They differ in whether the list `a` refers to changes.
@@ -466,7 +459,6 @@ questions:
 
   - id: sort-returns-none
     heading: What does this print?
-    tags: [sorting, python]
     workedExample: |-
       Consider `a = [9, 7]` and the line `print(a.sort())`. The method `.sort()` reorders the list it
       is called on and returns `None`.
@@ -552,7 +544,6 @@ questions:
   - id: trace-sort-names
     format: step-trace
     heading: Follow the names
-    tags: [sorting, python]
     workedExample: |-
       Consider `a = [3, 2]`, then `b = sorted(a)`, `c = a.sort()` and `print(a, b, c)`. `sorted(a)`
       builds a new list and returns it, while `a.sort()` reorders the list `a` refers to and returns

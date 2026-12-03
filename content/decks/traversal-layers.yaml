@@ -5,7 +5,6 @@ questions:
   - id: traversal-layer-pop-trace
     format: step-trace
     heading: Follow the queue
-    tags: [bfs, queue]
     workedExample: |-
       Breadth-first search, or BFS, finds how many moves each node is from a start node. It keeps
       its frontier, the nodes found but not yet processed, in a queue: a `deque` from
@@ -60,7 +59,6 @@ questions:
 
   - id: traversal-layer-freeze-length
     heading: How many pops finish the round?
-    tags: [bfs, queue]
     workedExample: |-
       A round starts with the queue `["U", "V"]`. The round's length is `n = len(queue)`, read once
       before its first pop.
@@ -143,7 +141,6 @@ questions:
 
   - id: traversal-distance-one-step
     heading: What label does the neighbor get?
-    tags: [bfs]
     workedExample: |-
       BFS starts at `S`, and `S`, `P`, `R` is a route of new nodes, each one edge from the next. A
       node's label is the fewest moves needed to reach it, and each edge is one move.
@@ -201,7 +198,6 @@ questions:
 
   - id: traversal-distance-detour
     heading: What label does T get?
-    tags: [bfs, grid]
     workedExample: |-
       In the grid below, BFS starts at S and `#` is a wall. Each move goes one cell up, down, left
       or right onto an open cell.
@@ -283,7 +279,6 @@ questions:
 
   - id: traversal-first-label-stays
     heading: What happens to B?
-    tags: [bfs, graph]
     workedExample: |-
       BFS runs from `S` on `links = {"S": ["A"], "A": ["S", "C"], "C": ["A"]}`. A node is labeled
       and appended when it is first found, and a node that already has a label is skipped.
@@ -367,7 +362,6 @@ questions:
 
   - id: traversal-stack-first-label
     heading: Is the first label the fewest moves?
-    tags: [bfs, dfs, grid]
     workedExample: |-
       Consider `links = {"A": ["B", "C"], "B": ["A"], "C": ["A", "D"], "D": ["C"]}` and the
       labeling loop with `frontier.pop()`, which takes the item added last, starting from A.
@@ -442,7 +436,6 @@ questions:
 
   - id: traversal-lock-wheels
     heading: What label does the code get?
-    tags: [bfs, graph]
     workedExample: |-
       Consider `turns("40")`, which builds the codes one move from `"40"`. `%` gives the remainder
       after dividing, so `(d + 1) % 10` turns a wheel up and `(d + 9) % 10` turns it down.
@@ -543,7 +536,6 @@ questions:
 
   - id: traversal-source-zero
     heading: How should the queue start?
-    tags: [bfs]
     workedExample: |-
       One machine, M, starts sending a message at minute 0, and each link takes 1 minute. A node's
       label is the minute it first has the message.
@@ -617,7 +609,6 @@ questions:
   - id: traversal-nearer-source
     format: tap-cell
     heading: Which source arrives first?
-    tags: [bfs]
     workedExample: |-
       Consider the row `S . X . . S`, with indices 0 to 5. Both sources start at minute 0, and each
       minute the spread moves one index left or right.

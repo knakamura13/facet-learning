@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: skipped-stop-review
     heading: Which call never stops?
-    tags: [recursion]
     prompt: |-
       ```python
       def hop(n):
@@ -79,7 +78,6 @@ questions:
 
   - id: empty-string-stop-review
     heading: Which stopping case works?
-    tags: [recursion]
     prompt: |-
       `count_t` counts the letter `t` in a string. Each call passes a slice one letter shorter.
 
@@ -156,7 +154,6 @@ questions:
 
   - id: endless-slice-review
     heading: What is the next call?
-    tags: [recursion, python]
     prompt: |-
       This function has no stopping case:
 
@@ -231,7 +228,6 @@ questions:
   - id: peel-next-call-review
     format: drag-pointers
     heading: Where does the call start?
-    tags: [recursion]
     prompt: >-
       A few calls in, the current call is `peel(nums, 2, 4)`. The pointers show its `lo` and `hi`.
       Drag them to the arguments of the call it makes.
@@ -276,7 +272,6 @@ questions:
   - id: halves-second-call-review
     format: drag-pointers
     heading: Which range does it cover?
-    tags: [recursion]
     prompt: >-
       `biggest(nums, 0, 6)` splits its range in two and makes two calls. Drag `lo` and `hi` to the
       range of its second recursive call.
@@ -321,7 +316,6 @@ questions:
   - id: every-other-call-review
     format: tap-cell
     heading: Where does the input start?
-    tags: [recursion, arrays-strings]
     prompt: >-
       Every call's `s` is a suffix of `"garden"`. The slot after the last letter stands for the
       empty suffix. Tap where the `s` of the third call starts.
@@ -361,7 +355,6 @@ questions:
 
   - id: halving-calls-review
     heading: Which calls run?
-    tags: [recursion]
     prompt: |-
       ```python
       def power(b, e):
@@ -438,7 +431,6 @@ questions:
 
   - id: dropped-return-review
     heading: What does it print?
-    tags: [recursion, python]
     prompt: |-
       ```python
       def has(s, ch):
@@ -513,7 +505,6 @@ questions:
 
   - id: digits-return-review
     heading: What does it return?
-    tags: [recursion]
     prompt: |-
       ```python
       def digits(n):
@@ -589,7 +580,6 @@ questions:
   - id: argmax-return-review
     format: tap-cell
     heading: Which cell does it return?
-    tags: [recursion]
     prompt: Tap the cell whose index `argmax(nums, 0)` returns.
     code: |
       def argmax(nums, i):
@@ -627,7 +617,6 @@ questions:
 
   - id: live-calls-right-end-review
     heading: How many calls are live?
-    tags: [recursion]
     prompt: |-
       ```python
       def smallest(nums, lo, hi):

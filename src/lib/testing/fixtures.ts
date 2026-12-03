@@ -1,17 +1,15 @@
 import type { Deck } from '$lib/content/schema';
-import type { TopicTag } from '$lib/content/tags';
 import type { Attempt } from '$lib/storage/types';
 
-/** A small deck with tagged questions, for tests that need decks but not real content. */
-export function deck(id: string, questions: { id: string; tags?: TopicTag[] }[], heading?: string): Deck {
+/** A small deck, for tests that need decks but not real content. */
+export function deck(id: string, questions: { id: string }[], heading?: string): Deck {
 	return {
 		id,
 		title: id,
 		description: 'd',
 		heading,
-		questions: questions.map(({ id: questionId, tags }) => ({
+		questions: questions.map(({ id: questionId }) => ({
 			id: questionId,
-			tags,
 			prompt: 'p',
 			options: [
 				{ id: 'right', text: 'Right', explanation: 'e' },

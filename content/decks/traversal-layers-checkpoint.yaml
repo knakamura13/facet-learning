@@ -3,7 +3,6 @@ title: 'Traversal layers: checkpoint'
 description: Time a spread from several sources, tell where it stops, and find the input that breaks a suggested solution.
 questions:
   - id: traversal-exam-meeting-fronts
-    tags: [bfs]
     prompt: |-
       Two sensors, S, activate at minute 0. Each minute, activation spreads one index along the open row. How many minutes until every index is active?
 
@@ -52,7 +51,6 @@ questions:
         explanation: Both are sources at minute 0, so they spread toward each other and meet in the middle.
 
   - id: traversal-exam-detour-spread
-    tags: [bfs, grid]
     prompt: |-
       Both cells marked S are active at minute 0. Activation spreads to an adjacent dot up, down, left or right, one move per minute, and cannot cross `#`. When does the last dot activate?
 
@@ -104,7 +102,6 @@ questions:
         explanation: Both sources spread at the same time, so the nearer one decides. The answer is the latest of those earliest arrivals.
 
   - id: traversal-exam-blocked-completion
-    tags: [bfs, grid]
     prompt: |-
       Both cells marked S are active at minute 0. Activation spreads one move per minute up, down, left or right through dots, and cannot cross `#`. The answer is the minute when every dot is active, or −1 if that never happens. What is the answer for this grid?
 
@@ -155,7 +152,6 @@ questions:
         explanation: Both neighbors inside the grid are walls, so the spread can never step onto it.
 
   - id: traversal-exam-layer-counter
-    tags: [bfs, queue]
     prompt: |-
       S is the start, and each edge takes one minute. This loop should record the minute each node is first reached, but it adds 1 to `minute` after every pop. What does it record for C?
 
@@ -215,7 +211,6 @@ questions:
 
   - id: traversal-exam-shared-neighbor
     heading: In what order are the nodes popped?
-    tags: [bfs, queue]
     prompt: |-
       M and N are both sources, so this BFS starts with both in the queue and both marked seen. In what order does it pop the nodes?
 
@@ -290,7 +285,6 @@ questions:
 
   - id: traversal-exam-debug-stack
     heading: Which input does it fail on?
-    tags: [bfs, graph]
     prompt: |-
       A suggested solution should return each node's fewest moves from `start`. `links` lists each node's neighbors in alphabetical order, and every edge works both ways. `deque.pop()` removes the item at the back, the one added last.
 

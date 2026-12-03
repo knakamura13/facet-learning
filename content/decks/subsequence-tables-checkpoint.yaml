@@ -7,7 +7,6 @@ questions:
   - id: checkpoint-row-trace
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     prompt: >-
       `a = "lament"`, `b = "mantle"` and `i = 6`, so `a[i - 1]` is `t`. The board is `prev`, row 5
       of the LCS table. The passes with `j` at 1 and 2 have run, so `cur` starts `[0, 1, 1]`.
@@ -103,7 +102,6 @@ questions:
 
   - id: checkpoint-subsequence-check-rule
     heading: Which line completes the table?
-    tags: [dp, arrays-strings]
     prompt: |-
       This table tells whether `s` is a subsequence of `t`: every letter of `s` used once, in
       order, with letters of `t` skipped between them. `ok[i][j]` is `True` when the first `i`
@@ -184,7 +182,6 @@ questions:
 
   - id: checkpoint-debug-match-neighbor
     heading: Which call goes wrong?
-    tags: [dp, python]
     prompt: |-
       A suggested solution fills the LCS table to return the length of the longest common
       subsequence of `a` and `b`.
@@ -262,7 +259,6 @@ questions:
 
   - id: checkpoint-edit-distance-cell
     heading: What does the cell hold?
-    tags: [dp]
     prompt: >-
       Edit distance is the fewest edits that turn one string into another, where an edit inserts,
       deletes or replaces one letter. `dp[i][j]` is the edit distance from `a[:i]` to `b[:j]`. For
@@ -329,7 +325,6 @@ questions:
 
   - id: checkpoint-swapped-loops
     heading: What does the swapped fill return?
-    tags: [dp, python]
     prompt: |-
       A suggested solution fills the LCS table column by column, with `j` as the outer loop.
       `lcs_cell` is the usual LCS rule for one cell: it compares `a[i - 1]` with `b[j - 1]` and
@@ -403,7 +398,6 @@ questions:
 
   - id: checkpoint-edit-prefix-cell
     heading: What does the cell hold?
-    tags: [dp]
     prompt: >-
       Edit distance is the fewest edits that turn one string into another, where an edit inserts,
       deletes or replaces one letter. `dp[i][j]` is the edit distance from `a[:i]` to `b[:j]`. For
@@ -465,7 +459,6 @@ questions:
 
   - id: checkpoint-walk-ties-left
     heading: What does the walk back return?
-    tags: [dp]
     prompt: |-
       The table is for `a = "stone"` and `b = "snore"`. A walk back starts at `dp[5][5]`. On a
       match it records the letter and steps diagonally. On a mismatch it steps up if
@@ -521,7 +514,6 @@ questions:
   - id: checkpoint-run-end-tap
     format: tap-cell
     heading: Where does the shared run end?
-    tags: [dp, arrays-strings]
     prompt: >-
       `a = "blanket"` and `b = "banker"`. The code fills a table that resets to 0 on a mismatch and
       keeps the largest cell in `best`. Tap the letter of `a` where their longest common substring
@@ -554,7 +546,6 @@ questions:
 
   - id: checkpoint-length-or-string
     heading: What does each program need?
-    tags: [dp, complexity]
     prompt: >-
       Two programs fill the LCS table for `a` of length 50 and `b` of length 400, with one row per
       prefix of `a` and one column per prefix of `b`. Program A needs only the length. Program B

@@ -6,7 +6,6 @@ heading: What does the table hold?
 questions:
   - id: substring-versus-subsequence-review
     heading: Which one fits?
-    tags: [arrays-strings]
     prompt: Which of these is a subsequence of `"pocket"` but **not** a substring?
     options:
       - id: pot
@@ -72,7 +71,6 @@ questions:
 
   - id: gaps-allowed-length-review
     heading: Which length does the task want?
-    tags: [dp, arrays-strings]
     prompt: >-
       A task asks for the longest sequence of letters that appears in order in both `silver` and
       `sliver`. Letters may be skipped. What is the answer?
@@ -134,7 +132,6 @@ questions:
 
   - id: which-task-needs-gaps-review
     heading: Which task needs the subsequence table?
-    tags: [dp]
     prompt: >-
       The subsequence table stores `dp[i-1][j-1] + 1` on a match and `max(dp[i-1][j], dp[i][j-1])`
       on a mismatch, so a count survives a gap. Which task does it answer?
@@ -198,7 +195,6 @@ questions:
   - id: last-column-letter-review
     format: tap-cell
     heading: Which letter does the column compare?
-    tags: [dp, arrays-strings]
     prompt: >-
       `b = "frost"`, so the last column of the table is `dp[i][5]`. Tap the letter of `b` that every
       cell in that column compares. The slot past the end stands for `b[5]`.
@@ -230,7 +226,6 @@ questions:
 
   - id: empty-prefix-row-review
     heading: What does the cell describe?
-    tags: [dp]
     prompt: >-
       For `a = "kite"` and `b = "tick"`, the table is built with
       `dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]`, and the loops fill it from `i = 1`
@@ -290,7 +285,6 @@ questions:
 
   - id: short-table-review
     heading: What happens when it runs?
-    tags: [dp, python]
     prompt: |-
       What happens when this runs in Python 3.12?
 
@@ -365,7 +359,6 @@ questions:
   - id: fill-row-review
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     prompt: >-
       `a = "canoe"`, `b = "danger"` and `i = 5`, so `a[i - 1]` is `e`. The board is `prev`, row 4
       of the table. The passes with `j` at 1 and 2 have run, so `cur` starts `[0, 0, 1]`. Predict
@@ -458,7 +451,6 @@ questions:
 
   - id: match-cell-review
     heading: What does the match cell hold?
-    tags: [dp]
     prompt: >-
       For `a = "coffee"` and `b = "offer"`, `dp[6][4]` compares `a[5]` and `b[3]`, both `e`. The
       diagonal `dp[5][3]` is 3, the cell above, `dp[5][4]`, is 4, and the cell to the left,
@@ -505,7 +497,6 @@ questions:
 
   - id: mismatch-cell-review
     heading: What does the mismatch cell hold?
-    tags: [dp]
     prompt: >-
       For `a = "timber"` and `b = "climber"`, `dp[5][5]` compares `a[4]`, an `e`, with `b[4]`, a
       `b`. The diagonal `dp[4][4]` is 2, the cell above, `dp[4][5]`, is 3, and the cell to the
@@ -566,7 +557,6 @@ questions:
   - id: edit-distance-row-review
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     prompt: >-
       Edit distance is the fewest edits that turn one string into another, where an edit inserts,
       deletes or replaces one letter. `dp[i][j]` is the edit distance from `a[:i]` to `b[:j]`. Here
@@ -653,7 +643,6 @@ questions:
   - id: walk-back-review
     format: step-trace
     heading: Predict each step of the walk back
-    tags: [dp, python]
     prompt: |-
       The table is for `a = "tones"` and `b = "onset"`. The board shows its rows, each labelled by
       the last letter of its prefix of `a`. The walk starts at `(5, 5)`, with `j` at 5.
@@ -756,7 +745,6 @@ questions:
   - id: common-run-end-tap-review
     format: tap-cell
     heading: Where does the shared run end?
-    tags: [dp, arrays-strings]
     prompt: >-
       `a = "planet"` and `b = "plants"`. The code fills a table that resets to 0 on a mismatch and
       keeps the largest cell in `best`. Tap the letter of `a` where their longest common substring

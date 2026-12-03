@@ -6,7 +6,6 @@ heading: Which plan is right?
 questions:
   - id: tables-exam-colored-slabs
     heading: Which plan is right?
-    tags: [dp]
     prompt: >-
       A path of length `n` is paved from left to right with no gaps. A slab of length 1 comes in
       red or blue, and a slab of length 2 comes only in gray. Two pavings differ when any slab's
@@ -75,7 +74,6 @@ questions:
   - id: tables-exam-codes-end-b
     format: tap-cell
     heading: Tap the entry that counts them
-    tags: [dp]
     prompt: >-
       A code is a string of the letters A and B with no two Bs side by side. `count[i]` is the
       number of codes of length `i`, shown below for 0 to 6. Every code of length 6 ends in A or
@@ -110,7 +108,6 @@ questions:
 
   - id: tables-exam-cups-at-least
     heading: Which setup is right?
-    tags: [dp, python]
     prompt: |-
       Packs of 3 cups cost $5 and packs of 5 cups cost $7. `least(n)` should return the smallest
       price for **at least** `n` cups, so extra cups are fine. Here `inf` is `float('inf')`.
@@ -191,7 +188,6 @@ questions:
 
   - id: tables-exam-booked-slots
     heading: Which plan is right?
-    tags: [dp]
     prompt: >-
       A room has `n` time slots in a row. Slot `i` has a value `v[i]` that is never negative. Two
       neighboring slots cannot both be booked, because the room needs a reset between them. Book
@@ -275,7 +271,6 @@ questions:
 
   - id: tables-exam-debug-zero-pair
     heading: Which call does it fail on?
-    tags: [dp, python]
     prompt: |-
       Digits are read as letters, with `1` to `26` standing for A to Z. A `0` cannot stand alone,
       and a two-digit piece cannot start with `0`. A suggested `count_reads(s)` should count the

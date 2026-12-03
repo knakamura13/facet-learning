@@ -6,7 +6,6 @@ heading: Where is the hidden work?
 questions:
   - id: spot-list-plus-copy
     heading: Which line copies?
-    tags: [complexity, python]
     workedExample: |-
       This path finds the work a short line hides: a call that scans a whole list, or a line that
       copies one. Such a line can cost as much as a loop. Consider `nums = [4, 7, 1, 9]`. A line
@@ -87,7 +86,6 @@ questions:
   - id: last-cell-count-reads
     format: tap-cell
     heading: Tap the cell
-    tags: [complexity, python]
     workedExample: |-
       Consider `5 in [5, 2, 8]`. `in` reads the cells from the left and asks whether any of them
       equals 5. A call can stop early only once the cells it has not read cannot change its answer.
@@ -126,7 +124,6 @@ questions:
 
   - id: which-call-scans
     heading: Which line hides a scan?
-    tags: [complexity, python]
     workedExample: |-
       Consider a list `nums` of `n` numbers, `total = sum(nums)` and `size = len(nums)`. To tell
       whether a call reads every item, ask whether an item it skipped could change its answer.
@@ -217,7 +214,6 @@ questions:
 
   - id: prepend-copies-string
     heading: Which line copies?
-    tags: [complexity, python, arrays-strings]
     workedExample: |-
       Consider `parts = ['o', 'k', '!']` and one call, `"".join(parts)`. A string can't be
       changed once it is made, and `join` glues the strings in a list into one string.
@@ -315,7 +311,6 @@ questions:
 
   - id: header-runs-once
     heading: How many times does it run?
-    tags: [complexity, python, sorting]
     workedExample: |-
       Consider `nums = [3, 8, 1, 6, 2]` and `for x in nums: total += max(nums)`. The line after the
       colon is the loop body, and the body runs once on every pass.
@@ -384,7 +379,6 @@ questions:
 
   - id: call-in-while-test
     heading: How many times does it run?
-    tags: [complexity, python]
     workedExample: |-
       Consider `i = 0` and then `while i < 3: i += 1`. A `while` loop checks its test before every
       pass, and it stops the first time the test is false.
@@ -472,7 +466,6 @@ questions:
 
   - id: hoist-the-average
     heading: Which change keeps the output?
-    tags: [complexity, python]
     workedExample: |-
       Consider `for x in nums: if x == max(nums): ...`. A value computed inside a loop can move
       above it when nothing the loop does changes that value.
@@ -562,7 +555,6 @@ questions:
   - id: carry-running-min
     format: step-trace
     heading: Carry the lowest price
-    tags: [complexity, python]
     workedExample: |-
       Consider `nums = [4, 1, 6, 3]` and `high`, the largest value before index `i`. Instead of
       computing `max(nums[:i])` on every pass, keep `high` and fold in one more value per pass
@@ -663,7 +655,6 @@ questions:
   - id: trace-copied-cells
     format: step-trace
     heading: Count the copied cells
-    tags: [complexity, python, recursion]
     workedExample: |-
       Consider `[8, 6, 7][1:]`. A list slice builds a new list and copies into it every cell it
       covers.
@@ -746,7 +737,6 @@ questions:
   - id: merge-sort-levels
     format: step-trace
     heading: Count the copies by level
-    tags: [complexity, sorting, recursion]
     workedExample: |-
       Consider `sort_range` on 4 cells, 0 to 3. The first call is level 1, and the two calls it
       makes, on 0 to 1 and on 2 to 3, are level 2. Each merge copies the cells of its own range
@@ -868,7 +858,6 @@ questions:
 
   - id: dominant-hidden-line
     heading: Which line dominates?
-    tags: [complexity, python]
     workedExample: |-
       Consider a list `nums` of `n` items and the lines `first = nums[0]` and `big = max(nums)`. A
       line's cost is the work it does, not its length.

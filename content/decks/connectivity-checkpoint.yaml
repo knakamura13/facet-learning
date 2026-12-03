@@ -4,8 +4,6 @@ description: Count static components and answer a stream of link events on fresh
 questions:
   - id: connectivity-exam-last-start
     format: tap-cell
-    tags:
-      - graph
     prompt: >-
       The loop starts a search at each unseen node, in order from 0 to 7, and each search marks its
       whole component. Tap the node where the last search starts.
@@ -46,8 +44,6 @@ questions:
           skips it.
 
   - id: connectivity-exam-one-way-build
-    tags:
-      - graph
     prompt: |-
       The graph is undirected with `n = 5` nodes and the edges `(0, 1), (2, 1), (3, 4)`. This count stores each edge in one list only. What is `count` after this runs?
 
@@ -107,8 +103,6 @@ questions:
           leaves 2 for a later start.
 
   - id: connectivity-exam-stream-answers
-    tags:
-      - graph
     prompt: |-
       Union-find answers each `same` when it arrives. Nodes 0 to 3 start in separate sets. What are the three answers?
 
@@ -168,8 +162,6 @@ questions:
           only affect later questions.
 
   - id: connectivity-exam-count-roots
-    tags:
-      - graph
     prompt: >-
       Union-find holds `parent = [2, 0, 2, 4, 4, 3, 6]` for nodes 0 to 6, where a root is its own
       parent. How many separate sets are there?
@@ -220,7 +212,6 @@ questions:
 
   - id: connectivity-exam-largest-component
     heading: How big is the largest component?
-    tags: [graph]
     prompt: >-
       A graph has `n = 12` nodes, numbered 0 to 11, and the undirected edges
       `(0, 4), (2, 6), (9, 1), (4, 8), (3, 7), (6, 9), (8, 0)`. Nodes 5, 10 and 11 have no edges.
@@ -274,7 +265,6 @@ questions:
 
   - id: connectivity-exam-debug-union
     heading: Which call does it fail on?
-    tags: [graph]
     prompt: |-
       A suggested solution should report whether nodes `a` and `b` are joined once every link in `links` has arrived.
 
@@ -361,7 +351,6 @@ questions:
 
   - id: connectivity-exam-union-by-size
     heading: What does union by size leave?
-    tags: [graph]
     prompt: |-
       This union by size starts from three sets: {0, 1, 2, 3} with root 1, {4, 5, 6} with root 5, and {7}. `size[r]` counts the nodes in the set whose root is `r`, and the code reads it only at roots. What is `parent` after both unions?
 

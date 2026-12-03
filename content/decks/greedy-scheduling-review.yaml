@@ -7,7 +7,6 @@ questions:
   - id: sched-review-tap-inclusive
     format: tap-cell
     heading: Tap the next booking kept
-    tags: [intervals, greedy]
     prompt: >-
       Each booking `[a, b]` holds the room on days `a` through `b`, both included, so the loop
       uses `s > last_end`. `days` is sorted by end, and the loop has kept `[1, 3]` and `[4, 6]`.
@@ -48,7 +47,6 @@ questions:
 
   - id: sched-review-wrong-end
     heading: Which change fixes it?
-    tags: [intervals, greedy, python]
     prompt: |-
       Touching intervals may both be kept. This function returns 4, but at most 3 of these
       intervals fit together.
@@ -123,7 +121,6 @@ questions:
   - id: sched-review-drag-fourth
     format: drag-pointers
     heading: Place the kept intervals
-    tags: [intervals, greedy]
     prompt: >-
       `spans` is sorted by end, touching intervals may both be kept, and `[0, 3]` is kept. Drag
       `second` to the second interval the loop keeps and `fourth` to the fourth.
@@ -174,7 +171,6 @@ questions:
 
   - id: sched-review-swap-count
     heading: How does the count change?
-    tags: [intervals, greedy]
     prompt: >-
       Touching intervals may both be kept. A schedule keeps `[1, 3]`, `[3, 11]` and `[11, 14]`.
       The list also holds `[5, 7]`, `[7, 9]` and `[9, 12]`. Swap `[5, 7]` in for `[3, 11]` and
@@ -236,7 +232,6 @@ questions:
 
   - id: sched-review-partial
     heading: Which partial schedule is better?
-    tags: [intervals, greedy]
     prompt: >-
       Touching intervals may both be kept. Two partial schedules from the same list each hold 2
       intervals. P's last interval ends at 6, and Q's ends at 9. Whatever else the list holds,
@@ -296,7 +291,6 @@ questions:
   - id: sched-review-tap-first-pick
     format: tap-cell
     heading: Tap the best first pick
-    tags: [intervals, greedy]
     prompt: >-
       Touching intervals may both be kept. `spans` is sorted by start. Every interval is a
       possible first pick. Tap the one that leaves the most room for the rest.
@@ -332,7 +326,6 @@ questions:
   - id: sched-review-trace-ties
     format: step-trace
     heading: Predict each step
-    tags: [intervals, greedy, python]
     prompt: >-
       Two pairs of intervals share an end. Python's sort is stable, so each pair keeps its input
       order. The board shows `spans` after the sort. Predict each step before it is shown.
@@ -425,7 +418,6 @@ questions:
 
   - id: sched-review-removals
     heading: How many must go?
-    tags: [intervals, greedy]
     prompt: >-
       Touching meetings may both stay. Remove as few meetings as possible so the rest never
       overlap: `[[4, 9], [0, 3], [2, 5], [8, 12], [1, 2], [5, 7], [10, 11], [6, 8]]`. How many
@@ -485,7 +477,6 @@ questions:
 
   - id: sched-review-sort-start
     heading: What does it return?
-    tags: [intervals, greedy, sorting]
     prompt: |-
       Touching intervals may both be kept. This version sorts with the default key.
 
@@ -556,7 +547,6 @@ questions:
 
   - id: sched-review-tied-ends
     heading: Does the tie matter?
-    tags: [intervals, greedy, sorting]
     prompt: >-
       Every interval has a start before its end, and touching intervals may both be kept. Two
       intervals in a list end at 6: `[1, 6]` and `[4, 6]`. The sort by end may put either one

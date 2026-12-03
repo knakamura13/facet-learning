@@ -6,7 +6,6 @@ heading: What does this cost?
 questions:
   - id: dict-values-scan-review
     heading: Which cost grows?
-    tags: [complexity, python, hash-map]
     prompt: |-
       ```python
       ages = {'ana': 31, 'bo': 27, 'cy': 45}
@@ -78,7 +77,6 @@ questions:
   - id: insert-middle-shift-review
     format: tap-cell
     heading: Tap where the 5 lands
-    tags: [complexity, python]
     prompt: >-
       The cells show `nums` before the insert, plus the new slot past the end. Tap the cell where
       the 5 sits after the insert.
@@ -117,7 +115,6 @@ questions:
 
   - id: print-queue-review
     heading: Which pair fits?
-    tags: [complexity, python, queue]
     prompt: >-
       A print server takes new jobs at the back and always prints the oldest job next. A deque's
       `appendleft` adds an item at the front. Which pair of calls makes both steps O(1) and prints
@@ -188,7 +185,6 @@ questions:
   - id: remove-shift-range-review
     format: drag-pointers
     heading: Which items move?
-    tags: [complexity, python]
     prompt: >-
       `remove` searches from the front for the first 6, then closes the gap it leaves. The cells show
       `nums` before the call. Drag `lo` and `hi` to the first and last cells whose items have to
@@ -230,7 +226,6 @@ questions:
 
   - id: dominant-phase-review
     heading: How does it grow?
-    tags: [complexity, python]
     prompt: |-
       ```python
       def report(scores):
@@ -310,7 +305,6 @@ questions:
 
   - id: set-then-loop-review
     heading: How many steps?
-    tags: [complexity, python, hash-map]
     prompt: |-
       ```python
       def any_shared(a, b):
@@ -386,7 +380,6 @@ questions:
 
   - id: copy-then-reverse-review
     heading: How many writes?
-    tags: [complexity, python]
     prompt: |-
       ```python
       def reversed_copy(nums):
@@ -444,7 +437,6 @@ questions:
 
   - id: set-lookups-in-loop-review
     heading: How many steps?
-    tags: [complexity, python, hash-map]
     prompt: |-
       ```python
       count = 0
@@ -521,7 +513,6 @@ questions:
 
   - id: count-with-dict-review
     heading: How does it grow?
-    tags: [complexity, python, hash-map]
     prompt: |-
       ```python
       def tally(words):
@@ -600,7 +591,6 @@ questions:
   - id: trace-count-in-loop-review
     format: step-trace
     heading: Predict the counter
-    tags: [complexity, python]
     prompt: >-
       `words.count(w)` reads every item of `words` to count the copies of `w`. Line 5 adds the
       number of items that call read. Predict each step before it is shown.
@@ -673,7 +663,6 @@ questions:
 
   - id: drain-with-pop-front-review
     heading: How many moves?
-    tags: [complexity, python, queue]
     prompt: |-
       ```python
       tasks = ['t1', 't2', 't3', 't4', 't5', 't6']

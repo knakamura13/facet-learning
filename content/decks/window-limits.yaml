@@ -7,7 +7,6 @@ questions:
   - id: limit-trace-shortest
     format: step-trace
     heading: Predict each step
-    tags: [sliding-window, python]
     workedExample: |-
       Some window tasks shrink by the total alone. For the shortest subarray whose total is at
       least `T`, the template adds `nums[right]` on each pass, then, while the total is at least
@@ -133,7 +132,6 @@ questions:
   - id: limit-drag-longest
     format: drag-pointers
     heading: Where does the left edge stop?
-    tags: [sliding-window, two-pointers]
     workedExample: |-
       Consider `nums = [2, 2, 4]` and `S = 5`, looking for the longest subarray with total at most
       `S`. When the total goes above `S`, the `while` loop drops values from the left until it is
@@ -183,7 +181,6 @@ questions:
 
   - id: limit-why-stop-safe
     heading: Why is it safe to stop?
-    tags: [sliding-window]
     workedExample: |-
       Consider `shortest([1, 4, 2, 0], 7)`, where every value is 0 or more. After the pass with
       `right` at 3, the window is `4, 2, 0` with total 6, so the `while` loop does not run.
@@ -255,7 +252,6 @@ questions:
   - id: limit-trace-negative
     format: step-trace
     heading: Predict each step
-    tags: [sliding-window, python]
     workedExample: |-
       Consider a window `-2, 6` with `T = 6`. Its total is `-2 + 6 = 4`, and dropping the left value
       subtracts it from the total.
@@ -364,7 +360,6 @@ questions:
   - id: limit-tap-missed-start
     format: tap-cell
     heading: Tap where the missed subarray starts
-    tags: [sliding-window]
     workedExample: |-
       Consider `longest([3, 2, -4], 3)`, so `S = 3`. When the total goes above `S`, the `while` loop
       drops values from the left, and `left` never moves back.
@@ -418,7 +413,6 @@ questions:
 
   - id: limit-signed-count-method
     heading: Which method fits?
-    tags: [sliding-window, prefix-sum, hash-map]
     workedExample: |-
       Consider `nums = [2, -2, 3]` and a target total of `3`. A window that drops values from the
       left while its total is over the target relies on one rule: a subarray never totals more
@@ -495,7 +489,6 @@ questions:
 
   - id: limit-zeros-safe
     heading: Is the shrink still safe?
-    tags: [sliding-window]
     workedExample: |-
       Consider `shortest([2, 0, 0, 5, 0, 1], 6)`. Every value is 0 or more, and three of them are 0.
 

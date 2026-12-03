@@ -7,7 +7,6 @@ questions:
   - format: step-trace
     id: even-length-hops-review
     heading: Where does fast land?
-    tags: [linked-list, two-pointers, python]
     prompt: >-
       The cells are the list `8 -> 4 -> 1 -> 6 -> 3 -> 7`, then the `None` after its tail. Predict
       each step before it is shown.
@@ -77,7 +76,6 @@ questions:
 
   - id: odd-guard-crash-review
     heading: Which list breaks it?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       ```python
       fast = head
@@ -152,7 +150,6 @@ questions:
 
   - id: two-hop-guard-review
     heading: Which test is safe?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       ```python
       node = head
@@ -228,7 +225,6 @@ questions:
   - format: drag-pointers
     id: nth-gap-drag-review
     heading: Where do they stop?
-    tags: [linked-list, two-pointers, python]
     prompt: >-
       The cells are a dummy node and then `7 -> 2 -> 9 -> 4 -> 6`, drawn after the `for` loop with
       `n = 3`. Drag `slow` and `fast` to where they are when line 8 runs.
@@ -274,7 +270,6 @@ questions:
 
   - id: cycle-ahead-review
     heading: How many passes?
-    tags: [linked-list, two-pointers, python]
     prompt: >-
       Both pointers are inside a cycle of 5 nodes. Going forward around it, `fast` is 2 nodes
       **ahead** of `slow`. Each pass, `slow = slow.next` and `fast = fast.next.next`. After how many
@@ -344,7 +339,6 @@ questions:
 
   - id: kth-from-end-gap-review
     heading: How far ahead?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       `kth_from_end(head, k)` should return the value `k` nodes from the end, where `k = 1` is the
       tail and `k` is at most the length.
@@ -429,7 +423,6 @@ questions:
   - format: tap-cell
     id: no-dummy-runs-off-review
     heading: Where is fast?
-    tags: [linked-list, two-pointers, python]
     prompt: >-
       This removes the n-th node from the end without a dummy node. The cells are `5 -> 3 -> 8`,
       then the `None` after its tail. With `n = 3`, the target is the head. Tap where `fast` is when
@@ -466,7 +459,6 @@ questions:
   - format: tap-cell
     id: late-fast-middle-review
     heading: Which middle does it stop on?
-    tags: [linked-list, two-pointers, python]
     prompt: >-
       Here `fast` starts one node ahead of `slow`. The cells are `6 -> 9 -> 1 -> 7 -> 3 -> 5`. Tap
       the node `slow` is on when the loop ends.
@@ -505,7 +497,6 @@ questions:
 
   - id: value-check-fooled-review
     heading: Which list fools it?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       ```python
       def has_cycle(head):
@@ -585,7 +576,6 @@ questions:
 
   - id: check-before-move-review
     heading: What does this print?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       This version tests for a meeting before it moves the pointers.
 

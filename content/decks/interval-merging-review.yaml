@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: one-sided-review
     heading: Is it right?
-    tags: [intervals, python]
     prompt: >-
       `overlaps(a, b)` returns `b[0] <= a[1]`, written for when `a` starts first. It is called as
       `overlaps([7, 9], [2, 5])`. What does it return, and is that right?
@@ -57,7 +56,6 @@ questions:
   - id: merged-range-review
     format: drag-pointers
     heading: Place the merged interval
-    tags: [intervals]
     prompt: >-
       The two intervals below are drawn on a number line. Drag `start` and `end` to the interval they
       cover together.
@@ -93,7 +91,6 @@ questions:
 
   - id: disjoint-pair-review
     heading: What does this print?
-    tags: [intervals, sorting, python]
     prompt: |-
       ```python
       def merge(spans):
@@ -158,7 +155,6 @@ questions:
 
   - id: half-open-test-review
     heading: Which test merges them?
-    tags: [intervals]
     prompt: >-
       Bookings are half-open: `[9, 11]` holds the room from 9 up to, but not including, 11. So a
       booking that ends at 11 and one that starts at 11 share no time and stay apart. A scan
@@ -212,7 +208,6 @@ questions:
 
   - id: touching-result-review
     heading: What does this print?
-    tags: [intervals, python]
     prompt: |-
       Touching intervals merge. The intervals are already sorted by start.
 
@@ -272,7 +267,6 @@ questions:
   - id: new-range-tap-review
     format: tap-cell
     heading: Tap where it appends
-    tags: [intervals, python]
     prompt: >-
       Touching intervals merge, and the intervals are sorted by start. Tap the first interval for which
       `out.append` runs inside the loop.
@@ -307,7 +301,6 @@ questions:
   - id: running-end-review
     format: step-trace
     heading: Predict each step
-    tags: [intervals, python]
     prompt: Touching intervals merge. Predict each step before it is shown.
     code: |
       spans = [[0, 3], [1, 8], [2, 5], [6, 7], [9, 10]]
@@ -380,7 +373,6 @@ questions:
 
   - id: overwrite-end-review
     heading: What does this print?
-    tags: [intervals, python]
     prompt: |-
       This merge sets the end with `=` instead of `max`. The intervals are sorted by start and
       touching intervals merge.
@@ -461,7 +453,6 @@ questions:
 
   - id: count-ranges-review
     heading: How many intervals?
-    tags: [intervals]
     prompt: >-
       The intervals are hours on a clock, so fractions of an hour count. Touching intervals merge. How
       many intervals does merging `[[1, 4], [2, 3], [5, 9], [6, 7], [10, 11]]` give? They are sorted
@@ -513,7 +504,6 @@ questions:
 
   - id: unsorted-scan-review
     heading: What does this print?
-    tags: [intervals, sorting, python]
     prompt: |-
       This merge forgot to sort first. Touching intervals merge.
 

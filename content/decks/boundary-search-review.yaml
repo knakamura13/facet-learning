@@ -7,7 +7,6 @@ questions:
   - id: insert-front-review
     format: tap-cell
     heading: Tap where `lo` ends
-    tags: [binary-search]
     prompt: The target is smaller than every value. Tap the index where `lo` sits when the loop ends.
     code: |
       a = [12, 18, 23, 29, 41]
@@ -46,7 +45,6 @@ questions:
 
   - id: past-end-review
     heading: What does it return?
-    tags: [binary-search]
     prompt: |-
       ```python
       def first_at_least(a, x):
@@ -126,7 +124,6 @@ questions:
 
   - id: loop-end-review
     heading: What does the end state say?
-    tags: [binary-search]
     prompt: |-
       ```python
       def first_at_least(a, x):
@@ -206,7 +203,6 @@ questions:
 
   - id: after-last-copy-review
     heading: Which line is right?
-    tags: [binary-search]
     prompt: |-
       ```python
       def first_greater(a, x):
@@ -292,7 +288,6 @@ questions:
   - id: all-equal-drag-review
     format: drag-pointers
     heading: Place the bounds
-    tags: [binary-search]
     prompt: >-
       This loop finds the first index with `a[i] > x`. Every value equals `x`. Drag `lo` and `hi`
       to where they sit when the loop ends. The slot past the last cell is index 4.
@@ -343,7 +338,6 @@ questions:
 
   - id: two-boundaries-review
     heading: What does it print?
-    tags: [binary-search, python]
     prompt: |-
       ```python
       from bisect import bisect_left, bisect_right
@@ -415,7 +409,6 @@ questions:
 
   - id: sorted-half-review
     heading: Which part is sorted?
-    tags: [binary-search]
     prompt: >-
       `a = [27, 33, 38, 5, 11, 16, 21, 24]` is a rotated sorted list. With `lo = 0`, `hi = 7` and
       `mid = 3`, the probe reads 5. Which part is sure to be in order?
@@ -481,7 +474,6 @@ questions:
   - id: rotated-halves-trace-review
     format: step-trace
     heading: Predict each step
-    tags: [binary-search]
     prompt: >-
       This search for 3 runs on a rotated list. On every pass it first decides which part is in
       order. Predict each step before it is shown.
@@ -583,7 +575,6 @@ questions:
 
   - id: rotated-side-review
     heading: Which update comes next?
-    tags: [binary-search]
     prompt: >-
       `a = [18, 23, 29, 34, 40, 2, 7, 12]` is a rotated sorted list, and the target is 7. With
       `lo = 0`, `hi = 7` and `mid = 3`, the probe reads 34. `a[lo] = 18 <= 34`, so indices 0 to 3
@@ -651,7 +642,6 @@ questions:
   - id: rotated-drag-review
     format: drag-pointers
     heading: Place the bounds
-    tags: [binary-search]
     prompt: The first pass probes `mid = 3`. Drag `lo` and `hi` to where that pass leaves them.
     code: |
       a = [40, 47, 2, 6, 11, 18, 25, 33]

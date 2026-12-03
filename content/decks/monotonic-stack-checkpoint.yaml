@@ -6,7 +6,6 @@ heading: Solve the next-greater task
 questions:
   - id: checkpoint-next-greater-output
     heading: What is the answer?
-    tags: [stack]
     prompt: >-
       For each index of `nums`, find the first value to its right that is strictly larger, or -1
       if there is none. For `nums = [3, 7, 7, 2, 5, 1, 8]`, what is the answer?
@@ -71,7 +70,6 @@ questions:
 
   - id: checkpoint-run-cost
     heading: How much work is the whole run?
-    tags: [stack, complexity]
     prompt: |-
       ```python
       nums = [9, 4, 6, 2, 2, 5, 1, 7]
@@ -148,7 +146,6 @@ questions:
   - format: tap-cell
     id: checkpoint-tap-next-greater
     heading: Which value answers index 0?
-    tags: [stack, python]
     prompt: Which cell holds the value that `next_greater` writes into `out[0]`? Tap it.
     code: |
       def next_greater(nums):
@@ -190,7 +187,6 @@ questions:
 
   - id: checkpoint-distance-output
     heading: What is the answer?
-    tags: [stack]
     prompt: >-
       A sensor logs one reading per step. For each reading, find how many steps later a strictly
       higher reading appears, or 0 if none does. For `[2, 5, 5, 1, 3, 6, 4]`, what is the answer?
@@ -253,7 +249,6 @@ questions:
 
   - id: next-taller-stall
     heading: Which approach is slow?
-    tags: [stack, complexity]
     prompt: >-
       A line of `n` market stalls is described by their heights, left to right. For each stall, find
       how many steps to the right the first strictly taller stall is, or 0 if there is none. For
@@ -334,7 +329,6 @@ questions:
 
   - id: checkpoint-largest-rectangle
     heading: What is the largest area?
-    tags: [stack]
     prompt: >-
       Bars of width 1 stand side by side with heights `h`. A rectangle drawn inside them covers
       neighboring bars and is as tall as the shortest bar it covers. The widest one at bar `j`'s
@@ -407,7 +401,6 @@ questions:
 
   - id: checkpoint-window-max-output
     heading: What is the answer?
-    tags: [sliding-window]
     prompt: >-
       A window is `k` neighboring values. For each window, from the one that ends at index `k - 1`
       to the one that ends at the last index, find its largest value. For
@@ -473,7 +466,6 @@ questions:
   - format: tap-cell
     id: checkpoint-window-front-tap
     heading: Which index is at the front?
-    tags: [sliding-window, queue, python]
     prompt: >-
       `window_max` finds the largest value in each window, the `k` neighboring values that end at
       index `i`. `dq` is a deque of indices: `dq[0]` reads its front and `dq[-1]` its back,
@@ -528,7 +520,6 @@ questions:
 
   - id: checkpoint-debug-one-pop
     heading: Which call does it fail on?
-    tags: [stack, python]
     prompt: |-
       A suggested `next_greater` should give each index the first value to its right that is
       strictly larger, or -1 when there is none. One detail is slightly off:

@@ -6,7 +6,6 @@ heading: Does the rule survive?
 questions:
   - id: greedy-exam-gift-values
     heading: Does the rule survive?
-    tags: [greedy]
     prompt: >-
       "Buy the cheapest gift left while it fits" buys the most gifts within a budget. Now each
       gift has a value, and the goal changes to the most total value within a budget of 20. Gift
@@ -63,7 +62,6 @@ questions:
 
   - id: greedy-exam-reused-boards
     heading: Does the rule survive?
-    tags: [greedy]
     prompt: >-
       "Take the longest board left" covers at least a target with the fewest boards when each
       board is used once. Now boards of 3, 5 and 8 metres can be used as many times as needed,
@@ -121,7 +119,6 @@ questions:
   - id: greedy-exam-tap-new-coin
     format: tap-cell
     heading: Tap the smallest amount that breaks the rule
-    tags: [greedy]
     prompt: >-
       With coins 1, 5 and 10, taking the largest coin that fits always uses the fewest coins. A
       12 coin is added. Each cell is an amount owed. Tap the smallest amount the rule now pays
@@ -153,7 +150,6 @@ questions:
 
   - id: greedy-exam-shipping-fee
     heading: Does the rule survive?
-    tags: [greedy, sorting]
     prompt: >-
       "Buy the cheapest gift left while it fits" buys the most gifts within a budget of 40. The
       prices are 9, 4, 14, 7 and 11, so it buys four gifts. Now a shipping fee of 3 is added to
@@ -209,7 +205,6 @@ questions:
 
   - id: greedy-exam-debug-rate-key
     heading: Which call does it fail on?
-    tags: [greedy, sorting, python]
     prompt: |-
       A suggested solution should return the most value that fits in `room` kg. Each load is a
       `(weight, value)` pair, and any part of a load can be taken for that part of its value. One

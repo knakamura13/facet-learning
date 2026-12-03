@@ -3,7 +3,6 @@ title: 'Reachability: checkpoint'
 description: Combine neighbor rules, marks and finished flood fills to count islands, and find the input that breaks a suggested solution.
 questions:
   - id: reachability-checkpoint-corner-patches
-    tags: [grid]
     prompt: |-
       Land joins by an edge only: up, down, left or right. How many islands does this grid hold? `1` is land and `0` is water.
 
@@ -54,7 +53,6 @@ questions:
         explanation: An island is a group of land joined by legal moves. One flood fill from `(0, 0)` marks all three, so they count once.
 
   - id: reachability-checkpoint-wraparound
-    tags: [grid, python]
     prompt: |-
       This island counter marks a cell by setting it to `0` instead of adding it to `seen`. Its flood fill tests `0 <= r < len(grid) and c < len(grid[0])` before it reads `grid[r][c]`, so `c` has no lower bound. What count does it report for this grid?
 
@@ -105,7 +103,6 @@ questions:
         explanation: For a row of 4, indices `-4` to `3` are all real. `-1` is the last cell, so the bug reads land instead of failing.
 
   - id: reachability-checkpoint-duplicate-work
-    tags: [grid, graph]
     prompt: >-
       On a 2-by-2 block of land, this flood fill starts with `frontier = [(0, 0)]`. It adds a
       cell to `seen` when it pops it, not when it adds it, and adds every land neighbor not in
@@ -170,7 +167,6 @@ questions:
         explanation: Up from `(1, 0)` is `(0, 0)`, and right is `(1, 1)`. `(0, 1)` differs from it in both coordinates, so `(1, 0)` never adds it.
 
   - id: reachability-checkpoint-next-start
-    tags: [grid]
     prompt: |-
       An island counter scans this grid row by row, left to right in each row. Its first flood fill, from `(0, 0)`, has just finished. At which cell does it start its next fill? `1` is land and `0` is water.
 
@@ -238,7 +234,6 @@ questions:
 
   - id: reachability-checkpoint-trapped-land
     heading: How many land cells are trapped?
-    tags: [grid]
     prompt: |-
       `1` is land and `0` is water, and a walk moves up, down, left or right onto land. A land cell is trapped if no walk from it reaches a cell in the top or bottom row or the leftmost or rightmost column. A land cell already in one of those is not trapped. How many land cells in this grid are trapped?
 
@@ -309,7 +304,6 @@ questions:
 
   - id: reachability-checkpoint-debug-start
     heading: Which call does it fail on?
-    tags: [grid, graph]
     prompt: |-
       A suggested solution should return how many land cells a walk can reach from the land cell `(r, c)`, counting `(r, c)` itself. `and` stops at its first false test, so `grid[nr][nc]` is read only inside the grid.
 

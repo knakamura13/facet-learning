@@ -6,7 +6,6 @@ heading: How many rooms?
 questions:
   - id: checkpoint-rooms-count
     heading: How many rooms?
-    tags: [intervals, sorting]
     prompt: >-
       Find the fewest rooms that can hold these meetings. A meeting that ends at time `t` frees its
       room for one that starts at `t`.
@@ -77,7 +76,6 @@ questions:
   - id: checkpoint-peak-meeting
     format: tap-cell
     heading: Tap the meeting
-    tags: [intervals, sorting, python]
     prompt: >-
       The cells are the meetings, written without spaces. Tap the meeting whose start first lifts
       `active` to the final `peak`.
@@ -116,7 +114,6 @@ questions:
 
   - id: checkpoint-inclusive-bookings
     heading: How many instruments?
-    tags: [intervals, sorting]
     prompt: >-
       A lab books identical instruments. A booking `[start, end]` uses an instrument at both its
       start and end hours, so a booking ending at 15 clashes with one starting at 15. How many
@@ -184,7 +181,6 @@ questions:
 
   - id: checkpoint-time-only-key
     heading: What does this print?
-    tags: [intervals, sorting, python]
     prompt: |-
       A meeting that ends at `t` frees its room for one that starts at `t`.
 
@@ -265,7 +261,6 @@ questions:
 
   - id: checkpoint-debug-studio-ties
     heading: Which call does it fail on?
-    tags: [intervals, sorting, python]
     prompt: |-
       A studio booking `[start, end]` holds its studio through its end minute, so a session that
       ends at minute 30 clashes with one that starts at minute 30. A suggested solution should

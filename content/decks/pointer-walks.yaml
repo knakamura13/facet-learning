@@ -7,7 +7,6 @@ questions:
   - format: step-trace
     id: odd-length-hops
     heading: Where does fast land?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       This path walks two names along one list, `slow` one node a pass and `fast` one or two, to
       find a middle node, the n-th node from the end, or a cycle. A two-hop move,
@@ -95,7 +94,6 @@ questions:
 
   - id: even-guard-crash
     heading: Which list breaks it?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       Consider the lists `3 -> 7 -> 2` and `3 -> 7`, each with `fast` on the 3. One pass runs
       `fast = fast.next.next`, which follows two links.
@@ -181,7 +179,6 @@ questions:
 
   - id: second-middle-return
     heading: Which node does it return?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       Consider `middle` below on `5 -> 1 -> 4 -> 8 -> 2`. Each pass moves `slow` one node and
       `fast` two, and the loop runs while `fast` and `fast.next` are both nodes.
@@ -275,7 +272,6 @@ questions:
   - format: tap-cell
     id: first-middle-stop
     heading: Which middle does it stop on?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       Consider `4 -> 9 -> 2 -> 5 -> 1` and the loop `while fast.next and fast.next.next:`, which
       moves `slow` one node and `fast` two nodes each pass. A pass runs only when `fast` has two
@@ -324,7 +320,6 @@ questions:
   - format: drag-pointers
     id: fixed-gap-drag
     heading: Where do they stop?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       Consider `1 -> 2 -> 3 -> 4`, with `slow` on the 1 and `fast` moved `k = 1` node ahead, onto
       the 2. Each pass of `while fast.next:` moves both pointers one node.
@@ -381,7 +376,6 @@ questions:
   - format: drag-pointers
     id: stop-before-target
     heading: Where do they stop?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       Consider a dummy node in front of `4 -> 7 -> 2 -> 6`, and `n = 3`, so the target is the 7,
       third from the end. `slow.next = slow.next.next` removes the node after `slow`, so `slow`
@@ -444,7 +438,6 @@ questions:
   - format: tap-cell
     id: head-removal-gap
     heading: Where does slow stop?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       Consider a dummy node in front of `5 -> 2 -> 8`, and `n = 2`. The `for` loop puts `fast`
       `n` nodes past the dummy, and each pass of the `while` loop then moves both pointers one
@@ -494,7 +487,6 @@ questions:
 
   - id: cycle-gap-closes
     heading: How many passes?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       Consider a straight list with `slow` and `fast` starting on the same node. Each pass, `slow`
       moves 1 node and `fast` moves 2.
@@ -577,7 +569,6 @@ questions:
 
   - id: equal-values-not-same
     heading: What does this print?
-    tags: [linked-list, two-pointers, python]
     workedExample: |-
       Consider `a = Node(4)` and `b = Node(4)`, made by two separate calls. `a.val == b.val`
       compares the numbers stored, while `a is b` asks whether the two names refer to one node.
