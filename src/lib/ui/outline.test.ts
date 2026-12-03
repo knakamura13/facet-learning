@@ -95,7 +95,12 @@ describe('buildOutline', () => {
 
 	it('locks a checkpoint before its skills are mastered and opens it after', () => {
 		const exam = (list: OutlineNode[]) => nodes(list).filter((node) => node.kind === 'checkpoint');
-		expect(exam(outline).every((node) => node.action === 'none' && node.status === 'checkpoint, locked')).toBe(true);
+		expect(exam(outline).every((node) => node.action === 'none' && node.status.startsWith('checkpoint, locked'))).toBe(true);
+		// A checkpoint on an open path also says what it still needs, as the path sheet's row does;
+		// one on a locked path stays plain.
+		const needs = exam(outline).filter((node) => node.status !== 'checkpoint, locked');
+		expect(needs.length).toBeGreaterThan(0);
+		expect(needs.every((node) => /^checkpoint, locked, needs \d+ more: \S/.test(node.status))).toBe(true);
 		const done = buildOutline(project(masterAll()));
 		expect(exam(done).some((node) => node.action === 'link')).toBe(true);
 	});

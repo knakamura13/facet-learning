@@ -53,3 +53,12 @@ export function checkpointNodeState(checkpoint: CheckpointView, pathLocked: bool
 export function examReviewHref(checkpointId: string, skills: readonly string[]): string {
 	return `/exam/${checkpointId}/review${skills.length > 0 ? `?skills=${skills.join(',')}` : ''}`;
 }
+
+/**
+ * What a checkpoint sealed by unmastered skills still needs, in one line: their count and the first
+ * in requirement order. The path sheet's row and the list view both say it, so they never differ.
+ */
+export function checkpointNeeds(checkpoint: CheckpointView): string | null {
+	const first = checkpoint.remaining[0];
+	return first ? `Needs ${checkpoint.remaining.length} more: ${first.title}` : null;
+}

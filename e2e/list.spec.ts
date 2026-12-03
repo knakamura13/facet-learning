@@ -34,6 +34,8 @@ const named = (title: string, status: string) => new RegExp(`^${title}\\s*, ${st
 
 const FIRST_SKILL = 'Read a zero-based index or character';
 const LOCKED_CHECKPOINT = 'Trace a two-pointer edit';
+// Sealed on an open path, it says what it still needs, as the path sheet's row does.
+const LOCKED_STATUS = `checkpoint, locked, needs 3 more: ${FIRST_SKILL.toLowerCase()}`;
 
 test('opens with only the next step\'s branch and path expanded, and the next step marked', async ({ page }) => {
 	const dialog = await openList(page);
@@ -59,7 +61,7 @@ test('opening puts focus on the search field with a mouse and keyboard, and not 
 test('announces each row\'s state, and the planned branch as not written yet', async ({ page }) => {
 	const dialog = await openList(page);
 	// A locked row is text, not a control.
-	await expect(dialog.getByText(named(LOCKED_CHECKPOINT, 'checkpoint, locked'))).toBeVisible();
+	await expect(dialog.getByText(named(LOCKED_CHECKPOINT, LOCKED_STATUS))).toBeVisible();
 	await expect(dialog.getByRole('link', { name: new RegExp(LOCKED_CHECKPOINT) })).toHaveCount(0);
 	await expect(dialog.getByRole('button', { name: new RegExp(LOCKED_CHECKPOINT) })).toHaveCount(0);
 	// The planned row is last, inert, and has no chevron.
@@ -168,7 +170,7 @@ test('searching "order" keeps matches and their ancestors, bolds the match and d
 	expect(await bold.count()).toBeGreaterThanOrEqual(10);
 	// Locked rows stay inert under their open ancestors.
 	await field.fill('two-pointer edit');
-	await expect(dialog.getByText(named(LOCKED_CHECKPOINT, 'checkpoint, locked'))).toBeVisible();
+	await expect(dialog.getByText(named(LOCKED_CHECKPOINT, LOCKED_STATUS))).toBeVisible();
 	await expect(dialog.getByRole('link', { name: new RegExp(LOCKED_CHECKPOINT) })).toHaveCount(0);
 	// The planned branch matches nothing, so it is not in the results.
 	await field.fill('role');
