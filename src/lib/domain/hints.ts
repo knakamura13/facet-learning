@@ -1,6 +1,7 @@
 /** The first-time hints (Welcome C and Check on tap, #214). Each shows once per device. */
 export const HINT_TEXT = {
 	pickThenCheck: 'Pick one, then Check',
+	placeThenCheck: 'Place each pointer, then Check',
 	tapToCheck: 'Tap an answer to check it',
 	followUpChecksWhy: 'A follow-up checks why'
 } as const;

@@ -391,7 +391,7 @@
 			{/key}
 		</main>
 
-		{#snippet hintLine()}<Hint id="pickThenCheck" />{/snippet}
+		{#snippet hintLine()}{#if hint}<Hint id={hint} />{/if}{/snippet}
 
 		<p class="visually-hidden" role="status">{announcement}</p>
 
@@ -407,7 +407,7 @@
 				bind:panel={feedbackPanel}
 			/>
 		{:else if !atOnce}
-			<LessonFooter hint={hint === 'pickThenCheck' ? hintLine : undefined}>
+			<LessonFooter hint={hint === 'pickThenCheck' || hint === 'placeThenCheck' ? hintLine : undefined}>
 				<Button disabled={!view.canCheck} onclick={() => lesson.check()}>Check</Button>
 			</LessonFooter>
 		{:else if hint === 'tapToCheck'}
