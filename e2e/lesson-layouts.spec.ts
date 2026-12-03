@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { isCellStep, isStepTraceQuestion } from '../src/lib/content/schema.ts';
-import { answerRight, cell, deck, decks, onScreen, optionLabel, panel, pick, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
+import { isCellStep, isDragPointersQuestion, isStepTraceQuestion } from '../src/lib/content/schema.ts';
+import { answerRight, cell, deck, decks, onScreen, optionLabel, panel, pick, placePointer, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
 
 /** A multiple-choice question, so the answer column holds tiles. */
 const openChoice = (page: Page) => reach(page, deck.id, questions[0]!.id).then(() => settled(page));
@@ -226,6 +226,26 @@ test.describe('320 wide', () => {
 		await expect(panel(page)).toBeVisible();
 		expect(await scroller.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
 		await expect(scroller).toHaveAttribute('tabindex', '0');
+		expect(await violations(page)).toEqual([]);
+	});
+
+	// Pointer tabs stay focusable after Check and already scroll the strip into view, so a checked
+	// pointer strip takes no extra, unlabeled tab stop.
+	test('a checked pointer strip wider than the screen adds no tab stop of its own', async ({ page }) => {
+		await page.goto('/play/boundary-search');
+		const question = await onScreen(page, decks.find((candidate) => candidate.id === 'boundary-search')!.questions);
+		if (!isDragPointersQuestion(question)) throw new Error(`${question.id} is not the drag question this test expects first`);
+		const example = page.getByRole('dialog', { name: 'Worked example' });
+		if (await example.isVisible()) await page.keyboard.press('Escape');
+		await expect(example).toBeHidden();
+		const scroller = page.locator('main .scroller').first();
+		const [first] = question.pointers;
+		await placePointer(page, first!.name, first!.correct === 0 ? 1 : first!.correct - 1);
+		await primary(page).click();
+		await expect(panel(page)).toBeVisible();
+		expect(await scroller.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+		await expect(page.locator('[data-pointer]').first()).toBeVisible();
+		await expect(scroller).not.toHaveAttribute('tabindex');
 		expect(await violations(page)).toEqual([]);
 	});
 });
