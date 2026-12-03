@@ -7,7 +7,6 @@ questions:
   - id: prefix-answer-cell-review
     format: tap-cell
     heading: Tap the answer
-    tags: [dp]
     prompt: >-
       `ok[i]` is True when the first `i` letters of `s` split into dictionary words. Tap the cell
       that says whether all of `s` splits.
@@ -44,7 +43,6 @@ questions:
 
   - id: rising-pick-entry-review
     heading: What does an entry mean?
-    tags: [dp, python]
     prompt: |-
       An increasing subsequence takes values from left to right, each larger than the one before,
       and may skip values.
@@ -130,7 +128,6 @@ questions:
 
   - id: forward-fill-entry-review
     heading: What does an entry mean?
-    tags: [dp, python]
     prompt: |-
       `reach[i]` is the farthest a jump from index `i` can go. Each pass writes forward into later
       entries instead of reading earlier ones.
@@ -219,7 +216,6 @@ questions:
 
   - id: lost-start-order-review
     heading: What does it return?
-    tags: [dp, python]
     prompt: |-
       ```python
       def count(n):     # orders of 1-steps and 4-steps that reach step n
@@ -300,7 +296,6 @@ questions:
   - id: open-water-zero-review
     format: tap-cell
     heading: Tap the first wrong count
-    tags: [dp, python]
     prompt: >-
       A frog starts on pad 0 and hops 1 or 3 places forward. `pads[i]` is False over open water.
       `f[i]` should be the fewest hops to land on place `i`, or `inf` when it cannot. This code
@@ -350,7 +345,6 @@ questions:
 
   - id: songs-minus-inf-review
     heading: Which setup is right?
-    tags: [dp, python]
     prompt: |-
       Songs last 4 or 7 minutes. `most[i]` is the largest number of songs that fill exactly `i`
       minutes, or `-inf` when no playlist fills them. Here `inf` is `float('inf')`.
@@ -434,7 +428,6 @@ questions:
   - id: word-break-drag-review
     format: drag-pointers
     heading: Drag each pointer to the entry it reads
-    tags: [dp]
     prompt: >-
       `s = 'seaside'` and `words = ['sea', 'side', 'aside', 'e']`. `ok[i]` is True when the first
       `i` letters split into words. To fill `ok[7]`, each word that matches the end of `s` reads
@@ -488,7 +481,6 @@ questions:
 
   - id: stamp-offsets-review
     heading: Which line fills the table?
-    tags: [dp]
     prompt: >-
       Stamps worth 2 and 5 cents are stuck in a row, and different orders count as different rows.
       `ways[i]` is the number of rows worth exactly `i` cents, with `ways[0] = 1`, and any index
@@ -560,7 +552,6 @@ questions:
 
   - id: decode-pieces-review
     heading: Which entries does it add?
-    tags: [dp]
     prompt: |-
       ```python
       def count_reads(s):
@@ -642,7 +633,6 @@ questions:
   - id: stone-route-trace-review
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     prompt: >-
       A frog starts on stone 0, hops 1 or 3 stones forward, and pays `cost[i]` for each stone it
       lands on. `None` marks a missing stone. The passes up to `i = 2` have run: `best` starts

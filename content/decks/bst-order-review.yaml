@@ -7,7 +7,6 @@ questions:
   - id: bst-order-review-last-compare
     format: tap-cell
     heading: Where does the search give up?
-    tags: [tree, binary-search]
     prompt: |-
       `search(root, 33)` runs on the BST below, and 33 is not in it. The cells list the nodes level by
       level.
@@ -63,7 +62,6 @@ questions:
 
   - id: bst-order-review-flipped-test
     heading: Why does the search miss?
-    tags: [tree, binary-search]
     prompt: |-
       ```python
       def search(node, target):
@@ -143,7 +141,6 @@ questions:
   - id: bst-order-review-insert-pointers
     format: drag-pointers
     heading: Where are the pointers now?
-    tags: [tree, binary-search]
     prompt: |-
       This loop finds where to insert `val = 70` in the BST below. It has run one pass: `parent` is 64
       and `node` is 80. The cells list the nodes level by level.
@@ -202,7 +199,6 @@ questions:
   - id: bst-order-review-kth-smallest
     format: tap-cell
     heading: Which value comes back?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `kth(root, 6)` runs on the BST below. `walk` is the inorder walk: it walks the left subtree,
       records the node, then walks the right subtree. The cells list the nodes level by level.
@@ -266,7 +262,6 @@ questions:
 
   - id: bst-order-review-deep-range
     heading: What range is allowed here?
-    tags: [tree]
     prompt: |-
       ```text
              60
@@ -336,7 +331,6 @@ questions:
   - id: bst-order-review-great-grandparent
     format: tap-cell
     heading: Which node breaks the rule?
-    tags: [tree, recursion]
     prompt: |-
       Every left child below is smaller than its parent and every right child is larger, but the tree
       is not a BST.
@@ -387,7 +381,6 @@ questions:
   - id: bst-order-review-bounds-trace
     format: step-trace
     heading: What range does each call get?
-    tags: [tree, recursion]
     prompt: |-
       `valid(root, float('-inf'), float('inf'))` runs on the tree below. The cells list the nodes
       level by level, and `call` moves to the node whose call is running as each step is revealed.
@@ -469,7 +462,6 @@ questions:
 
   - id: bst-order-review-replace-value
     heading: Which value fits here?
-    tags: [tree]
     prompt: |-
       ```text
             36
@@ -537,7 +529,6 @@ questions:
   - id: bst-order-review-target-above
     format: tap-cell
     heading: Which node is the lowest common ancestor?
-    tags: [tree, binary-search]
     prompt: |-
       An ancestor of a node is any node on the path from the root down to it, the node itself
       included. The lowest common ancestor of two values is the lowest node that is an ancestor of
@@ -593,7 +584,6 @@ questions:
 
   - id: bst-order-review-why-stop
     heading: Why stop at the split?
-    tags: [tree, binary-search]
     prompt: |-
       ```text
                 41
@@ -665,7 +655,6 @@ questions:
 
   - id: bst-order-review-recursive-split
     heading: What does the call return?
-    tags: [tree, binary-search, recursion]
     prompt: |-
       ```python
       def lca(node, p, q):

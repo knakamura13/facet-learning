@@ -5,7 +5,6 @@ heading: What must it return?
 
 questions:
   - id: values-or-indices
-    tags: [python, arrays-strings]
     workedExample: |-
       Before writing code for a problem, run a short routine: restate exactly what the function
       must return on a small input, pick a test that would expose a wrong idea, then trace the
@@ -89,7 +88,6 @@ questions:
 
   - format: tap-cell
     id: median-original-index
-    tags: [python, arrays-strings]
     workedExample: |-
       Consider `nums = [12, 5, 8]` and a function that must return the index, in `nums`, of the
       median: the value in the middle once `nums` is sorted.
@@ -131,7 +129,6 @@ questions:
         explanation: 1 is the smallest value, so sorting puts it first, not in the middle.
 
   - id: repeats-in-output
-    tags: [python, arrays-strings]
     workedExample: |-
       Consider the statement "return each value that appears more than once, listed once" and
       `nums = [2, 2, 2]`. The output lists values, not copies.
@@ -213,7 +210,6 @@ questions:
 
   - id: zero-start-max
     heading: Which test exposes the bug?
-    tags: [python, arrays-strings]
     workedExample: |-
       Consider a solution to "return the smallest value" that just returns `nums[0]`. A test exposes
       a bug only when the code's answer differs from the right one.
@@ -300,7 +296,6 @@ questions:
 
   - id: empty-mean
     heading: Which test exposes the bug?
-    tags: [python, arrays-strings]
     workedExample: |-
       Consider the statement "return the first word of `s`, or `''` if there is none". A statement
       that names a special case makes a promise about it, and a promise needs a test.
@@ -380,7 +375,6 @@ questions:
 
   - id: duplicate-separates
     heading: Which test separates them?
-    tags: [python, arrays-strings]
     workedExample: |-
       Consider two checks that a list is in sorted order: `sorted_a` returns
       `nums == sorted(nums)`, and `sorted_b` returns `nums[0] <= nums[-1]`. A test separates two
@@ -474,7 +468,6 @@ questions:
   - format: step-trace
     id: trace-pair-loop
     heading: Trace the brute force
-    tags: [python, arrays-strings]
     workedExample: |-
       Consider `pair([2, 5, 3], 8)`. The outer loop picks `i`, the inner loop tries each `j` from
       `i + 1` to the end, and the call returns `[i, j]` at the first pair whose sum is `target`.
@@ -596,7 +589,6 @@ questions:
   - format: drag-pointers
     id: closest-pair-drag
     heading: Trace the brute force
-    tags: [python, arrays-strings]
     workedExample: |-
       Consider `closest([10, 4, 6])`. The loops test every pair `(i, j)` with `i < j` and keep the
       pair with the smallest gap, `abs(nums[i] - nums[j])`.

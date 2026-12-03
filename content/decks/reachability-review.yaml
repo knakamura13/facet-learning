@@ -3,7 +3,6 @@ title: 'Reachability: review'
 description: Practice the same three reachability skills on fresh grids and frontiers.
 questions:
   - id: reachability-right-edge-review
-    tags: [grid]
     prompt: >-
       A grid has five columns, so `len(grid[0])` is 5. At `(1, 4)`, a step right gives `(1, 5)`.
       What should the search do with it?
@@ -50,7 +49,6 @@ questions:
 
   - id: reachability-left-edge-review
     format: tap-cell
-    tags: [grid, python]
     prompt: >-
       At `(2, 0)`, a step left gives `c = -1`. This search's bounds test is missing `0 <= c`, so
       it lets the step through. Tap the cell `row[c]` reads.
@@ -81,7 +79,6 @@ questions:
         explanation: Column 2 is `row[-2]`. `-1` names the last column, index 3.
 
   - id: reachability-water-neighbor-review
-    tags: [grid]
     prompt: |-
       From `(0, 0)` in this grid, which neighbors may the search add? `1` is land and `0` is water.
 
@@ -130,7 +127,6 @@ questions:
         explanation: '`(0, 1)` is inside the grid and one move away, but it holds water, and the search steps only onto land.'
 
   - id: reachability-down-edge-review
-    tags: [grid]
     prompt: A grid has 3 rows of 4 cells each. From `(2, 2)`, which step leaves the grid?
     options:
       - id: down
@@ -171,7 +167,6 @@ questions:
         explanation: Indices start at 0, so 3 rows are rows 0, 1 and 2. Row 3 is one past the end.
 
   - id: reachability-diamond-review
-    tags: [graph]
     prompt: >-
       This search adds a node to `seen` when it adds it to the frontier. B and C are both in the
       frontier, and neither has been processed. Both have an edge to D. Over the whole search,
@@ -218,7 +213,6 @@ questions:
         explanation: The first one to check D adds it. The mark then stops the other, so D is added once either way.
 
   - id: reachability-stack-mark-review
-    tags: [grid, graph]
     prompt: >-
       A flood fill adds a cell to `seen` when it adds it to the frontier, and `frontier.pop()`
       takes the item added last. Cell T is in the frontier but has not been processed. A second
@@ -265,7 +259,6 @@ questions:
         explanation: A cell joins `seen` the moment it is added to the frontier. That mark is what stops a second neighbor from adding it.
 
   - id: reachability-return-to-start-review
-    tags: [grid, graph]
     prompt: >-
       Two land cells, A and B, touch. The search sets `frontier = [A]` and `seen = {A}`, then
       processes A and adds B. When B is processed, it checks A. What keeps A from joining the
@@ -326,7 +319,6 @@ questions:
         explanation: The frontier holds cells and `seen` holds marks. Nothing records a parent, so the mark on A does the work.
 
   - id: reachability-round-the-wall-review
-    tags: [grid]
     prompt: |-
       Can a flood fill from `(0, 0)` reach `(0, 2)` in this grid? `1` is land and `0` is water.
 
@@ -376,7 +368,6 @@ questions:
         explanation: Each step moves to an adjacent land cell. To reach land beyond water, the fill needs a route of land around it.
 
   - id: reachability-diagonal-region-review
-    tags: [grid]
     prompt: |-
       How many cells does a flood fill from `(0, 0)` mark, counting the start? `1` is land and `0` is water.
 
@@ -425,7 +416,6 @@ questions:
         explanation: The search begins with `seen = {start}`, so the start is always one of the marked cells.
 
   - id: reachability-drain-stack-review
-    tags: [grid]
     prompt: |-
       In this grid, letters are land and a dot is water.
 
@@ -478,7 +468,6 @@ questions:
 
   - id: reachability-next-region-review
     format: tap-cell
-    tags: [grid]
     prompt: >-
       A scan walks `row` from left to right and starts a flood fill from land, and each fill marks
       its whole island and adds one to the count. The first fill marked index 1, and the second

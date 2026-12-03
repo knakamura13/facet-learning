@@ -6,7 +6,6 @@ heading: What does the weighted search do?
 questions:
   - id: wp-rv-greedy-route
     heading: Which route is cheapest?
-    tags: [graph, greedy]
     prompt: |-
       Every edge below is one-way, and each pair is `(next node, weight)`. Which route from `S`
       to `T` is cheapest?
@@ -79,7 +78,6 @@ questions:
 
   - id: wp-rv-bfs-cost
     heading: What does counting edges miss?
-    tags: [graph, bfs]
     prompt: |-
       Breadth-first search from `S` stops at `T` on a route with the fewest edges. Every edge
       below is one-way. What does the route BFS finds cost, and what does the cheapest route
@@ -159,7 +157,6 @@ questions:
 
   - id: wp-rv-cost-function
     heading: What does this print?
-    tags: [graph, python]
     prompt: |-
       ```python
       graph = {"S": {"A": 4, "B": 1}, "A": {"T": 1}, "B": {"A": 2, "T": 6}}
@@ -218,7 +215,6 @@ questions:
 
   - id: wp-rv-relax-unreached
     heading: What does one relaxation change?
-    tags: [graph, python]
     prompt: |-
       ```python
       INF = float('inf')
@@ -296,7 +292,6 @@ questions:
   - format: tap-cell
     id: wp-rv-tap-lowering-edge
     heading: Which edge lowers a distance?
-    tags: [graph]
     prompt: >-
       Each cell below is an edge `u->v` followed by its weight. Some edges have already been
       relaxed, and `dist` is shown as it stands. Relaxing which one edge now would lower a
@@ -326,7 +321,6 @@ questions:
   - format: step-trace
     id: wp-rv-k-stops-trace
     heading: Follow the passes within two stops
-    tags: [graph, python]
     prompt: >-
       A stop is a node a route passes through between its start and its end, so a route with at
       most `k` stops uses at most `k + 1` edges. Each pass reads from `before`, a copy of `dist`
@@ -426,7 +420,6 @@ questions:
   - format: step-trace
     id: wp-rv-prev-trace
     heading: Follow the route a pass records
-    tags: [graph, python]
     prompt: >-
       A relaxation that lowers `dist[v]` also records `prev[v] = u`, the node the cheaper route
       came through. Following `prev` back from a node rebuilds its route. Below, `p` marks
@@ -505,7 +498,6 @@ questions:
 
   - id: wp-rv-reverse-pass
     heading: What does one pass reach?
-    tags: [graph, python]
     prompt: |-
       ```python
       INF = float("inf")
@@ -582,7 +574,6 @@ questions:
 
   - id: wp-rv-negative-cycle-reach
     heading: Does pass V lower a distance?
-    tags: [graph, python]
     prompt: |-
       A cycle is a route back to its own start, and a negative cycle is one whose weights add up to
       less than 0. Bellman-Ford runs V - 1 passes from `S`, where V is the number of nodes, and
@@ -663,7 +654,6 @@ questions:
   - format: tap-cell
     id: wp-rv-tap-next-final
     heading: Which node is final next?
-    tags: [graph, heap, python]
     prompt: >-
       Dijkstra's loop runs on a graph with no negative weight. `S`, `B` and `A` are done, and
       the state is shown below. The loop skips any entry whose distance is larger than the
@@ -697,7 +687,6 @@ questions:
   - format: step-trace
     id: wp-rv-zero-edge-trace
     heading: Follow the pops
-    tags: [graph, heap, python]
     prompt: >-
       Each pop takes the smallest entry. A pop whose distance is larger than the stored one is
       stale and skipped. Otherwise the node is expanded. `u` marks the node expanded most
@@ -783,7 +772,6 @@ questions:
 
   - id: wp-rv-pop-floor
     heading: What can a later pop hold?
-    tags: [graph, heap]
     prompt: >-
       Dijkstra's loop runs on a graph whose weights are all 0 or more. It has just popped an
       entry with distance 5. Which is true of every entry it pops after this one, stale or not?
@@ -853,7 +841,6 @@ questions:
   - format: tap-cell
     id: wp-rv-tap-wrong-node
     heading: Which distance is wrong?
-    tags: [graph, heap, python]
     prompt: >-
       This version of Dijkstra's algorithm marks a node done on its first pop and never changes
       it again. One edge in the graph is negative. Which node ends up with a wrong distance?

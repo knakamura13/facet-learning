@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: which-half-review
     heading: Which cells are left?
-    tags: [binary-search]
     prompt: >-
       `a = [4, 10, 15, 21, 28, 36, 40, 47, 55]` is sorted and the target is 40. With `lo = 0` and
       `hi = 8`, the first probe reads `a[4] = 28`. Which indices can still hold 40?
@@ -76,7 +75,6 @@ questions:
   - id: tap-probe-review
     format: tap-cell
     heading: Tap the next probe
-    tags: [binary-search]
     prompt: >-
       The search for 40 has made two probes. Both read values that were too small, 17 and then
       30, and the range is now `lo = 6`, `hi = 7`. Tap the cell the third probe reads.
@@ -118,7 +116,6 @@ questions:
 
   - id: unsorted-review
     heading: Where does it go wrong?
-    tags: [binary-search]
     prompt: |-
       ```python
       def search(a, t):
@@ -184,7 +181,6 @@ questions:
   - id: drop-probe-review
     format: drag-pointers
     heading: Place the bounds
-    tags: [binary-search]
     prompt: The first pass probes `mid = 3`. Drag `lo` and `hi` to where they sit when that pass ends.
     code: |
       a = [3, 9, 14, 22, 27, 35, 41]
@@ -238,7 +234,6 @@ questions:
 
   - id: count-left-review
     heading: How many cells are left?
-    tags: [binary-search]
     prompt: >-
       `a = [2, 5, 9, 12, 16, 23, 27, 30, 38]`, the target is 30, and the bounds are inclusive,
       `lo = 0` and `hi = 8`. The probe reads `a[4] = 16`, too small, and the loop runs
@@ -289,7 +284,6 @@ questions:
 
   - id: low-update-review
     heading: Which update is right?
-    tags: [binary-search]
     prompt: >-
       `a = [5, 12, 18, 23, 29, 34, 40]`, the target is 34, `lo = 0` and `hi = 6`, and the bounds
       are inclusive. The probe reads 23 at index 3, too small. Which update keeps every cell that
@@ -356,7 +350,6 @@ questions:
 
   - id: lt-loop-review
     heading: What does it return?
-    tags: [binary-search]
     prompt: |-
       This version uses inclusive bounds but tests `lo < hi`.
 
@@ -422,7 +415,6 @@ questions:
 
   - id: empty-range-review
     heading: What happens next?
-    tags: [binary-search]
     prompt: |-
       The inclusive `search` runs on `a = [1, 3, 8, 12, 17, 19, 26]` with target 18. After three
       probes `lo = 5` and `hi = 4`. What happens next?
@@ -488,7 +480,6 @@ questions:
   - id: bounds-cross-review
     format: drag-pointers
     heading: Place the bounds
-    tags: [binary-search]
     prompt: >-
       `lo` and `hi` are drawn where they start. Drag them to where they sit when `search` returns.
     code: |
@@ -543,7 +534,6 @@ questions:
 
   - id: loop-test-review
     heading: Which condition is right?
-    tags: [binary-search]
     prompt: |-
       ```python
       def search(a, t):

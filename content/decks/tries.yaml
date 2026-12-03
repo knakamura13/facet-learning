@@ -6,7 +6,6 @@ heading: What does the trie do?
 questions:
   - id: tries-children-keys
     heading: What does the dict hold?
-    tags: [tree, hash-map]
     workedExample: |-
       A trie stores words letter by letter, one node per letter, so words with the same first
       letters share nodes. Each node starts with `children = {}`, a dict from a letter to the
@@ -85,7 +84,6 @@ questions:
   - id: tries-search-stops-tap
     format: tap-cell
     heading: Where does the search stop?
-    tags: [tree, hash-map]
     workedExample: |-
       Take a trie holding `"sea"` and `"set"`, and `search(root, "sip")`. The loop follows one
       link per letter and returns `False` at the first letter that is not a key.
@@ -153,7 +151,6 @@ questions:
 
   - id: tries-prefix-not-word
     heading: What does the search return?
-    tags: [tree, hash-map]
     workedExample: |-
       Take a trie built by inserting `"to"` and then `"top"`, and call the question's `search` as
       `search(root, "to")`.
@@ -222,7 +219,6 @@ questions:
 
   - id: tries-leaf-not-end
     heading: Which search gets it wrong?
-    tags: [tree, hash-map]
     workedExample: |-
       A leaf is a node with no children: its `children` dict is empty. Take a trie holding `"dig"`
       and `"dog"`, and the suggested `search` from the question, which ends with
@@ -306,7 +302,6 @@ questions:
 
   - id: tries-insert-new-nodes
     heading: How many nodes does it add?
-    tags: [tree, hash-map]
     workedExample: |-
       Take an empty trie, `insert(root, "dot")`, and then `insert(root, "dream")`. `insert` makes
       a node only for a letter that is not yet a key of the node it is on.
@@ -373,7 +368,6 @@ questions:
 
   - id: tries-total-nodes
     heading: How many nodes in all?
-    tags: [tree, hash-map]
     workedExample: |-
       Take an empty trie and insert `"no"`, `"not"` and `"nap"`, in that order. `insert` makes a
       node only for a letter that is not yet a key of the node it is on.
@@ -445,7 +439,6 @@ questions:
 
   - id: tries-prefix-cost
     heading: Which line answers it without a scan?
-    tags: [tree, hash-map, complexity]
     workedExample: |-
       Take a trie holding `n` words, and `insert(root, "dog")`. A key test on a dict looks in
       about one place, on average, whatever the dict's size.

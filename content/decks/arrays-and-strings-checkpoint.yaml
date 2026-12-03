@@ -5,7 +5,6 @@ heading: What does this print?
 
 questions:
   - id: checkpoint-reverse-range
-    tags: [arrays-strings, two-pointers]
     prompt: |-
       ```python
       def flip(chars, lo, hi):
@@ -80,7 +79,6 @@ questions:
           and `hi` is 2, and the loop stops.
 
   - id: checkpoint-mirror-edit
-    tags: [arrays-strings, two-pointers]
     prompt: |-
       ```python
       chars = list("candle")
@@ -153,7 +151,6 @@ questions:
           2 < 3 is true, so the loop writes once more. It stops when `i` is 3 and `j` is 2.
 
   - id: checkpoint-reverse-shared
-    tags: [arrays-strings, two-pointers]
     prompt: |-
       ```python
       tiles = list("planet")
@@ -231,7 +228,6 @@ questions:
 
   - id: checkpoint-reverse-short
     heading: What happens?
-    tags: [arrays-strings, two-pointers]
     prompt: |-
       ```python
       def flip(chars, lo, hi):
@@ -291,7 +287,6 @@ questions:
 
   - id: checkpoint-debug-reverse
     heading: Which line is wrong?
-    tags: [arrays-strings, two-pointers]
     prompt: |-
       A suggested solution reverses the list `chars` by swapping cells from both ends. It has one
       wrong line. Which line is it?

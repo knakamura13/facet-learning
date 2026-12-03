@@ -6,7 +6,6 @@ heading: Which edges make the tree?
 questions:
   - id: spanning-trees-exam-kruskal-total
     heading: What does Kruskal's loop add up to?
-    tags: [graph, greedy, python]
     prompt: |-
       Kruskal's loop runs on 6 nodes. Edges can be walked both ways, and `find` follows `parent` links to the root of a set. What is `total` when the loop ends?
 
@@ -83,7 +82,6 @@ questions:
 
   - id: spanning-trees-exam-prim-order
     heading: In what order do the nodes join?
-    tags: [graph, heap]
     prompt: >-
       Prim's loop runs from `S` on a graph with the undirected edges `S-B 5`, `S-D 2`, `D-E 1`,
       `E-B 3`, `B-A 2`, `E-A 6`, `D-C 4` and `C-A 7`. When a node joins, the loop pushes `(w, v)`
@@ -131,7 +129,6 @@ questions:
 
   - id: spanning-trees-exam-prim-slip
     heading: Where does the slip go wrong?
-    tags: [graph, heap, python]
     prompt: |-
       A suggested solution should return the total weight of a minimum spanning tree, but it pushes `(cost + w, v)` where Prim's loop pushes `(w, v)`. `graph` is built from the listed undirected edges, and the loop starts at `S`. On which edge list does it return a wrong total?
 
@@ -208,7 +205,6 @@ questions:
   - format: tap-cell
     id: spanning-trees-exam-last-read
     heading: Where does the loop stop?
-    tags: [graph, greedy, sorting]
     prompt: >-
       Kruskal's loop takes edges cheapest first, skips an edge whose ends already share a root,
       and breaks once `taken` reaches `n - 1`. Here `n` is 6. The cells list the edges sorted by
@@ -258,7 +254,6 @@ questions:
 
   - id: spanning-trees-exam-debug-seen
     heading: Which call breaks the suggested solution?
-    tags: [graph, greedy, python]
     prompt: |-
       A suggested solution should return the total weight of a minimum spanning tree of the `n` nodes. It follows Kruskal's algorithm but keeps a set of seen nodes instead of union-find, and takes an edge when either end is unseen. Edges can be walked both ways. Which call returns a wrong total?
 

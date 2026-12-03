@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: abs-key-review
     heading: What does this print?
-    tags: [sorting, python]
     prompt: |-
       ```python
       print(sorted([-7, 3, -1, 5], key=abs))
@@ -79,7 +78,6 @@ questions:
   - id: digit-strings-review
     format: tap-cell
     heading: Tap the string it prints
-    tags: [sorting, python]
     prompt: Tap the string that this code prints.
     code: |
       ids = ["9", "10", "100", "25"]
@@ -108,7 +106,6 @@ questions:
 
   - id: case-key-review
     heading: What does this print?
-    tags: [sorting, python]
     prompt: |-
       ```python
       words = ["beta", "Alpha", "gamma", "Delta"]
@@ -164,7 +161,6 @@ questions:
   - id: pair-ends-review
     format: drag-pointers
     heading: Where do the ends land?
-    tags: [sorting, python]
     prompt: >-
       `sorted(pairs)` runs on the list below. Drag `first` to the pair it puts first and `last` to
       the pair it puts last.
@@ -212,7 +208,6 @@ questions:
   - id: stable-len-review
     format: tap-cell
     heading: Tap the word it prints
-    tags: [sorting, python]
     prompt: Tap the word that this code prints.
     code: |
       words = ["bee", "ox", "ant", "cat", "yak"]
@@ -242,7 +237,6 @@ questions:
 
   - id: reverse-flag-review
     heading: What does this print?
-    tags: [sorting, python]
     prompt: |-
       ```python
       words = ["kiwi", "fig", "banana", "grape"]
@@ -315,7 +309,6 @@ questions:
 
   - id: two-pass-review
     heading: What does this print?
-    tags: [sorting, python]
     prompt: |-
       ```python
       rows = [("eve", "a"), ("al", "b"), ("cy", "a"), ("bo", "b")]
@@ -374,7 +367,6 @@ questions:
 
   - id: alias-sort-review
     heading: What does this print?
-    tags: [sorting, python]
     prompt: |-
       ```python
       a = [7, 2, 5]
@@ -433,7 +425,6 @@ questions:
 
   - id: sorted-string-review
     heading: What does this print?
-    tags: [sorting, python]
     prompt: |-
       `sorted` can read a string. It returns the string's characters in a new list, in order.
 
@@ -493,7 +484,6 @@ questions:
   - id: sort-then-index-review
     format: tap-cell
     heading: Tap the value it prints
-    tags: [sorting, python]
     prompt: The board shows `vals` before the sort. Tap the cell holding the value this code prints.
     code: |
       vals = [8, 6, 3, 1]

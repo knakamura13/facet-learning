@@ -7,7 +7,6 @@ questions:
   - format: step-trace
     id: checkpoint-reverse-trace
     heading: Follow the reversal
-    tags: [linked-list, python]
     prompt: >-
       `reverse` runs on `5 -> 1 -> 8 -> 3`. The board cannot redraw links, so the cells keep the
       original order. The first `None` cell is where `prev` starts, and the last is the `None`
@@ -110,7 +109,6 @@ questions:
 
   - id: checkpoint-old-head
     heading: What does this print?
-    tags: [linked-list, python]
     prompt: |-
       `values(n)` lists the values a walk from `n` reaches.
 
@@ -189,7 +187,6 @@ questions:
 
   - id: checkpoint-advance-bug
     heading: What does this print?
-    tags: [linked-list, python]
     prompt: |-
       This reversal moves `cur` with `cur.next` instead of the saved `nxt`. `values(n)` lists the
       values a walk from `n` reaches.
@@ -270,7 +267,6 @@ questions:
   - format: drag-pointers
     id: checkpoint-reverse-front
     heading: Where do the names sit?
-    tags: [linked-list, python]
     prompt: >-
       `reverse_front` turns the first `k` links around and then joins the old head to the rest. It
       runs on `7 -> 4 -> 9 -> 2 -> 6` with `k = 3`. The cells keep the original order, and `prev`
@@ -333,7 +329,6 @@ questions:
 
   - id: checkpoint-debug-merge-rest
     heading: Which input does it fail on?
-    tags: [linked-list, python]
     prompt: |-
       A suggested `merge` should join two sorted linked lists into one sorted list by relinking
       their nodes. One detail is slightly off:

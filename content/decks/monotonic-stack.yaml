@@ -6,7 +6,6 @@ heading: What does the stack do?
 questions:
   - id: next-greater-by-hand
     heading: What is the answer?
-    tags: [stack]
     workedExample: |-
       For each index of a list, its next greater element is the first value to its right that is
       strictly larger, or -1 when there is none. Scanning right from every index can take O(n²)
@@ -89,7 +88,6 @@ questions:
   - format: tap-cell
     id: pop-one-smaller-top
     heading: Which index is popped?
-    tags: [stack, python]
     workedExample: |-
       Consider `next_greater` on `nums = [4, 7, 2, 3]`. The `while` loop compares only the top of
       `stack`, and it stops at the first top that is not smaller than the arrival.
@@ -145,7 +143,6 @@ questions:
   - format: step-trace
     id: trace-pops-per-arrival
     heading: Predict each arrival
-    tags: [stack, python]
     workedExample: |-
       Consider `nums = [6, 4, 1, 5]`, with `stack = [0, 1, 2]` before index 3. After every pop, the
       `while` loop tests the new top again.
@@ -259,7 +256,6 @@ questions:
   - format: tap-cell
     id: land-on-larger-top
     heading: What sits under the new top?
-    tags: [stack, python]
     workedExample: |-
       Consider `next_greater` on `nums = [12, 10, 8, 9]`. Each arrival pops the tops that are
       smaller than it, and is then pushed onto whatever top is left.
@@ -317,7 +313,6 @@ questions:
 
   - id: name-waiting-indices
     heading: Which indices are waiting?
-    tags: [stack, python]
     workedExample: |-
       Consider `next_greater` on `nums = [7, 3, 5]`. `stack` holds the indices still waiting for a
       larger value, and an index leaves it only when a larger value pops it.
@@ -408,7 +403,6 @@ questions:
 
   - id: equal-value-waits
     heading: What does this print?
-    tags: [stack, python]
     workedExample: |-
       Consider `next_greater` on `nums = [9, 4, 11]`. The test `nums[stack[-1]] < x` is strict, so a
       top is popped only when the arrival is larger than it.
@@ -496,7 +490,6 @@ questions:
 
   - id: distance-between-indices
     heading: What does this write?
-    tags: [stack, python]
     workedExample: |-
       Consider `steps_to_greater` on `nums = [4, 1, 5]`. When the arrival at index `i` pops a
       waiting index `j`, it writes the distance `out[j] = i - j`.
@@ -586,7 +579,6 @@ questions:
 
   - id: leftover-stack
     heading: What is left on the stack?
-    tags: [stack, python]
     workedExample: |-
       Consider `next_greater` on `nums = [3, 5, 2]`. `out` starts as all -1, and the only line
       that writes into it, `out[j] = x`, runs right after index `j` is popped.
@@ -677,7 +669,6 @@ questions:
 
   - id: count-pops-in-run
     heading: What does this print?
-    tags: [stack, complexity, python]
     workedExample: |-
       Consider the loop on `nums = [3, 1, 2]`. Each index is pushed exactly once, and an index can
       leave the stack only through one pop.
@@ -766,7 +757,6 @@ questions:
 
   - id: expired-front-index
     heading: Which index leaves the front?
-    tags: [sliding-window, queue, python]
     workedExample: |-
       A window is `k` neighboring values, and the window maximum is the largest value in each one.
       One pass keeps a deque `dq` of indices whose values fall from front to back, so the front
@@ -873,7 +863,6 @@ questions:
   - format: tap-cell
     id: back-pops-equal-value
     heading: Which index is popped last?
-    tags: [sliding-window, queue, python]
     workedExample: |-
       Consider `nums = [7, 4, 4]` with `k = 3`. Before index `i` is appended, the `while` loop pops
       the back while its value is at most `x`. A popped index is never needed again: every later
@@ -942,7 +931,6 @@ questions:
   - format: step-trace
     id: trace-window-maxima
     heading: Predict each step
-    tags: [sliding-window, queue, python]
     workedExample: |-
       Consider `nums = [3, 8, 2, 5]` with `k = 2`. Each index runs the front check, then the back
       pops, and is then appended. From index `k - 1` on, `out` gets the value at the front.

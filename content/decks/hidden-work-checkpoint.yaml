@@ -6,7 +6,6 @@ heading: Remove the repeated work
 questions:
   - id: checkpoint-rank-positions
     heading: Which change keeps the output?
-    tags: [complexity, python, sorting]
     prompt: |-
       Every query appears in `nums`, and `nums` may hold repeats. `nums.sort()` reorders the list
       in place, while `sorted(nums)` returns a new list.
@@ -83,7 +82,6 @@ questions:
 
   - id: checkpoint-sorted-unique
     heading: Which line dominates?
-    tags: [complexity, python, sorting]
     prompt: |-
       ```python
       def unique_sorted(names):
@@ -163,7 +161,6 @@ questions:
   - id: checkpoint-trace-prefix-copies
     format: step-trace
     heading: Predict each step
-    tags: [complexity, python]
     prompt: >-
       The row shows `nums`, and `last` marks the last cell a slice copies. Trace
       `running([3, 1, 4, 2])`, then remove its repeated work.
@@ -239,7 +236,6 @@ questions:
 
   - id: checkpoint-hoist-which-line
     heading: Which line can move?
-    tags: [complexity, python, sorting]
     prompt: |-
       `nums` is never empty.
 
@@ -317,7 +313,6 @@ questions:
 
   - id: checkpoint-sort-each-pass
     heading: What is the time cost?
-    tags: [complexity, python, sorting]
     prompt: |-
       `nums` holds `n` numbers in no particular order, and `sorted` makes about n log n
       comparisons.
@@ -393,7 +388,6 @@ questions:
 
   - id: checkpoint-shared-set
     heading: Which change brings the cost down?
-    tags: [complexity, python, hash-map]
     prompt: |-
       `words` and `banned` are lists of `n` words each, and this function is too slow.
 
@@ -464,7 +458,6 @@ questions:
 
   - id: checkpoint-slice-sums
     heading: What is the time cost?
-    tags: [complexity, python]
     prompt: |-
       `nums` holds `n` numbers.
 
@@ -537,7 +530,6 @@ questions:
 
   - id: checkpoint-debug-scale-up
     heading: Which line is wrong?
-    tags: [complexity, python]
     prompt: |-
       A suggested solution should return the tasks in `todo` that are not in the set `done`, in
       order and with their repeats, in O(n) steps on average. `todo` is a list of `n` tasks, and

@@ -7,7 +7,6 @@ questions:
   - id: sched-tap-next-kept
     format: tap-cell
     heading: Tap the next interval kept
-    tags: [intervals, greedy]
     workedExample: |-
       This path keeps as many intervals as possible with no two overlapping. Its loop sorts them by
       end and keeps each one that starts at or after the last kept end. Here touching intervals may
@@ -63,7 +62,6 @@ questions:
 
   - id: sched-inclusive-days
     heading: What does it return?
-    tags: [intervals, greedy, python]
     workedExample: |-
       Consider a meeting `[9, 10]` in hours and a booking `[9, 10]` of whole days. The next interval
       may be kept only if it uses none of the time the last one holds.
@@ -149,7 +147,6 @@ questions:
   - id: sched-drag-two-kept
     format: drag-pointers
     heading: Place the next two kept
-    tags: [intervals, greedy]
     workedExample: |-
       Consider `spans` sorted by end, `[[1, 2], [1, 3], [2, 4]]`, where touching intervals may both
       be kept. The loop keeps an interval when its start is at or after the last kept end.
@@ -209,7 +206,6 @@ questions:
 
   - id: sched-room-left
     heading: Which choice leaves more room?
-    tags: [intervals, greedy]
     workedExample: |-
       Consider two intervals that both fit next, `[1, 9]` and `[2, 6]`, where touching intervals may
       both be kept. Whatever comes after a kept interval must start at or after its end.
@@ -282,7 +278,6 @@ questions:
   - id: sched-trace-earliest-finish
     format: step-trace
     heading: Predict each step
-    tags: [intervals, greedy, python]
     workedExample: |-
       Consider `most_meetings` on spans already in end order, `[[1, 2], [1, 3], [2, 4]]`. `last` is
       the index of the last kept interval and starts at 0, with `count = 1`.
@@ -389,7 +384,6 @@ questions:
 
   - id: sched-which-kept
     heading: Which meetings stay?
-    tags: [intervals, greedy, sorting]
     workedExample: |-
       Consider meetings `[[3, 5], [1, 4], [4, 6]]`, where touching meetings may both stay. The loop
       sorts them by end and keeps each meeting that starts at or after the last kept end.
@@ -461,7 +455,6 @@ questions:
 
   - id: sched-swap-first
     heading: Why does the swap work?
-    tags: [intervals, greedy]
     workedExample: |-
       Consider a best schedule `[0, 7]`, `[8, 10]`, where touching intervals may both be kept, and
       suppose the list's earliest-ending interval is `[1, 3]`.

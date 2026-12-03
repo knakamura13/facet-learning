@@ -7,7 +7,6 @@ questions:
   - format: drag-pointers
     id: two-names-one-list
     heading: Which list does each name refer to?
-    tags: [python]
     workedExample: |-
       In Python a name does not hold a list: it refers to one, like an arrow pointing at an
       object. Consider `x = [1]` followed by `y = x`. Assigning with `=` points the name on the
@@ -72,7 +71,6 @@ questions:
 
   - id: one-in-place-write
     heading: What does this print?
-    tags: [python]
     workedExample: |-
       Consider `x = [4, 5, 6]` followed by `y = x[0:2]`. A slice builds a new list, and the new
       list holds copies of the items, not a link back to `x`.
@@ -158,7 +156,6 @@ questions:
 
   - id: equal-or-same
     heading: What does this print?
-    tags: [python]
     workedExample: |-
       Consider `[5] == [5]` and `[5] is [5]`. `==` asks whether two values are equal, and `is` asks
       whether both sides are one object.
@@ -244,7 +241,6 @@ questions:
   - format: step-trace
     id: trace-rebind-and-append
     heading: Follow the names
-    tags: [python]
     workedExample: |-
       Consider `a = [3]`, then `b = a`, then `b.append(1)`. A plain assignment such as `b = a` moves
       the name on its left onto an object, and `append` changes the list it is called on.
@@ -343,7 +339,6 @@ questions:
 
   - id: plus-equals-in-place
     heading: What does this print?
-    tags: [python]
     workedExample: |-
       Consider `p = [5]` followed by `q = p`, so both names refer to one list. A change made in
       place alters that list object itself, so every name on it sees the change.
@@ -431,7 +426,6 @@ questions:
   - format: tap-cell
     id: caller-sees-change
     heading: Which cell changed?
-    tags: [python]
     workedExample: |-
       Consider `def zero(row): row[0] = 0` and `vals = [3, 5]`. A call points the parameter at the
       argument object itself, without copying it.
@@ -477,7 +471,6 @@ questions:
 
   - id: rebind-or-mutate
     heading: Which leaves the caller's list alone?
-    tags: [python]
     workedExample: |-
       Consider `a = [7]` followed by `b = a`, so both names refer to one list. `append` changes the
       list it is called on, in place. A plain assignment such as `b = [1]` only moves the name on
@@ -558,7 +551,6 @@ questions:
 
   - id: shared-through-call
     heading: What does this print?
-    tags: [python]
     workedExample: |-
       Consider `def same(x): return x` and `a = [2, 4]`. Passing an argument and returning a value
       both hand over a reference to an object, never a copy.
@@ -628,7 +620,6 @@ questions:
 
   - id: default-list-shared
     heading: What does this print?
-    tags: [python]
     workedExample: |-
       Consider `def tally(n, seen=[])`, whose body runs `seen.append(n)` and then
       `return len(seen)`. Python works out a default value once, when the `def` line runs, and
@@ -702,7 +693,6 @@ questions:
 
   - id: repeated-row-grid
     heading: What does this print?
-    tags: [python]
     workedExample: |-
       Consider `grid = [['-'] * 2] * 3`. Python works out the inner part first, and `* 3` on a list
       repeats the references it holds without copying the objects.
@@ -788,7 +778,6 @@ questions:
 
   - id: independent-rows
     heading: Which builds separate rows?
-    tags: [python]
     workedExample: |-
       Consider `board = [['-', '-'] for _ in range(3)]`. A comprehension works out its expression
       again on every pass of its loop.
@@ -855,7 +844,6 @@ questions:
   - format: tap-cell
     id: copy-shares-rows
     heading: Which row changed?
-    tags: [python]
     workedExample: |-
       Consider `pair = [[1], [2]]` and `dup = pair[:]`. A slice builds a new list, and each cell of
       the new list refers to the same object as the cell it was copied from.

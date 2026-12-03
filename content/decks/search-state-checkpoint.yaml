@@ -5,7 +5,6 @@ heading: What does the search do?
 
 questions:
   - id: checkpoint-grid-seen-leak
-    tags: [backtracking, grid]
     prompt: |-
       This counts the paths from the top-left cell to the bottom-right cell that never visit a
       cell twice. Moves go right, down, left and up. A cell is never taken out of `seen`.
@@ -94,7 +93,6 @@ questions:
 
   - id: checkpoint-alias-pairs
     heading: What does it return?
-    tags: [backtracking, python]
     prompt: |-
       This lists every team of three that includes the first item.
 
@@ -174,7 +172,6 @@ questions:
           too, and ends with `team` as `['p']`.
 
   - id: checkpoint-running-total-leak
-    tags: [backtracking, recursion]
     prompt: |-
       This lists the selections from `nums` that add up to `target`. `nonlocal total` lets
       `explore` change the `total` defined outside it. The search undoes `path`, but not `total`:
@@ -267,7 +264,6 @@ questions:
   - id: checkpoint-break-before-pop
     format: tap-cell
     heading: Which list goes missing?
-    tags: [backtracking, recursion]
     prompt: >-
       `nums` is sorted, so once a sum goes over `cap`, every later item would too, and the loop
       stops. With `path.pop()` before `break`, `light_sets([1, 2, 4], 4)` returns the five lists in
@@ -316,7 +312,6 @@ questions:
 
   - id: checkpoint-debug-repeat-pick
     heading: Which call does it fail on?
-    tags: [backtracking, recursion]
     prompt: |-
       A suggested `combos(items, k)` should return every way to choose `k` items from `items`,
       each list in index order and no item used twice. One detail is slightly off:

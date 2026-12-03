@@ -7,7 +7,6 @@ questions:
   - id: storage-review-tap-oldest
     format: tap-cell
     heading: Which entry is still needed?
-    tags: [dp, python]
     prompt: >-
       A climber takes 1 or 4 stairs at a time, and `ways[9]` has just been written. Tap the
       **oldest** entry that some later step still reads.
@@ -55,7 +54,6 @@ questions:
 
   - id: storage-review-which-task
     heading: Which task needs the table?
-    tags: [dp, complexity]
     prompt: |-
       A walker starts on stair 0 or stair 1, pays the cost of each stair it stands on, and climbs 1
       or 2 stairs at a time. The cheapest total is computed with this table.
@@ -137,7 +135,6 @@ questions:
 
   - id: storage-review-two-rows
     heading: Which rows must stay?
-    tags: [dp, grid]
     prompt: |-
       A piece moves down one row and right one column, or down two rows in the same column. The
       table counts the ways to reach each cell.
@@ -218,7 +215,6 @@ questions:
   - id: storage-review-trace-two-lines
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     prompt: >-
       A climber takes 1 or 2 stairs at a time and cannot stand on a broken stair (`1` in the
       list). `a` and `b` should count the ways to reach the two stairs before `i`. This version
@@ -314,7 +310,6 @@ questions:
   - id: storage-review-tap-reused-item
     format: tap-cell
     heading: Where does the row go wrong?
-    tags: [dp, python]
     prompt: >-
       Each item may be packed once. The row holds the best value per capacity after an item of
       weight 2 worth 2. A pass now adds an item of weight 3 worth 5, going **left to right**. Tap
@@ -357,7 +352,6 @@ questions:
 
   - id: storage-review-save-diagonal
     heading: Which fix is right?
-    tags: [dp, grid, python]
     prompt: |-
       A piece moves right, down, or diagonally down-right. A one-row table counts the paths to
       each cell, and a 3 x 3 grid should give 13. Each new entry needs the cell above (old
@@ -442,7 +436,6 @@ questions:
 
   - id: storage-review-coin-direction
     heading: What does it return?
-    tags: [dp, python]
     prompt: |-
       `dp[a]` counts the ways to pay `a` when each coin value may be used any number of times and
       order does not matter. A teammate runs the inner loop from high to low, as for items packed
@@ -522,7 +515,6 @@ questions:
 
   - id: storage-review-grid-memo
     heading: What is the cost?
-    tags: [dp, recursion, complexity]
     prompt: |-
       ```python
       from functools import cache
@@ -606,7 +598,6 @@ questions:
 
   - id: storage-review-stock-states
     heading: What is the time?
-    tags: [dp, recursion, complexity]
     prompt: |-
       The best profit from any number of buy-then-sell trades, holding at most one share at a time.
 
@@ -692,7 +683,6 @@ questions:
 
   - id: storage-review-memo-space
     heading: What is the extra space?
-    tags: [dp, recursion, complexity]
     prompt: |-
       Two versions count the ways to climb `n` stairs taking 1 or 2 at a time.
 
@@ -780,7 +770,6 @@ questions:
 
   - id: storage-review-rolling-subarray
     heading: What must stay?
-    tags: [dp, python]
     prompt: |-
       This table solves the maximum subarray problem: `end[i]` is the largest total of a subarray
       that ends exactly at index `i`, and the answer is the largest entry.

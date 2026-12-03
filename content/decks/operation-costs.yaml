@@ -7,7 +7,6 @@ questions:
   - id: trace-list-membership
     format: step-trace
     heading: Count the comparisons
-    tags: [complexity, python]
     workedExample: |-
       This path prices single operations on lists, sets and queues, then adds and multiplies
       those prices to cost a whole function. A line that looks like one step can hide a scan.
@@ -101,7 +100,6 @@ questions:
 
   - id: list-or-set-lookup
     heading: Which cost stays flat?
-    tags: [complexity, python, hash-map]
     workedExample: |-
       Consider `nums = [8, 5, 2]` and `s = set(nums)`. `in` on a list compares the value with the
       items from the front. A set finds a value from its hash instead: a number worked out from
@@ -189,7 +187,6 @@ questions:
   - id: insert-front-shift
     format: tap-cell
     heading: Tap where the 8 lands
-    tags: [complexity, python]
     workedExample: |-
       Consider `nums = [6, 2, 9]`. A list keeps its items in one block of slots that starts at index
       0, with no gaps.
@@ -231,7 +228,6 @@ questions:
 
   - id: append-grows-block
     heading: What does an append cost?
-    tags: [complexity, python]
     workedExample: |-
       Consider a list whose first block holds 4 slots, where each new block is half again as
       large: 4, 6, 9, 13 slots. A move copies every item into the new block, and a write into a
@@ -319,7 +315,6 @@ questions:
 
   - id: queue-pop-front
     heading: Which removal moves the rest?
-    tags: [complexity, python, queue]
     workedExample: |-
       Consider `queue = ['p', 'q']`. A queue is first in, first out, so new items join at the back
       and the oldest leaves from the front. A list keeps its items in one block from index 0.
@@ -393,7 +388,6 @@ questions:
   - id: trace-two-loops
     format: step-trace
     heading: Predict the counter
-    tags: [complexity, python]
     workedExample: |-
       Consider `nums = [4, 1, 7]` and two loops, one after the other, that each run
       `for i in range(len(nums)): work += 1`, with `work` starting at 0.
@@ -481,7 +475,6 @@ questions:
 
   - id: add-two-phases
     heading: How many steps?
-    tags: [complexity, python, hash-map]
     workedExample: |-
       Consider a loop over 5 items followed by a second loop over the same 5 items, each taking one
       step per item. When one phase finishes before the next starts, each runs once.
@@ -552,7 +545,6 @@ questions:
 
   - id: sort-then-neighbors
     heading: What does the whole call cost?
-    tags: [complexity, python, sorting]
     workedExample: |-
       Consider a function on `n` items that runs one loop of `n` steps and then a halving loop of
       about log n steps. Steps that run one after the other add, and Big-O keeps only the term
@@ -641,7 +633,6 @@ questions:
   - id: trace-nested-membership
     format: step-trace
     heading: Count the comparisons
-    tags: [complexity, python]
     workedExample: |-
       Consider `a = [1, 2]` and `b = [2, 3]`. For each `x` in `a`, a scan compares `x` with the
       cells of `b` from `j = 0` and stops at the first match. Each comparison is a check.
@@ -726,7 +717,6 @@ questions:
 
   - id: scan-inside-loop
     heading: How many comparisons?
-    tags: [complexity, python]
     workedExample: |-
       Consider `a = [3, 8, 1, 6]`, a set `b_set`, and `for x in a: if x in b_set: ...`. A cost
       inside a loop is paid on every pass, so the total is the number of passes times the cost of

@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: limit-exam-lost-shortest
     heading: What does it return?
-    tags: [sliding-window, python]
     prompt: |-
       ```python
       def shortest(nums, T):
@@ -80,7 +79,6 @@ questions:
   - id: limit-exam-tap-lost-longest
     format: tap-cell
     heading: Tap where the longest subarray starts
-    tags: [sliding-window]
     prompt: >-
       The longest-subarray template returns 3 on this list with `S = 9`. Tap the first cell of
       the longest subarray whose total is at most 9.
@@ -122,7 +120,6 @@ questions:
 
   - id: limit-exam-signed-exists
     heading: Which method fits?
-    tags: [sliding-window, prefix-sum, hash-map]
     prompt: >-
       An elevator logs the floor change of each of `n` trips: `+3` for three floors up, `-2` for
       two down. You need to know whether some subarray of the log, trips one after another, nets
@@ -179,7 +176,6 @@ questions:
 
   - id: limit-exam-nonneg-longest
     heading: Which method fits?
-    tags: [sliding-window, two-pointers]
     prompt: >-
       A list of `n` daily screen-time readings, in minutes, is never negative. You need the
       longest subarray, days in a row, whose total is at most `S`. Which method gives the right
@@ -236,7 +232,6 @@ questions:
 
   - id: limit-exam-debug-signed
     heading: Which call does it fail on?
-    tags: [sliding-window, python]
     prompt: |-
       A suggested solution returns the length of the longest subarray of `nums` whose total is
       at most `S`. The values may be negative.

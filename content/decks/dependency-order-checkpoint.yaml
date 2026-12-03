@@ -3,9 +3,6 @@ title: 'Dependency order: checkpoint'
 description: Explain a partial Kahn result, separating cycle members from the tasks they block.
 questions:
   - id: dep-exam-break-cycle
-    tags:
-      - graph
-      - queue
     prompt: |-
       Kahn's algorithm starts the queue with every node whose in-degree is 0. For `n = 6` and edges `(0, 1), (1, 2), (2, 1), (2, 3), (4, 5)`, where `(a, b)` means a comes before b, it returns `[0, 4, 5]`.
 
@@ -61,9 +58,6 @@ questions:
 
   - id: dep-exam-blocked-node
     format: tap-cell
-    tags:
-      - graph
-      - queue
     prompt: Kahn's algorithm returned only `[0, 1]` for this graph, where `(a, b)` means a comes before b. Tap the missing node that is not on a cycle.
     code: |-
       n = 5
@@ -86,9 +80,6 @@ questions:
         explanation: '`(2, 3)` and `(3, 2)` make 2 and 3 wait for each other, so 3 is on the cycle.'
 
   - id: dep-exam-cycle-check
-    tags:
-      - graph
-      - queue
     prompt: |-
       Kahn's algorithm below starts the queue with every node whose in-degree is 0. `popleft()` removes the item at the front of the queue, and `append` adds at the back. `start` is a copy of `indeg` taken before the loop. Which check, run after the loop, reports a cycle exactly when the graph has one?
 
@@ -154,9 +145,6 @@ questions:
         explanation: Node 0 has no prerequisite and is processed. Node 1 drops to 1 and waits for 2, which waits for 1. A free start node can hide a cycle further on.
 
   - id: dep-exam-finishable-tasks
-    tags:
-      - graph
-      - queue
     prompt: |-
       A team orders its tasks with Kahn's algorithm. Each pair `(a, b)` means a finishes before b starts:
 
@@ -214,7 +202,6 @@ questions:
 
   - id: dep-exam-final-counts
     heading: What counts are left?
-    tags: [graph, queue]
     prompt: |-
       Kahn's algorithm starts the queue with every node whose in-degree is 0 and repeats the lines below until the queue is empty. For `n = 6` and the edges `(0, 2), (1, 2), (2, 3), (3, 4), (4, 3), (3, 5), (4, 5)`, where `(a, b)` means a comes before b, `indeg[v]` starts as the number of edges that end at `v`, and `out[v]` lists the nodes `v` points to. What is `indeg` when the queue is empty?
 
@@ -292,7 +279,6 @@ questions:
 
   - id: dep-exam-debug-seed
     heading: Which call does it fail on?
-    tags: [graph, queue]
     prompt: |-
       A suggested solution should return the tasks `0` to `n - 1` in a topological order. When a cycle blocks some tasks, it should return only the tasks that can finish, in such an order. Each pair `(a, b)` means a comes before b.
 

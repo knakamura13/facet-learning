@@ -7,7 +7,6 @@ questions:
   - format: tap-cell
     id: evict-root-tap
     heading: Which score is evicted?
-    tags: [heap, python]
     workedExample: |-
       To keep the `k` largest scores of a long stream, you need not store the whole stream. Keep at
       most `k` scores in a min-heap. Its root, `h[0]`, is the smallest score kept, the weakest one,
@@ -55,7 +54,6 @@ questions:
   - format: step-trace
     id: capped-stream-trace
     heading: Follow the evictions
-    tags: [heap, python]
     workedExample: |-
       Consider `k = 2` and the stream `30, 10, 70, 20`. Each arrival is pushed first, and when
       `len(h) > k` the root, the smallest score held, is popped.
@@ -159,7 +157,6 @@ questions:
 
   - id: pop-condition-off-by-one
     heading: What does this print?
-    tags: [heap, python]
     workedExample: |-
       Consider keeping the `k = 2` largest of `4, 1, 7`. Each score is pushed, and a pop runs only
       once the heap holds `k + 1` scores, so that no pass ends with more than `k` kept.
@@ -245,7 +242,6 @@ questions:
 
   - id: replace-before-compare
     heading: What does this print?
-    tags: [heap, python]
     workedExample: |-
       Consider the heap `h = [5, 9]` and the arrival `x = 2`. `heapreplace(h, x)` pops the root
       first and then pushes `x`.
@@ -334,7 +330,6 @@ questions:
   - format: tap-cell
     id: keep-k-smallest
     heading: Which distance is evicted?
-    tags: [heap, python]
     workedExample: |-
       Consider keeping the 2 smallest of the distances `4, 7, 2`. Each distance `d` is pushed as
       `-d`, and `heappop` removes the smallest entry, so it removes the most negative one.
@@ -384,7 +379,6 @@ questions:
 
   - id: capped-cost
     heading: Which Big-O fits?
-    tags: [heap, complexity]
     workedExample: |-
       Consider a capped heap that keeps the 3 largest of 1,000 scores. Each arrival is pushed, and
       the root is popped when the heap holds more than 3, so it never holds more than 4 scores. A
@@ -468,7 +462,6 @@ questions:
 
   - id: top-frequent-evict
     heading: Which value is evicted?
-    tags: [heap, hash-map, python]
     workedExample: |-
       Top k frequent asks for the `k` values that appear most often. Count each value first, then
       keep a capped min-heap of `(count, value)` entries, so its root is the least frequent value
@@ -564,7 +557,6 @@ questions:
 
   - id: initial-heads
     heading: What does the heap start with?
-    tags: [heap, sorting]
     workedExample: |-
       Consider merging two sorted runs, `[5, 8]` and `[2, 9]`. In a sorted run, every value behind
       the front is at least as large as the front.
@@ -645,7 +637,6 @@ questions:
 
   - id: head-entry-shape
     heading: Which entry works?
-    tags: [heap, python]
     workedExample: |-
       Consider the entries `a = (3, 1, 0)`, `b = (3, 0, 2)` and `c = (2, 5, 1)`. Python compares
       tuples item by item from the left, and moves to the next item only on a tie.
@@ -731,7 +722,6 @@ questions:
 
   - id: replenish-which-run
     heading: Which entry is pushed?
-    tags: [heap, sorting]
     workedExample: |-
       Consider `runs[0] = [4, 5]` and `runs[1] = [1, 7]`, merged with a heap of
       `(value, run, index)` entries. The heap holds exactly one entry per run, that run's current
@@ -810,7 +800,6 @@ questions:
   - format: step-trace
     id: merge-heads-trace
     heading: Follow the merge
-    tags: [heap, python]
     workedExample: |-
       Consider `runs = [[10, 13], [7, 11, 15]]` and a heap of `(value, i, j)` entries that starts
       with each run's front. Each pass pops the smallest entry, prints its value, and pushes the
@@ -921,7 +910,6 @@ questions:
 
   - id: median-arrival-joins
     heading: Which heap does it join?
-    tags: [heap, python]
     workedExample: |-
       A running median is the median of every value read so far, given after each arrival. Two
       heaps keep it: `lo` holds the smaller half as a max-heap, its largest value at the root, by
@@ -1010,7 +998,6 @@ questions:
 
   - id: median-rebalance-moves
     heading: Which value moves?
-    tags: [heap, python]
     workedExample: |-
       After an arrival joins a heap, the halves are rebalanced so that their sizes differ by at most
       1, with `lo` keeping the extra value when the count is odd. Here `lo` stores `[-6, -1, -4]`,
@@ -1103,7 +1090,6 @@ questions:
   - format: step-trace
     id: median-trace
     heading: Follow the medians
-    tags: [heap, python]
     workedExample: |-
       Consider the stream `4, 10, 6`. Each arrival joins a heap, the halves are rebalanced, and the
       code prints `-lo[0]` when `lo` holds more values, otherwise the mean of `-lo[0]` and `hi[0]`.

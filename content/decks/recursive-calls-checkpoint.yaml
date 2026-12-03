@@ -5,7 +5,6 @@ heading: What does this do?
 
 questions:
   - id: checkpoint-halves-frames
-    tags: [recursion]
     prompt: |-
       A call is *live* from the moment it starts until it returns. Count the first call too.
 
@@ -89,7 +88,6 @@ questions:
           call make a chain of four.
 
   - id: checkpoint-step-three-stop
-    tags: [recursion]
     prompt: |-
       ```python
       def drop(n):
@@ -162,7 +160,6 @@ questions:
           again, and every later argument is lower still.
 
   - id: checkpoint-steps-frames
-    tags: [recursion]
     prompt: |-
       ```python
       def steps(n):
@@ -241,7 +238,6 @@ questions:
           and 2 halve, and 1 drops to 0.
 
   - id: checkpoint-halve-stops
-    tags: [recursion]
     prompt: |-
       ```python
       def halve(n):
@@ -313,7 +309,6 @@ questions:
 
   - id: checkpoint-debug-last-negative
     heading: Which call does it fail on?
-    tags: [recursion]
     prompt: |-
       A suggested `first_neg` should return the index of the first negative value in `nums`, or
       -1 when `nums` holds none. One detail is slightly off:

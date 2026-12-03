@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: checkpoint-repair-first-copy
     heading: Which fix works?
-    tags: [binary-search]
     prompt: |-
       `first_at_least` should return the first index with `a[i] >= x`, or `len(a)` if there is
       none.
@@ -91,7 +90,6 @@ questions:
 
   - id: checkpoint-repair-past-boundary
     heading: Which fix works?
-    tags: [binary-search]
     prompt: |-
       `first_greater` should return the first index with `a[i] > x`, or `len(a)` if there is
       none.
@@ -170,7 +168,6 @@ questions:
 
   - id: checkpoint-pick-boundary-loop
     heading: Which loop is correct?
-    tags: [binary-search]
     prompt: >-
       A sorted list `a` may hold copies of a value. You need the first index `i` with
       `a[i] >= x`, or `len(a)` when there is none, which is what `bisect_left(a, x)` returns. For
@@ -253,7 +250,6 @@ questions:
 
   - id: checkpoint-debug-contains
     heading: Which call does it fail on?
-    tags: [binary-search]
     prompt: |-
       A suggested solution checks whether the sorted list `a` holds `x`. `bisect_left(a, x)`
       returns the first index whose value is at least `x`, or `len(a)` when no value is. One line
@@ -337,7 +333,6 @@ questions:
 
   - id: checkpoint-count-in-range
     heading: Which expression counts the range?
-    tags: [binary-search]
     prompt: >-
       `a` is sorted and may hold copies. `bisect_left(a, x)` returns the first index with
       `a[i] >= x`, and `bisect_right(a, x)` the first index with `a[i] > x`, each `len(a)` when no
@@ -406,7 +401,6 @@ questions:
   - id: checkpoint-tap-returned-peak
     format: tap-cell
     heading: Which peak does it return?
-    tags: [binary-search]
     prompt: >-
       A peak is a value larger than each neighbor it has. In `nums`, neighbors always differ, and
       outside the list counts as lower than any value, so an end cell can be a peak. This list has
@@ -464,7 +458,6 @@ questions:
   - id: checkpoint-rotated-trace
     format: step-trace
     heading: Predict each step
-    tags: [binary-search]
     prompt: Predict each step of this search on a rotated list before it is shown.
     code: |
       def search(a, t):
@@ -567,7 +560,6 @@ questions:
 
   - id: checkpoint-strict-test
     heading: Which call shows the bug?
-    tags: [binary-search]
     prompt: |-
       This rotated search tests the left part with `<` instead of `<=`.
 
@@ -653,7 +645,6 @@ questions:
 
   - id: checkpoint-rotated-minimum
     heading: Which update finds the smallest value?
-    tags: [binary-search]
     prompt: |-
       `smallest` should return the index of the smallest value in a sorted list of distinct values
       that may have been rotated. For `[33, 40, 46, 9, 17, 25]` it returns 3.
@@ -730,7 +721,6 @@ questions:
 
   - id: checkpoint-pick-sorted-run
     heading: Which test picks the run?
-    tags: [binary-search]
     prompt: |-
       `a` is a sorted list of distinct values that may have been rotated: some values, possibly
       none, moved in order from its front to its back. So `a` is one sorted run from `k`, the
@@ -819,7 +809,6 @@ questions:
   - id: checkpoint-two-pass-drag
     format: drag-pointers
     heading: Where are the bounds after two passes?
-    tags: [binary-search]
     prompt: >-
       A search on a rotated sorted list of distinct values runs while `lo <= hi`. Each pass probes
       `mid = (lo + hi) // 2` and returns it if `a[mid] == t`. Otherwise it finds which part,
@@ -871,7 +860,6 @@ questions:
 
   - id: checkpoint-not-a-rotation
     heading: Which list is not a rotation?
-    tags: [binary-search]
     prompt: >-
       A rotated sorted list is a sorted list of distinct values with some values, possibly none,
       moved in order from its front to its back. Which of these lists cannot be one?

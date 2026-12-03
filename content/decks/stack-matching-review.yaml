@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: pop-order-review
     heading: What does this print?
-    tags: [stack, python]
     prompt: |-
       ```python
       stack = []
@@ -85,7 +84,6 @@ questions:
   - format: tap-cell
     id: top-after-pops-review
     heading: Which cell is on top?
-    tags: [stack, python]
     prompt: The cells show `stack` before these lines run. Which cell holds the top of the stack after them?
     code: |
       stack = [3, 8, 5]
@@ -113,7 +111,6 @@ questions:
   - format: tap-cell
     id: empty-pop-review
     heading: Where does it fail?
-    tags: [stack, python]
     prompt: >-
       This version pops without testing for an empty stack first. Tap the character of `s` that
       makes the call fail with `IndexError`.
@@ -154,7 +151,6 @@ questions:
 
   - id: peek-vs-pop-review
     heading: What does this print?
-    tags: [stack, python]
     prompt: |-
       ```python
       stack = ['{', '[']
@@ -211,7 +207,6 @@ questions:
   - format: tap-cell
     id: which-opener-review
     heading: Which opener does it pop?
-    tags: [stack, python]
     prompt: '`balanced` runs on `([]{()})`. Which opener does the `}` at index 6 pop? Tap it.'
     code: |
       PAIRS = {')': '(', ']': '[', '}': '{'}
@@ -257,7 +252,6 @@ questions:
 
   - id: wrong-type-review
     heading: What does this return?
-    tags: [stack, python]
     prompt: |-
       ```python
       PAIRS = {')': '(', ']': '[', '}': '{'}
@@ -321,7 +315,6 @@ questions:
   - format: drag-pointers
     id: crossed-drag-review
     heading: Where does the check fail?
-    tags: [stack, python]
     prompt: >-
       `balanced('(()[)]')` returns `False` inside the loop. Drag `i` to the character where it
       returns, and drag `top` to the opener that character popped.
@@ -372,7 +365,6 @@ questions:
 
   - id: rpn-operand-order-review
     heading: What does this return?
-    tags: [stack, python]
     prompt: |-
       In reverse Polish notation each operator comes after its two numbers, so `7 3 -` means
       `7 - 3`. `rpn` uses a list as a stack, and `//` divides and rounds down. Every division in
@@ -446,7 +438,6 @@ questions:
 
   - id: simplify-path-review
     heading: What does this return?
-    tags: [stack, python]
     prompt: |-
       A folder path is simplified piece by piece: `..` goes up one folder, and `.` or an empty
       piece stays put. `path.split('/')` cuts a string at every `/`, so a slash at the start or two
@@ -532,7 +523,6 @@ questions:
 
   - id: leftover-review
     heading: What is left?
-    tags: [stack, python]
     prompt: |-
       ```python
       PAIRS = {')': '(', ']': '[', '}': '{'}
@@ -596,7 +586,6 @@ questions:
 
   - id: leftover-order-review
     heading: What does this print?
-    tags: [stack, python]
     prompt: |-
       ```python
       PAIRS = {')': '(', ']': '[', '}': '{'}
@@ -681,7 +670,6 @@ questions:
   - format: tap-cell
     id: final-top-review
     heading: Which opener is on top?
-    tags: [stack, python]
     prompt: >-
       `balanced('[{}(()')` reads every character and returns `False` at its last line. Tap the
       opener on top of the stack at that point.

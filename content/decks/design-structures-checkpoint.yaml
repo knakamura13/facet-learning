@@ -6,7 +6,6 @@ heading: Which design meets the costs?
 questions:
   - id: checkpoint-lru-pair
     heading: Which design meets every cost?
-    tags: [hash-map, linked-list, complexity]
     prompt: >-
       A cache must look up a key and store a key, each in O(1) on average, and every lookup or
       store counts as a use of that key. When it is full, it must evict the least recently used key
@@ -78,7 +77,6 @@ questions:
 
   - id: checkpoint-random-set
     heading: Which design meets every cost?
-    tags: [hash-map, complexity, python]
     prompt: >-
       A set of numbers must add a number, remove a number and return a random member, each in O(1)
       on average. `random.choice(seq)` picks a random item of a list in O(1), but it cannot take a
@@ -150,7 +148,6 @@ questions:
 
   - id: checkpoint-min-queue-design
     heading: Which design meets every cost?
-    tags: [stack, queue, complexity]
     prompt: >-
       A queue must push, pop the oldest item, and report its smallest value, each in amortized
       O(1). Which design meets every cost?
@@ -224,7 +221,6 @@ questions:
 
   - id: checkpoint-debug-transfer
     heading: Which run does it fail on?
-    tags: [stack, queue, python]
     prompt: |-
       A suggested queue built from two stacks should return items first in, first out. One detail
       is slightly off:
@@ -307,7 +303,6 @@ questions:
 
   - id: checkpoint-first-unique-design
     heading: Which design meets every cost?
-    tags: [hash-map, complexity]
     prompt: >-
       A stream takes in items one at a time and must report the earliest item that has arrived
       exactly once so far. Adding an item and reporting must each cost O(1) on average. A set or a
@@ -384,7 +379,6 @@ questions:
 
   - id: checkpoint-newest-item
     heading: Which expression reads the newest item?
-    tags: [stack, queue, python]
     prompt: >-
       A queue is built from two stacks, `inbox` and `outbox`, Python lists used only at their ends.
       `push` appends to `inbox`. `pop` returns `outbox.pop()`, and before that it may move every
@@ -459,7 +453,6 @@ questions:
 
   - id: checkpoint-token-expiry
     heading: Which tokens are live?
-    tags: [hash-map]
     prompt: >-
       A session store keeps `expires`, a dict from each token to the time it expires. A token is
       live at time `t` while `expires[tok] > t`. `issue(tok, t)` sets `expires[tok]` to `t + 5`.

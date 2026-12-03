@@ -7,7 +7,6 @@ questions:
   - id: max-reads-every-cell-review
     format: tap-cell
     heading: Tap the cell
-    tags: [complexity, python]
     prompt: Tap the **last** cell that `max(temps)` reads.
     code: |
       temps = [12, 19, 15, 8, 11]
@@ -35,7 +34,6 @@ questions:
   - id: in-stops-at-match-review
     format: tap-cell
     heading: Tap the cell
-    tags: [complexity, python]
     prompt: Tap the **last** cell that `6 in nums` reads.
     code: |
       nums = [4, 9, 6, 3, 6, 1, 7]
@@ -68,7 +66,6 @@ questions:
 
   - id: which-does-not-copy-review
     heading: Which line stays cheap?
-    tags: [complexity, python]
     prompt: >-
       `nums` is a list of `n` numbers. Which line does the same small amount of work however
       large `n` is?
@@ -138,7 +135,6 @@ questions:
   - id: prefix-copy-span-review
     format: drag-pointers
     heading: Mark the copied cells
-    tags: [complexity, python]
     prompt: >-
       On the pass with `i` at 4, `nums[:i]` builds a new list. Drag `first` and `last` onto the
       first and last cells it copies.
@@ -174,7 +170,6 @@ questions:
 
   - id: set-header-once-review
     heading: How many times does it run?
-    tags: [complexity, python]
     prompt: |-
       ```python
       word = "cocoa"
@@ -232,7 +227,6 @@ questions:
   - id: trace-index-lookups-review
     format: step-trace
     heading: Count the hidden reads
-    tags: [complexity, python]
     prompt: >-
       `names.index(x)` reads from the front until it finds `x`, so it reads `i + 1` cells, and
       `reads` adds them up. The row shows `names`. Predict each step before it is shown.
@@ -306,7 +300,6 @@ questions:
 
   - id: min-in-comprehension-review
     heading: How many times does it run?
-    tags: [complexity, python]
     prompt: |-
       ```python
       nums = [7, 3, 9, 3, 8, 5]
@@ -376,7 +369,6 @@ questions:
 
   - id: hoist-max-review
     heading: Which change keeps the output?
-    tags: [complexity, python]
     prompt: |-
       `names` and `scores` have the same length, and `scores` is never empty.
 
@@ -455,7 +447,6 @@ questions:
 
   - id: running-min-review
     heading: Which change keeps the output?
-    tags: [complexity, python]
     prompt: |-
       `prices[i]` is a price on day `i`, and `prices` is never empty. The function returns the best
       profit from one buy and one later sell, or 0 if none is positive.
@@ -535,7 +526,6 @@ questions:
 
   - id: dominant-insert-review
     heading: Which line dominates?
-    tags: [complexity, python]
     prompt: |-
       ```python
       def newest_first(words):
@@ -610,7 +600,6 @@ questions:
 
   - id: copied-cells-total-review
     heading: How many cells are copied?
-    tags: [complexity, python, recursion]
     prompt: |-
       ```python
       def sum_back(nums):

@@ -6,7 +6,6 @@ heading: What does the weighted search do?
 questions:
   - id: wp-cheapest-route
     heading: Which route is cheapest?
-    tags: [graph]
     workedExample: |-
       In a weighted graph each edge has a cost, its weight, and a route costs the sum of its
       weights. BFS counts edges, so it finds a route with the fewest edges, which need not be the
@@ -98,7 +97,6 @@ questions:
   - format: tap-cell
     id: wp-tap-costliest
     heading: Which node costs the most?
-    tags: [graph]
     workedExample: |-
       Consider one-way edges `S -> X` costing 5, `S -> Y` costing 1 and `Y -> X` costing 1. A node's
       cost from `S` is the total of its cheapest route.
@@ -143,7 +141,6 @@ questions:
 
   - id: wp-relax-no-gain
     heading: What does one relaxation change?
-    tags: [graph, python]
     workedExample: |-
       Relaxing an edge `u -> v` with weight `w` checks `dist[u] + w < dist[v]`. Consider
       `dist[u] = 6`, `w = 1` and `dist[v] = 10`.
@@ -235,7 +232,6 @@ questions:
   - format: step-trace
     id: wp-bellman-pass-trace
     heading: Follow one pass over the edges
-    tags: [graph, python]
     workedExample: |-
       Consider `edges = [("X", "Y", 2), ("S", "X", 1)]` and `dist` with `S` at 0 and `X` and `Y` at
       `inf`. One pass relaxes every edge once, in list order.
@@ -348,7 +344,6 @@ questions:
 
   - id: wp-k-stops-copy
     heading: What is the cheapest cost within one stop?
-    tags: [graph, python]
     workedExample: |-
       Consider `edges = [("S", "X", 2), ("X", "Y", 3)]` with `k = 0`, so no stop is allowed, and
       `dist` with `S` at 0 and `X` and `Y` at `inf`. The loop runs `k + 1` passes, which is 1.
@@ -432,7 +427,6 @@ questions:
 
   - id: wp-passes-needed
     heading: How many passes does the route need?
-    tags: [graph, python]
     workedExample: |-
       Consider `edges = [("S", "P", 2), ("Q", "R", 1), ("P", "Q", 3)]`, with `dist` at 0 for `S`
       and `inf` for `P`, `Q` and `R`. The cheapest route to `R` is `S -> P -> Q -> R`, and each
@@ -529,7 +523,6 @@ questions:
 
   - id: wp-negative-cycle-pass
     heading: When does pass V still lower a distance?
-    tags: [graph, python]
     workedExample: |-
       Consider a cycle `X -> Y -> X` with weights 3 and -1, and a route that reaches `X` for 5. A
       route can go round a cycle and come back to the node it left.
@@ -628,7 +621,6 @@ questions:
 
   - id: wp-record-prev
     heading: Which route does `prev` rebuild?
-    tags: [graph, python]
     workedExample: |-
       Consider one pass over `edges = [("S", "X", 6), ("S", "Y", 2), ("Y", "X", 3), ("X", "Y", 1)]`,
       starting with `S` at 0 and the rest at `inf`. A relaxation that lowers `dist[v]` also sets
@@ -727,7 +719,6 @@ questions:
   - format: tap-cell
     id: wp-pop-smallest-final
     heading: Which distance is already final?
-    tags: [graph, heap, python]
     workedExample: |-
       No weight is negative. `S` is done, with its edges `S -> X` 3 and `S -> Y` 6 relaxed, so
       `dist = {"S": 0, "X": 3, "Y": 6}` and the heap holds `(3, "X")` and `(6, "Y")`. The only
@@ -777,7 +768,6 @@ questions:
   - format: step-trace
     id: wp-dijkstra-pop-trace
     heading: Follow the pops
-    tags: [graph, heap, python]
     workedExample: |-
       Consider `graph = {"S": [("X", 4), ("Y", 1)], "Y": [("X", 1)], "X": []}`, with the heap
       starting as `[(0, "S")]`. Each pop takes the smallest entry.
@@ -892,7 +882,6 @@ questions:
   - format: tap-cell
     id: wp-tap-finalize-next
     heading: Which node is final next?
-    tags: [graph, heap, python]
     workedExample: |-
       No weight is negative. `S`, `Y` and `X` are done, `dist = {"S": 0, "Y": 1, "X": 2, "Z": 4}`,
       and `heap = [(4, "Z"), (6, "X")]`. The `(6, "X")` entry was pushed before `Y` found a cheaper
@@ -939,7 +928,6 @@ questions:
 
   - id: wp-negative-early-final
     heading: When is finalizing unsafe?
-    tags: [graph, heap, greedy]
     workedExample: |-
       Run the question's version from `S` on one-way edges `S -> X` 2, `S -> Y` 5 and `Y -> X` 1. It
       never changes a node once it is done.

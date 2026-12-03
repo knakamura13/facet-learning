@@ -3,8 +3,6 @@ title: 'Connectivity: review'
 description: Recall adjacency lists, component counts, and union-find roots on fresh graphs.
 questions:
   - id: connectivity-review-edges-from-adj
-    tags:
-      - graph
     prompt: |-
       This adjacency list was built from an undirected edge list, writing each edge into both lists. Which edge list produced it?
 
@@ -56,9 +54,6 @@ questions:
           edge between 1 and 3 must be in the list.
 
   - id: connectivity-review-dict-keys
-    tags:
-      - graph
-      - python
     prompt: >-
       A graph has `n = 6` nodes, numbered 0 to 5. The edges `(0, 1), (1, 2), (3, 4)` are added to
       `adj = defaultdict(list)`, appending each in both directions. What is `len(adj)`?
@@ -110,8 +105,6 @@ questions:
 
   - id: connectivity-review-third-start
     format: tap-cell
-    tags:
-      - graph
     prompt: >-
       The graph has 7 nodes and the edges `(0, 4), (4, 6), (1, 2), (3, 5)`. The loop starts a search
       at each unseen node in order. Tap the node where the third search starts.
@@ -142,8 +135,6 @@ questions:
         explanation: Node 6 is reached through 4, so the first search marked it.
 
   - id: connectivity-review-cycle-count
-    tags:
-      - graph
     prompt: >-
       A graph has 7 nodes, numbered 0 to 6, and the undirected edges `(0, 1), (1, 2), (2, 0), (3, 4)`.
       Nodes 5 and 6 have no edges. How many connected components does it have?
@@ -194,8 +185,6 @@ questions:
 
   - id: connectivity-review-find-trace
     format: step-trace
-    tags:
-      - graph
     prompt: >-
       Each cell holds that node's parent, and a root is its own parent. Trace `find(3)` one loop
       pass at a time.
@@ -253,8 +242,6 @@ questions:
         correct: zero
 
   - id: connectivity-review-same-root
-    tags:
-      - graph
     prompt: |-
       Union-find holds `parent = [2, 2, 2, 0, 5, 5, 3]`, where a root is its own parent. Are nodes 1 and 6 in the same set?
     options:
@@ -302,8 +289,6 @@ questions:
           a cell holds its own index.
 
   - id: connectivity-review-union-wrong-cell
-    tags:
-      - graph
     prompt: |-
       This union writes the parent of `a` itself instead of its root. Three nodes start as their own roots. What does the last line print?
 
@@ -363,8 +348,6 @@ questions:
           root, whose old value pointed at itself.
 
   - id: connectivity-review-union-count
-    tags:
-      - graph
     prompt: >-
       Union-find starts with `count = 6`, one set per node, and subtracts 1 each time `union` joins
       two different roots. The edges are `(0, 1), (1, 2), (2, 0), (3, 4)`. What is `count` at the end?
@@ -415,8 +398,6 @@ questions:
 
   - id: connectivity-review-redundant-link
     format: tap-cell
-    tags:
-      - graph
     prompt: >-
       Links arrive in this order, and union-find checks `find(a) == find(b)` before it merges.
       Tap the first link whose ends already share a root.
@@ -447,8 +428,6 @@ questions:
           Nodes 3 and 4 have not been linked to anything. Their roots differ, so this link merges.
 
   - id: connectivity-review-answer-in-time
-    tags:
-      - graph
     prompt: |-
       Events arrive in order, and each `same` is answered when it arrives. What are the two answers?
 
@@ -505,8 +484,6 @@ questions:
 
   - id: connectivity-review-union-by-size
     format: tap-cell
-    tags:
-      - graph
     prompt: >-
       This union by size holds three sets: {0, 2, 5} with root 2, {1, 3} with root 3, and {4, 6}
       with root 6. `size[r]` counts the nodes in the set whose root is `r`, and the code reads it

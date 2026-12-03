@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: checkpoint-pick-balanced
     heading: Which one is balanced?
-    tags: [stack, python]
     prompt: |-
       ```python
       PAIRS = {')': '(', ']': '[', '}': '{'}
@@ -81,7 +80,6 @@ questions:
 
   - id: checkpoint-batch
     heading: What does this print?
-    tags: [stack, python]
     prompt: |-
       ```python
       PAIRS = {')': '(', ']': '[', '}': '{'}
@@ -141,7 +139,6 @@ questions:
 
   - id: checkpoint-complete
     heading: What does this print?
-    tags: [stack, python]
     prompt: |-
       ```python
       CLOSE = {'(': ')', '[': ']', '{': '}'}
@@ -219,7 +216,6 @@ questions:
 
   - id: checkpoint-skip-bug
     heading: What does this print?
-    tags: [stack, python]
     prompt: |-
       ```python
       PAIRS = {')': '(', ']': '[', '}': '{'}
@@ -299,7 +295,6 @@ questions:
 
   - id: checkpoint-one-kind-counter
     heading: Which counter rule works?
-    tags: [stack, python]
     prompt: >-
       A string holds only `(` and `)`. Instead of a stack, a check keeps one number, `depth`, that
       goes up by 1 for each `(` and down by 1 for each `)`. Which rule makes it give the same
@@ -366,7 +361,6 @@ questions:
 
   - id: checkpoint-debug-pop-front
     heading: Which call does it fail on?
-    tags: [stack, python]
     prompt: |-
       A suggested balance check should return `True` exactly when every closer matches the most
       recent unclosed opener of its own type and nothing is left open. `stack.pop(0)` removes and

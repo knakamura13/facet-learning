@@ -7,7 +7,6 @@ questions:
   - id: tries-review-stop-tap
     format: tap-cell
     heading: Where does the search stop?
-    tags: [tree, hash-map]
     prompt: |-
       The trie holds `"pin"`, `"pit"`, `"pen"` and `"top"`. The cells list its nodes level by
       level, root first, each labeled by the prefix it spells. Tap the node `node` refers to when
@@ -54,7 +53,6 @@ questions:
 
   - id: tries-review-word-inside
     heading: What do the searches return?
-    tags: [tree, hash-map]
     prompt: |-
       `root = TrieNode()`, then `insert(root, "panel")` runs, then `insert(root, "pan")`. `insert`
       sets `is_word = True` on the node where its word ends, and `search` returns `node.is_word`
@@ -102,7 +100,6 @@ questions:
 
   - id: tries-review-prefix-or-word
     heading: Which call returns True?
-    tags: [tree, hash-map]
     prompt: |-
       The trie holds only `"stone"`. `starts_with` follows one link per letter and returns `True`
       once every letter is found. `search` follows the same links but returns `node.is_word` at
@@ -164,7 +161,6 @@ questions:
 
   - id: tries-review-new-nodes
     heading: How many nodes does it add?
-    tags: [tree, hash-map]
     prompt: |-
       The trie holds `"tram"` and `"trap"`. `insert` makes a new node only for a letter that is not
       yet a key of the node it is on. How many new nodes does `insert(root, "trip")` make?
@@ -224,7 +220,6 @@ questions:
 
   - id: tries-review-total-nodes
     heading: How many nodes in all?
-    tags: [tree, hash-map]
     prompt: |-
       `root = TrieNode()`, then `insert` runs for `"bed"`, `"bee"`, `"be"`, `"bet"` and `"a"`, in
       that order. `insert` makes a new node only for a letter that is not yet a key of the node it
@@ -285,7 +280,6 @@ questions:
 
   - id: tries-review-lookup-count
     heading: How many key tests?
-    tags: [tree, hash-map, complexity]
     prompt: |-
       A trie holds 200,000 words, and `starts_with(root, "inter")` returns `True`. How many times
       does it test `ch not in node.children`?

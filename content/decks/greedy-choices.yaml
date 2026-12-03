@@ -7,7 +7,6 @@ questions:
   - id: greedy-trace-change
     format: step-trace
     heading: Predict each step
-    tags: [greedy, python]
     workedExample: |-
       A greedy algorithm applies one local rule at each step: take what looks best right now, and
       never take a choice back. This path names the rule a greedy loop applies, finds inputs that
@@ -109,7 +108,6 @@ questions:
   - id: greedy-farthest-reach
     format: tap-cell
     heading: Tap where it stops
-    tags: [greedy, arrays-strings]
     workedExample: |-
       Consider `nums = [1, 2, 0, 0, 1]`, where `nums[i]` is the longest jump from index `i`. The
       loop keeps `reach`, the farthest index that any index so far can jump to, and stops at the
@@ -172,7 +170,6 @@ questions:
   - id: greedy-restart-station
     format: tap-cell
     heading: Tap the start
-    tags: [greedy, arrays-strings]
     workedExample: |-
       Consider `net = [-2, 3, -4, 4]` in a circle. A start fails if the tank goes below 0 on the way
       round, and the values add up to 1, so some start works.
@@ -241,7 +238,6 @@ questions:
 
   - id: greedy-rule-for-goal
     heading: Which rule fits the goal?
-    tags: [greedy, sorting]
     workedExample: |-
       Consider picking 3 of `[8, 2, 9, 4, 7]` for the largest sum, with the rule "take the largest
       number left".
@@ -298,7 +294,6 @@ questions:
 
   - id: greedy-name-the-rule
     heading: Which rule is it?
-    tags: [greedy, sorting, python]
     workedExample: |-
       Consider orders written as `(cost, price)` pairs and a loop that runs
       `for cost, price in sorted(orders, key=lambda o: o[1] - o[0], reverse=True)`. A loop that
@@ -382,7 +377,6 @@ questions:
   - id: greedy-tap-failing-amount
     format: tap-cell
     heading: Tap the amount that breaks the rule
-    tags: [greedy]
     workedExample: |-
       Consider coins `[4, 3, 1]`, 6 owed, and the rule "take the largest coin that fits". One amount
       that the rule pays with more coins than needed shows the rule is not safe.
@@ -422,7 +416,6 @@ questions:
 
   - id: greedy-packing-counterexample
     heading: Which input breaks the rule?
-    tags: [greedy, sorting]
     workedExample: |-
       Consider a 10 kg box, items of `[6, 5, 5]` kg, and the rule "pack the heaviest item that still
       fits". A list breaks the rule when some other packing holds more weight.
@@ -487,7 +480,6 @@ questions:
 
   - id: greedy-split-or-whole
     heading: Which fact makes it safe?
-    tags: [greedy]
     workedExample: |-
       Consider coins `[8, 4, 2, 1]`, 14 owed, and the rule "take the largest coin that fits". Each
       coin is worth exactly two of the coin below it.
@@ -559,7 +551,6 @@ questions:
 
   - id: greedy-at-least-target
     heading: Which fact makes it safe?
-    tags: [greedy, sorting]
     workedExample: |-
       Consider a budget of 10, gift prices `[6, 2, 5, 3]`, and the rule "buy the cheapest gift left
       while it fits". Every gift adds the same 1 to the count.

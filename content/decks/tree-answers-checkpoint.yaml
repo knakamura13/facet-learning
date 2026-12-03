@@ -6,7 +6,6 @@ heading: Answer from the subtrees
 questions:
   - id: tree-answers-exam-subtree
     heading: Which line completes it?
-    tags: [tree, recursion]
     prompt: |-
       `sub` occurs in `root` when some node of `root`, together with every node below it, has the
       same shape and values as `sub`. `contains` should check that, using `same`, which returns
@@ -88,7 +87,6 @@ questions:
 
   - id: tree-answers-exam-mirror-copy
     heading: Which tree passes?
-    tags: [tree, recursion]
     prompt: |-
       `a` and `b` are two separate copies of the same tree. `invert(b)` mirrors `b` left to right,
       swapping every node's children, and returns it. `same` returns `True` when two trees have the
@@ -156,7 +154,6 @@ questions:
 
   - id: tree-answers-exam-path-numbers
     heading: What does it return?
-    tags: [tree, dfs, recursion]
     prompt: |-
       Each root-to-leaf path spells a number, one digit per node with the root first: the path 4, 0,
       9 would spell 409. `total(root, 0)` adds up the numbers of every root-to-leaf path.
@@ -236,7 +233,6 @@ questions:
 
   - id: tree-answers-exam-debug-good
     heading: Which tree gets a wrong count?
-    tags: [tree, dfs, recursion]
     prompt: |-
       A node is good when no node on the path from the root down to it holds a larger value. A
       suggested solution should count the good nodes, starting with `count_good(root, root.val)`.
@@ -312,7 +308,6 @@ questions:
   - id: tree-answers-exam-passed-up
     format: tap-cell
     heading: Which node comes back?
-    tags: [tree, dfs, recursion]
     prompt: |-
       An ancestor of a node is any node on the path from the root down to it, the node itself
       included. `lca` returns the lowest common ancestor of two nodes, the lowest node that is an
@@ -373,7 +368,6 @@ questions:
 
   - id: tree-answers-exam-unvisited
     heading: How many calls find something?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `lca(root, 'Q', 'S')` runs on the tree below. Values are distinct and both targets are in the
       tree.

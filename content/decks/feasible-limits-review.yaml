@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: count-sessions-review
     heading: How many sessions?
-    tags: [binary-search, greedy]
     prompt: |-
       ```python
       def sessions(sizes, x):
@@ -68,7 +67,6 @@ questions:
 
   - id: oversize-file-review
     heading: Is this limit feasible?
-    tags: [binary-search, greedy]
     prompt: >-
       `sizes = [3, 4, 15, 2, 6]` and `d = 3`. The `sessions` pass (a session closes when the next
       file would push its load over `x`) returns 3 for `x = 14`. What should a correct
@@ -119,7 +117,6 @@ questions:
 
   - id: smaller-limit-review
     heading: What follows from one result?
-    tags: [binary-search]
     prompt: >-
       For some list and `d = 3`, `sessions(sizes, 21)` returns 4. Without running it, what can you
       say about the limit 19?
@@ -170,7 +167,6 @@ questions:
 
   - id: answer-window-review
     heading: Which limits are still possible?
-    tags: [binary-search]
     prompt: >-
       `sizes` and `d` are fixed. So far the limit 12 fails and the limit 17 is feasible. Which limits
       could still be the smallest feasible limit?
@@ -238,7 +234,6 @@ questions:
   - id: skip-past-d-review
     format: tap-cell
     heading: Tap the smallest feasible limit
-    tags: [binary-search]
     prompt: "`needs[i]` is the number of sessions at limit `9 + i`, and `d = 4`. Tap the entry for the smallest feasible limit."
     code: |
       sizes = [3, 9, 3, 2, 7, 5]
@@ -276,7 +271,6 @@ questions:
 
   - id: prove-smallest-review
     heading: Which fact proves it?
-    tags: [binary-search]
     prompt: >-
       `sizes = [7, 3, 4, 8, 2, 5]` and `d = 3`. The pass at 12 packs [7, 3], [4, 8] and [2, 5], so
       12 is feasible. Which one more fact proves that 12 is the smallest feasible limit?
@@ -343,7 +337,6 @@ questions:
 
   - id: lower-bound-review
     heading: Which `lo` is safe?
-    tags: [binary-search]
     prompt: |-
       `sessions` never compares a single file with `x`, so a file larger than `x` is admitted and
       counted anyway. Which start for `lo` keeps this search right for every list? For
@@ -408,7 +401,6 @@ questions:
   - id: failing-probe-review
     format: drag-pointers
     heading: Place the bounds
-    tags: [binary-search]
     prompt: >-
       The cells are the candidate limits 30 to 37. The first probe fails: `sessions(sizes, 33)` is
       more than `d`. Drag `lo` and `hi` to where they sit after this pass.
@@ -451,7 +443,6 @@ questions:
   - id: unprobed-top-review
     format: step-trace
     heading: Predict each step
-    tags: [binary-search]
     prompt: >-
       With `d = 1`, only a limit that holds every file at once is feasible. The cells are the limits from
       `max(sizes)` to `sum(sizes)`. Predict each step before it is shown.
@@ -526,7 +517,6 @@ questions:
 
   - id: range-doubles-review
     heading: How many reads?
-    tags: [binary-search, complexity]
     prompt: >-
       A search over 1,024 candidate limits on `n = 2,000` sizes makes 10 probes. Each `sessions`
       pass reads all 2,000 sizes, so the search makes 20,000 reads. If the range grows to 2,048
@@ -592,7 +582,6 @@ questions:
 
   - id: fewer-than-d-review
     heading: Which fix works?
-    tags: [binary-search]
     prompt: |-
       ```python
       def smallest_limit(sizes, d):

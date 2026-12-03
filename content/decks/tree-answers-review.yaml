@@ -7,7 +7,6 @@ questions:
   - id: tree-answers-review-invert-tap
     format: tap-cell
     heading: Where does the node land?
-    tags: [tree, recursion]
     prompt: |-
       `invert(root)` mirrors the tree below left to right, where `root` is P: every node's two
       children trade places. Tap the node that `root.left.right` names afterward.
@@ -52,7 +51,6 @@ questions:
 
   - id: tree-answers-review-same-shape
     heading: Are they the same tree?
-    tags: [tree, recursion]
     prompt: |-
       Both trees hold the values 1 and 2. In `p`, 2 is the left child of 1; in `q`, it is the right
       child.
@@ -113,7 +111,6 @@ questions:
 
   - id: tree-answers-review-leaf-target
     heading: What does the leaf receive?
-    tags: [tree, recursion]
     prompt: |-
       `has_path_sum(root, 10)` runs on the tree below. Each call subtracts its own value and passes
       what is left down to its children.
@@ -194,7 +191,6 @@ questions:
   - id: tree-answers-review-lca-tap
     format: tap-cell
     heading: Which node is the answer?
-    tags: [tree, dfs, recursion]
     prompt: |-
       An ancestor of a node is any node on the path from the root down to it, the node itself
       included. `lca` returns the lowest common ancestor of two nodes, the lowest node that is an
@@ -249,7 +245,6 @@ questions:
   - id: tree-answers-review-ancestor-tap
     format: tap-cell
     heading: Which node is the answer?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `lca(root, 'C', 'F')` runs on the tree below. F is below C. Tap the node it returns.
 

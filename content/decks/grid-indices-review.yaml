@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: flat-index-review
     heading: Which cell is it?
-    tags: [grid, arrays-strings]
     prompt: >-
       `flat` stores a grid of 3 rows and 5 columns in one list, row by row: row 0 first, then
       row 1, then row 2. Which cell of the grid is `flat[13]`?
@@ -75,7 +74,6 @@ questions:
 
   - id: column-sum-review
     heading: What happens?
-    tags: [grid, arrays-strings]
     prompt: |-
       This loop is meant to add up column 1 of `grid`.
 
@@ -136,7 +134,6 @@ questions:
 
   - id: turn-corner-review
     heading: Where does it land?
-    tags: [grid, arrays-strings]
     prompt: >-
       A clockwise quarter turn of a 3 by 3 grid moves the top row to the right column, read
       from top to bottom. Where does the value at row 2, column 0 land?
@@ -206,7 +203,6 @@ questions:
 
   - id: transpose-count-review
     heading: How many swaps?
-    tags: [grid, arrays-strings]
     prompt: |-
       This transpose works in place. `m` has 4 rows of 4 cells.
 
@@ -286,7 +282,6 @@ questions:
   - format: step-trace
     id: spiral-tall-review
     heading: Follow the bounds
-    tags: [grid, arrays-strings]
     prompt: >-
       Each row of `grid` is a string, so `grid[r][c]` is one letter. `range(a, b, -1)` counts
       down from `a` and stops before `b`. The trace starts after line 8 of the first pass: the

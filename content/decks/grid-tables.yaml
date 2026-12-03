@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: grid-incoming-three-moves
     heading: Which cells feed this one?
-    tags: [dp, grid]
     workedExample: |-
       A grid table keeps one entry per cell: `ways[r][c]` is the entry for row `r`, counted from 0
       at the top, and column `c`, counted from 0 at the left. A walker starts at `(0, 0)` and moves
@@ -83,7 +82,6 @@ questions:
   - id: grid-tap-down-left-source
     format: tap-cell
     heading: Which cell steps in?
-    tags: [dp, grid]
     workedExample: |-
       Consider a walker who moves one cell down, or one cell diagonally down and to the *right*,
       from `(r, c)` to `(r+1, c+1)`. The cells that step into `(2, 3)` are found by undoing each
@@ -131,7 +129,6 @@ questions:
 
   - id: grid-fill-order-left-moves
     heading: Which loop order works?
-    tags: [dp, grid]
     workedExample: |-
       Consider a right-and-down grid, where `ways[r][c]` reads the cell above, `(r-1, c)`, and the
       cell to its left, `(r, c-1)`. A loop order works when it fills every cell after the cells it
@@ -208,7 +205,6 @@ questions:
   - id: grid-tap-first-wrong-edge
     format: tap-cell
     heading: Which count is wrong?
-    tags: [dp, grid]
     workedExample: |-
       Consider an open grid with 4 columns, where the walker starts at `(0, 0)` and moves right or
       down. A cell's count is the number of paths from the start that end there.
@@ -259,7 +255,6 @@ questions:
 
   - id: grid-blocked-cost-value
     heading: What does a blocked cell hold?
-    tags: [dp, grid]
     workedExample: |-
       Consider a path count on a grid with 2 rows and 3 columns, moving right or down, where
       `(1, 1)` is blocked. Each open cell adds the counts of the cell above and the cell to its
@@ -343,7 +338,6 @@ questions:
   - id: grid-trace-row-fill
     format: step-trace
     heading: Predict each step
-    tags: [dp, grid, python]
     workedExample: |-
       Consider a row filled from `above = [1, 3, 0, 2]`, the counts for the row above, where only
       `row[2]` is blocked. An open cell gets the cell above plus the cell to its left, with a
@@ -460,7 +454,6 @@ questions:
 
   - id: grid-interior-min-cell
     heading: What goes in the cell?
-    tags: [dp, grid]
     workedExample: |-
       Consider a cell `(r, c)` that costs 2, with the total 10 in the cell above and 7 in the cell
       to its left. The walker moves right or down and pays every cell it stands on.

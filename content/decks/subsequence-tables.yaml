@@ -6,7 +6,6 @@ heading: What does the table hold?
 questions:
   - id: subsequence-not-substring
     heading: Which one fits?
-    tags: [arrays-strings]
     workedExample: |-
       This path fills a dynamic programming table that compares two strings, and first it settles
       what the two strings may share. A **substring** is letters that sit next to each other. A
@@ -87,7 +86,6 @@ questions:
 
   - id: run-or-gaps
     heading: Which length does the task want?
-    tags: [dp, arrays-strings]
     workedExample: |-
       Consider `pilot` and `plot`. A common substring must sit letter by letter in both words, and
       a common subsequence only has to keep its order in both.
@@ -158,7 +156,6 @@ questions:
 
   - id: cell-covers-prefixes
     heading: Which prefixes does the cell cover?
-    tags: [dp, arrays-strings]
     workedExample: |-
       Consider `a = "dog"` and `b = "go"`. The table has one row for each prefix length of `a`, from
       0 to 3, and one column for each prefix length of `b`, from 0 to 2.
@@ -230,7 +227,6 @@ questions:
   - id: prefix-letter-tap
     format: tap-cell
     heading: Which letter does the row compare?
-    tags: [dp, arrays-strings]
     workedExample: |-
       Consider `a = "bead"` and `b = "dab"`, where `dp[i][j]` covers the prefixes `a[:i]` and
       `b[:j]` and compares their last letters.
@@ -274,7 +270,6 @@ questions:
 
   - id: match-uses-diagonal
     heading: What does the match cell hold?
-    tags: [dp]
     workedExample: |-
       Consider `a = "tram"` and `b = "team"`. `dp[4][4]` compares `a[3]` and `b[3]`, which are both
       `m`.
@@ -328,7 +323,6 @@ questions:
 
   - id: mismatch-takes-larger
     heading: What does the mismatch cell hold?
-    tags: [dp]
     workedExample: |-
       Consider `a = "lamp"` and `b = "palm"`. `dp[4][4]` compares `a[3]`, a `p`, with `b[3]`, an
       `m`. The two letters differ, so they cannot be paired with each other.
@@ -403,7 +397,6 @@ questions:
   - id: edit-distance-source-tap
     format: tap-cell
     heading: Which cell gives its value?
-    tags: [dp]
     workedExample: |-
       Consider `a = "pen"` and `b = "pin"`, where `dp[i][j]` is the fewest edits that turn `a[:i]`
       into `b[:j]`. `dp[2][2]` compares `a[1]`, an `e`, with `b[1]`, an `i`. They differ, so the
@@ -461,7 +454,6 @@ questions:
   - id: fill-row-trace
     format: step-trace
     heading: Predict each step
-    tags: [dp, python]
     workedExample: |-
       Consider `a = "cam"`, `b = "came"` and row `i = 3`, so `a[i - 1]` is `m`. The row above is
       `prev = [0, 1, 2, 2, 2]`, and `cur[0]` is 0.
@@ -564,7 +556,6 @@ questions:
   - id: walk-back-trace
     format: step-trace
     heading: Predict each step of the walk back
-    tags: [dp, python]
     workedExample: |-
       Consider the table for `a = "bead"` and `b = "bad"`, walked back from the corner `(4, 3)`. On
       a match the walk records the letter and steps diagonally, and otherwise it steps to the larger
@@ -707,7 +698,6 @@ questions:
 
   - id: substring-mismatch-zero
     heading: What does the run cell hold?
-    tags: [dp, arrays-strings]
     workedExample: |-
       Consider `a = "stamp"` and `b = "tamer"`. In a longest common substring table, `run[i][j]`
       is the length of the shared run that ends exactly at `a[i - 1]` and `b[j - 1]`. On a match,
@@ -770,7 +760,6 @@ questions:
 
   - id: substring-answer-cell
     heading: Which cell holds the answer?
-    tags: [dp, arrays-strings]
     workedExample: |-
       Consider `a = "castle"` and `b = "pastel"`, where `run[i][j]` is the length of the shared run
       that ends exactly at `a[i - 1]` and `b[j - 1]`. Read the cell `run[4][4]`, which holds 3.

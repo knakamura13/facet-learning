@@ -6,7 +6,6 @@ heading: What does this give?
 questions:
   - id: walk-exam-remove-head
     heading: What does this print?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       This version opens a gap of `n + 1` and loops `while fast`. `values(n)` lists the values a
       walk from `n` reaches.
@@ -91,7 +90,6 @@ questions:
 
   - id: walk-exam-while-fast
     heading: What does this print?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       This version loops on `while fast` instead of `while fast.next`. `values(n)` lists the
       values a walk from `n` reaches.
@@ -173,7 +171,6 @@ questions:
 
   - id: checkpoint-debug-cycle-guard
     heading: Which list does it fail on?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       A suggested `has_cycle` should return `True` when the list has a cycle and `False` when it
       does not. One detail is slightly off:
@@ -258,7 +255,6 @@ questions:
   - format: step-trace
     id: walk-exam-cycle-trace
     heading: Follow the walk
-    tags: [linked-list, two-pointers, python]
     prompt: >-
       The cells are `5 -> 8 -> 3 -> 7 -> 3 -> 1` in order, and the 1 links back to the first 3, so
       the list has a cycle. The board cannot draw that link. Predict each step before it is shown.
@@ -351,7 +347,6 @@ questions:
 
   - id: walk-exam-delete-middle
     heading: Where must fast start?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       The middle of a list of `n` nodes is the node at index `n // 2`, the second of the two
       middles when `n` is even. This function should delete it from any list of at least 2 nodes.
@@ -427,7 +422,6 @@ questions:
 
   - id: walk-exam-rotate-right
     heading: What does this print?
-    tags: [linked-list, two-pointers, python]
     prompt: |-
       `values(n)` lists the values a walk from `n` reaches.
 

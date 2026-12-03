@@ -7,7 +7,6 @@ questions:
   - id: method-exam-trace-readers
     format: step-trace
     heading: Predict each step
-    tags: [binary-search, python]
     prompt: >-
       Chapters with these page counts are read in order and split between 2 readers, each taking
       one group of consecutive chapters. Find the smallest page limit such that no reader reads more
@@ -105,7 +104,6 @@ questions:
   - id: method-exam-tap-set-pass
     format: tap-cell
     heading: Tap where it returns True
-    tags: [hash-map, two-pointers]
     prompt: >-
       A scan from both ends returns `False` on this unsorted list with `target = 5`, though 3 + 2
       = 5. The set pass below is the method that fits. Tap the cell it is reading when it returns
@@ -140,7 +138,6 @@ questions:
 
   - id: method-exam-sorted-counterexample
     heading: Which method, and which input?
-    tags: [sliding-window, sorting]
     prompt: >-
       Every value is at least 1. Find whether some subarray totals exactly `k`, in O(n) time and
       O(1) extra space. Pick the method, and an input that rules out sorting the
@@ -199,7 +196,6 @@ questions:
 
   - id: method-exam-coins-stuck
     heading: Which method, and which amount?
-    tags: [greedy, dp]
     prompt: >-
       Coins of 4, 6 and 9 can each be used any number of times. Find the fewest coins that pay
       exactly `amount`, or report that no mix of these coins pays it. Pick the method, and an
@@ -262,7 +258,6 @@ questions:
 
   - id: method-exam-domino-tasks
     heading: Which task can skip building?
-    tags: [dp, backtracking]
     prompt: >-
       Dominoes 1 cell by 2 cells cover a strip 2 cells tall and 10 cells wide, with no gaps or
       overlaps. Each domino stands upright in one column or lies flat across two. Task A prints
@@ -325,7 +320,6 @@ questions:
 
   - id: method-exam-debug-sorted-indices
     heading: Which call fails?
-    tags: [two-pointers, sorting]
     prompt: |-
       A suggested solution returns the indices `[i, j]`, with `i < j`, of the two values in `nums` that total `target`. Each list below holds exactly one such pair, and `sorted(nums)` returns a new sorted list.
 
@@ -397,7 +391,6 @@ questions:
 
   - id: wp-exam-equal-weights
     heading: Which method fits?
-    tags: [graph, bfs, complexity]
     prompt: >-
       A transit map has V stations and E one-way links, and every link takes exactly 3 minutes.
       Every station can be reached from a start station, so E is at least V - 1. You need the

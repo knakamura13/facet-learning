@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: checkpoint-insert-result
     heading: What does the insert give?
-    tags: [intervals]
     prompt: >-
       A list of intervals is sorted by start, and no two of them overlap. The intervals are hours on a
       clock, so fractions of an hour count. Touching intervals merge. What does inserting `[4, 10]`
@@ -75,7 +74,6 @@ questions:
   - id: checkpoint-absorbed-run
     format: drag-pointers
     heading: Place the absorbed run
-    tags: [intervals]
     prompt: >-
       The intervals are sorted by start and none overlap. Touching intervals merge. The new interval
       `[5, 13]` is inserted. Drag `first` and `last` to the first and the last existing interval that
@@ -122,7 +120,6 @@ questions:
   - id: checkpoint-insert-trace
     format: step-trace
     heading: Predict each step
-    tags: [intervals, python]
     prompt: >-
       The intervals are sorted by start and none overlap. Touching intervals merge. Predict each step
       before it is shown.
@@ -205,7 +202,6 @@ questions:
 
   - id: checkpoint-strict-insert
     heading: What does this print?
-    tags: [intervals, python]
     prompt: |-
       Touching intervals merge, but this insert's second loop uses `<`.
 
@@ -287,7 +283,6 @@ questions:
 
   - id: checkpoint-insert-plan
     heading: Which one-pass plan works?
-    tags: [intervals]
     prompt: >-
       A list of intervals is sorted by start, and no two of them overlap. Touching intervals merge.
       The task is to insert one new interval in a single pass over the list, without sorting
@@ -363,7 +358,6 @@ questions:
 
   - id: checkpoint-debug-sort-key
     heading: Which call does it fail on?
-    tags: [intervals, sorting, python]
     prompt: |-
       A suggested solution should merge every group of overlapping intervals in a list given in
       any order. Touching intervals merge. One detail is slightly off:

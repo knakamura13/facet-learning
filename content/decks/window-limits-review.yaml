@@ -7,7 +7,6 @@ questions:
   - id: limit-review-trace-longest
     format: step-trace
     heading: Predict each step
-    tags: [sliding-window, python]
     prompt: >-
       The longest-subarray template runs with every value 0 or more and `S = 6`. The passes with
       `right` at 0 to 2 have run, so `total` is 5 and `best` is 3. Predict each step before it is
@@ -126,7 +125,6 @@ questions:
   - id: limit-review-drag-shortest
     format: drag-pointers
     heading: Where does the left edge stop?
-    tags: [sliding-window, two-pointers]
     prompt: >-
       The shortest-subarray template runs with every value 0 or more and `T = 10`. The window
       `1, 1, 2, 1` totals 5, and the 9 at index 4 has just come in. Drag `left` to where the loop
@@ -167,7 +165,6 @@ questions:
 
   - id: limit-review-zeros-return
     heading: What does it return?
-    tags: [sliding-window, python]
     prompt: |-
       Every value is 0 or more.
 
@@ -243,7 +240,6 @@ questions:
   - id: limit-review-tap-missed
     format: tap-cell
     heading: Tap where the missed subarray starts
-    tags: [sliding-window]
     prompt: >-
       The shortest-subarray template runs on this list with `T = 10` and returns 4. A subarray
       of 2 values also reaches 10. Tap its first cell.
@@ -276,7 +272,6 @@ questions:
 
   - id: limit-review-drop-negative
     heading: What would dropping it do?
-    tags: [sliding-window]
     prompt: >-
       The shortest-subarray template runs on `[5, -5, 4, 3]` with `T = 6`. After the last pass the
       window is `-5, 4, 3`, total 2, so the loop has stopped. What would the total be without
@@ -336,7 +331,6 @@ questions:
   - id: limit-review-trace-early-drop
     format: step-trace
     heading: Predict each step
-    tags: [sliding-window, python]
     prompt: >-
       The longest-subarray template runs on a list with one negative value and `S = 8`. The pass
       with `right` at 0 has run, so `total` is 4. Predict each step before it is shown.
@@ -428,7 +422,6 @@ questions:
 
   - id: limit-review-which-task
     heading: Which task is safe?
-    tags: [sliding-window]
     prompt: >-
       Each task asks about a subarray of a log: entries that sit next to each other. For which
       one does a window that shrinks by its total always give the right answer?
@@ -488,7 +481,6 @@ questions:
 
   - id: limit-review-shift-trap
     heading: What went wrong?
-    tags: [sliding-window]
     prompt: >-
       To avoid the negative value in `[4, -3, 5]`, a teammate adds 3 to every value, getting
       `[7, 0, 8]`, and runs the shortest-subarray template with `T = 6`. It returns 1. On the
@@ -551,7 +543,6 @@ questions:
 
   - id: limit-review-value-over-limit
     heading: Is it still right?
-    tags: [sliding-window]
     prompt: |-
       Every value is 0 or more, but one value can be larger than `S` on its own, as in
       `[2, 9, 1, 1]` with `S = 5`.
@@ -619,7 +610,6 @@ questions:
 
   - id: limit-review-count-condition
     heading: Which question is safe?
-    tags: [sliding-window]
     prompt: >-
       A log of daily balance changes has positive, zero and negative values. For which question
       does a window that grows on the right and shrinks on the left always give the right

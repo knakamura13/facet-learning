@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: which-half-remains
     heading: Which cells are left?
-    tags: [binary-search]
     workedExample: |-
       Binary search looks for the index of a target value in a sorted list, or shows the list
       does not hold it. Sorted means values only grow from left to right. A probe reads one cell
@@ -92,7 +91,6 @@ questions:
 
   - id: order-makes-discard-safe
     heading: Can the search still find it?
-    tags: [binary-search]
     workedExample: |-
       Consider the sorted list `a = [2, 5, 9, 14, 20]` and target `5`. Sorted means values only
       grow from left to right, and that promise is what lets one probe rule out a whole side.
@@ -173,7 +171,6 @@ questions:
   - id: tap-next-probe
     format: tap-cell
     heading: Tap the next probe
-    tags: [binary-search]
     workedExample: |-
       Consider a search range with `lo = 2` and `hi = 5`. The next probe is `mid = (lo + hi) // 2`,
       and `//` divides and rounds down.
@@ -227,7 +224,6 @@ questions:
   - id: drop-the-probe
     format: drag-pointers
     heading: Place the bounds
-    tags: [binary-search]
     workedExample: |-
       Consider `a = [3, 6, 10]` and target `3`, with `lo, hi = 0, 2`. The bounds are inclusive, so
       every index from `lo` to `hi` is still a candidate.
@@ -291,7 +287,6 @@ questions:
 
   - id: update-after-high-probe
     heading: Which update is right?
-    tags: [binary-search]
     workedExample: |-
       Consider `a = [2, 9, 16, 21, 30]` and target `21`, with inclusive bounds `lo = 0` and
       `hi = 4`. Sorted means values only grow from left to right.
@@ -370,7 +365,6 @@ questions:
 
   - id: equal-bounds-one-cell
     heading: How many cells are left?
-    tags: [binary-search]
     workedExample: |-
       Consider a search with inclusive bounds `lo = 2` and `hi = 4`. Inclusive means the range runs
       from `lo` to `hi` with both ends included, and every cell in it is still a candidate.
@@ -429,7 +423,6 @@ questions:
 
   - id: one-candidate-left
     heading: What should the loop do?
-    tags: [binary-search]
     workedExample: |-
       Consider `a = [2, 7, 11, 16, 23]` and target `9`. Two passes leave `lo = 1` and `hi = 1`, so
       index 1, which holds `7`, is the one candidate left. The loop runs while `lo <= hi`.
@@ -507,7 +500,6 @@ questions:
   - id: bounds-cross
     format: drag-pointers
     heading: Place the bounds
-    tags: [binary-search]
     workedExample: |-
       Consider `a = [4, 9, 15, 20]` and target `12`, with inclusive bounds `lo, hi = 0, 3`. The loop
       runs while `lo <= hi`, and every index from `lo` to `hi` is still a candidate.

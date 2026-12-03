@@ -7,7 +7,6 @@ questions:
   - format: step-trace
     id: wp-exam-two-pass-trace
     heading: Follow two passes
-    tags: [graph, python]
     prompt: >-
       Each pass relaxes every edge once, in list order. Predict each step. The pointer `lowered`
       is used only in the third step.
@@ -103,7 +102,6 @@ questions:
 
   - id: wp-exam-min-relax
     heading: Which line relaxes the edge?
-    tags: [graph, python]
     prompt: |-
       A pass should relax every edge: lower `dist[v]` when the route through `u` costs less, and
       otherwise leave it as it is. Every edge is one-way. Which line can fill the blank so the
@@ -178,7 +176,6 @@ questions:
 
   - id: wp-exam-flight-stops
     heading: What is the cheapest trip within one stop?
-    tags: [graph]
     prompt: |-
       Each flight below is one-way, written as `(from, to, price)`. A stop is a city a trip
       passes through between where it starts and where it ends. What is the cheapest price from
@@ -255,7 +252,6 @@ questions:
 
   - id: wp-exam-debug-copy
     heading: Which call returns a wrong price?
-    tags: [graph, python]
     prompt: |-
       A suggested solution should return the cheapest price from `src` to `dst` with at most `k`
       stops, so with at most `k + 1` flights. Each flight is one-way, written as
@@ -346,7 +342,6 @@ questions:
 
   - id: wp-exam-count-lowerings
     heading: How many times does the line run?
-    tags: [graph, python]
     prompt: |-
       One pass relaxes every edge once, in list order. `float('inf')` marks a node with no known
       route yet. During this one pass, how many times does the assignment
@@ -429,7 +424,6 @@ questions:
   - id: wp-exam-tap-removed-flight
     format: tap-cell
     heading: Which flight does only the stop limit need?
-    tags: [graph]
     prompt: >-
       Each cell is a one-way flight, written `from->to price`. A stop is a city a trip passes
       through between where it starts and where it ends. Removing which one flight raises the
@@ -472,7 +466,6 @@ questions:
 
   - id: wp-exam-free-road-stop
     heading: Can the search stop at the target?
-    tags: [graph, heap, python]
     prompt: |-
       A delivery map has one-way roads between depots, and every road has a toll of 0 or more.
       Some roads are free. This version of Dijkstra's algorithm should return the cheapest total
@@ -572,7 +565,6 @@ questions:
   - format: step-trace
     id: wp-exam-repeat-trace
     heading: Find the repeated work
-    tags: [graph, heap, python]
     prompt: >-
       Predict each step of Dijkstra's loop on this graph. `u` marks the node expanded most
       recently.
@@ -671,7 +663,6 @@ questions:
 
   - id: wp-exam-idle-passes
     heading: Where is the wasted work?
-    tags: [graph, complexity, python]
     prompt: |-
       ```python
       INF = float("inf")
@@ -753,7 +744,6 @@ questions:
           the loop can stop.
 
   - id: wp-exam-negative-edge
-    tags: [graph, bfs, greedy]
     prompt: >-
       A delivery network is a directed, weighted graph with three nodes: `depot`, `hub`, and `shop`.
       The edges are `depot -> shop` costing 4, `depot -> hub` costing 5, and `hub -> shop` costing
@@ -837,7 +827,6 @@ questions:
 
   - id: wp-exam-stale-check
     heading: What does the stale check do?
-    tags: [graph, heap, complexity]
     prompt: |-
       The function below runs Dijkstra on a directed, weighted graph with cycles allowed. Every
       weight `w` is at least 0, and `graph[u]` holds `(v, w)` pairs.

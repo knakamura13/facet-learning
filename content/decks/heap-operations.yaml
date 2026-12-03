@@ -7,7 +7,6 @@ questions:
   - format: tap-cell
     id: sift-up-first-swap
     heading: Which cell does it swap with?
-    tags: [heap, python]
     workedExample: |-
       `heapq` reads its list as a tree: index 0 is the root, the children of index `i` sit at
       `2 * i + 1` and `2 * i + 2`, and its parent is `(i - 1) // 2`. A push appends the item and
@@ -72,7 +71,6 @@ questions:
   - format: step-trace
     id: sift-down-trace
     heading: Follow the sift down
-    tags: [heap, python]
     workedExample: |-
       Consider `h = [11, 3, 7, 5, 6]`, just after a pop moved the 11 to the root. The children of
       index `i` are `2 * i + 1` and `2 * i + 2`. A sift down swaps the item with its smaller child,
@@ -163,7 +161,6 @@ questions:
 
   - id: sift-path-levels
     heading: How many swaps at most?
-    tags: [heap, complexity]
     workedExample: |-
       Consider a heap of 10 items. Its levels hold 1, 2 and 4 items, and the bottom level holds the
       other 3, so it has 4 levels. A push appends the new item at index 10 and sifts it up, one
@@ -247,7 +244,6 @@ questions:
   - format: step-trace
     id: heapify-shallow-trace
     heading: Follow heapify
-    tags: [heap, python]
     workedExample: |-
       Consider `x = [7, 4, 9, 1, 5]`. `heapify` sifts each parent down, starting at the last parent,
       index `len(x) // 2 - 1`, and moving left to the root.
@@ -380,7 +376,6 @@ questions:
 
   - id: heapify-short-sifts
     heading: Why so few swaps?
-    tags: [heap, complexity]
     workedExample: |-
       Consider the 7 values `7, 6, 5, 4, 3, 2, 1`. Their heap has 3 levels: the root, 2 items, and
       4 leaves. In falling order every parent is larger than its children, so every sift goes as
@@ -467,7 +462,6 @@ questions:
 
   - id: build-versus-extract
     heading: Which part dominates?
-    tags: [heap, complexity]
     workedExample: |-
       Consider one run that calls `heapify` on a million random numbers and then calls `heappop`
       three times, with every comparison counted.
@@ -557,7 +551,6 @@ questions:
   - format: tap-cell
     id: tied-tuple-pop
     heading: Which entry comes out?
-    tags: [heap, python]
     workedExample: |-
       Consider `t = [(6, 1), (2, 10), (2, 9)]`, then `heapify(t)` and `heappop(t)`. The pop returns
       the smallest tuple, whatever the list order, and tuples compare their first items first.
@@ -601,7 +594,6 @@ questions:
 
   - id: payload-typeerror
     heading: What does the second push do?
-    tags: [heap, python]
     workedExample: |-
       Consider comparing `(1, {"n": 5})` with `(4, {"n": 2})`, and `(4, {"n": 2})` with an equal
       copy of itself. Python moves on to the dicts only when the items before them tie, and it
@@ -692,7 +684,6 @@ questions:
 
   - id: unique-tie-breaker
     heading: Which tie-breaker works?
-    tags: [heap, python]
     workedExample: |-
       Consider the entries `(2, 0, a)` and `(2, 1, b)`, where `a` and `b` are two different dicts.
       Python compares tuples item by item from the left and stops at the first pair that differs.

@@ -7,7 +7,6 @@ questions:
   - id: bst-order-exam-deep-violation
     format: tap-cell
     heading: Which node breaks the rule?
-    tags: [tree, recursion]
     prompt: |-
       All values are distinct. Every left child below is smaller than its parent and every right child
       is larger, but the tree is not a BST.
@@ -61,7 +60,6 @@ questions:
 
   - id: bst-order-exam-dropped-bound
     heading: Which tree slips through?
-    tags: [tree, recursion]
     prompt: |-
       A suggested solution checks whether a tree with distinct values is a BST. It is called as
       `valid(root, float('-inf'), float('inf'))`, and `TreeNode(v, left, right)` builds a node
@@ -135,7 +133,6 @@ questions:
 
   - id: bst-order-exam-fit-count
     heading: How many values fit here?
-    tags: [tree]
     prompt: |-
       All values in this BST are distinct.
 
@@ -210,7 +207,6 @@ questions:
   - id: bst-order-exam-target-ancestor
     format: tap-cell
     heading: Which node is the lowest common ancestor?
-    tags: [tree, binary-search]
     prompt: |-
       An ancestor of a node is any node on the path from the root down to it, the node itself
       included. The lowest common ancestor of two values is the lowest node that is an ancestor of
@@ -267,7 +263,6 @@ questions:
 
   - id: bst-order-exam-or-split
     heading: What does the faulty walk return?
-    tags: [tree, binary-search]
     prompt: |-
       This version uses `or` where the correct one uses `and`.
 
@@ -353,7 +348,6 @@ questions:
 
   - id: bst-order-exam-pick-pair
     heading: Which pair splits here?
-    tags: [tree, binary-search]
     prompt: |-
       An ancestor of a node is any node on the path from the root down to it, the node itself
       included. The lowest common ancestor of two values is the lowest node that is an ancestor of

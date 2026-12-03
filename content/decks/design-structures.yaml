@@ -7,7 +7,6 @@ questions:
   - format: step-trace
     id: min-pair-trace
     heading: Which pair does it push?
-    tags: [stack, python]
     workedExample: |-
       A design task names the operations a structure must support and what each may cost, such as
       push, pop and reading the smallest value, each in O(1). One structure rarely meets every
@@ -107,7 +106,6 @@ questions:
 
   - id: pop-restores-min
     heading: What does this print?
-    tags: [stack, python]
     workedExample: |-
       Consider pushing 4, 6 and 2 with entries `(value, smallest so far)`, then popping once. Each
       entry keeps the smallest value of itself and the entries below it.
@@ -203,7 +201,6 @@ questions:
 
   - id: when-transfer-runs
     heading: Which pops move items?
-    tags: [stack, queue, python]
     workedExample: |-
       Consider the queue below, starting empty, with the calls push 7, push 8, pop, pop. Moving
       every item from `inbox` to `outbox` reverses their order, so the oldest lands on top of
@@ -299,7 +296,6 @@ questions:
 
   - id: amortized-moves
     heading: What does a run cost?
-    tags: [stack, queue, complexity]
     workedExample: |-
       Consider the queue from two stacks with the calls push 1, push 2, push 3, push 4, then four
       pops. An item moves from `inbox` to `outbox` only when `outbox` is empty.
@@ -381,7 +377,6 @@ questions:
   - format: drag-pointers
     id: unlink-held-drag
     heading: Where do the links lead?
-    tags: [linked-list, python]
     workedExample: |-
       Consider `1 <-> 6 <-> 3`, linked both ways, with `c` on the 6, and only the line
       `c.prev.next = c.next` run. Each node has `next`, the node after it, and `prev`, the node
@@ -456,7 +451,6 @@ questions:
   - format: tap-cell
     id: lru-evict-tap
     heading: Which key is evicted?
-    tags: [hash-map, python]
     workedExample: |-
       Consider an LRU cache of capacity 2 built on an `OrderedDict`, with the calls
       `put('x', 1)`, `put('y', 2)`, `put('x', 5)` and `put('z', 3)`. The front of the order is the
@@ -517,7 +511,6 @@ questions:
 
   - id: lru-get-links
     heading: Which nodes change?
-    tags: [hash-map, linked-list, python]
     workedExample: |-
       Consider the same cache with the list `head <-> p <-> q <-> tail` and the call `get('p')`.
       `unlink` rewrites the links of the node's two neighbors, and `add_at_back` links the node
@@ -616,7 +609,6 @@ questions:
   - format: tap-cell
     id: lfu-evict-tap
     heading: Which key is evicted?
-    tags: [hash-map, python]
     workedExample: |-
       Consider an LFU cache that holds 2 keys, with the calls `put('x', 1)`, `get('x')`,
       `put('y', 2)` and `put('z', 3)`. A full cache evicts the front key of `groups[min_count]`,
@@ -668,7 +660,6 @@ questions:
 
   - id: swap-remove-index
     heading: Which index must change?
-    tags: [hash-map, python]
     workedExample: |-
       Consider `vals = [5, 8, 2]` and `pos = {5: 0, 8: 1, 2: 2}`, and removing 5 by copying the
       last item into its place. Every number's entry in `pos` must name its index in `vals`.
@@ -763,7 +754,6 @@ questions:
   - format: step-trace
     id: time-store-get-trace
     heading: What does get return?
-    tags: [hash-map, binary-search, python]
     workedExample: |-
       A stateful design gives a few functions that share some structures, then a run of calls, and
       asks what a call returns. Replay the calls in order, keeping the rule the structures always
@@ -891,7 +881,6 @@ questions:
   - format: step-trace
     id: hit-counter-trace
     heading: Which hits still count?
-    tags: [queue, python]
     workedExample: |-
       Consider the counter below after hits at 10, 40, 50, 60 and 70, then `count(130)`. Times never
       decrease, so the deque holds them oldest first, and the oldest hit is always `hits[0]`.
@@ -1007,7 +996,6 @@ questions:
 
   - id: rate-limit-refused
     heading: Which requests are refused?
-    tags: [queue, python]
     workedExample: |-
       Consider a limiter of the same shape with a limit of 2: its loop drops times at most `t - 5`,
       and it accepts while `len(accepted) < 2`. Requests arrive at 6, 8 and 9.
@@ -1104,7 +1092,6 @@ questions:
 
   - id: rollback-get
     heading: What does the store hold?
-    tags: [hash-map, stack, python]
     workedExample: |-
       Consider `put('n', 5)`, `begin()`, `put('n', 6)`, `put('n', 7)`, `put('m', 1)` and
       `rollback()` on the store below. The top dict of `undo` belongs to the newest open

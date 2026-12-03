@@ -7,7 +7,6 @@ questions:
   - format: tap-cell
     id: sift-up-rest-review
     heading: Where does it stop?
-    tags: [heap, python]
     prompt: 6 is pushed onto the heap below and starts at index 7. At which index does it come to rest? Tap it.
     code: |
       from heapq import heappush
@@ -47,7 +46,6 @@ questions:
   - format: drag-pointers
     id: sift-up-drag-review
     heading: Place the item and its parent
-    tags: [heap, python]
     prompt: >-
       3 is pushed onto the heap below and starts at index 6. Drag `i` to where the 3 sits after
       its first swap, and `p` to the parent it is compared with next.
@@ -85,7 +83,6 @@ questions:
 
   - id: pop-result-review
     heading: What does this print?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heappop
@@ -161,7 +158,6 @@ questions:
 
   - id: heapify-result-review
     heading: What does this print?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heapify
@@ -240,7 +236,6 @@ questions:
   - format: tap-cell
     id: last-parent-tap-review
     heading: Where does heapify start?
-    tags: [heap, python]
     prompt: '`heapify` sifts parents down, from the last parent to the root. Which index does it sift first? Tap it.'
     code: |
       from heapq import heapify
@@ -275,7 +270,6 @@ questions:
 
   - id: heapify-per-arrival-review
     heading: What is the problem?
-    tags: [heap, complexity]
     prompt: >-
       Up to `n` tasks wait at once. Each new arrival must be added so the worker's next serve finds
       the smallest. A teammate proposes appending each arrival to the list and calling
@@ -347,7 +341,6 @@ questions:
 
   - id: tie-order-review
     heading: What does this print?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heapify, heappop
@@ -424,7 +417,6 @@ questions:
 
   - id: payload-reached-review
     heading: Which push raises?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heappush
@@ -498,7 +490,6 @@ questions:
 
   - id: max-first-ties-review
     heading: Which entry works?
-    tags: [heap, python]
     prompt: |-
       Tickets are dicts with a number under `"priority"`, and a higher number is more urgent. The
       most urgent ticket must pop first, ties in the order the tickets were added, and dicts have
@@ -582,7 +573,6 @@ questions:
 
   - id: counter-per-call-review
     heading: What happens?
-    tags: [heap, python]
     prompt: |-
       ```python
       import itertools

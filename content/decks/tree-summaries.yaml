@@ -6,7 +6,6 @@ heading: What does the call report?
 questions:
   - id: tree-summaries-one-empty-side
     heading: What does the call return?
-    tags: [tree, recursion]
     workedExample: |-
       A tree summary is a value for a whole tree that each call builds from what its children's
       calls return. Height is the first one: the number of nodes on the longest path from a node
@@ -79,7 +78,6 @@ questions:
   - id: tree-summaries-heights-trace
     format: step-trace
     heading: What does each call return?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `height(root)` runs on the tree below. It counts nodes: 0 for an empty subtree, 1 for a leaf.
       The cells list the nodes level by level. Predict each step.
@@ -167,7 +165,6 @@ questions:
 
   - id: tree-summaries-balanced-check
     heading: Which calls report unbalanced?
-    tags: [tree, recursion]
     workedExample: |-
       Take two nodes whose children have already reported. X's children report 2 and 2, and Y's
       children report 3 and 1. A node keeps the rule when its two child heights differ by at most
@@ -265,7 +262,6 @@ questions:
 
   - id: tree-summaries-path-edges
     heading: How many edges does the path have?
-    tags: [tree, recursion]
     workedExample: |-
       Take a node Y whose left child is a leaf L and whose right side is empty, so
       `height(Y.left)` is 1 and `height(Y.right)` is 0. Count the edges on the longest path whose
@@ -351,7 +347,6 @@ questions:
 
   - id: tree-summaries-return-or-path
     heading: What leaves the call, and how long is the path?
-    tags: [tree, recursion]
     workedExample: |-
       Say a node's children report heights `4` and `2`, counted in nodes. A child's height in
       nodes equals the number of edges from the node down to the bottom of that side.
@@ -434,7 +429,6 @@ questions:
   - id: tree-summaries-path-ends
     format: drag-pointers
     heading: Where does the path end?
-    tags: [tree, dfs]
     prompt: |-
       The longest path whose highest node is A goes down A's left side and down its right side,
       each as far as it reaches. Drag `left` to its end in A's left subtree, and `right` to its end
@@ -486,7 +480,6 @@ questions:
 
   - id: tree-summaries-root-only
     heading: What does this version return?
-    tags: [tree, recursion]
     prompt: |-
       `diameter` should return the diameter, the longest path in the tree, counted in edges. This
       version measures only the longest path whose highest node is the root. `height` counts nodes.
@@ -556,7 +549,6 @@ questions:
 
   - id: tree-summaries-nonlocal
     heading: What does the outer function return?
-    tags: [python, recursion]
     workedExample: |-
       Take `tally()`, where `step` adds 2 to the outer `total` each time it runs.
 
@@ -654,7 +646,6 @@ questions:
   - id: tree-summaries-best-node
     format: tap-cell
     heading: Which call sets the answer?
-    tags: [tree, dfs, recursion]
     workedExample: |-
       Run `diameter` on the tree below. Every call offers `left + right`, the edges on the longest
       path whose highest node is its node, and `best` keeps the largest offer so far. A call makes
@@ -727,7 +718,6 @@ questions:
 
   - id: tree-summaries-max-path-sum
     heading: What is the largest path sum?
-    tags: [tree, dfs, recursion]
     workedExample: |-
       Take a node with value 6 whose children's calls return -4 and -1. A child's gain counts only
       when it is above 0, which is what `max(0, ...)` does.

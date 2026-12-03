@@ -6,7 +6,6 @@ heading: What comes out next?
 questions:
   - id: next-job-on-arrival
     heading: Which job starts next?
-    tags: [heap, queue]
     workedExample: |-
       A first-in, first-out queue hands out items in the order they arrived. A priority queue
       instead hands out the waiting item with the smallest priority number, whatever the arrival
@@ -76,7 +75,6 @@ questions:
   - format: step-trace
     id: fifo-or-priority-trace
     heading: Which job comes out?
-    tags: [queue, heap, python]
     workedExample: |-
       Consider a deque `queue` and a heap `heap`, each fed `5, 1, 3` in that order.
       `queue.popleft()` returns the oldest item, and `heappop(heap)` returns the smallest.
@@ -197,7 +195,6 @@ questions:
   - format: tap-cell
     id: tap-the-root
     heading: Which value is the root?
-    tags: [heap, python]
     workedExample: |-
       Consider pushing `9, 6, 1, 4` into an empty `h` with `heappush`. `heappop` takes its value
       from `h[0]` and always returns the smallest, so every push has to leave the smallest value so
@@ -246,7 +243,6 @@ questions:
 
   - id: heap-list-unsorted
     heading: Is this heap broken?
-    tags: [heap, python]
     workedExample: |-
       Consider pushing `6, 4, 9, 1` with `heappush`, which leaves `h = [1, 4, 9, 6]`. The heap rule
       says each item is no larger than its children, which sit at `2*i + 1` and `2*i + 2`.
@@ -339,7 +335,6 @@ questions:
 
   - id: one-pop-prediction
     heading: What does this print?
-    tags: [heap, python]
     workedExample: |-
       Consider pushing `5, 9, 2` into an empty heap `h`. `heappop(h)` removes and returns the
       smallest value, while `h[0]` only reads the smallest value.
@@ -423,7 +418,6 @@ questions:
 
   - id: push-below-root
     heading: What does this print?
-    tags: [heap, python]
     workedExample: |-
       Consider the heap `h = [2, 6, 4]` and `heappush(h, 9)`. A push appends the value, then swaps
       it with its parent for as long as it is smaller than that parent.
@@ -492,7 +486,6 @@ questions:
   - format: step-trace
     id: push-pop-trace
     heading: Predict each pop
-    tags: [heap, python]
     workedExample: |-
       Consider a heap `h` that gets `8` and `5` pushed, then one pop, then a push of `2`, then a
       second pop. `heappop` returns the smallest value inside the heap at the moment it runs.
@@ -586,7 +579,6 @@ questions:
 
   - id: largest-first-negate
     heading: What does this print?
-    tags: [heap, python]
     workedExample: |-
       Consider pushing `-x` for each `x` in `4, 9, 6`, so the heap stores -4, -9 and -6. Negating
       flips the order of numbers: 9 is larger than 4, but -9 is smaller than -4.

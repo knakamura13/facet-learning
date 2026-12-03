@@ -6,7 +6,6 @@ heading: Does a cache help?
 questions:
   - id: checkpoint-halves-no-hits
     heading: How many hits?
-    tags: [dp, recursion]
     prompt: |-
       A cache keyed on `(lo, hi)` is added to this split-in-half search for the largest value.
 
@@ -93,7 +92,6 @@ questions:
 
   - id: checkpoint-split-or-trim
     heading: Which one gains from a cache?
-    tags: [dp, recursion]
     prompt: |-
       Both functions make two recursive calls. `n` is 16.
 
@@ -182,7 +180,6 @@ questions:
   - id: checkpoint-first-hit-steps
     format: tap-cell
     heading: Which call hits first?
-    tags: [dp, hash-map, recursion]
     prompt: >-
       `steps(n)` is the fewest moves from `n` down to 1, where a move subtracts 1 or halves
       (rounding down). The cells are the arguments 1 to 8. Running `steps(8)`, tap the argument
@@ -230,7 +227,6 @@ questions:
 
   - id: checkpoint-prefix-key
     heading: Which change makes the cache pay off?
-    tags: [dp, hash-map, recursion]
     prompt: |-
       `count(i, prefix)` counts the strings of 0s and 1s of length `n` that never have two 1s in
       a row and start with `prefix`.
@@ -320,7 +316,6 @@ questions:
 
   - id: checkpoint-debug-twos-key
     heading: Which call does it fail on?
-    tags: [dp, hash-map, recursion]
     prompt: |-
       A suggested `climbs(n, twos)` should count the ways to climb `n` steps, 1 or 2 at a time,
       using at most `twos` moves of 2. Each call of `climbs` starts a fresh `memo`. One detail is

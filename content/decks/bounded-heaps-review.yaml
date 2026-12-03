@@ -7,7 +7,6 @@ questions:
   - format: tap-cell
     id: arrival-evicted-tap
     heading: Which value leaves?
-    tags: [heap, python]
     prompt: >-
       `h` holds the 4 largest scores so far, and 4 arrives. `heappush` appends it at index 4,
       shown below before it sifts up. Which value does `heappop` remove? Tap it.
@@ -43,7 +42,6 @@ questions:
 
   - id: k-smallest-orientation
     heading: Which loop body keeps them?
-    tags: [heap, python]
     prompt: >-
       Distances arrive one at a time, for example `9, 4, 12, 2, 7, 5, 11`. You must keep the 3
       smallest seen so far in `O(log k)` time per arrival, with `k = 3`, using `heapq`, which only
@@ -110,7 +108,6 @@ questions:
 
   - id: replace-condition
     heading: Which condition keeps them?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heappush, heapreplace
@@ -187,7 +184,6 @@ questions:
 
   - id: pop-before-push
     heading: What does this print?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heappush, heappop
@@ -265,7 +261,6 @@ questions:
 
   - id: peak-heap-size
     heading: How large does it get?
-    tags: [heap, complexity]
     prompt: |-
       ```python
       for x in stream:
@@ -337,7 +332,6 @@ questions:
   - format: tap-cell
     id: kth-largest-tap
     heading: Where is the answer?
-    tags: [heap, python]
     prompt: >-
       This loop has kept the 4 largest scores of the stream. Which cell holds the 4th largest
       score of the whole stream? Tap it.
@@ -371,7 +365,6 @@ questions:
 
   - id: empty-run-guard
     heading: What happens?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heapify
@@ -444,7 +437,6 @@ questions:
   - format: drag-pointers
     id: heads-after-pops-drag
     heading: Where are the fronts?
-    tags: [heap, python]
     prompt: >-
       The cells lay out `runs[0]`, `runs[1]` and `runs[2]` side by side (indices 0 to 2, 3 to 4,
       and 5 to 7). `a`, `b` and `c` mark the value each run has in the heap before the first pop.
@@ -501,7 +493,6 @@ questions:
 
   - id: break-on-exhausted
     heading: What does this print?
-    tags: [heap, python]
     prompt: |-
       ```python
       from heapq import heapify, heappop, heappush

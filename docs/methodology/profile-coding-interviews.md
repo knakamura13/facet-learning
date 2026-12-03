@@ -36,7 +36,6 @@ Missing: entering a value, choosing among whole candidate states, and questions 
 
 ## 5. Vocabulary
 
-- **Tags.** The fixed list in `src/lib/content/tags.ts`. A topic is added there by editing the list.
 - **Term owners.** Set per term in the reconciled plan: "live call", "suffix", "stopping case", "subarray", "pass", "extra space", "indices".
 - **Naming rules.** "Indices", never "indexes". A suggested solution is called "a suggested solution", never "an AI". No middle-dot character in learner copy. Use established problem names, and define a new term once.
 
@@ -73,7 +72,6 @@ For the second-subject test (#169, step 4), these are what a new profile may bre
 | `code` field on questions | `src/lib/content/schema.ts` | A code snippet is a first-class field. Languages could use it for sentences, with different meaning |
 | `sequence` with `kind: array` or `string` | `schema.ts` | One cell per value or character, at most 8 for drag and trace |
 | `pointers`, `markers`, `misses` by index | `schema.ts` | Assume positions in a sequence |
-| Tag list | `src/lib/content/tags.ts` | Algorithm topics only |
 | Depth levels | `src/lib/content/curriculum.ts` | Named for interviews |
 | Python as oracle | writer and reviewer briefs | Not available for languages or certifications |
 | Replay rule | `src/lib/domain/srs.ts` | Tuned for reasoning questions |

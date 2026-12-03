@@ -6,7 +6,6 @@ heading: What does the search hold?
 questions:
   - id: path-at-first-call
     heading: What does path hold?
-    tags: [backtracking, recursion]
     workedExample: |-
       A search builds each answer one choice at a time in one shared list, `path`. Here
       `explore(i)` decides item `i`: it takes it (append, then call deeper), undoes that (pop), and
@@ -113,7 +112,6 @@ questions:
   - id: child-start-index
     format: drag-pointers
     heading: Where does the next call start?
-    tags: [backtracking, recursion]
     workedExample: |-
       Consider `items = [2, 9, 4, 6]` and `pick(start)`, whose loop runs `j` from `start`, appends
       `items[j]`, and calls `pick(j + 1)`.
@@ -165,7 +163,6 @@ questions:
 
   - id: choice-after-call
     heading: What does this do?
-    tags: [backtracking, recursion]
     workedExample: |-
       Consider `tags()` over the letters `"ab"`, which records `"".join(path)` once `path` holds 1
       letter. Otherwise each pass of its loop appends a letter, calls `tags()`, and pops.
@@ -264,7 +261,6 @@ questions:
 
   - id: missing-pop-sibling
     heading: What does this record?
-    tags: [backtracking, recursion]
     workedExample: |-
       Consider `spell(0)` over the letters `"mn"`, with `path` empty and the pop in place. Each
       call below level 2 appends a letter, calls `spell(level + 1)`, then runs `path.pop()`. A call
@@ -360,7 +356,6 @@ questions:
   - id: trace-undo-before-sibling
     format: step-trace
     heading: Trace the undo
-    tags: [backtracking, recursion]
     workedExample: |-
       Consider `items = [3, 8]` and `explore(i)`, which takes `items[i]`, calls deeper, pops it, and
       then calls deeper again to skip it. The leaf, `explore(2)`, records `path`.
@@ -477,7 +472,6 @@ questions:
 
   - id: saved-then-popped
     heading: What does this print?
-    tags: [backtracking, python]
     workedExample: |-
       Consider a leaf that saves a copy of `path`, after which the search backs up one level:
 
@@ -570,7 +564,6 @@ questions:
   - id: trace-shared-record
     format: step-trace
     heading: Watch the saved entries
-    tags: [backtracking, python]
     workedExample: |-
       Consider `items = [9]` and `explore(i)`, which takes `items[i]`, calls deeper, pops, and calls
       deeper again. The leaf runs `out.append(path[:])`.

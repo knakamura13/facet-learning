@@ -6,7 +6,6 @@ heading: Where does the pattern match?
 questions:
   - id: substring-search-exam-full-table
     heading: Which failure table is right?
-    tags: [arrays-strings]
     prompt: >-
       `fail[j]` is the length of the longest proper prefix of `p[:j + 1]` that is also a suffix of
       it. What is `fail` for `p = "abbaabbab"`?
@@ -68,7 +67,6 @@ questions:
   - format: step-trace
     id: substring-search-exam-search-trace
     heading: Follow the search to its match
-    tags: [arrays-strings, python]
     prompt: >-
       The KMP search below runs with `p = "ababc"` and `fail = [0, 0, 1, 2, 0]` on
       `text = "abababc"`. `i` marks the text letter being read, and `j` starts at 0. Predict each
@@ -157,7 +155,6 @@ questions:
   - format: tap-cell
     id: substring-search-exam-two-fallbacks
     heading: Where does the fallback stop?
-    tags: [arrays-strings]
     prompt: >-
       The KMP search runs with the `p` and `fail` below on `text = "aababaaab"`. At `i = 7`, `j` is
       7, and `text[7]`, `a`, does not match `p[7]`, `c`. When the `while` loop stops, which letter
@@ -208,7 +205,6 @@ questions:
 
   - id: substring-search-exam-comparisons
     heading: How many comparisons?
-    tags: [arrays-strings, complexity]
     prompt: >-
       Both searches run on `text = "aacaacaacb"` with `p = "aacaacb"`, and both stop at the match.
       The plain search tries each start `s` and compares letters from the left until a mismatch or
@@ -273,7 +269,6 @@ questions:
 
   - id: substring-search-exam-debug-if
     heading: Which call breaks the suggested solution?
-    tags: [arrays-strings, python]
     prompt: |-
       A suggested solution builds the failure table, where `fail[j]` is the length of the longest proper prefix of `p[:j + 1]` that is also a suffix of it. Which call returns a wrong table?
 

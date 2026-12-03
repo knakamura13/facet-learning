@@ -5,7 +5,6 @@ heading: What does this print?
 
 questions:
   - id: checkpoint-clean-digits
-    tags: [two-pointers, arrays-strings]
     prompt: |-
       `ch.isalnum()` is `True` only for a letter or a digit, and `ch.lower()` gives the lowercase
       form.
@@ -90,7 +89,6 @@ questions:
           digits ever reach the comparison.
 
   - id: checkpoint-one-deletion
-    tags: [two-pointers, arrays-strings]
     prompt: |-
       `almost(s)` returns `True` when deleting at most one character makes `s` a palindrome. It
       compares mirrored pairs from the outside in, and at the first pair that differs it tries
@@ -165,7 +163,6 @@ questions:
           pair.
 
   - id: checkpoint-longest
-    tags: [two-pointers, arrays-strings]
     prompt: |-
       `grow(s, l, r)` steps `l` left and `r` right while the characters match, and returns the
       palindrome between them. `longest` tries every center: each index and each gap between
@@ -253,7 +250,6 @@ questions:
 
   - id: checkpoint-center
     heading: Which center grows it?
-    tags: [two-pointers, arrays-strings]
     prompt: >-
       A palindrome grows from a center: one index, as in `grow(s, i, i)`, or the gap between two
       neighbors, as in `grow(s, i, i + 1)`. Each step compares the next pair out and keeps going
@@ -323,7 +319,6 @@ questions:
 
   - id: checkpoint-debug-one-side
     heading: Which call does it fail on?
-    tags: [two-pointers, arrays-strings]
     prompt: |-
       A suggested solution should return `True` when deleting at most one character makes `s` a
       palindrome. `is_pal(s, l, r)` checks whether indices `l` to `r` read the same both ways.

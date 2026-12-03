@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: sum-empty-stop
     heading: Which stopping case works?
-    tags: [recursion]
     workedExample: |-
       A recursive function calls itself on a smaller input, and every chain of calls has to end at
       a stopping case: a call that returns without calling again. Consider `countdown(2)`, which
@@ -97,7 +96,6 @@ questions:
 
   - id: deleted-stop
     heading: What does this call do?
-    tags: [recursion]
     workedExample: |-
       Consider `countdown(1)` with its stopping case, where a call prints `go` and returns when
       `n == 0`. Otherwise it prints `n` and calls `countdown(n - 1)`.
@@ -193,7 +191,6 @@ questions:
   - id: palindrome-third-call
     format: drag-pointers
     heading: Where does the call start?
-    tags: [recursion, arrays-strings]
     workedExample: |-
       Consider `is_pal("level", 0, 4)`. Each call compares `s[lo]` with `s[hi]` and, when they
       match, calls again with `lo + 1` and `hi - 1`.
@@ -259,7 +256,6 @@ questions:
   - id: empty-suffix-call
     format: tap-cell
     heading: Where does the input start?
-    tags: [recursion, arrays-strings]
     workedExample: |-
       Consider `count_a("ab")`. Each call returns 0 when `s == ""`, and otherwise calls
       `count_a(s[1:])`, the string without its first letter.
@@ -308,7 +304,6 @@ questions:
 
   - id: halving-call
     heading: Which calls run?
-    tags: [recursion]
     workedExample: |-
       Consider `digit_count(345)`, where a call returns 0 when `n == 0` and otherwise returns
       `1 + digit_count(n // 10)`. `//` divides and rounds down to a whole number.
@@ -397,7 +392,6 @@ questions:
   - id: split-second-call
     format: drag-pointers
     heading: Which call starts next?
-    tags: [recursion]
     workedExample: |-
       Consider `total(nums, 0, 3)` on four cells. A call on one cell returns that cell. Any other
       call splits at `mid = (lo + hi) // 2`, calls on `lo` to `mid`, and only once that call has
@@ -465,7 +459,6 @@ questions:
 
   - id: reverse-return
     heading: What does it return?
-    tags: [recursion]
     workedExample: |-
       Consider `rev("hi")`, where `rev(s)` returns `""` when `s == ""` and otherwise returns
       `rev(s[1:]) + s[0]`.
@@ -550,7 +543,6 @@ questions:
 
   - id: missing-return
     heading: What does it return?
-    tags: [recursion, python]
     workedExample: |-
       Consider `last([2, 7])`, where `last(nums)` returns `nums[0]` when `len(nums) == 1` and
       otherwise runs `return last(nums[1:])`.
@@ -637,7 +629,6 @@ questions:
   - id: first-negative-index
     format: tap-cell
     heading: Which cell does it return?
-    tags: [recursion]
     workedExample: |-
       Consider `first_neg([3, -6, 1], 0)`. Each call returns `i` when `nums[i] < 0`, and otherwise
       returns whatever `first_neg(nums, i + 1)` returns.
@@ -684,7 +675,6 @@ questions:
 
   - id: count-live-calls
     heading: How many calls are live?
-    tags: [recursion]
     workedExample: |-
       Consider the same `total` on four cells, `total(nums, 0, 3)`, at the moment
       `total(nums, 1, 1)` runs. A call is live from when it starts until it returns.

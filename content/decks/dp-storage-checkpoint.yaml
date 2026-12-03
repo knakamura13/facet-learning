@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: storage-exam-sparse-states
     heading: Which storage fits?
-    tags: [dp, recursion, complexity]
     prompt: |-
       ```python
       def f(n):
@@ -88,7 +87,6 @@ questions:
   - id: storage-exam-tap-subset
     format: tap-cell
     heading: Where does the row go wrong?
-    tags: [dp, python]
     prompt: >-
       `can[s]` is 1 when some of the numbers seen so far, each used at most once, add up to `s`.
       The row below holds the result for the numbers `[4]`. A pass now adds the number 2, going
@@ -134,7 +132,6 @@ questions:
 
   - id: storage-exam-choose-rolling
     heading: Which version fits?
-    tags: [dp, complexity]
     prompt: |-
       A strip of length `n` is covered with tiles of length 1 and 6, and `dp[i]` counts the ways:
 
@@ -213,7 +210,6 @@ questions:
 
   - id: storage-exam-triangle-direction
     heading: Which loop header is right?
-    tags: [dp, python]
     prompt: |-
       A walk goes from the top of a number triangle to its bottom row, stepping to the same index or
       the next index one row down, and adds every number it passes. One list `row` replaces the
@@ -303,7 +299,6 @@ questions:
 
   - id: storage-exam-coin-cache-depth
     heading: What is the cost?
-    tags: [dp, recursion, complexity]
     prompt: >-
       The fewest coins that pay amount `n`, with `k` coin values, is computed two ways: a
       recursion with `@cache` on `fewest(a)`, which tries every coin as the last one, and a loop
@@ -370,7 +365,6 @@ questions:
 
   - id: storage-exam-least-space
     heading: Which version keeps the least?
-    tags: [dp, grid, complexity]
     prompt: >-
       The cheapest walk on a grid of `R` rows and `C` columns moves right or down and pays for
       every cell it stands on. Each cell's total needs the totals of the cell above it and the
@@ -439,7 +433,6 @@ questions:
 
   - id: storage-exam-debug-blocked-cell
     heading: Which call goes wrong?
-    tags: [dp, grid, python]
     prompt: |-
       A suggested solution counts the paths from the top-left cell to the bottom-right cell that
       move right or down and never enter a cell marked `#`. One list `row` replaces the table, and

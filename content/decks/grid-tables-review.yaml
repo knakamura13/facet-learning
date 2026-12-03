@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: grid-review-jump-down
     heading: Which cells feed this one?
-    tags: [dp, grid]
     prompt: >-
       Each move goes one cell to the right, or jumps two cells straight down. Which cells does the
       entry for `(r, c)` read?
@@ -69,7 +68,6 @@ questions:
   - id: grid-review-tap-long-diagonal
     format: tap-cell
     heading: Which cell steps in?
-    tags: [dp, grid]
     prompt: >-
       The walker moves one cell down, or one row down and two columns to the right, from `(r, c)` to
       `(r+1, c+2)`. The board is row 2 of the grid. Besides `(2, 4)` directly above, which cell of
@@ -111,7 +109,6 @@ questions:
 
   - id: grid-review-fill-order-up
     heading: Which loop order works?
-    tags: [dp, grid]
     prompt: >-
       The walker starts at the bottom-left corner and moves one cell up or one cell right, so
       `ways[r][c]` reads `ways[r+1][c]` and `ways[r][c-1]`. Which loop order computes every cell after
@@ -174,7 +171,6 @@ questions:
   - id: grid-review-tap-free-cells
     format: tap-cell
     heading: Which total is wrong?
-    tags: [dp, grid, python]
     prompt: >-
       The walker moves right or down and pays each cell's cost, and some cells are free. The code
       reads a neighbor off the grid as 0. The board is row 0 of the grid. Tap the first cell of row 0
@@ -213,7 +209,6 @@ questions:
 
   - id: grid-review-blocked-start
     heading: What does it return?
-    tags: [dp, grid, python]
     prompt: |-
       ```python
       def count_paths(grid):
@@ -277,7 +272,6 @@ questions:
 
   - id: grid-review-max-walled-in
     heading: Which change fixes it?
-    tags: [dp, grid, python]
     prompt: |-
       The walker moves right or down and collects the coins on every cell it stands on. `None` marks
       a blocked cell. The start is walled in, so no route reaches the goal, yet this code returns 12.
@@ -355,7 +349,6 @@ questions:
 
   - id: grid-review-padded-seed
     heading: Which seed works?
-    tags: [dp, grid, python]
     prompt: |-
       This table has an extra row 0 and column 0 of zeros, so cell `(r, c)` of the grid lives at
       `ways[r + 1][c + 1]` and every cell can read top + left with no edge check.
@@ -431,7 +424,6 @@ questions:
 
   - id: grid-review-interior-max
     heading: What goes in the cell?
-    tags: [dp, grid]
     prompt: |-
       The walker moves right or down and collects the coins on every cell it stands on. The table of
       largest totals is filled up to `?`.
@@ -501,7 +493,6 @@ questions:
   - id: grid-review-trace-row
     format: step-trace
     heading: Predict each step
-    tags: [dp, grid, python]
     prompt: >-
       The walker moves right or down on the grid in the snippet. Row 1 is filled, and the board shows
       it. The passes for `c` at 0 and 1 have run, so `row` starts `1, 3`. Predict each entry before it
@@ -606,7 +597,6 @@ questions:
 
   - id: grid-review-diagonal-cell
     heading: What goes in the cell?
-    tags: [dp, grid]
     prompt: |-
       Each move goes one cell right, one cell down, or one cell diagonally down and to the right.
       `#` is blocked. The path counts are filled up to `?`.

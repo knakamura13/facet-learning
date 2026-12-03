@@ -7,7 +7,6 @@ questions:
   - format: tap-cell
     id: checkpoint-flat-transpose
     heading: Which cell lands there?
-    tags: [grid, arrays-strings]
     prompt: >-
       `flat` stores a grid of 4 rows and 3 columns, row by row, so `flat[i]` is the cell in row
       `i // cols` and column `i % cols`. `%` gives the remainder after dividing. The loop builds
@@ -62,7 +61,6 @@ questions:
 
   - id: checkpoint-wide-turn
     heading: Where does it land?
-    tags: [grid, arrays-strings]
     prompt: >-
       `grid` has 2 rows and 3 columns. `t` is `grid` turned a clockwise quarter turn: the top
       row of `grid` becomes the right column of `t`, read from top to bottom, so `t` has 3 rows
@@ -135,7 +133,6 @@ questions:
 
   - id: checkpoint-ring-count
     heading: How many values?
-    tags: [grid, arrays-strings]
     prompt: |-
       `spiral` runs on a grid of 4 rows and 5 columns.
 
@@ -229,7 +226,6 @@ questions:
 
   - id: checkpoint-reverse-then-transpose
     heading: What does this print?
-    tags: [grid, arrays-strings]
     prompt: |-
       `transpose(m)` swaps `m[i][j]` with `m[j][i]` for every `j > i`, which sends `(r, c)` to
       `(c, r)`. `m.reverse()` reverses the order of the rows in place.
@@ -290,7 +286,6 @@ questions:
 
   - id: checkpoint-debug-inner-column
     heading: Which grid fails?
-    tags: [grid, arrays-strings]
     prompt: |-
       A suggested solution reads a grid in a clockwise spiral, but it runs the left-column loop
       with no check before it.

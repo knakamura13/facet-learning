@@ -6,7 +6,6 @@ heading: How many steps?
 questions:
   - id: range-step-count-review
     heading: What does this print?
-    tags: [complexity, python]
     prompt: |-
       ```python
       steps = 0
@@ -81,7 +80,6 @@ questions:
   - id: last-read-doubling-review
     format: tap-cell
     heading: Tap the last cell it prints
-    tags: [complexity, python]
     prompt: Tap the last cell this loop prints.
     code: |
       nums = [4, 9, 2, 7, 5, 1, 8, 3]
@@ -118,7 +116,6 @@ questions:
   - id: trace-pairs-count-review
     format: step-trace
     heading: Predict each step
-    tags: [complexity, python]
     prompt: Step through the loops and predict each step before it is shown.
     code: |
       nums = [6, 2, 9, 4]
@@ -207,7 +204,6 @@ questions:
 
   - id: while-body-count-review
     heading: What does this print?
-    tags: [complexity, python]
     prompt: |-
       ```python
       n = 5
@@ -285,7 +281,6 @@ questions:
   - id: meet-in-middle-review
     format: drag-pointers
     heading: Drag the pointers
-    tags: [complexity, two-pointers, python]
     prompt: >-
       Drag `i` and `j` to where they sit when the loop ends. `steps` then equals how many cells
       `i` moved.
@@ -330,7 +325,6 @@ questions:
 
   - id: double-pairs-review
     heading: What happens when n doubles?
-    tags: [complexity, python]
     prompt: |-
       ```python
       def pairs(n):
@@ -408,7 +402,6 @@ questions:
   - id: trace-step-two-review
     format: step-trace
     heading: Predict each step
-    tags: [complexity, python]
     prompt: >-
       The row shows the indices 0 to 6. Step through the loop and predict each step before it is
       shown.
@@ -474,7 +467,6 @@ questions:
 
   - id: which-overtakes-review
     heading: Which takes the most steps?
-    tags: [complexity]
     prompt: >-
       Four functions take `50 * n`, `n * n`, `n * log2(n)` and `1000` steps on an input of size
       `n`. At `n = 8` those counts are 400, 64, 24 and 1000. Which takes the most steps at
@@ -544,7 +536,6 @@ questions:
 
   - id: in-place-or-copy-review
     heading: Which allocates no new list?
-    tags: [complexity, python]
     prompt: >-
       Each function body below returns `nums` in reverse order. Which one allocates no new list
       of `n` items?
@@ -614,7 +605,6 @@ questions:
 
   - id: running-totals-space-review
     heading: How much extra space?
-    tags: [complexity, python]
     prompt: |-
       ```python
       def running_totals(nums):
@@ -674,7 +664,6 @@ questions:
 
   - id: in-twos-output-review
     heading: How much memory?
-    tags: [complexity, python]
     prompt: |-
       ```python
       def in_twos(nums):
@@ -730,7 +719,6 @@ questions:
 
   - id: triangle-loops-review
     heading: What is its Big-O?
-    tags: [complexity, python]
     prompt: |-
       ```python
       total = 0
@@ -805,7 +793,6 @@ questions:
 
   - id: doubling-size-review
     heading: What is its Big-O?
-    tags: [complexity, python]
     prompt: |-
       ```python
       def rounds(n):
@@ -882,7 +869,6 @@ questions:
 
   - id: ab-strings-review
     heading: How fast does it grow?
-    tags: [complexity]
     prompt: >-
       A function builds every string of length `n` made from the letters `a` and `b`. For `n = 2`
       they are `aa`, `ab`, `ba` and `bb`. What happens to the number of strings when `n` grows by
@@ -934,7 +920,6 @@ questions:
 
   - id: reverse-extra-space-review
     heading: How much extra space?
-    tags: [complexity]
     prompt: >-
       A function takes a list of `n` numbers and returns a new list holding the same numbers in
       reverse order. It builds the result by appending each number to an empty list, starting

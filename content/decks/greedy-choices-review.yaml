@@ -7,7 +7,6 @@ questions:
   - id: greedy-review-trace-budget
     format: step-trace
     heading: Predict each step
-    tags: [greedy, sorting, python]
     prompt: >-
       The board shows `prices` after line 2 has sorted it. `budget` starts at 20. Predict each
       step before it is shown.
@@ -75,7 +74,6 @@ questions:
 
   - id: greedy-review-rope-rule
     heading: Which rule is it?
-    tags: [greedy, heap, python]
     prompt: |-
       Joining two ropes costs their total length, and the joined rope goes back on the pile.
       `heapq.heapify(ropes)` rearranges the list in place so that `heapq.heappop(ropes)` removes
@@ -153,7 +151,6 @@ questions:
   - id: greedy-review-tap-first-load
     format: tap-cell
     heading: Tap the load the rule takes first
-    tags: [greedy]
     prompt: >-
       Any part of a load can be taken, and the rule takes the load worth the most per kg first.
       The cells show each load's value, and `weight` gives its kg. Tap the load the rule takes
@@ -179,7 +176,6 @@ questions:
   - id: greedy-review-tap-failing-amount
     format: tap-cell
     heading: Tap the amount that breaks the rule
-    tags: [greedy]
     prompt: >-
       The coins are 1, 7 and 10, and the rule takes the largest coin that fits until nothing is
       owed. Each cell is an amount owed. Tap the amount the rule pays with more coins than it
@@ -212,7 +208,6 @@ questions:
 
   - id: greedy-review-value-first
     heading: Which input breaks the rule?
-    tags: [greedy]
     prompt: >-
       A bag holds 10 kg, and each item is taken whole or not at all. The rule takes the most
       valuable item that still fits, then the next, skipping any that do not fit. Each item is
@@ -273,7 +268,6 @@ questions:
   - id: greedy-review-tap-packed-item
     format: tap-cell
     heading: Tap the item the rule should have left out
-    tags: [greedy, sorting]
     prompt: >-
       A box holds 13 kg, and the goal is to pack as much weight as possible. The rule packs the
       heaviest item that still fits, then the next, skipping any that do not fit. It packs 12 kg,
@@ -300,7 +294,6 @@ questions:
 
   - id: greedy-review-coin-set
     heading: Which input keeps it safe?
-    tags: [greedy]
     prompt: >-
       The rule takes the largest coin that fits until nothing is owed. For which coin set does it
       use the fewest coins for every amount, and why?
@@ -361,7 +354,6 @@ questions:
 
   - id: greedy-review-count-assumption
     heading: Which fact makes it safe?
-    tags: [greedy, sorting]
     prompt: >-
       "Buy the cheapest gift left while it fits" buys the most gifts within a budget. Which fact
       does the argument for that rule rely on?
@@ -422,7 +414,6 @@ questions:
 
   - id: greedy-review-which-change-breaks
     heading: Which change breaks the rule?
-    tags: [greedy]
     prompt: >-
       A sack holds 9 kg. Grain A is 3 kg worth 12 (4 per kg), grain B is 5 kg worth 17 (3.4 per
       kg), and grain C is 4 kg worth 14 (3.5 per kg). Any part of a grain can be taken, and taking
@@ -484,7 +475,6 @@ questions:
 
   - id: greedy-review-stamps
     heading: Which fact makes it safe?
-    tags: [greedy, sorting]
     prompt: >-
       Stamps worth 20, 5, 15, 10 and 25 cents can each be used once. A letter needs at least 50
       cents, on as few stamps as possible. Taking the largest stamp left gives 25, 20 and 15, three

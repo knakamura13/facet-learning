@@ -7,7 +7,6 @@ questions:
   - id: tree-walks-review-parent
     format: tap-cell
     heading: Which node is the parent?
-    tags: [tree]
     prompt: |-
       A node's parent is the node one link above it: the node whose `.left` or `.right` points to it.
 
@@ -52,7 +51,6 @@ questions:
 
   - id: tree-walks-review-leaf-levels
     heading: Which nodes are leaves?
-    tags: [tree]
     prompt: |-
       A leaf is a node with no children: both `.left` and `.right` are `None`.
 
@@ -108,7 +106,6 @@ questions:
 
   - id: tree-walks-review-right-call
     heading: Which nodes can the call reach?
-    tags: [tree, recursion]
     prompt: |-
       `walk(node)` handles `node` and then calls itself on `node.left` and `node.right`.
 
@@ -180,7 +177,6 @@ questions:
   - id: tree-walks-review-inorder-trace
     format: step-trace
     heading: Which node is recorded next?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `walk(root, out)` walks the left subtree, records the node, then walks the right subtree. The
       cells list the nodes level by level; they are not the visiting order. The first call is on M.
@@ -272,7 +268,6 @@ questions:
   - id: tree-walks-review-postorder-first
     format: drag-pointers
     heading: Which nodes come first?
-    tags: [tree, dfs, recursion]
     prompt: |-
       `walk(root, out)` walks both subtrees and then records the node. Drag `first` to the first node
       it records and `second` to the second.
@@ -333,7 +328,6 @@ questions:
 
   - id: tree-walks-review-level-groups
     heading: What does the loop return?
-    tags: [tree, bfs, queue]
     prompt: |-
       ```python
       def levels(root):
@@ -406,7 +400,6 @@ questions:
 
   - id: tree-walks-review-zigzag-inorder
     heading: What is in `out` afterward?
-    tags: [tree, dfs, recursion]
     prompt: |-
       The tree is `TreeNode(1, TreeNode(2, None, TreeNode(3)))`, and `out` starts as `[]`.
 
@@ -483,7 +476,6 @@ questions:
 
   - id: tree-walks-review-right-view
     heading: What does the loop return?
-    tags: [tree, bfs, queue]
     prompt: |-
       Each round of this loop pops every node at one depth, and the loop records one node per
       round.
@@ -557,7 +549,6 @@ questions:
 
   - id: tree-walks-review-node-range
     heading: How many nodes fit?
-    tags: [tree, complexity]
     prompt: >-
       Height is the number of nodes on the longest root-to-leaf path. A binary tree has height 4. What
       are the fewest and the most nodes it can hold?
@@ -617,7 +608,6 @@ questions:
 
   - id: tree-walks-review-calls-and-depth
     heading: How much work, and how deep?
-    tags: [tree, recursion, complexity]
     prompt: |-
       ```python
       def height(node):
@@ -696,7 +686,6 @@ questions:
   - id: tree-walks-review-live-depth-trace
     format: step-trace
     heading: Which call prints next?
-    tags: [tree, recursion, dfs]
     prompt: |-
       `show(root)` prints a node and then shows its left and right subtrees. Count only calls on real
       nodes, not calls on `None`. The cells are in alphabetical order, not the visiting order. The

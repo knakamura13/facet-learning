@@ -7,7 +7,6 @@ questions:
   - format: step-trace
     id: row-then-column
     heading: Which cell does it read?
-    tags: [grid, arrays-strings]
     workedExample: |-
       A grid is a list of rows, and each row is a list of cells. A cell is named by its row and
       then its column: `grid[r]` is row `r`, and `grid[r][c]` is the cell in column `c` of that
@@ -89,7 +88,6 @@ questions:
   - format: tap-cell
     id: flat-index-cell
     heading: Which cell is it?
-    tags: [grid, arrays-strings]
     workedExample: |-
       Consider a grid with 5 columns stored row by row in one list, `flat`. Each row takes 5
       cells, so row 0 fills `flat[0]` to `flat[4]`, and row 1 starts at `flat[5]`.
@@ -154,7 +152,6 @@ questions:
 
   - id: transpose-swaps-back
     heading: What does this print?
-    tags: [grid, arrays-strings]
     workedExample: |-
       Consider `m = [[5, 6], [7, 8]]`. A transpose sends the value at `(r, c)` to `(c, r)`, so
       row 0 becomes column 0.
@@ -233,7 +230,6 @@ questions:
   - format: tap-cell
     id: turn-lands-tap
     heading: Where does it land?
-    tags: [grid, arrays-strings]
     workedExample: |-
       Consider a 6 by 6 grid turned clockwise a quarter turn, so `n` is 6. The top row moves to
       the right column, and reading that row from left to right becomes reading the column from
@@ -280,7 +276,6 @@ questions:
 
   - id: turn-second-step
     heading: Which step comes second?
-    tags: [grid, arrays-strings]
     workedExample: |-
       Consider `m = [[1, 2], [3, 4]]` and `m.reverse()`, which reverses the order of the rows.
       One way to check a step is to follow one value and compare where it lands with where a
@@ -363,7 +358,6 @@ questions:
   - format: step-trace
     id: spiral-first-ring
     heading: Follow the bounds
-    tags: [grid, arrays-strings]
     workedExample: |-
       Consider `grid = ["ab", "cd"]`, with `top` 0, `bottom` 1, `left` 0 and `right` 1. Each side
       of the ring moves its own bound one step inward as soon as that side is read.
@@ -498,7 +492,6 @@ questions:
   - format: step-trace
     id: spiral-single-row
     heading: Which check stops it?
-    tags: [grid, arrays-strings]
     workedExample: |-
       Consider `spiral(["ab", "cd", "ef"])`, a grid of three rows and two columns. Each `if`
       tests the bounds as they stand when it runs, after the lines above it have moved them.

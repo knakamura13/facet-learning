@@ -4,8 +4,6 @@ description: Read which task waits for which, count prerequisites, and release a
 questions:
   - id: dep-ready-task
     format: tap-cell
-    tags:
-      - graph
     workedExample: |-
       Dependency order puts tasks in an order where every task comes after the tasks it waits for.
       Each pair `(a, b)` means `a` finishes before `b` starts, so the second task of a pair has to
@@ -37,8 +35,6 @@ questions:
         explanation: Drain is the second item of `("boil", "drain")`, so it waits for boil to finish.
 
   - id: dep-needs-to-pair
-    tags:
-      - graph
     workedExample: |-
       Consider `needs = {"fry": ["heat"]}`. Each key is a task that waits, and its list holds the
       tasks it waits for.
@@ -103,8 +99,6 @@ questions:
         explanation: Docs appears only under `"ship"`, which gives the pair `("docs", "ship")`. Test's list holds build alone.
 
   - id: dep-two-task-cycle
-    tags:
-      - graph
     workedExample: |-
       Consider the single pair `(a, b)`: a finishes before b starts. A task can start first only if
       it is not the second item of any pair.
@@ -165,8 +159,6 @@ questions:
         explanation: A prerequisite has to be complete before its successor begins. Starting both together satisfies neither pair.
 
   - id: dep-count-direct-only
-    tags:
-      - graph
     workedExample: |-
       Consider the pairs `(w, x)` and `(x, y)`. The in-degree of a task is the number of pairs, or
       edges, that end at it.
@@ -214,8 +206,6 @@ questions:
 
   - id: dep-count-trace
     format: step-trace
-    tags:
-      - graph
     workedExample: |-
       Consider `edges` holding `0→1` and `2→1`, with `indeg = [0, 0, 0]`. An edge `a→b` means a
       comes before b, so b gains one prerequisite.
@@ -298,9 +288,6 @@ questions:
         correct: zero-in
 
   - id: dep-unlock-at-zero
-    tags:
-      - graph
-      - queue
     workedExample: |-
       Say E has one prerequisite, B, so `indeg[E]` starts at 1. Processing a node lowers by one the
       count of each node it points to, and a node joins the queue when its count reaches 0.
@@ -354,9 +341,6 @@ questions:
 
   - id: dep-unlock-trace
     format: step-trace
-    tags:
-      - graph
-      - queue
     workedExample: |-
       Consider the edges `X→Y`, `X→Z`, `Y→W` and `Z→W`, with `out` in edge order, so `indeg` is 0
       for X, 1 for Y and Z, and 2 for W, and the queue starts as `X`. Processing a node lowers the
@@ -440,9 +424,6 @@ questions:
         elsewhere: That node was processed earlier. C is at the front of the queue.
 
   - id: dep-cycle-stalls
-    tags:
-      - graph
-      - queue
     workedExample: |-
       Consider the edges `0→1`, `1→0` and `2→3`. Node 2 is the only node with in-degree 0, so the
       queue starts as `[2]`, and a node joins the queue only when its count reaches 0.

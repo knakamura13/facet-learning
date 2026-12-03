@@ -6,7 +6,6 @@ heading: Where does the pattern match?
 questions:
   - id: substring-search-review-prefix-suffix
     heading: Which prefix is also a suffix?
-    tags: [arrays-strings]
     prompt: >-
       A prefix of `s` is `s[:n]` and a suffix is `s[-n:]`, and a proper one is shorter than `s`.
       What is the longest proper prefix of `s = "abcaabca"` that is also a suffix of it?
@@ -61,7 +60,6 @@ questions:
   - format: tap-cell
     id: substring-search-review-failure-tap
     heading: Where does the prefix end?
-    tags: [arrays-strings]
     prompt: >-
       `fail[j]` is the length of the longest proper prefix of `p[:j + 1]` that is also a suffix of
       it. Which letter of `p` ends the prefix that `fail[7]` measures? Tap it.
@@ -104,7 +102,6 @@ questions:
   - format: step-trace
     id: substring-search-review-build-trace
     heading: Build the failure table
-    tags: [arrays-strings, python]
     prompt: >-
       The loop builds `fail` for `p = "acacab"`. `k` is the length of the prefix matched so far, and
       on a mismatch it falls back to `fail[k - 1]` and tests again. `fail[:4]` is `[0, 0, 1, 2]`,
@@ -183,7 +180,6 @@ questions:
   - format: tap-cell
     id: substring-search-review-resume-tap
     heading: Which letter is tested next?
-    tags: [arrays-strings]
     prompt: >-
       The KMP search runs with the `p` and `fail` below on `text = "acbacbacbacd"`. At `i = 8`, `j`
       is 8, and `text[8]`, `b`, does not match `p[8]`, `d`. Which letter of `p` is compared with
@@ -243,7 +239,6 @@ questions:
 
   - id: substring-search-review-comparisons
     heading: How many comparisons?
-    tags: [arrays-strings, complexity]
     prompt: |-
       The KMP search below runs on `text = "bcbbcbbcbc"` with `p = "bcbc"` and `fail = [0, 0, 1, 2]`. Count one comparison for each fallback, and one for the `if` on each text letter it reads. A `while` test that finds a match checks the same pair as the `if` after it, so it is not counted again. How many comparisons does the search make before it returns?
 

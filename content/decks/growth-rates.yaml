@@ -6,7 +6,6 @@ heading: How many steps?
 questions:
   - id: count-one-loop
     heading: What does this print?
-    tags: [complexity, python]
     workedExample: |-
       This path predicts how much work code does as its input grows, before anyone runs it on a
       large input. The first tool is a count: run the loop on a small input and count its passes.
@@ -94,7 +93,6 @@ questions:
   - id: trace-halving-chips
     format: step-trace
     heading: Predict each step
-    tags: [complexity, python]
     workedExample: |-
       Consider a pile of `n = 4` chips. Each halving keeps half the pile, `n = n // 2`, and halving
       stops once one chip is left.
@@ -179,7 +177,6 @@ questions:
 
   - id: count-triangle
     heading: What does this print?
-    tags: [complexity, python]
     workedExample: |-
       Consider `for i in range(3):` with `for j in range(2): steps += 1` inside it, and `steps`
       starting at 0. A loop nested inside another starts over on every pass of the outer loop.
@@ -266,7 +263,6 @@ questions:
 
   - id: double-the-grid
     heading: What happens when n doubles?
-    tags: [complexity, python]
     workedExample: |-
       Consider `for i in range(n): steps += 1`, with `steps` starting at 0. The body runs once for
       each value `range(n)` produces.
@@ -355,7 +351,6 @@ questions:
   - id: trace-doubling-index
     format: step-trace
     heading: Predict each step
-    tags: [complexity, python]
     workedExample: |-
       Consider `n = 4`, with `i = 1` and `steps = 0`. While `i < n`, each pass doubles `i` and adds
       1 to `steps`.
@@ -435,7 +430,6 @@ questions:
 
   - id: small-n-misleads
     heading: Which takes more steps?
-    tags: [complexity]
     workedExample: |-
       Consider two step counts, `5 * n` and `n * n`. Which one is larger can change as `n` grows.
 
@@ -514,7 +508,6 @@ questions:
 
   - id: name-the-growth
     heading: What is its Big-O?
-    tags: [complexity]
     workedExample: |-
       Big-O is the standard way to name how a count grows with `n`: keep the term that grows
       fastest, drop its constant factor, and write what is left inside O( ). The common names,
@@ -601,7 +594,6 @@ questions:
 
   - id: halving-is-log-n
     heading: What is its Big-O?
-    tags: [complexity, python]
     workedExample: |-
       `log2(n)` is the power of 2 that makes `n`: the number of 2s you multiply together to reach
       it. Consider `n = 16` and `n = 32`.
@@ -689,7 +681,6 @@ questions:
 
   - id: add-one-doubles
     heading: How fast does it grow?
-    tags: [complexity]
     workedExample: |-
       Consider a row of `n` lamps, each set to off, low or high. A setting of the row picks one of
       3 states for every lamp, and choices for different lamps combine with each other.
@@ -772,7 +763,6 @@ questions:
 
   - id: extra-space-set
     heading: How much extra space?
-    tags: [complexity, hash-map, python]
     workedExample: |-
       Extra space is the memory a function uses beyond its input, and Big-O names how it grows.
       Some questions also leave out the value the function returns, and each one says which.
@@ -861,7 +851,6 @@ questions:
 
   - id: returned-pairs
     heading: How much memory?
-    tags: [complexity, python]
     workedExample: |-
       Consider a function that returns `[2 * x for x in nums]`, where `nums` has `n` items, and
       count the returned list as memory. A list takes room for each item it holds.

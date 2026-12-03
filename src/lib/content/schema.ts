@@ -13,7 +13,6 @@ import { z } from './zod.ts';
  */
 
 import { markdownBlocks } from '../markdown/render.ts';
-import { TOPIC_TAGS } from './tags.ts';
 
 const id = z
 	.string()
@@ -150,8 +149,6 @@ const choiceQuestionSchema = z
 		workedExample,
 		/** Markdown. Rendered inside the pinned problem card. */
 		prompt: text(800),
-		/** Topics, from the fixed list in tags.ts. */
-		tags: z.array(z.enum(TOPIC_TAGS)).min(1).max(3).optional(),
 		options: z.array(optionSchema).min(2).max(6),
 		correct: id,
 		/** Keyed by the id of the wrong option that triggers it. */
@@ -291,7 +288,6 @@ const tapCellQuestionSchema = z
 		workedExample,
 		/** Markdown. The question, pinned above the code and the sequence. */
 		prompt: text(800),
-		tags: z.array(z.enum(TOPIC_TAGS)).min(1).max(3).optional(),
 		/** Plain text of the snippet. Not Markdown, so indentation is preserved. */
 		code: text(800),
 		sequence: sequenceSchema,
@@ -374,7 +370,6 @@ const dragPointersQuestionSchema = z
 		heading: text(80).optional(),
 		workedExample,
 		prompt: text(800),
-		tags: z.array(z.enum(TOPIC_TAGS)).min(1).max(3).optional(),
 		/** Plain text of the snippet. Not Markdown, so indentation is preserved. */
 		code: text(800),
 		/** At most 8 cells, so a pointer can travel the whole row on a phone. */
@@ -486,7 +481,6 @@ const stepTraceQuestionSchema = z
 		heading: text(80).optional(),
 		workedExample,
 		prompt: text(800),
-		tags: z.array(z.enum(TOPIC_TAGS)).min(1).max(3).optional(),
 		/** Plain text of the snippet. Lines are numbered from 1. */
 		code: text(800),
 		sequence: sequenceSchema,

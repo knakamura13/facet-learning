@@ -6,7 +6,6 @@ heading: What does the stack do?
 questions:
   - id: waiting-indices-review
     heading: Which indices are waiting?
-    tags: [stack, python]
     prompt: |-
       ```python
       def next_greater(nums):
@@ -87,7 +86,6 @@ questions:
   - format: tap-cell
     id: beneath-top-review
     heading: What sits under the new top?
-    tags: [stack, python]
     prompt: Once index 5 is pushed, which index sits directly beneath it on `stack`? Tap it.
     code: |
       def next_greater(nums):
@@ -126,7 +124,6 @@ questions:
 
   - id: what-waits-review
     heading: What does a waiting index tell you?
-    tags: [stack]
     prompt: >-
       Partway through `next_greater`, index `j` is still on `stack` after index `i` has been
       processed, with `j < i`. The loop pops while `nums[stack[-1]] < x`. What does that tell you?
@@ -195,7 +192,6 @@ questions:
 
   - id: stack-holds-indices
     heading: What goes on the stack?
-    tags: [stack, python]
     prompt: >-
       A stack pass for next greater elements keeps the entries still waiting for a larger value.
       When `x` arrives at index `i` and is larger than a waiting entry, the pass pops that entry
@@ -251,7 +247,6 @@ questions:
   - format: drag-pointers
     id: arrival-pops-drag-review
     heading: Where does the popping stop?
-    tags: [stack, python]
     prompt: >-
       The 7 at index 5 is arriving. Drag `last` to the last index its `while` loop pops, and drag
       `top` to the index on top of `stack` when the loop stops.
@@ -308,7 +303,6 @@ questions:
   - format: step-trace
     id: pop-count-trace-review
     heading: Predict each arrival
-    tags: [stack, python]
     prompt: >-
       The cells are `nums` in the order they are pushed. `top` shows the top of `stack` as of the
       last revealed step. After index 2, `stack` is `[1, 2]`. Predict each step.
@@ -425,7 +419,6 @@ questions:
 
   - id: equal-values-review
     heading: What does this return?
-    tags: [stack, python]
     prompt: |-
       ```python
       def next_greater(nums):
@@ -507,7 +500,6 @@ questions:
 
   - id: strict-vs-nonstrict
     heading: Which loop condition is correct?
-    tags: [stack, python]
     prompt: |-
       The pass below finds each value's next greater element, the first value to its right that is
       strictly larger, or -1. Its `while` condition is missing. On `[8, 5, 5, 9]` the expected
@@ -588,7 +580,6 @@ questions:
 
   - id: distance-review
     heading: What does this write?
-    tags: [stack, python]
     prompt: |-
       ```python
       def steps_to_greater(nums):
@@ -650,7 +641,6 @@ questions:
 
   - id: total-operations-review
     heading: How many stack operations?
-    tags: [stack, complexity]
     prompt: |-
       ```python
       def next_greater(nums):
@@ -731,7 +721,6 @@ questions:
 
   - id: stack-loop-cost
     heading: What is the complexity?
-    tags: [stack, complexity]
     prompt: |-
       What is the tightest worst-case bound on the time `next_greater` takes for a list of `n`
       values?
@@ -824,7 +813,6 @@ questions:
   - format: tap-cell
     id: leftover-bottom-review
     heading: What is left on the stack?
-    tags: [stack, python]
     prompt: When the loop ends, which index is at the bottom of `stack`? Tap it.
     code: |
       def next_greater(nums):
@@ -864,7 +852,6 @@ questions:
 
   - id: leftover-values-review
     heading: What is left on the stack?
-    tags: [stack, python]
     prompt: |-
       ```python
       def next_greater(nums):

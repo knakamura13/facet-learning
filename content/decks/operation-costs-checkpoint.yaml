@@ -5,7 +5,6 @@ heading: Which check fits?
 
 questions:
   - id: checkpoint-million-ids
-    tags: [complexity, python, hash-map]
     prompt: |-
       ```python
       def dup_a(ids):
@@ -82,7 +81,6 @@ questions:
           average, and only the `len` that follows is O(1).
 
   - id: checkpoint-tight-memory
-    tags: [complexity, python]
     prompt: >-
       A sensor's code may keep only a few extra numbers, never a second list or a set. `readings`
       holds 2,000 numbers that must stay in their original order. Which duplicate check fits?
@@ -147,7 +145,6 @@ questions:
   - id: checkpoint-trace-two-checks
     format: step-trace
     heading: Predict each step
-    tags: [complexity, python, hash-map]
     prompt: >-
       Two duplicate checks run on the same list. Each returns the index where it first sees a
       value repeat. Predict each step before it is shown.
@@ -230,7 +227,6 @@ questions:
         correct: set-wins
 
   - id: checkpoint-old-and-new
-    tags: [complexity, python, hash-map]
     prompt: |-
       ```python
       def overlap_a(old, new):
@@ -305,7 +301,6 @@ questions:
 
   - id: checkpoint-debug-known-ids
     heading: Which line is wrong?
-    tags: [complexity, python, hash-map]
     prompt: |-
       A suggested solution should count the ids in `ids` that also appear in `known`, in about
       n + m steps on average for `n` ids and `m` known ids. Its answers are right, but on long

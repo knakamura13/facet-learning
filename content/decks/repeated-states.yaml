@@ -6,7 +6,6 @@ heading: What does the call solve?
 questions:
   - id: suffix-subproblem
     heading: What does the call answer?
-    tags: [dp, recursion]
     workedExample: |-
       A call's subproblem is the question it answers about the part of the input it is handed.
       Naming it shows which calls ask the same question, and this path uses that to skip repeated
@@ -106,7 +105,6 @@ questions:
   - id: first-repeat-tap
     format: tap-cell
     heading: Which call repeats?
-    tags: [dp, recursion]
     workedExample: |-
       Consider plain `f(n) = f(n - 1) + f(n - 2)`, with `f(n) = n` when `n <= 1`, called as `f(4)`.
       Each call finishes its left call, `f(n - 1)`, before it starts its right call, `f(n - 2)`.
@@ -162,7 +160,6 @@ questions:
 
   - id: count-repeated-calls
     heading: How often is it called?
-    tags: [dp, recursion]
     workedExample: |-
       Consider plain `f(4)` with `f(n) = f(n - 1) + f(n - 2)` and stopping cases `f(1)` and `f(0)`.
       Nothing is stored between calls, so each call path from 4 down to an argument makes its own
@@ -254,7 +251,6 @@ questions:
 
   - id: store-each-once
     heading: How many results are computed?
-    tags: [dp, hash-map, recursion]
     workedExample: |-
       Consider `g(n) = g(n - 1) + g(n - 2)`, with `g(n) = 1` when `n <= 1`, called as `g(6)`. Plain
       recursion makes 25 calls. Here `g` first checks a cache, a dict of results stored under their
@@ -352,7 +348,6 @@ questions:
   - id: trace-memo-hits
     format: step-trace
     heading: Which calls hit the cache?
-    tags: [dp, hash-map, recursion]
     workedExample: |-
       Consider `t(n) = t(n - 2) + t(n - 3)`, with `t(n) = 1` when `n < 3`, a `memo` checked after
       the stopping case, and the call `t(10)`. A call is answered from `memo` only if an earlier
@@ -448,7 +443,6 @@ questions:
 
   - id: lookup-after-work
     heading: What does the cache save?
-    tags: [dp, hash-map, recursion]
     workedExample: |-
       Consider `ways(n) = ways(n - 1) + ways(n - 2)`, with `ways(n) = 1` when `n <= 1`, and a `memo`
       checked right after the stopping case, before the recursive calls. The call is `ways(10)`.
@@ -542,7 +536,6 @@ questions:
 
   - id: memo-reset-each-call
     heading: Does the cache ever hit?
-    tags: [dp, hash-map, recursion]
     workedExample: |-
       Consider `memo = {}` built once, outside `ways`, with `ways(n) = ways(n - 1) + ways(n - 2)`,
       `ways(n) = 1` when `n <= 1`, and the check `if n in memo` before the recursive calls. The call
@@ -636,7 +629,6 @@ questions:
 
   - id: cache-decorator
     heading: How often does the body run?
-    tags: [dp, python, recursion]
     workedExample: |-
       Consider `@cache` on `climb(n)`, whose body prints `n` and then returns 1 when `n <= 1`, and
       otherwise `climb(n - 1) + climb(n - 2)`. The call is `climb(4)`.
@@ -734,7 +726,6 @@ questions:
 
   - id: key-misses-total
     heading: What does the cache return?
-    tags: [dp, hash-map, recursion]
     workedExample: |-
       Consider `climb(n)`, which returns `climb(n - 1) + climb(n - 2)`, and 1 when `n <= 1`. A cache
       key is safe only if every call with that key has the same answer.

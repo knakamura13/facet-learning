@@ -7,7 +7,6 @@ questions:
   - id: tree-answers-invert-lands
     format: tap-cell
     heading: Where does the node land?
-    tags: [tree, recursion]
     workedExample: |-
       Many tree answers come from one recursive call per node that passes something down to both
       children, or builds its answer from what both children's calls return. Inverting a tree
@@ -69,7 +68,6 @@ questions:
 
   - id: tree-answers-same-first-mismatch
     heading: Which mismatch ends it?
-    tags: [tree, recursion]
     workedExample: |-
       Take `TreeNode(8, TreeNode(1), TreeNode(9))` and `TreeNode(8, TreeNode(2), TreeNode(9))`, and
       `same` from the question.
@@ -146,7 +144,6 @@ questions:
 
   - id: tree-answers-mirror-pairs
     heading: Which pairs mirror each other?
-    tags: [tree, recursion]
     prompt: |-
       A tree is symmetric when it is its own mirror image: its left side, flipped left to right,
       matches its right side. `mirror(a, b)` checks whether `a` and `b` are mirror images of each
@@ -218,7 +215,6 @@ questions:
   - id: tree-answers-path-sum-trace
     format: step-trace
     heading: What does each call receive?
-    tags: [tree, dfs, recursion]
     prompt: |-
       A root-to-leaf path runs from the root down to a leaf. `has_path_sum(node, target)` checks
       whether some root-to-leaf path's values add up to `target`. Each call subtracts its own value
@@ -319,7 +315,6 @@ questions:
 
   - id: tree-answers-none-test
     heading: Which target gets a wrong answer?
-    tags: [tree, recursion]
     workedExample: |-
       Take `TreeNode(3, TreeNode(1, TreeNode(2)), TreeNode(4))`: 1 is the left child of 3, and 2 is
       the left child of 1. Run the version in the question with `target = 4`.
@@ -407,7 +402,6 @@ questions:
 
   - id: tree-answers-good-nodes
     heading: How many nodes are good?
-    tags: [tree, dfs, recursion]
     workedExample: |-
       Take the chain `TreeNode(4, TreeNode(2, TreeNode(3)))`: 4 has the left child 2, and 2 has the
       left child 3. The first call is `count_good(root, 4)`.
@@ -497,7 +491,6 @@ questions:
   - id: tree-answers-lca-trace
     format: step-trace
     heading: What does each call return?
-    tags: [tree, dfs, recursion]
     prompt: |-
       An ancestor of a node is any node on the path from the root down to it, the node itself
       included. The lowest common ancestor of two nodes is the lowest node that is an ancestor of
@@ -600,7 +593,6 @@ questions:
 
   - id: tree-answers-ancestor-target
     heading: What does the search return?
-    tags: [tree, dfs, recursion]
     workedExample: |-
       Take `TreeNode('X', TreeNode('Y', TreeNode('Z')))`, a chain where Y is X's left child and Z is
       Y's left child, and run `lca(root, 'X', 'Z')`.

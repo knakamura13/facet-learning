@@ -5,7 +5,6 @@ heading: What does the search return?
 
 questions:
   - id: checkpoint-repeat-sums
-    tags: [backtracking, sorting]
     prompt: |-
       Each value in `nums` may be used once, and every distinct set that adds up to `target`
       must come out once.
@@ -96,7 +95,6 @@ questions:
 
   - id: checkpoint-ordering-prefixes
     heading: How many lists?
-    tags: [backtracking, recursion]
     prompt: |-
       This search records a list at every call. It starts from `explore()` with
       `items = [6, 1, 8, 3]`, `used = [False] * 4` and `path = []`, and `used[i]` is `True` while
@@ -185,7 +183,6 @@ questions:
   - id: checkpoint-unsorted-lost-set
     format: tap-cell
     heading: Which set is lost?
-    tags: [backtracking, sorting]
     prompt: >-
       This search should record every set of weights that adds up to 8, starting from
       `explore(0, 8)` with `weights = [2, 1, 6, 3, 4, 5]`. It breaks on the first weight that is
@@ -227,7 +224,6 @@ questions:
 
   - id: checkpoint-dedupe-cost
     heading: What does each version cost?
-    tags: [backtracking, complexity]
     prompt: |-
       `nums` is twenty 7s, `[7] * 20`. Two searches each return its 21 distinct subsets, from no
       7s to twenty.
@@ -310,7 +306,6 @@ questions:
 
   - id: checkpoint-subset-copies
     heading: What is the complexity?
-    tags: [backtracking, complexity]
     prompt: >-
       A routine takes `n` distinct items and decides for each one, in turn, whether to include it or
       leave it out. After all `n` decisions it records a copy of the current subset with `path[:]`.
@@ -389,7 +384,6 @@ questions:
 
   - id: checkpoint-debug-skip-break
     heading: Which call does it fail on?
-    tags: [backtracking, sorting]
     prompt: |-
       A suggested `subsets_once(nums)` should return each distinct subset of `nums` once. One
       detail is slightly off:
@@ -481,7 +475,6 @@ questions:
 
   - id: checkpoint-ordering-value-test
     heading: What does it return?
-    tags: [backtracking, sorting]
     prompt: |-
       A suggested `orderings_once(nums)` should return each distinct ordering once, so
       `[5, 8, 5]` gives `[5, 5, 8]`, `[5, 8, 5]` and `[8, 5, 5]`. Its second test asks if the

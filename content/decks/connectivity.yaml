@@ -4,9 +4,6 @@ description: Read an adjacency list, count components, and join sets with union-
 questions:
   - id: connectivity-adj-both-lists
     format: tap-cell
-    tags:
-      - graph
-      - python
     workedExample: |-
       Connectivity asks which nodes of a graph are joined by some chain of edges. An undirected edge
       `(a, b)` joins two nodes and can be walked either way. A search needs each node's neighbors,
@@ -52,8 +49,6 @@ questions:
           Node 4 is joined only to node 1. The edge `(1, 4)` never writes into `adj[3]`.
 
   - id: connectivity-adj-total-entries
-    tags:
-      - graph
     workedExample: |-
       Consider `edges = [(0, 1), (1, 2)]` and `adj = [[], [], []]`. The build loop runs
       `adj[a].append(b)` and `adj[b].append(a)` for each edge.
@@ -113,8 +108,6 @@ questions:
 
   - id: connectivity-components-restart
     format: step-trace
-    tags:
-      - graph
     workedExample: |-
       Consider 3 nodes and the single edge `(0, 2)`. The loop starts `explore` at each node that is
       still unseen, and each call marks the start's whole component as seen.
@@ -196,9 +189,6 @@ questions:
         correct: three
 
   - id: connectivity-components-isolated
-    tags:
-      - graph
-      - python
     workedExample: |-
       Consider `adj = defaultdict(list)` and the one line `adj[7].append(2)`. Reading a missing key
       of a `defaultdict` adds that key with an empty list.
@@ -270,7 +260,6 @@ questions:
 
   - id: connectivity-clone-graph
     heading: How many copies does the clone make?
-    tags: [graph, dfs, hash-map]
     workedExample: |-
       Consider `adj = {5: [6], 6: [5, 7], 7: [6]}` and the clone from 6. `copies` starts as
       `{6: new_node(6)}`, and the `if` makes a copy only for a node with no entry in `copies` yet.
@@ -362,8 +351,6 @@ questions:
 
   - id: connectivity-find-root
     format: drag-pointers
-    tags:
-      - graph
     workedExample: |-
       Consider `parent = [1, 1, 0]` and `find(2)`. Each cell holds that node's parent, and the loop
       moves `x` to its parent until it reaches a node whose cell holds its own index.
@@ -413,8 +400,6 @@ questions:
           holds its own index.
 
   - id: connectivity-compress-path
-    tags:
-      - graph
     workedExample: |-
       Consider `parent = [1, 2, 2]`, a chain from 0 to 1 to 2, and `find(0)` with path compression.
       The first loop finds the root, and the second walks the chain again and writes the root into
@@ -509,8 +494,6 @@ questions:
 
   - id: connectivity-union-write-root
     format: tap-cell
-    tags:
-      - graph
     workedExample: |-
       Consider `parent = [0, 1, 1]`, which holds the sets {0} with root 0 and {1, 2} with root 1,
       and `union(2, 0)`. The union runs `parent[find(a)] = find(b)`.
@@ -553,8 +536,6 @@ questions:
           the root it finds from `a`.
 
   - id: connectivity-union-same-root
-    tags:
-      - graph
     workedExample: |-
       Consider `parent = [0, 0, 2]`, which holds the sets {0, 1} with root 0 and {2} with root 2,
       and `union(1, 2)`, which runs `parent[find(a)] = find(b)`.
@@ -645,8 +626,6 @@ questions:
 
   - id: connectivity-later-same-trace
     format: step-trace
-    tags:
-      - graph
     workedExample: |-
       Consider nodes 0 to 2, each its own root, and the events `union(0, 1)`, then
       `find(0) == find(2)`, then `union(2, 0)`. Each test uses the links made so far.
@@ -740,8 +719,6 @@ questions:
 
   - id: connectivity-union-by-size
     format: step-trace
-    tags:
-      - graph
     workedExample: |-
       Consider the sets {0} and {1, 2, 3} with root 3, so `size[0]` is 1 and `size[3]` is 3, and
       the call `union(0, 1)`. The union compares the sizes of the two roots' sets.
@@ -873,8 +850,6 @@ questions:
         correct: two
 
   - id: connectivity-size-bounds-height
-    tags:
-      - graph
     workedExample: |-
       Consider node `x` in a set of 5 nodes under union by size, and two unions that join its set
       with others. A union hangs the root of the smaller set under the root of the larger set.

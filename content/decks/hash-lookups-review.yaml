@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: dict-read-review
     heading: What does this print?
-    tags: [hash-map, python]
     prompt: |-
       ```python
       seats = {12: "ana", 30: "bo"}
@@ -62,7 +61,6 @@ questions:
 
   - id: set-add-review
     heading: What does this print?
-    tags: [hash-map, python]
     prompt: |-
       ```python
       s = {4, 9}
@@ -119,7 +117,6 @@ questions:
 
   - id: frequency-update-review
     heading: Which line counts?
-    tags: [hash-map, python]
     prompt: |-
       ```python
       counts = {}
@@ -192,7 +189,6 @@ questions:
 
   - id: complement-review
     heading: Which key does it look up?
-    tags: [hash-map]
     prompt: >-
       A one-pass pair search keeps the values it has seen in a dictionary. The target is 6 and the
       loop reaches `x = -2`. Which key should it look up to find the complement of -2?
@@ -258,7 +254,6 @@ questions:
 
   - id: key-groups-review
     heading: How many groups?
-    tags: [hash-map, python]
     prompt: |-
       ```python
       groups = {}
@@ -338,7 +333,6 @@ questions:
   - id: one-below-review
     format: tap-cell
     heading: Tap the value it finds
-    tags: [hash-map]
     prompt: The check below runs for `x = 15`. Tap the cell holding the value it finds.
     code: |
       nums = [16, 6, 14, 5, 15]
@@ -366,7 +360,6 @@ questions:
   - id: seen-scan-trace-review
     format: step-trace
     heading: Predict each step
-    tags: [hash-map, python]
     prompt: Step through the call and predict each step before it is shown.
     code: |
       def first_repeat(items):
@@ -435,7 +428,6 @@ questions:
 
   - id: overwrite-review
     heading: What does it return?
-    tags: [hash-map, python]
     prompt: |-
       ```python
       def pair(nums, target):
@@ -497,7 +489,6 @@ questions:
   - id: pair-drag-review
     format: drag-pointers
     heading: Place the pair
-    tags: [hash-map, python]
     prompt: >-
       The call returns `[seen[need], i]`. Drag `j` to the index `seen[need]` gives and `i` to
       where the loop is when line 6 returns.
@@ -552,7 +543,6 @@ questions:
 
   - id: add-before-test-review
     heading: Which input gives False?
-    tags: [hash-map, python]
     prompt: |-
       This version adds each value before it tests it:
 
@@ -614,7 +604,6 @@ questions:
 
   - id: duplicate-check-cost-review
     heading: Which one is linear?
-    tags: [hash-map, complexity]
     prompt: >-
       A function gets a list of `n` values and should report whether any value appears twice,
       stopping at the first repeat it finds. Which approach takes O(n) time on average, even

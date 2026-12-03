@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: slide-signed-sum-review
     heading: Which update is right?
-    tags: [sliding-window, python]
     prompt: >-
       `nums = [-2, 5, 0, 4, -3, 6]`, `k = 4`, and `s = 7`, the sum of `nums[0:4]`. Which line
       turns `s` into the sum of `nums[1:5]`?
@@ -66,7 +65,6 @@ questions:
 
   - id: leaving-index-review
     heading: Which index leaves?
-    tags: [sliding-window, python]
     prompt: |-
       ```python
       def window_sums(nums, k):
@@ -137,7 +135,6 @@ questions:
   - id: tap-leaving-review
     format: tap-cell
     heading: Tap the cell that leaves
-    tags: [sliding-window, python]
     prompt: '`k = 3` and `right` moves to 5. Tap the cell whose value this pass subtracts.'
     code: |
       k = 3
@@ -166,7 +163,6 @@ questions:
 
   - id: first-full-window-review
     heading: When is the first window full?
-    tags: [sliding-window, python]
     prompt: |-
       ```python
       def window_sums(nums, k):
@@ -223,7 +219,6 @@ questions:
 
   - id: last-copy-review
     heading: What does the dictionary hold?
-    tags: [sliding-window, hash-map]
     prompt: >-
       The window is `q, r, r, s`, so `counts` is `{"q": 1, "r": 2, "s": 1}`. The `q` at the left
       edge leaves. What are `counts` and `len(counts)` afterwards?
@@ -268,7 +263,6 @@ questions:
 
   - id: overwrite-count-review
     heading: Which change fixes it?
-    tags: [sliding-window, hash-map, python]
     prompt: |-
       ```python
       def types_per_window(s, k):
@@ -330,7 +324,6 @@ questions:
   - id: trace-types-review
     format: step-trace
     heading: Predict each step
-    tags: [sliding-window, hash-map, python]
     prompt: >-
       The first window `d, c, d` has been counted, and `counts` is `{"d": 2, "c": 1}`. Step
       through the rest and predict each value before it is shown.
@@ -433,7 +426,6 @@ questions:
 
   - id: anagram-window-review
     heading: What does the dictionary hold?
-    tags: [sliding-window, hash-map]
     prompt: |-
       To find the anagrams of `p = "aab"` in a string, the windows with the same letters in the
       same amounts, a window of `len(p)` letters slides along it. `counts` holds the window's
@@ -510,7 +502,6 @@ questions:
   - id: drag-shrink-review
     format: drag-pointers
     heading: Where does the left edge stop?
-    tags: [sliding-window, hash-map]
     prompt: >-
       At most 2 types are allowed. The window is `c, c, d, c, d`, and the `e` at index 5 has just
       come in. Drag `left` to where the loop stops.
@@ -553,7 +544,6 @@ questions:
 
   - id: record-after-shrink-review
     heading: Where does the record go?
-    tags: [sliding-window, hash-map, python]
     prompt: |-
       ```python
       def longest(s, k):
@@ -630,7 +620,6 @@ questions:
 
   - id: zero-limit-suffixes-review
     heading: How many valid subarrays end here?
-    tags: [sliding-window]
     prompt: |-
       A window may hold at most one 0.
 

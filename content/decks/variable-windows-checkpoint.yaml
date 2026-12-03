@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: checkpoint-count-log
     heading: What does it return?
-    tags: [sliding-window, hash-map, python]
     prompt: |-
       ```python
       def count_valid(days, k):
@@ -82,7 +81,6 @@ questions:
   - id: checkpoint-no-repeat-left
     format: tap-cell
     heading: Tap where the left edge sits
-    tags: [sliding-window, hash-map, python]
     prompt: >-
       This function counts the substrings of `s` in which no letter repeats. After its last pass,
       tap the cell where `left` sits.
@@ -130,7 +128,6 @@ questions:
 
   - id: checkpoint-count-cost
     heading: What is the complexity?
-    tags: [sliding-window, complexity, hash-map]
     prompt: |-
       `count_valid(days, k)` adds `right - left + 1` on every pass, so on a log of one type it
       returns `n(n + 1) / 2`. Assume `1 <= k <= n` and that each dictionary read, write and
@@ -207,7 +204,6 @@ questions:
 
   - id: checkpoint-fixed-window-cost
     heading: What is the complexity?
-    tags: [sliding-window, complexity, hash-map]
     prompt: |-
       The function returns the most task types in any `k` consecutive days. Assume `1 <= k <= n`
       and that each dictionary read, write and delete takes O(1). What are its tightest
@@ -279,7 +275,6 @@ questions:
 
   - id: checkpoint-anagram-starts
     heading: What does it return?
-    tags: [sliding-window, hash-map, python]
     prompt: |-
       This function returns the start index of every window of `s` that is an anagram of `p`,
       with the same letters in the same amounts.
@@ -368,7 +363,6 @@ questions:
 
   - id: checkpoint-repair-zero-jump
     heading: Which change fixes it?
-    tags: [sliding-window, python]
     prompt: |-
       This function counts the subarrays of `nums` that hold at most `k` zeros. Instead of
       counting zeros, it keeps the indices of the window's 0s in `zero_at`, oldest first, and
@@ -458,7 +452,6 @@ questions:
 
   - id: checkpoint-debug-record-early
     heading: Which call does it fail on?
-    tags: [sliding-window, hash-map, python]
     prompt: |-
       A suggested solution returns the length of the longest substring of `s` with at most `k`
       types. One detail is slightly off:

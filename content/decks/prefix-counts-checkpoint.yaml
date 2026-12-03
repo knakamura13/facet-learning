@@ -6,7 +6,6 @@ heading: Which one is right?
 questions:
   - id: checkpoint-zero-sum-count
     heading: What does it return?
-    tags: [prefix-sum, hash-map, python]
     prompt: |-
       ```python
       def count_subarrays(nums, k):
@@ -87,7 +86,6 @@ questions:
 
   - id: checkpoint-zero-prefix-subarrays
     heading: Which subarrays does it count?
-    tags: [prefix-sum, hash-map, python]
     prompt: |-
       ```python
       def count_subarrays(nums, k):
@@ -166,7 +164,6 @@ questions:
   - id: checkpoint-longer-match-start
     format: tap-cell
     heading: Tap where the longer subarray starts
-    tags: [prefix-sum, hash-map]
     prompt: >-
       On its last pass, `count_subarrays(nums, 2)` adds 2 to `total`, because two subarrays that
       end at the last value sum to 2. Tap the first value of the longer one.
@@ -207,7 +204,6 @@ questions:
 
   - id: checkpoint-missing-seed
     heading: Which input exposes the bug?
-    tags: [prefix-sum, hash-map, python]
     prompt: |-
       This version starts `seen` empty instead of `{0: 1}`:
 
@@ -283,7 +279,6 @@ questions:
 
   - id: checkpoint-balanced-votes
     heading: Which call counts them?
-    tags: [prefix-sum, hash-map, python]
     prompt: |-
       A vote log `votes` holds `"Y"` and `"N"`. You need the number of subarrays of the log with
       as many `"Y"` votes as `"N"` votes. `["Y", "Y", "N", "Y"]` has 2: `Y, N` and `N, Y`.
@@ -368,7 +363,6 @@ questions:
 
   - id: checkpoint-product-of-others
     heading: Which line builds it?
-    tags: [prefix-sum, python]
     prompt: |-
       The product of all others puts at each index `i` the product of every value of `nums`
       except `nums[i]`. One way builds two lists: `left[i]`, the product of the values before
@@ -450,7 +444,6 @@ questions:
 
   - id: checkpoint-debug-short-prefix
     heading: Which call does it fail on?
-    tags: [prefix-sum, python]
     prompt: |-
       A suggested solution builds a prefix sum list, where `prefix[t]` is the sum of the first
       `t` values, and uses it to sum `nums[i]` through `nums[j]`, both included. One detail is

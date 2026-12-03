@@ -6,7 +6,6 @@ heading: What happens next?
 questions:
   - id: too-large-sum
     heading: Which end moves?
-    tags: [two-pointers]
     workedExample: |-
       Given a sorted list and a target, the task is to find two values at different indices that
       add up to the target. A scan from both ends starts `l` at the first index and `r` at the
@@ -95,7 +94,6 @@ questions:
 
   - id: ruled-out-pairs
     heading: Which pairs were skipped safely?
-    tags: [two-pointers]
     workedExample: |-
       Consider the sorted list `nums = [1, 4, 6, 9]` with target `7`, `l = 0` and `r = 3`. In a
       sorted list, `nums[l]` is the smallest value from `l` to `r`.
@@ -160,7 +158,6 @@ questions:
   - format: drag-pointers
     id: container-shorter-wall
     heading: Place the pointers
-    tags: [two-pointers]
     workedExample: |-
       Consider `height = [6, 2, 5, 3]` with `l = 0` and `r = 3`. Two walls hold water up to the
       shorter one, so the area is `min(height[l], height[r]) * (r - l)`, here `3 * 3 = 9`.
@@ -221,7 +218,6 @@ questions:
   - format: step-trace
     id: trace-scan-to-target
     heading: Predict each step
-    tags: [python, two-pointers]
     workedExample: |-
       Consider `nums = [2, 4, 7, 10]` with target `11`, `l = 0` and `r = 3`. Each pass sums
       `nums[l] + nums[r]`, moves one pointer one cell, or runs `break` on a match.
@@ -338,7 +334,6 @@ questions:
 
   - id: self-pair
     heading: Which condition works?
-    tags: [two-pointers]
     workedExample: |-
       Consider `has_pair([2, 5, 9], 10)` written with `while l <= r`. The list holds one 5, so no
       two different items add up to 10.
@@ -431,7 +426,6 @@ questions:
 
   - id: equal-copies
     heading: What does it return?
-    tags: [two-pointers]
     workedExample: |-
       Consider `pair_indices([1, 2, 4, 4, 9], 8)`. Two equal values at different indices are two
       separate items, so they can form a pair.
@@ -521,7 +515,6 @@ questions:
 
   - id: skip-run
     heading: Where does the left index stop?
-    tags: [two-pointers]
     workedExample: |-
       Consider `nums = [1, 1, 5, 5]` with target `6`, where each pair of values should be listed
       once. Suppose that after a match `l` and `r` each step by one, with no skipping.
@@ -610,7 +603,6 @@ questions:
   - format: step-trace
     id: trace-distinct-pairs
     heading: Predict each step
-    tags: [python, two-pointers]
     workedExample: |-
       Consider `nums = [2, 2, 5, 7, 7]` with target `9`. After a match, `l` steps over its run of
       copies, looking back at `nums[l - 1]`, and `r` steps over its run, looking at `nums[r + 1]`.
@@ -725,7 +717,6 @@ questions:
 
   - id: read-then-write
     heading: What does this step write?
-    tags: [two-pointers]
     workedExample: |-
       Two pointers can also remove items from a list in place. `read` visits every index in turn,
       and `write` is the next index to fill, so it starts at 0. Consider `nums = [3, 0, 8]` run
@@ -814,7 +805,6 @@ questions:
   - format: drag-pointers
     id: compress-runs
     heading: Place the pointers
-    tags: [two-pointers, arrays-strings]
     workedExample: |-
       Consider `compress(['p', 'q', 'q', 'q', 'q'])`. Each pass, `read` walks over one run of the
       same letter. Then the letter goes into index `write`, and when the run is longer than one,
@@ -892,7 +882,6 @@ questions:
   - format: step-trace
     id: trace-remove-value
     heading: Predict each step
-    tags: [python, two-pointers]
     workedExample: |-
       Consider `drop_value([5, 2, 5, 1], 5)`. `read` visits every index, a value that is not
       `val` is copied into index `write`, and `write` counts the values kept.
@@ -1025,7 +1014,6 @@ questions:
 
   - id: first-write
     heading: What does it give?
-    tags: [two-pointers]
     workedExample: |-
       Consider `dedupe([2, 2, 5, 8])`. A value is kept when nothing is kept yet (`write == 0`) or
       when it differs from the last kept value, `nums[write - 1]`.
@@ -1120,7 +1108,6 @@ questions:
   - format: drag-pointers
     id: three-way-partition
     heading: Place the pointers
-    tags: [two-pointers, sorting]
     workedExample: |-
       Consider `nums = [1, 0, 2]` with `low = 0`, `mid = 0` and `high = 2`. Each pass reads
       `nums[mid]` and follows the rule for its value, and the loop runs while `mid <= high`.

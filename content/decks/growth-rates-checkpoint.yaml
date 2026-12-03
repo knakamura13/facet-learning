@@ -6,7 +6,6 @@ heading: Predict each step
 questions:
   - id: checkpoint-doubling-inner
     format: step-trace
-    tags: [complexity, python]
     prompt: >-
       The row shows the outer loop's indices. Trace `n = 4`, then predict the count when `n`
       doubles.
@@ -104,7 +103,6 @@ questions:
 
   - id: checkpoint-row-table
     format: step-trace
-    tags: [complexity, python]
     prompt: >-
       `[i] * k` builds a list holding `i` repeated `k` times, so `[7] * 2` is `[7, 7]`. The row
       shows the loop's indices. Trace `table(4)`, then predict how much the returned value holds
@@ -179,7 +177,6 @@ questions:
 
   - id: checkpoint-binary-digits
     heading: How does the output grow?
-    tags: [complexity, python]
     prompt: |-
       `n % 2` is the remainder after dividing by 2, so it is 0 when `n` is even, and `n //= 2`
       means `n = n // 2`. This function halves `n` until it reaches 0 and keeps each remainder.
@@ -261,7 +258,6 @@ questions:
 
   - id: checkpoint-two-phases
     heading: Count it, then double it
-    tags: [complexity, python]
     prompt: |-
       ```python
       def work(n):
@@ -338,7 +334,6 @@ questions:
 
   - id: checkpoint-debug-next-three
     heading: Which line is wrong?
-    tags: [complexity, python]
     prompt: |-
       A suggested solution should return, for each index `i`, the sum of `nums[i]` and the two
       values after it (fewer near the end), in O(n) steps. Its answers are right, but on long

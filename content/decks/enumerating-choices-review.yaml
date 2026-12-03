@@ -6,7 +6,6 @@ heading: What does the search record?
 questions:
   - id: triple-after-review
     heading: Which leaf comes next?
-    tags: [backtracking, recursion]
     prompt: |-
       This search records every 3-letter selection of `letters = "wxyz"`, one leaf per set.
 
@@ -86,7 +85,6 @@ questions:
 
   - id: ordering-copies-review
     heading: How many items are copied?
-    tags: [backtracking, complexity]
     prompt: |-
       This search records every ordering of 4 distinct items.
 
@@ -169,7 +167,6 @@ questions:
   - id: thirteenth-ordering-review
     format: tap-cell
     heading: Which letter starts it?
-    tags: [backtracking, recursion]
     prompt: >-
       This search records every ordering of `"abcd"` as a string, in the order its loop finds
       them. The first string is `"abcd"`. Tap the first letter of the 13th string recorded.
@@ -209,7 +206,6 @@ questions:
 
   - id: bracket-count-review
     heading: How many strings?
-    tags: [backtracking, recursion]
     prompt: |-
       This search builds strings of `n = 3` pairs of brackets, starting from `build(0, 0)`.
       `opens` and `closes` count the `(` and `)` in `path`. It adds `(` while `opens < n` and `)`
@@ -282,7 +278,6 @@ questions:
 
   - id: three-fours-review
     heading: What does the search return?
-    tags: [backtracking, sorting]
     prompt: |-
       This search records each distinct subset of a sorted list once. `nums` is `[4, 4, 4]`.
 
@@ -364,7 +359,6 @@ questions:
 
   - id: unsorted-skip-review
     heading: What does the search return?
-    tags: [backtracking, sorting]
     prompt: |-
       The same search runs on `nums = [5, 3, 5]`, which was never sorted. Order inside a subset
       does not matter, so `[5, 3]` and `[3, 5]` are the same subset.
@@ -448,7 +442,6 @@ questions:
 
   - id: ones-and-twos-review
     heading: How many lists?
-    tags: [backtracking, sorting]
     prompt: |-
       The same skip search runs on sorted `nums = [1, 1, 2, 2]`.
 
@@ -510,7 +503,6 @@ questions:
 
   - id: unsorted-prunes-review
     heading: Which checks are safe?
-    tags: [backtracking, sorting]
     prompt: |-
       The weights are positive but not sorted, for example `[2, 6, 3]`. The search must find
       every set that adds up to the target.
@@ -596,7 +588,6 @@ questions:
 
   - id: remaining-sum-review
     heading: Which input breaks the check?
-    tags: [backtracking]
     prompt: |-
       This check stops a call when even taking every remaining value cannot reach `left`:
 
@@ -681,7 +672,6 @@ questions:
   - id: break-drag-review
     format: drag-pointers
     heading: Where does the loop stop?
-    tags: [backtracking, sorting]
     prompt: >-
       `weights` is sorted and the target is 9. The top loop took the 3, so `explore(2, 6)` runs
       with `path == [3]`. Drag `i` to where this call's loop is when `break` runs.
@@ -724,7 +714,6 @@ questions:
   - id: ordering-skip-trace-review
     format: step-trace
     heading: Trace the skips
-    tags: [backtracking, sorting]
     prompt: >-
       This search records each distinct ordering of sorted `nums = [3, 3, 7]` once. The top call
       has taken index 0, so `path == [3]` and `used == [True, False, False]`. `i` marks the item
