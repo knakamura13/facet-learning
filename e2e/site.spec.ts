@@ -34,15 +34,29 @@ test.describe('deployment surface', () => {
 	});
 
 	// The CSP allows only scripts from this origin and SvelteKit's own hashed ones, so an inline script
-	// in app.html is refused on every page (#224 review).
+	// in app.html is refused on every page (#224 review). A refusal caught in a try block logs nothing,
+	// so the page's own violation events are read too: Zod's eval probe was one, on every lesson page,
+	// and Lighthouse fails Best Practices for it.
 	test('no page breaks the content security policy', async ({ page }) => {
 		const refused: string[] = [];
 		page.on('console', (message) => {
 			if (message.text().includes('Content Security Policy')) refused.push(message.text());
 		});
+		await page.exposeFunction('reportViolation', (violation: string) => refused.push(violation));
+		await page.addInitScript(() => {
+			document.addEventListener('securitypolicyviolation', (event) =>
+				(window as unknown as { reportViolation: (violation: string) => void }).reportViolation(`${event.violatedDirective} ${event.blockedURI}`)
+			);
+		});
+		await seenEveryDeck(page);
 		for (const path of ['/', '/settings', '/no-such-page']) {
 			await page.goto(path);
 			await page.waitForLoadState('load');
+		}
+		// Lesson pages load the content schemas once the lesson is on screen.
+		for (const path of ['/play/boundary-search', '/practice?path=exact-search']) {
+			await page.goto(path);
+			await page.locator('fieldset').first().waitFor();
 		}
 		expect(refused).toEqual([]);
 	});
