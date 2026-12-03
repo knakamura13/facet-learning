@@ -1,4 +1,4 @@
-import { getRepository } from '$lib/storage';
+import { getRepository } from '#lib/storage/index.ts';
 import { createSyncApi } from './api';
 import { runSync } from './engine';
 import type { Me } from './protocol';

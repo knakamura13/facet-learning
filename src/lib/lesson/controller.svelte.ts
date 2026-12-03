@@ -1,4 +1,4 @@
-import { isChoiceQuestion, isDragPointersQuestion } from '$lib/content/schema';
+import { isChoiceQuestion, isDragPointersQuestion } from '#lib/content/schema.ts';
 import {
 	advance,
 	check,
@@ -8,11 +8,11 @@ import {
 	summarize,
 	view,
 	type LessonState
-} from '$lib/domain/lesson';
-import { movePointer } from '$lib/domain/drag';
-import type { Rng } from '$lib/domain/shuffle';
-import { getRepository, type Flag } from '$lib/storage';
-import { account, syncSoon } from '$lib/sync/store.svelte';
+} from '#lib/domain/lesson.ts';
+import { movePointer } from '#lib/domain/drag.ts';
+import type { Rng } from '#lib/domain/shuffle.ts';
+import { getRepository, type Flag } from '#lib/storage/index.ts';
+import { account, syncSoon } from '#lib/sync/store.svelte.ts';
 
 /** Where a lesson's questions come from: one deck, or today's review across decks. */
 export interface LessonSource {

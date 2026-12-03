@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Deck } from '$lib/content/schema';
-import { createLesson, createReviewLesson } from '$lib/domain/lesson';
+import type { Deck } from '#lib/content/schema.ts';
+import { createLesson, createReviewLesson } from '#lib/domain/lesson.ts';
 
 const deck: Deck = {
 	id: 'deck',
@@ -42,11 +42,11 @@ function memoryStorage() {
 // The repository and the sync store are module singletons, so each test loads fresh copies.
 async function load() {
 	vi.resetModules();
-	const { account } = await import('$lib/sync/store.svelte');
+	const { account } = await import('#lib/sync/store.svelte.ts');
 	// Signed out, nothing tries to reach the server.
 	account.status = 'signedOut';
 	const { createLessonController } = await import('./controller.svelte');
-	const { getRepository } = await import('$lib/storage');
+	const { getRepository } = await import('#lib/storage/index.ts');
 	return { createLessonController, repository: getRepository() };
 }
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { depths } from 'virtual:depths';
-import { PREFERENCES_KEY } from '$lib/preferences/preferences';
-import { deck } from '$lib/testing/fixtures';
+import { PREFERENCES_KEY } from '#lib/preferences/preferences.ts';
+import { deck } from '#lib/testing/fixtures.ts';
 import { decksAtLearnerLevel } from './level';
 
 // A real deep question id, so the helper is checked against the shipped depth map.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DragPointersQuestion } from '$lib/content/schema';
+import type { DragPointersQuestion } from '#lib/content/schema.ts';
 import { checkPlacement, correctPlacement, movePointer, parsePlacement, placementLabel, placementPickId, startPlacement } from './drag';
 
 function question(): DragPointersQuestion {

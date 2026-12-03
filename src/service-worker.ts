@@ -5,7 +5,7 @@
 
 import { version } from '$app/env';
 import { assets, immutable, prerendered } from '$app/manifest';
-import { VERSION_QUERY } from '$lib/pwa/protocol';
+import { VERSION_QUERY } from '#lib/pwa/protocol.ts';
 
 /**
  * Makes the app work with no connection.

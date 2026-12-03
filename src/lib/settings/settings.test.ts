@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEPTHS } from '$lib/content/depth';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
-import { loadDecks } from '$lib/content/loadDecks';
-import type { Flag } from '$lib/storage/types';
+import { DEPTHS } from '#lib/content/depth.ts';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
+import { loadDecks } from '#lib/content/loadDecks.ts';
+import type { Flag } from '#lib/storage/types.ts';
 import { DEPTH_LEVELS, depthTitle } from './depthLevels';
 import { flagEntries, pathOfQuestion, questionTitle } from './flagEntries';
 

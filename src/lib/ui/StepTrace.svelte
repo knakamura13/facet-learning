@@ -7,8 +7,8 @@
 	in the branch tint, so the trace goes on from the truth.
 -->
 <script lang="ts">
-	import type { BoardView, OptionView, TraceView } from '$lib/domain/lesson';
-	import { plainText, renderInline } from '$lib/markdown/render';
+	import type { BoardView, OptionView, TraceView } from '#lib/domain/lesson.ts';
+	import { plainText, renderInline } from '#lib/markdown/render.ts';
 	import AnswerTiles from './AnswerTiles.svelte';
 	import Icon from './Icon.svelte';
 	import PointerStrip from './PointerStrip.svelte';

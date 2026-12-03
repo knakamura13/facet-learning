@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { account } from '$lib/sync/store.svelte';
+import { account } from '#lib/sync/store.svelte.ts';
 import { claimSignInNotice, closeNotice, closeSignInNotice, FAILURES_BEFORE_NOTICE, ghostShown, noticeKind, noticeOpen, offlineNotice, reopenNotice, signInNotice } from './noticeState.svelte';
 
 beforeEach(() => {

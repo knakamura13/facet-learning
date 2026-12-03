@@ -32,10 +32,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
-	import type { TreeView } from '$lib/domain/mastery';
-	import type { SkipTarget } from '$lib/storage/types';
-	import { APP_NAME } from '$lib/config';
-	import { status } from '$lib/nav/status.svelte';
+	import type { TreeView } from '#lib/domain/mastery.ts';
+	import type { SkipTarget } from '#lib/storage/types.ts';
+	import { APP_NAME } from '#lib/config.ts';
+	import { status } from '#lib/nav/status.svelte.ts';
 	import HomeNotices from './HomeNotices.svelte';
 	import Icon from './Icon.svelte';
 	import ListView from './ListView.svelte';

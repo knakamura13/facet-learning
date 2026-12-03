@@ -4,7 +4,7 @@
 	as a CodeBlock.
 -->
 <script lang="ts">
-	import { markdownBlocks, renderInline } from '$lib/markdown/render';
+	import { markdownBlocks, renderInline } from '#lib/markdown/render.ts';
 	import CodeBlock from './CodeBlock.svelte';
 
 	let { source }: { source: string } = $props();

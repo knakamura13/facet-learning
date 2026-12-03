@@ -23,7 +23,7 @@
  * - Peek (Kyle, 2026-12-01): a path the pointer rests on, with no path open, shows a ghost of its
  *   skills and checkpoint at `PEEK_ALPHA`. Ghosts are never labeled.
  */
-import { pathLocked, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
+import { pathLocked, type PathView, type SkillView, type TreeView } from '#lib/domain/mastery.ts';
 import { statusLabel, type CheckpointState, type NodeState } from './glyphs';
 import { checkpointNodeState, retestSkills, skillNodeState } from './nodeStates';
 import { branchColor } from './palette';

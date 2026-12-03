@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Attempt } from '$lib/storage/types';
+import type { Attempt } from '#lib/storage/types.ts';
 import { MAX_INTERVAL_DAYS, cardKey, dueCards, gradeOf, replay, review } from './srs';
 
 let n = 0;

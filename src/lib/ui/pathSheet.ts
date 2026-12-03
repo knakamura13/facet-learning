@@ -25,8 +25,8 @@
  * on it. Locked rows are not selectable. A skipped row stays selectable, and Start opens its lesson:
  * that is the whole undo, since an attempt after the skip lets the log decide (mastery.ts).
  */
-import type { CheckpointView, PathView, SkillView, TreeView } from '$lib/domain/mastery';
-import type { SkipTarget } from '$lib/storage/types';
+import type { CheckpointView, PathView, SkillView, TreeView } from '#lib/domain/mastery.ts';
+import type { SkipTarget } from '#lib/storage/types.ts';
 import type { CheckpointState, NodeState } from './glyphs';
 import { checkpointNeeds, checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
 

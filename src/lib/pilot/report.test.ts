@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { CurriculumDrill } from '$lib/content/curriculum';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
-import type { Attempt, Flag, LogEntry } from '$lib/storage/types';
+import type { CurriculumDrill } from '#lib/content/curriculum.ts';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
+import type { Attempt, Flag, LogEntry } from '#lib/storage/types.ts';
 import { pilotReport, readExport, renderReport } from './report';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');

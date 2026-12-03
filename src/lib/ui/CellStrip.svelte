@@ -14,7 +14,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { BoardCellView, BoardView } from '$lib/domain/lesson';
+	import type { BoardCellView, BoardView } from '#lib/domain/lesson.ts';
 	import Icon from './Icon.svelte';
 	import { roving } from './roving';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadCurriculum } from '$lib/content/loadCurriculum';
-import type { AnsweredQuestion } from '$lib/domain/lesson';
-import { examDrills, openedPaths, pathsAwaiting, projectCurriculum, teachingBySkill, type BranchView, type PathView, type SkillView, type TreeView } from '$lib/domain/mastery';
+import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
+import type { AnsweredQuestion } from '#lib/domain/lesson.ts';
+import { examDrills, openedPaths, pathsAwaiting, projectCurriculum, teachingBySkill, type BranchView, type PathView, type SkillView, type TreeView } from '#lib/domain/mastery.ts';
 import type { Placement } from './labelPlacement';
 import { cardNodes, drawsRadar, LEVEL_OPACITY, lessonPath, placeResult, resultCamera, resultTree, sceneAt } from './resultTree';
 import { BRANCH_MIN_ZOOM } from './treeCamera';

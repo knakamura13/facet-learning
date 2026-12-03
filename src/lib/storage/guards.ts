@@ -1,4 +1,4 @@
-import { DAY_PATTERN, localDay } from '$lib/domain/days';
+import { DAY_PATTERN, localDay } from '#lib/domain/days.ts';
 import { MAX_NOTE_LENGTH, type Attempt, type Flag, type LogEntry, type Save, type Skip } from './types';
 
 /**

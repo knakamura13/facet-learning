@@ -13,7 +13,7 @@ import {
 	googleAuthorizeUrl,
 	isGoogleClientId,
 	randomToken
-} from '$lib/server/googleOauth';
+} from '#lib/server/googleOauth.ts';
 
 export const prerender = false;
 

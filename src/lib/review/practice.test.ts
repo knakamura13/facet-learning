@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Curriculum, CurriculumDrill, CurriculumPath } from '$lib/content/curriculum';
-import { seededRng } from '$lib/domain/shuffle';
-import { attempt, deck } from '$lib/testing/fixtures';
-import type { Depth } from '$lib/content/depth';
+import type { Curriculum, CurriculumDrill, CurriculumPath } from '#lib/content/curriculum.ts';
+import { seededRng } from '#lib/domain/shuffle.ts';
+import { attempt, deck } from '#lib/testing/fixtures.ts';
+import type { Depth } from '#lib/content/depth.ts';
 import { PRACTICE_SIZE, practiceEntries, practiceSession, practiceTrail, type PracticeScope } from './practice';
 
 function path(id: string, branchId: string, skillIds: string[], depth: Depth = 'interview'): CurriculumPath {

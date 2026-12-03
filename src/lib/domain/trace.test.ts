@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { StepTraceQuestion } from '$lib/content/schema';
+import type { StepTraceQuestion } from '#lib/content/schema.ts';
 import { checkStep, parsePicks, positionsBefore, stepCorrectPick, stepPickIds, stepPickLabel } from './trace';
 
 function traceQuestion(): StepTraceQuestion {

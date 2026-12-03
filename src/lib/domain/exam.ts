@@ -1,6 +1,6 @@
-import type { CurriculumDrill } from '$lib/content/curriculum';
-import { compareAttempts } from '$lib/storage/guards';
-import type { Attempt } from '$lib/storage/types';
+import type { CurriculumDrill } from '#lib/content/curriculum.ts';
+import { compareAttempts } from '#lib/storage/guards.ts';
+import type { Attempt } from '#lib/storage/types.ts';
 import { shuffled, type Rng } from './shuffle';
 import { cardKey, countedAttempts } from './srs';
 

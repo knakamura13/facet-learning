@@ -20,9 +20,9 @@
  * - Lines follow the graph line rules: every line drawn is the layout's own, except a reviewed
  *   skill's, which hangs straight from its path (rule 3).
  */
-import type { Curriculum } from '$lib/content/curriculum';
-import type { AnsweredQuestion } from '$lib/domain/lesson';
-import { examDrills, teachingBySkill, type TreeView } from '$lib/domain/mastery';
+import type { Curriculum } from '#lib/content/curriculum.ts';
+import type { AnsweredQuestion } from '#lib/domain/lesson.ts';
+import { examDrills, teachingBySkill, type TreeView } from '#lib/domain/mastery.ts';
 import { clearRoutes, examTreeScene } from './examTree';
 import type { Placement, Size } from './labelPlacement';
 import { BRANCH_MIN_ZOOM, toWorld, treeBounds } from './treeCamera';

@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { MAX_NOTE_LENGTH } from '$lib/storage/types';
+	import { MAX_NOTE_LENGTH } from '#lib/storage/types.ts';
 	import Button from './Button.svelte';
 	import Sheet from './Sheet.svelte';
 

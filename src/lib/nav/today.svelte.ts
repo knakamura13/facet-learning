@@ -1,4 +1,4 @@
-import { localDay } from '$lib/domain/days';
+import { localDay } from '#lib/domain/days.ts';
 
 /**
  * The learner's local date, kept current while a page stays open: checked every minute and when

@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import type { MissedQuestion } from '$lib/domain/lesson';
+	import type { MissedQuestion } from '#lib/domain/lesson.ts';
 	import LessonTopBar from './LessonTopBar.svelte';
 	import MissList from './MissList.svelte';
 	import { summaryTimeline } from './motion';

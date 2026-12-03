@@ -1,14 +1,14 @@
 import { error, redirect } from '@sveltejs/kit';
 import { curriculum } from 'virtual:curriculum';
-import type { LessonEntry } from '$lib/domain/lesson';
-import { localDay } from '$lib/domain/days';
-import { EXAM_SIZE, begunToday, drawExam } from '$lib/domain/exam';
-import type { BranchId } from '$lib/ui/branch';
-import { curriculumAt } from '$lib/domain/depth';
-import { examDrills, pathsAwaiting, projectCurriculum } from '$lib/domain/mastery';
-import { cardKey } from '$lib/domain/srs';
-import { learnerDepth } from '$lib/preferences/store.svelte';
-import { getRepository } from '$lib/storage';
+import type { LessonEntry } from '#lib/domain/lesson.ts';
+import { localDay } from '#lib/domain/days.ts';
+import { EXAM_SIZE, begunToday, drawExam } from '#lib/domain/exam.ts';
+import type { BranchId } from '#lib/ui/branch.ts';
+import { curriculumAt } from '#lib/domain/depth.ts';
+import { examDrills, pathsAwaiting, projectCurriculum } from '#lib/domain/mastery.ts';
+import { cardKey } from '#lib/domain/srs.ts';
+import { learnerDepth } from '#lib/preferences/store.svelte.ts';
+import { getRepository } from '#lib/storage/index.ts';
 import type { PageLoad } from './$types';
 
 // Whether the exam is open depends on this device's attempts, and the items are

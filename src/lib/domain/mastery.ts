@@ -1,7 +1,7 @@
-import type { Curriculum, CurriculumDrill, CurriculumPath, Disposition } from '$lib/content/curriculum';
-import type { Depth } from '$lib/content/depth';
-import { compareAttempts } from '$lib/storage/guards';
-import { isAnswer, isSkip, type Attempt, type LogEntry } from '$lib/storage/types';
+import type { Curriculum, CurriculumDrill, CurriculumPath, Disposition } from '#lib/content/curriculum.ts';
+import type { Depth } from '#lib/content/depth.ts';
+import { compareAttempts } from '#lib/storage/guards.ts';
+import { isAnswer, isSkip, type Attempt, type LogEntry } from '#lib/storage/types.ts';
 import { checkpointPassed, curriculumAt } from './depth';
 import { failedToday, PASS_RULE, sittingSize } from './exam';
 import { cardKey, countedAttempts, dueCards, replay } from './srs';

@@ -11,7 +11,7 @@ import {
 	type Question,
 	type StepTraceQuestion,
 	type TapCellQuestion
-} from '$lib/content/schema';
+} from '#lib/content/schema.ts';
 import { sequenceModel, type SequenceCell } from './board';
 import {
 	checkPlacement,
@@ -22,7 +22,7 @@ import {
 	type PlacementResult
 } from './drag';
 import { shuffled, type Rng } from './shuffle';
-import type { QuestionRef } from '$lib/storage/types';
+import type { QuestionRef } from '#lib/storage/types.ts';
 import { cellCount, cellLabel, cellPickId, checkTap } from './tap';
 import { checkStep, parsePicks, positionsBefore, stepCorrectPick, stepOutcome, stepPickIds, stepPickLabel } from './trace';
 

@@ -1,14 +1,14 @@
 import { error, redirect } from '@sveltejs/kit';
 import { curriculum } from 'virtual:curriculum';
-import { REVIEW_SIZE } from '$lib/review/queue';
-import { orderForReview } from '$lib/domain/exam';
-import type { LessonEntry } from '$lib/domain/lesson';
-import type { BranchId } from '$lib/ui/branch';
-import { curriculumAt } from '$lib/domain/depth';
-import { drillsToReview } from '$lib/domain/mastery';
-import { cardKey } from '$lib/domain/srs';
-import { learnerDepth } from '$lib/preferences/store.svelte';
-import { getRepository } from '$lib/storage';
+import { REVIEW_SIZE } from '#lib/review/queue.ts';
+import { orderForReview } from '#lib/domain/exam.ts';
+import type { LessonEntry } from '#lib/domain/lesson.ts';
+import type { BranchId } from '#lib/ui/branch.ts';
+import { curriculumAt } from '#lib/domain/depth.ts';
+import { drillsToReview } from '#lib/domain/mastery.ts';
+import { cardKey } from '#lib/domain/srs.ts';
+import { learnerDepth } from '#lib/preferences/store.svelte.ts';
+import { getRepository } from '#lib/storage/index.ts';
 import type { PageLoad } from './$types';
 
 // Which drills come first depends on this device's attempts, so the sitting is chosen in the browser.

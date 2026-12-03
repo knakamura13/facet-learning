@@ -1,7 +1,7 @@
-import type { Curriculum } from '$lib/content/curriculum';
-import type { Deck } from '$lib/content/schema';
-import { plainText } from '$lib/markdown/render';
-import type { Flag } from '$lib/storage/types';
+import type { Curriculum } from '#lib/content/curriculum.ts';
+import type { Deck } from '#lib/content/schema.ts';
+import { plainText } from '#lib/markdown/render.ts';
+import type { Flag } from '#lib/storage/types.ts';
 
 /** A flag as the Flagged questions list shows it: the question, and the path it belongs to. */
 export interface FlagEntry {

@@ -1,4 +1,4 @@
-import type { Flag, LogEntry, Save } from '$lib/storage/types';
+import type { Flag, LogEntry, Save } from '#lib/storage/types.ts';
 
 /** The wire format of `POST /api/sync`, shared by the browser and the server. */
 

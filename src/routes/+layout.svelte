@@ -1,13 +1,13 @@
 <script lang="ts">
-	import '$lib/ui/theme.css';
+	import '#lib/ui/theme.css';
 	import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 	import { onNavigate } from '$app/navigation';
 	import { onMount, type Snippet } from 'svelte';
-	import { initPreferences } from '$lib/preferences/store.svelte';
-	import { registerServiceWorker } from '$lib/pwa/register';
-	import { loadShortcuts } from '$lib/settings/shortcuts.svelte';
-	import { effects } from '$lib/ui/effects.svelte';
-	import { initSync } from '$lib/sync/store.svelte';
+	import { initPreferences } from '#lib/preferences/store.svelte.ts';
+	import { registerServiceWorker } from '#lib/pwa/register.ts';
+	import { loadShortcuts } from '#lib/settings/shortcuts.svelte.ts';
+	import { effects } from '#lib/ui/effects.svelte.ts';
+	import { initSync } from '#lib/sync/store.svelte.ts';
 
 	let { children }: { children: Snippet } = $props();
 

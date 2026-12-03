@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createMemoryRepo } from '$lib/testing/memoryRepo';
-import type { Repo, SessionUser } from '$lib/server/repo';
-import { createSyncApi } from '$lib/sync/api';
+import { createMemoryRepo } from '#lib/testing/memoryRepo.ts';
+import type { Repo, SessionUser } from '#lib/server/repo.ts';
+import { createSyncApi } from '#lib/sync/api.ts';
 import { GET as me } from './me/+server';
 import { POST as sync } from './sync/+server';
 

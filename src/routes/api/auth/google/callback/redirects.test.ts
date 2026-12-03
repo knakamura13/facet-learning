@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('$app/env', () => ({ dev: false }));
 vi.mock('$app/env/private', () => ({ GOOGLE_CLIENT_ID: '1-a.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'secret', ALLOWED_EMAILS: 'me@example.com' }));
 const exchange = vi.fn();
-vi.mock('$lib/server/googleOauth', async (original) => ({ ...(await original<typeof import('$lib/server/googleOauth')>()), exchangeGoogleCode: exchange }));
+vi.mock('#lib/server/googleOauth.ts', async (original) => ({ ...(await original<typeof import('#lib/server/googleOauth.ts')>()), exchangeGoogleCode: exchange }));
 
 const { GET } = await import('./+server');
 

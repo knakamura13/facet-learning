@@ -7,8 +7,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { APP_NAME } from '$lib/config';
-	import Button from '$lib/ui/Button.svelte';
+	import { APP_NAME } from '#lib/config.ts';
+	import Button from '#lib/ui/Button.svelte';
 
 	const notFound = $derived(page.status === 404);
 </script>

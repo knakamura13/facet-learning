@@ -1,4 +1,4 @@
-import { account } from '$lib/sync/store.svelte';
+import { account } from '#lib/sync/store.svelte.ts';
 
 /**
  * The one state behind the offline strip, the desktop box and the ghost button (issue #222), so any

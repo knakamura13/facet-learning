@@ -1,6 +1,6 @@
-import type { Curriculum, CurriculumCheckpoint, CurriculumDrill, CurriculumPath } from '$lib/content/curriculum';
-import { DEFAULT_DEPTH, DEPTHS, visibleAt, type Depth, type DepthMap } from '$lib/content/depth';
-import type { Attempt } from '$lib/storage/types';
+import type { Curriculum, CurriculumCheckpoint, CurriculumDrill, CurriculumPath } from '#lib/content/curriculum.ts';
+import { DEFAULT_DEPTH, DEPTHS, visibleAt, type Depth, type DepthMap } from '#lib/content/depth.ts';
+import type { Attempt } from '#lib/storage/types.ts';
 import { examPassed } from './exam';
 import { examDrills, teachingBySkill } from './mastery';
 // mastery.ts imports this module too. The cycle is safe while every use across it sits inside a function.

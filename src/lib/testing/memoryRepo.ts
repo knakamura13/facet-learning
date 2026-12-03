@@ -1,8 +1,8 @@
-import type { Repo, SessionUser } from '$lib/server/repo';
-import { newestById } from '$lib/server/repo';
-import { SYNC_PAGE } from '$lib/sync/protocol';
-import type { Flag, LogEntry, Save } from '$lib/storage/types';
-import { isStorableText } from '$lib/storage/guards';
+import type { Repo, SessionUser } from '#lib/server/repo.ts';
+import { newestById } from '#lib/server/repo.ts';
+import { SYNC_PAGE } from '#lib/sync/protocol.ts';
+import type { Flag, LogEntry, Save } from '#lib/storage/types.ts';
+import { isStorableText } from '#lib/storage/guards.ts';
 
 /** Whether Postgres can hold the value as jsonb: no string or key in it has unstorable text. */
 function storable(value: unknown): boolean {

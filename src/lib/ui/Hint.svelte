@@ -3,7 +3,7 @@
 	lesson screen decides when (`hintFor` in lesson.ts).
 -->
 <script lang="ts">
-	import { HINT_TEXT, type HintId } from '$lib/domain/hints';
+	import { HINT_TEXT, type HintId } from '#lib/domain/hints.ts';
 
 	let { id }: { id: HintId } = $props();
 </script>

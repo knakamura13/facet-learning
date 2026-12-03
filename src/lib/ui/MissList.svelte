@@ -4,7 +4,7 @@
 	takes that branch's hue (#217).
 -->
 <script lang="ts">
-	import type { MissedQuestion } from '$lib/domain/lesson';
+	import type { MissedQuestion } from '#lib/domain/lesson.ts';
 	import MissRow from './MissRow.svelte';
 
 	let {

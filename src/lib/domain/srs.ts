@@ -1,4 +1,4 @@
-import type { Attempt, QuestionRef } from '$lib/storage/types';
+import type { Attempt, QuestionRef } from '#lib/storage/types.ts';
 import { addDays } from './days';
 
 /**

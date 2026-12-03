@@ -1,4 +1,4 @@
-import type { TapCellQuestion } from '$lib/content/schema';
+import type { TapCellQuestion } from '#lib/content/schema.ts';
 
 /**
  * Checking a tap-cell answer.

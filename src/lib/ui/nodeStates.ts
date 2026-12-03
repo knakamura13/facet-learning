@@ -10,7 +10,7 @@
  *   retake can count.
  * - A checkpoint with no exam item at this level cannot be sat and counts as passed.
  */
-import type { CheckpointView, PathView, SkillView } from '$lib/domain/mastery';
+import type { CheckpointView, PathView, SkillView } from '#lib/domain/mastery.ts';
 import type { CheckpointState, NodeState } from './glyphs';
 
 /** The skills a sitting failed today tests, across the path's checkpoints. */

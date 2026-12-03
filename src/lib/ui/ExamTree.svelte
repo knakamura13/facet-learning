@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { TreeView } from '$lib/domain/mastery';
+	import type { TreeView } from '#lib/domain/mastery.ts';
 	import type { Placement, Side } from './labelPlacement';
 	import { branchColor } from './palette';
 	import { clearRoutes, examTreeCamera, examTreeScene } from './examTree';

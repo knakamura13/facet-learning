@@ -32,10 +32,6 @@ export default defineConfig({
 					'base-uri': ['self'],
 					'frame-ancestors': ['none']
 				}
-			},
-			// Kit 3 stopped generating the $lib alias. Declaring it here keeps the existing imports working.
-			alias: {
-				$lib: 'src/lib'
 			}
 		})
 	],

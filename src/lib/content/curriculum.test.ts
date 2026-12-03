@@ -8,9 +8,9 @@ import { branchSchema, compileCurriculum, examItemKeys, MAX_PATH_SKILLS, type Br
 import { DEFAULT_DEPTH, DEPTHS, depthMap, visibleAt, type Depth } from './depth.ts';
 import { depths } from 'virtual:depths';
 import { examItems } from 'virtual:exam-items';
-import { curriculumAt } from '$lib/domain/depth';
-import { EXAM_SIZE } from '$lib/domain/exam';
-import { examDrills, projectCurriculum, teachingBySkill } from '$lib/domain/mastery';
+import { curriculumAt } from '#lib/domain/depth.ts';
+import { EXAM_SIZE } from '#lib/domain/exam.ts';
+import { examDrills, projectCurriculum, teachingBySkill } from '#lib/domain/mastery.ts';
 
 const PATH_TITLES = [
 	'Arrays and strings',

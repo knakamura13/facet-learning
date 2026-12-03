@@ -7,8 +7,8 @@
  * contract so the two cannot drift.
  */
 
-import { SYNC_PAGE, type SyncPage, type SyncRequest } from '$lib/sync/protocol';
-import type { Flag, LogEntry, Save } from '$lib/storage/types';
+import { SYNC_PAGE, type SyncPage, type SyncRequest } from '#lib/sync/protocol.ts';
+import type { Flag, LogEntry, Save } from '#lib/storage/types.ts';
 import type { Sql } from './db';
 
 export interface SessionUser {

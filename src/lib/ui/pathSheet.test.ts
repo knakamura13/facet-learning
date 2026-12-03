@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BranchView, CheckpointView, PathView, SkillState, SkillView, TreeView } from '$lib/domain/mastery';
+import type { BranchView, CheckpointView, PathView, SkillState, SkillView, TreeView } from '#lib/domain/mastery.ts';
 import { pathSheet, practiceHref } from './pathSheet';
 
 type SkillOpts = Partial<Pick<SkillView, 'missed' | 'lockedBy' | 'skipped' | 'skippable'>> & { deck?: string };

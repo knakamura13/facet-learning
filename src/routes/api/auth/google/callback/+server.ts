@@ -9,8 +9,8 @@ import { dev } from '$app/env';
 import { ALLOWED_EMAILS, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from '$app/env/private';
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { exchangeGoogleCode, isAllowedEmail } from '$lib/server/googleOauth';
-import { SESSION_TTL_MS, newSessionToken, setSessionCookie } from '$lib/server/session';
+import { exchangeGoogleCode, isAllowedEmail } from '#lib/server/googleOauth.ts';
+import { SESSION_TTL_MS, newSessionToken, setSessionCookie } from '#lib/server/session.ts';
 
 export const prerender = false;
 

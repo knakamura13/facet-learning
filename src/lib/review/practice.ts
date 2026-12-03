@@ -1,13 +1,13 @@
-import type { Curriculum, CurriculumDrill } from '$lib/content/curriculum';
-import type { Depth } from '$lib/content/depth';
-import type { Deck } from '$lib/content/schema';
-import { curriculumAt } from '$lib/domain/depth';
-import type { LessonEntry } from '$lib/domain/lesson';
-import { projectCurriculum, teachingBySkill } from '$lib/domain/mastery';
-import { shuffled, type Rng } from '$lib/domain/shuffle';
-import { cardKey } from '$lib/domain/srs';
-import { pathTrail, type LessonTrail } from '$lib/domain/trail';
-import type { Attempt, LogEntry } from '$lib/storage/types';
+import type { Curriculum, CurriculumDrill } from '#lib/content/curriculum.ts';
+import type { Depth } from '#lib/content/depth.ts';
+import type { Deck } from '#lib/content/schema.ts';
+import { curriculumAt } from '#lib/domain/depth.ts';
+import type { LessonEntry } from '#lib/domain/lesson.ts';
+import { projectCurriculum, teachingBySkill } from '#lib/domain/mastery.ts';
+import { shuffled, type Rng } from '#lib/domain/shuffle.ts';
+import { cardKey } from '#lib/domain/srs.ts';
+import { pathTrail, type LessonTrail } from '#lib/domain/trail.ts';
+import type { Attempt, LogEntry } from '#lib/storage/types.ts';
 
 /** Questions in one practice sitting. */
 export const PRACTICE_SIZE = 10;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compileCurriculum, type BranchFile, type Curriculum, type Depth } from '$lib/content/curriculum';
-import type { Attempt } from '$lib/storage/types';
+import { compileCurriculum, type BranchFile, type Curriculum, type Depth } from '#lib/content/curriculum.ts';
+import type { Attempt } from '#lib/storage/types.ts';
 import { checkpointPassed, curriculumAt, deckAt, decksAt } from './depth.ts';
 import { examPassed } from './exam.ts';
 import { examDrills, projectCurriculum, teachingBySkill } from './mastery.ts';

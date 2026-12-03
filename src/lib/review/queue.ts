@@ -1,10 +1,10 @@
 import { examItems } from 'virtual:exam-items';
-import type { CurriculumDrill } from '$lib/content/curriculum';
-import type { Deck, DeckSummary } from '$lib/content/schema';
-import type { LessonEntry } from '$lib/domain/lesson';
-import { missedQuestions } from '$lib/domain/mastery';
-import { cardKey, dueCards, replay } from '$lib/domain/srs';
-import type { Attempt, QuestionRef } from '$lib/storage/types';
+import type { CurriculumDrill } from '#lib/content/curriculum.ts';
+import type { Deck, DeckSummary } from '#lib/content/schema.ts';
+import type { LessonEntry } from '#lib/domain/lesson.ts';
+import { missedQuestions } from '#lib/domain/mastery.ts';
+import { cardKey, dueCards, replay } from '#lib/domain/srs.ts';
+import type { Attempt, QuestionRef } from '#lib/storage/types.ts';
 
 /** Questions in an exam's targeted review. Review itself runs every saved, due and missed question. */
 export const REVIEW_SIZE = 10;

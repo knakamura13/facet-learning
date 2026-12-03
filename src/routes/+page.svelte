@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { refreshStatus } from '$lib/nav/status.svelte';
-	import { today } from '$lib/nav/today.svelte';
+	import { refreshStatus } from '#lib/nav/status.svelte.ts';
+	import { today } from '#lib/nav/today.svelte.ts';
 	import { curriculum } from 'virtual:curriculum';
 	import { decks } from 'virtual:deck-index';
-	import { APP_NAME } from '$lib/config';
-	import { curriculumAt } from '$lib/domain/depth';
-	import { DEFAULT_LEVEL } from '$lib/content/depth';
-	import { projectCurriculum } from '$lib/domain/mastery';
-	import { learnerDepth } from '$lib/preferences/store.svelte';
-	import { getRepository, type LogEntry, type SkipTarget } from '$lib/storage';
-	import { account, syncSoon } from '$lib/sync/store.svelte';
-	import { claimSignInNotice, closeSignInNotice } from '$lib/ui/noticeState.svelte';
-	import TreeMap from '$lib/ui/TreeMap.svelte';
-	import { layoutTree, withPlanned } from '$lib/ui/treeLayout';
+	import { APP_NAME } from '#lib/config.ts';
+	import { curriculumAt } from '#lib/domain/depth.ts';
+	import { DEFAULT_LEVEL } from '#lib/content/depth.ts';
+	import { projectCurriculum } from '#lib/domain/mastery.ts';
+	import { learnerDepth } from '#lib/preferences/store.svelte.ts';
+	import { getRepository, type LogEntry, type SkipTarget } from '#lib/storage/index.ts';
+	import { account, syncSoon } from '#lib/sync/store.svelte.ts';
+	import { claimSignInNotice, closeSignInNotice } from '#lib/ui/noticeState.svelte.ts';
+	import TreeMap from '#lib/ui/TreeMap.svelte';
+	import { layoutTree, withPlanned } from '#lib/ui/treeLayout.ts';
 
 	let log = $state<LogEntry[]>([]);
 	let ready = $state(false);

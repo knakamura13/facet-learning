@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { curriculum } from 'virtual:curriculum';
-	import { APP_NAME } from '$lib/config';
-	import { createReviewLesson } from '$lib/domain/lesson';
-	import { practiceEntries, practiceTrail } from '$lib/review/practice';
-	import { getRepository } from '$lib/storage';
-	import LessonScreen from '$lib/ui/LessonScreen.svelte';
+	import { APP_NAME } from '#lib/config.ts';
+	import { createReviewLesson } from '#lib/domain/lesson.ts';
+	import { practiceEntries, practiceTrail } from '#lib/review/practice.ts';
+	import { getRepository } from '#lib/storage/index.ts';
+	import LessonScreen from '#lib/ui/LessonScreen.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
