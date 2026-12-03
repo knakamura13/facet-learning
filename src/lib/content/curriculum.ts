@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import { ContentError } from './contentError.ts';
 import { DEFAULT_DEPTH, DEPTHS, type Depth } from './depth.ts';
 
