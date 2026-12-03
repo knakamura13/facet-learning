@@ -150,17 +150,21 @@ test.describe('release journey', () => {
 		const missed = lessons.find((drill) => drill.pathId === skillPath.id && drill.skillId === skill)!;
 		await seed(page, [...lessons.map((drill) => answer(drill, 5, true, 'learn')), ...exams.map((drill) => answer(drill, 4, true, 'pass')), answer(missed, 1, false, 'miss')]);
 
-		// The exam is locked, though every skill on its own path is done.
+		// The exam is locked, though every skill on its own path is done. Its row names the skill it
+		// still needs, and the panel's button leads there: Review, since that skill was missed.
 		await openPath(page, target.title);
 		for (const own of target.skills) await expect(rowState(page, target.title, own.title)).toHaveAccessibleName('Done');
 		await expect(rowState(page, target.title, checkpoint.title)).toHaveAccessibleName('Locked');
-		await expect(primary(page, target.title)).not.toHaveText('Take exam');
+		await expect(
+			panel(page, target.title)
+				.getByRole('listitem')
+				.filter({ has: page.getByText(checkpoint.title, { exact: true }) })
+		).toContainText(`Needs 1 more: ${skillTitle(skill)}`);
+		await expect(primary(page, target.title)).toHaveText('Review');
+		await expect(primary(page, target.title)).toHaveAttribute('href', `/review?skill=${skill}`);
 
-		// The other path leads to the missed skill, and reviewing it today brings it back.
-		await openPath(page, skillPath.title);
-		await expect(rowState(page, skillPath.title, skillTitle(skill))).toHaveAccessibleName('Missed');
-		await expect(primary(page, skillPath.title)).toHaveText('Review');
-		await primary(page, skillPath.title).click();
+		// Following it reviews the missed skill today, which brings it back.
+		await primary(page, target.title).click();
 		await expect(page).toHaveURL(/\/review\?skill=/);
 		await answerUntil(page, questionsOf(skillPath.id), summaryHeading(page));
 

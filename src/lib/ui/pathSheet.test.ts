@@ -6,7 +6,10 @@ type SkillOpts = Partial<Pick<SkillView, 'missed' | 'lockedBy' | 'skipped' | 'sk
 const skill = (id: string, state: SkillState, opts: SkillOpts = {}) =>
 	({ id, title: id.toUpperCase(), state, due: 0, missed: false, lockedBy: [], decks: [{ deckId: opts.deck ?? `${id}-deck`, deckTitle: '' }], ...opts }) as unknown as SkillView;
 const gate = (id: string, state: CheckpointView['state'], extra: Partial<CheckpointView> = {}) =>
-	({ id, title: id.toUpperCase(), state, sitting: 5, failedToday: false, retest: [], ...extra }) as CheckpointView;
+	({ id, title: id.toUpperCase(), state, sitting: 5, failedToday: false, retest: [], remaining: [], ...extra }) as CheckpointView;
+const needing = (...skills: SkillView[]): Partial<CheckpointView> => ({
+	remaining: skills.map((one) => ({ id: one.id, title: one.title, pathTitle: '', branchTitle: '' }))
+});
 const path = (id: string, skills: SkillView[], extra: Partial<PathView> = {}) =>
 	({ id, title: id.toUpperCase(), after: [], main: skills, forks: [], checkpoints: [], ...extra }) as unknown as PathView;
 const viewOf = (paths: PathView[], other: PathView[] = []): TreeView =>
@@ -188,5 +191,56 @@ describe('pathSheet', () => {
 		];
 		for (const view of views) expect(sheet(view).primary.href).toMatch(/^\//);
 		expect(pathSheet(views[0]!, 'nope')).toBeNull();
+	});
+
+	describe('a checkpoint sealed by skills says what it still needs', () => {
+		const elsewhere = (one: SkillView) => path('q', [one]);
+
+		it("reads 'Needs 1 more: <skill>' with one skill left", () => {
+			const far = skill('far', 'practicing');
+			const one = sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'locked', needing(far))] })], [elsewhere(far)]));
+			expect(one.rows[1]).toMatchObject({ key: 'checkpoint:x', state: 'sealed', line: 'Needs 1 more: FAR', selectable: false });
+		});
+
+		it("reads 'Needs N more: <first skill>' with several left, first in requirement order", () => {
+			const one = sheet(viewOf([path('p', [skill('a', 'mastered'), skill('b', 'practicing'), skill('c', 'unexplored')], { checkpoints: [gate('x', 'locked', needing(skill('c', 'unexplored'), skill('b', 'practicing')))] })]));
+			expect(one.rows[3]!.line).toBe('Needs 2 more: C');
+		});
+
+		it('keeps Retake tomorrow on a failed sitting, and no line on a locked path, a ready or a passed exam', () => {
+			const far = skill('far', 'practicing');
+			const failed = gate('x', 'locked', { ...needing(far), failedToday: true, retest: ['a'] });
+			expect(sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [failed] })], [elsewhere(far)])).rows[1]!.line).toBe('Retake tomorrow');
+			const lockedPath = path('p', [skill('a', 'unexplored')], { after: [{ id: 'q', title: 'Q', cleared: false } as PathView['after'][number]], checkpoints: [gate('x', 'locked', needing(skill('a', 'unexplored')))] });
+			expect(sheet(viewOf([lockedPath], [path('q', [skill('q1', 'practicing')])])).rows[1]).toMatchObject({ state: 'locked', line: null });
+			expect(sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'available'), gate('y', 'passed')] })])).rows.map((row) => row.line)).toEqual([null, null, null]);
+		});
+
+		it('leads to the first remaining skill when the path has nothing else to offer: Continue to its lesson', () => {
+			const far = skill('far', 'practicing');
+			const one = sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'locked', needing(far, skill('later', 'unexplored')))] })], [elsewhere(far)]));
+			expect(one.primary).toEqual({ label: 'Continue', href: '/play/far-deck' });
+			expect(highlighted(one)).toEqual([]);
+			expect(one.ring).toBeNull();
+			expect(one.opens).toBe('p');
+		});
+
+		it('reviews the first remaining skill when it is missed', () => {
+			const far = skill('far', 'practicing', { missed: true });
+			const one = sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'locked', needing(far))] })], [elsewhere(far)]));
+			expect(one.primary).toEqual({ label: 'Review', href: '/review?skill=far' });
+		});
+
+		it('keeps every other rule: work on the path itself comes first, and a locked remaining skill falls back to Practice', () => {
+			const far = skill('far', 'practicing');
+			const own = sheet(viewOf([path('p', [skill('a', 'mastered'), skill('b', 'practicing')], { checkpoints: [gate('x', 'locked', needing(far))] })], [elsewhere(far)]));
+			expect(own.primary).toEqual({ label: 'Continue', href: '/play/b-deck' });
+			const tapped = sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'locked', needing(far))] })], [elsewhere(far)]), 'p', 'skill:a');
+			expect(tapped.primary).toEqual({ label: 'Continue', href: '/play/a-deck' });
+			const blocked = skill('far', 'unexplored', { lockedBy: [{ id: 'z', title: 'Z' }] });
+			const stuck = sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'locked', needing(blocked))] })], [elsewhere(blocked)]));
+			expect(stuck.primary).toEqual({ label: 'Practice', href: practiceHref('p') });
+			expect(stuck.rows[1]!.line).toBe('Needs 1 more: FAR');
+		});
 	});
 });
