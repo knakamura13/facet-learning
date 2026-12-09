@@ -1,0 +1,122 @@
+# Role-specific topics. Part of the mastery map (issue #9).
+# Material a data, analyst or Python-heavy round may add on top of the coding core.
+# Each path is self-contained: add a path to `paths` and its drills under `drills`.
+id: role-specific
+title: Role-specific topics
+summary: Material a data, analyst or Python-heavy round may add on top of the coding core.
+order: 6
+
+paths:
+  - id: statistics
+    title: "Statistics: describing data"
+    summary: Find the mean and the median, measure spread with the variance and standard deviation, and flag outliers with quartiles.
+    after: [arrays-and-strings]
+    levels:
+      - id: mean-and-median
+        title: Compare the mean and the median
+      - id: variance-and-deviation
+        title: Measure spread with the variance
+      - id: quartiles-and-fences
+        title: Find quartiles and flag outliers
+    checkpoints:
+      - id: summarize-a-dataset
+        title: Summarize a dataset
+        summary: Find the center, the spread and the outliers of new data, and find the call that breaks a suggested median.
+
+drills:
+  # Statistics: describing data
+  - questionId: mean-of-values
+    disposition: keep
+    path: statistics
+    skill: mean-and-median
+    note: 'The mean is `sum(xs) / len(xs)`. Pick it for five values. The worked example introduces the path.'
+  - questionId: median-of-unsorted
+    disposition: keep
+    path: statistics
+    skill: mean-and-median
+    note: Tap the cell of an unsorted list that holds the median, which is not the middle position.
+  - questionId: outlier-moves-mean
+    disposition: keep
+    path: statistics
+    skill: mean-and-median
+    note: One value becomes an outlier. The mean moves by the change over the count, and the median stays.
+  - questionId: trace-variance
+    disposition: keep
+    path: statistics
+    skill: variance-and-deviation
+    note: Trace the mean, one squared deviation, their total, the variance and the standard deviation.
+  - questionId: sample-divides-by-n-minus-1
+    disposition: keep
+    path: statistics
+    skill: variance-and-deviation
+    note: A sample that estimates a larger group divides by `n - 1`. Pick the estimate.
+  - questionId: median-of-even-count
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    note: With an even count the median averages `s[n // 2 - 1]` and `s[n // 2]`. Predict it.
+  - questionId: tap-first-quartile
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    note: Tap Q1, the median of the lower half, on 11 sorted values with the overall median left out.
+  - questionId: fence-flags-outlier
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    note: From stated quartiles, compute the IQR and its fences, and tap the one value outside them.
+  - questionId: median-moves-review
+    disposition: keep
+    path: statistics
+    skill: mean-and-median
+    variant: true
+    note: Pick the one change that moves the median, the one that crosses the middle.
+  - questionId: population-sd-review
+    disposition: keep
+    path: statistics
+    skill: variance-and-deviation
+    variant: true
+    note: 'Predict `statistics.pstdev` on fresh values.'
+  - questionId: whole-team-variance-review
+    disposition: keep
+    path: statistics
+    skill: variance-and-deviation
+    variant: true
+    note: The data is the whole population, so the variance divides by `n`.
+  - questionId: tap-third-quartile-review
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    variant: true
+    note: Tap Q3 on 7 sorted values with the overall median left out.
+  - questionId: even-halves-iqr-review
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    variant: true
+    note: Compute the IQR of 8 values, whose halves have an even count.
+  - questionId: checkpoint-even-median-outlier
+    disposition: exam
+    path: statistics
+    tests: [mean-and-median, quartiles-and-fences]
+    note: Predict the mean and the median of an even count with one outlier.
+  - questionId: checkpoint-sample-sd
+    disposition: exam
+    path: statistics
+    tests: [variance-and-deviation]
+    note: Estimate a fleet's standard deviation from a sample of 4, dividing by `n - 1` before the square root.
+  - questionId: checkpoint-sd-or-iqr
+    disposition: exam
+    path: statistics
+    tests: [variance-and-deviation, quartiles-and-fences]
+    note: One value becomes an outlier. The standard deviation grows many times over, and the IQR stays.
+  - questionId: checkpoint-flag-unsorted
+    disposition: exam
+    path: statistics
+    tests: [quartiles-and-fences]
+    note: Sort, find the quartiles and fences, and pick the values the rule flags at both ends.
+  - questionId: checkpoint-debug-unsorted-median
+    disposition: exam
+    path: statistics
+    tests: [mean-and-median, quartiles-and-fences]
+    note: 'Debugging: pick the call a suggested median gets wrong because it never sorts.'

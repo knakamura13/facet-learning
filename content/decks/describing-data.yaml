@@ -1,0 +1,609 @@
+id: describing-data
+title: "Statistics: describing data"
+description: Find the mean and the median, measure spread with the variance, and flag outliers with quartiles. Each card asks for one decision, with a worked example on hand.
+heading: What does this give?
+
+questions:
+  - id: mean-of-values
+    heading: What is the mean?
+    workedExample: |-
+      Describing data means summing up a list of numbers in a few values: where its center is,
+      how far it spreads, and which values stand out. The first summary is the mean, the sum of
+      the values divided by how many there are. Consider `xs = [4, 10, 7]`.
+
+      1. `sum(xs)` adds every value: 4 + 10 + 7 is 21.
+      2. `len(xs)` counts the values, so it is 3.
+      3. Since the mean is the sum over the count, it is 21 / 3, which is 7. It uses all three
+         values, not only the one in the middle position, `xs[1]`, which is 10.
+    prompt: |-
+      The mean of a list is the sum of its values divided by how many values it holds, as in
+      `sum(xs) / len(xs)`. A courier logs how many minutes each of five deliveries took.
+
+      ```python
+      xs = [12, 7, 15, 9, 22]
+      ```
+
+      What is the mean?
+    options:
+      - id: thirteen
+        text: "13"
+        explanation: >-
+          The five values add up to 65, and 65 / 5 is 13. The mean does not have to be one of
+          the values, and here it is not.
+      - id: middle-position
+        text: "15"
+        explanation: >-
+          15 sits in the middle position of the list, `xs[2]`. The mean adds all five values
+          and divides by 5.
+      - id: divide-by-four
+        text: "16.25"
+        explanation: >-
+          That is 65 / 4. There are five deliveries, so `len(xs)` is 5, not 4.
+      - id: sum-only
+        text: "65"
+        explanation: >-
+          65 is `sum(xs)`, the total. The mean goes one step further and divides it by
+          `len(xs)`.
+    correct: thirteen
+    followUps:
+      middle-position:
+        prompt: Which values of `xs` does the mean use?
+        options:
+          - id: all
+            text: Every value in the list
+          - id: middle
+            text: Only the value in the middle position
+          - id: ends
+            text: Only the smallest and the largest
+        correct: all
+        explanation: >-
+          The mean adds all the values before it divides, so changing any one of them changes
+          it. A value that sits in the middle position gets no special weight.
+      divide-by-four:
+        prompt: What does `len(xs)` give for `xs = [12, 7, 15, 9, 22]`?
+        options:
+          - id: five
+            text: 5, one per delivery
+          - id: four
+            text: 4, since the last index is 4
+          - id: six
+            text: 6, one more than the last index
+        correct: five
+        explanation: >-
+          `len` counts the items. The last index is 4 only because indices start at 0, and the
+          mean divides by the count.
+      sum-only:
+        prompt: What does `sum(xs)` give on its own?
+        options:
+          - id: total
+            text: The total, which the mean then divides by the count
+          - id: already-mean
+            text: The mean, since `sum` averages the values
+          - id: count
+            text: The count of values
+        correct: total
+        explanation: >-
+          `sum` adds the values and stops there. Dividing that total by `len(xs)` gives the
+          mean.
+
+  - format: tap-cell
+    id: median-of-unsorted
+    heading: Where is the median?
+    workedExample: |-
+      The median is the middle value once the values are sorted. With an odd count it is
+      `s[len(s) // 2]` of the sorted list `s`. Consider `xs = [9, 2, 6]`.
+
+      1. Sorting gives `s = [2, 6, 9]`.
+      2. `len(s) // 2` is 1, and `s[1]` is 6, so the median is 6.
+      3. In `xs`, 6 sits at index 2. The middle position of `xs` holds 2, which is not the
+         median, since `xs` was never sorted.
+    prompt: >-
+      The median is the middle value once the values are sorted. For an odd count, that is
+      `s[len(s) // 2]` of the sorted list `s`. Tap the cell of `xs` that holds the median.
+    code: |
+      xs = [41, 18, 33, 52, 27, 60, 35]
+      s = sorted(xs)
+      median = s[len(s) // 2]
+    sequence:
+      kind: array
+      name: xs
+      cells: [41, 18, 33, 52, 27, 60, 35]
+    correct: 6
+    explanation: >-
+      Sorted, the values are 18, 27, 33, 35, 41, 52, 60. `len(s) // 2` is 3, and `s[3]` is 35,
+      which sits at index 6 of `xs`.
+    misses:
+      - index: 0
+        explanation: >-
+          Four values are below 41: 18, 33, 27 and 35. So 41 sits at index 4 once sorted, one
+          place past the middle.
+      - index: 1
+        explanation: 18 is the smallest value, so sorting puts it first, at index 0.
+      - index: 2
+        explanation: >-
+          Only 18 and 27 are below 33, so it sits at index 2 once sorted, one place before the
+          middle.
+      - index: 3
+        explanation: >-
+          52 is in the middle position of `xs`, but `xs` is not sorted. Five values are below
+          52, so it sits at index 5 once sorted.
+      - index: 4
+        explanation: Only 18 is below 27, so it sits at index 1 once sorted.
+      - index: 5
+        explanation: 60 is the largest value, so sorting puts it last, at index 6.
+
+  - id: outlier-moves-mean
+    heading: What changes?
+    workedExample: |-
+      Consider `[5, 6, 7]`, whose mean and median are both 6. Then the 7 is recorded as 70.
+
+      1. The total rises by 70 - 7 = 63, from 18 to 81. The count stays 3, so the mean rises
+         by 63 / 3 = 21, to 27.
+      2. Sorted, 70 takes the last place, where 7 was, so the middle value is still 6.
+      3. So one far-off value moved the mean by 21 and left the median where it was.
+    prompt: |-
+      An outlier is a value far from the rest. These seven daily sign-up counts have a mean of
+      12 and a median of 11.
+
+      ```python
+      xs = [14, 9, 11, 16, 10, 13, 11]
+      ```
+
+      A logging bug records the 16 as 156. What happens to the mean and the median?
+    options:
+      - id: mean-only
+        text: The mean rises by 20, and the median stays 11
+        explanation: >-
+          The total grows by 140, from 84 to 224, so the mean grows by 140 / 7 = 20, to 32. 16
+          was already the largest value, and 156 takes its place at the end of the sorted
+          order, so the middle value does not change.
+      - id: both
+        text: Both rise by 20
+        explanation: >-
+          The median depends only on which value sits in the middle once sorted. Sorted, the
+          values are 9, 10, 11, 11, 13, 14, 156, and the middle one is still 11.
+      - id: full-change
+        text: The mean rises by 140, and the median stays 11
+        explanation: >-
+          140 is how much the total grows. The mean is the total over 7, so its rise is a
+          seventh of that, 20.
+      - id: neither
+        text: Neither changes, since six values stay the same
+        explanation: >-
+          The median holds, but the mean adds every value. A total that grows by 140 moves it
+          from 12 to 32.
+    correct: mean-only
+    followUps:
+      both:
+        prompt: Once sorted, where does 156 sit among the seven values?
+        options:
+          - id: last
+            text: Last, where 16 was, so the middle value is unchanged
+          - id: middle
+            text: In the middle, so 156 becomes the median
+          - id: shifts
+            text: Last, which pushes every other value one place toward the middle
+        correct: last
+        explanation: >-
+          16 was already the largest. 156 is larger still, so the other six values keep their
+          places, and the median stays 11.
+      full-change:
+        prompt: The total rises by 140. How does `sum(xs) / len(xs)` change?
+        options:
+          - id: share
+            text: It rises by 140 / 7, which is 20
+          - id: full
+            text: It rises by the full 140
+          - id: double
+            text: It doubles, since one value grew almost tenfold
+        correct: share
+        explanation: >-
+          The count stays 7, so any change to the total is divided by 7 before it reaches the
+          mean.
+      neither:
+        prompt: Does the mean use the value that changed?
+        options:
+          - id: uses
+            text: Yes, the mean adds every value before dividing
+          - id: ignores-max
+            text: No, the mean leaves out the largest value
+          - id: middle-only
+            text: Only when that value sits in the middle position
+        correct: uses
+        explanation: >-
+          The median can ignore a far-off value, as long as it stays on the same side of the
+          middle. The mean cannot, so one outlier pulls it toward itself.
+
+  - format: step-trace
+    id: trace-variance
+    heading: Follow the computation
+    workedExample: |-
+      Consider `xs = [7, 1, 9, 7]`. A deviation is a value minus the mean, and this variance is
+      the mean of the squared deviations.
+
+      1. The values add to 24, and there are 4 of them, so the mean is 6.
+      2. The deviations are 1, -5, 3 and 1. Squared, they are 1, 25, 9 and 1, which total 36.
+      3. Dividing 36 by the count, 4, gives a variance of 9. Since 3 times 3 is 9, the standard
+         deviation is 3.
+    prompt: >-
+      The variance measures how far values spread from their mean. A value's deviation is the
+      value minus the mean. This code's variance is the mean of the squared deviations: it
+      divides their total by `len(xs)`. The standard deviation (SD) is the square root of the
+      variance, in the same units as the values. `**` raises to a power, so `d ** 2` is `d`
+      squared, and `math.sqrt` returns a square root. `xs` holds five wait times in minutes.
+      Predict each step.
+    code: |
+      import math
+
+      xs = [11, 18, 7, 15, 9]
+      mean = sum(xs) / len(xs)
+      total = 0
+      for i in range(len(xs)):
+          total += (xs[i] - mean) ** 2
+      var = total / len(xs)
+      sd = math.sqrt(var)
+    sequence:
+      kind: array
+      name: xs
+      cells: [11, 18, 7, 15, 9]
+    start:
+      - { name: i, at: 0 }
+    steps:
+      - line: 4
+        ask: What is `mean`?
+        options:
+          - id: twelve
+            text: "`12.0`"
+            explanation: The values add to 60, and 60 / 5 is `12.0`.
+          - id: sixty
+            text: "`60`"
+            explanation: 60 is the sum. Line 4 divides it by `len(xs)`, which is 5.
+          - id: fifteen
+            text: "`15.0`"
+            explanation: That divides 60 by 4. `len(xs)` counts five values.
+          - id: eleven
+            text: "`11`"
+            explanation: >-
+              11 is the middle value once sorted, the median. Line 4 divides the sum by the
+              count.
+        correct: twelve
+      - line: 7
+        ask: On the pass with `i` at 2, what does line 7 add to `total`?
+        options:
+          - id: twenty-five
+            text: "`25.0`"
+            explanation: "`xs[2]` is 7, so its deviation is 7 - 12 = -5, and -5 squared is 25."
+          - id: negative
+            text: "`-25.0`"
+            explanation: >-
+              The deviation is negative, but squaring multiplies it by itself, and -5 times -5
+              is 25.
+          - id: unsquared
+            text: "`-5.0`"
+            explanation: That is the deviation itself. Line 7 squares it with `** 2`.
+          - id: value-squared
+            text: "`49`"
+            explanation: >-
+              That squares the value, 7. Line 7 subtracts the mean first and squares the
+              deviation, -5.
+        correct: twenty-five
+        also:
+          - { name: i, at: 2 }
+      - line: 7
+        ask: After the last pass of line 7, what does `total` hold?
+        options:
+          - id: eighty
+            text: "`80.0`"
+            explanation: >-
+              The deviations are -1, 6, -5, 3 and -3. Squared, they are 1, 36, 25, 9 and 9,
+              which total 80.
+          - id: zero
+            text: "`0.0`"
+            explanation: >-
+              That is the total of the deviations before squaring. Deviations from the mean
+              always cancel to 0, which is why each one is squared.
+          - id: eight-hundred
+            text: "`800`"
+            explanation: >-
+              That totals the squares of the values themselves. Line 7 squares each value
+              minus the mean.
+        correct: eighty
+        also:
+          - { name: i, at: 4 }
+      - line: 8
+        ask: What is `var`?
+        options:
+          - id: sixteen
+            text: "`16.0`"
+            explanation: Line 8 divides the total, 80, by `len(xs)`, which is 5.
+          - id: twenty
+            text: "`20.0`"
+            explanation: That divides 80 by 4. Line 8 divides by `len(xs)`, which is 5.
+          - id: eighty-again
+            text: "`80.0`"
+            explanation: 80 is the total. Line 8 divides it by the count.
+        correct: sixteen
+      - line: 9
+        ask: What is `sd`?
+        options:
+          - id: four
+            text: "`4.0`"
+            explanation: >-
+              4 times 4 is 16, so the square root of 16 is 4, in minutes like the values. The
+              variance, 16, is in minutes squared.
+          - id: eight
+            text: "`8.0`"
+            explanation: That halves 16. The square root is the number that times itself gives 16.
+          - id: squared
+            text: "`256.0`"
+            explanation: That squares 16. `math.sqrt` goes the other way.
+        correct: four
+
+  - id: sample-divides-by-n-minus-1
+    heading: Which divisor fits?
+    workedExample: |-
+      A coach times all 4 runners on her team, and their squared deviations from the team's
+      mean total 12. Whether to divide by `n` or by `n - 1` depends on what the 4 times stand
+      for.
+
+      1. The 4 runners are the whole team, the population she cares about, so she divides by
+         `n`: 12 / 4 is 3.
+      2. If instead the 4 had been picked from a league to estimate the variance of every
+         runner in it, they would be a sample, so she would divide by `n - 1`: 12 / 3 is 4.
+      3. The data is the same in both. Only what it stands for changes the divisor.
+    prompt: |-
+      A **population** is every member of the group you care about. A **sample** is some
+      members, used to estimate that group. `statistics.pvariance(xs)` divides the total of
+      squared deviations by `n`, the count, and `statistics.variance(xs)` divides it by
+      `n - 1`. The usual convention divides by `n` for a whole population and by `n - 1` for a
+      sample that estimates a population's variance.
+
+      Support picked 5 tickets at random from last month's thousands and logged each wait in
+      minutes, to estimate the variance of every wait last month. Their squared deviations from
+      their own mean total 40.
+
+      ```python
+      xs = [15, 19, 21, 22, 23]
+      ```
+
+      Which value is the estimate?
+    options:
+      - id: sample
+        text: "10, from `statistics.variance`"
+        explanation: >-
+          The 5 waits stand in for thousands, so they are a sample, and the convention divides
+          by 4: 40 / 4 is 10. The deviations are measured from the sample's own mean, and
+          measuring from any other number would give these 5 values a larger total. So dividing
+          by `n` tends to come out too small for the whole month.
+      - id: population
+        text: "8, from `statistics.pvariance`"
+        explanation: >-
+          Dividing by `n` fits when `xs` holds every member of the group. These 5 waits are
+          used to estimate thousands of others.
+      - id: root
+        text: "About 3.16, the square root of 10"
+        explanation: >-
+          A square root turns a variance into a standard deviation. The question asks for the
+          variance itself.
+    correct: sample
+    followUps:
+      population:
+        prompt: The 5 tickets were picked from thousands to estimate all of them. What are they?
+        options:
+          - id: is-sample
+            text: A sample, since they stand in for a larger group
+          - id: is-population
+            text: The population, since they are all the data on hand
+          - id: random
+            text: Neither, since they were picked at random
+        correct: is-sample
+        explanation: >-
+          The population is every wait last month. Five picked from it are a sample, so the
+          usual convention divides by `n - 1`.
+      root:
+        prompt: What does taking the square root of a variance give?
+        options:
+          - id: sd
+            text: The standard deviation, in the same units as the values
+          - id: sample-variance
+            text: The sample variance
+          - id: mean
+            text: The mean
+        correct: sd
+        explanation: >-
+          A variance is in squared units, minutes squared here. Its square root, the standard
+          deviation, is back in minutes. Both describe spread, but the question asked for the
+          variance.
+
+  - id: median-of-even-count
+    heading: What does it return?
+    workedExample: |-
+      With an even count there is no single middle value, so the median is the mean of the two
+      middle values. Consider `xs = [8, 3, 6, 1]`.
+
+      1. Sorting gives `[1, 3, 6, 8]`, and `n` is 4.
+      2. The two middle cells are `n // 2 - 1` and `n // 2`, indices 1 and 2, which hold 3 and 6.
+      3. Their mean is (3 + 6) / 2, so the median is 4.5.
+    prompt: |-
+      With an even count there are two middle values, and the median is their mean.
+      `n % 2` is the remainder of `n` divided by 2, so it is 1 when `n` is odd.
+
+      ```python
+      def median(xs):
+          s = sorted(xs)
+          n = len(s)
+          if n % 2 == 1:
+              return s[n // 2]
+          return (s[n // 2 - 1] + s[n // 2]) / 2
+      ```
+
+      What does `median([22, 5, 17, 9, 30, 12, 26, 14])` return?
+    options:
+      - id: middle-pair
+        text: "`15.5`"
+        explanation: >-
+          Sorted, the list is `[5, 9, 12, 14, 17, 22, 26, 30]`. `n` is 8, so line 6 reads
+          `s[3]` and `s[4]`, 14 and 17, and their mean is 15.5.
+      - id: right-middle
+        text: "`17`"
+        explanation: >-
+          17 is `s[4]`, the right one of the middle pair. With an even count, line 6 averages
+          it with `s[3]`, which is 14.
+      - id: unsorted-pair
+        text: "`19.5`"
+        explanation: >-
+          That averages 9 and 30, the middle pair of the list as given. Line 2 sorts first, and
+          sorted, the middle pair is 14 and 17.
+      - id: mean-of-all
+        text: "`16.875`"
+        explanation: >-
+          That is the mean of all eight values, 135 / 8. The median averages just the middle
+          pair.
+    correct: middle-pair
+    followUps:
+      right-middle:
+        prompt: For `n = 8`, which indices of `s` does line 6 read?
+        options:
+          - id: three-four
+            text: 3 and 4, the two middle cells
+          - id: four-only
+            text: Only 4, since `8 // 2` is 4
+          - id: four-five
+            text: 4 and 5, starting from `8 // 2`
+        correct: three-four
+        explanation: >-
+          `n // 2 - 1` is 3 and `n // 2` is 4. Eight cells have no single middle, so the median
+          sits halfway between the values at indices 3 and 4.
+      unsorted-pair:
+        prompt: Which list does line 6 index?
+        options:
+          - id: sorted-copy
+            text: "`s`, the sorted copy from line 2"
+          - id: as-given
+            text: "`xs`, in the order it was passed"
+          - id: either
+            text: Either, since both hold the same values
+        correct: sorted-copy
+        explanation: >-
+          The middle of a list means the middle of sorted order. `xs` holds the same values in
+          another order, so its middle pair is not the median.
+      mean-of-all:
+        prompt: For an even count, which values does the median average?
+        options:
+          - id: middle-two
+            text: Only the two middle values once sorted
+          - id: every
+            text: Every value
+          - id: extremes
+            text: The smallest and the largest
+        correct: middle-two
+        explanation: >-
+          The mean uses every value. The median uses only the middle of sorted order, which is
+          why an outlier at either end does not move it.
+
+  - format: tap-cell
+    id: tap-first-quartile
+    heading: Where is Q1?
+    workedExample: |-
+      Quartiles cut sorted data into four parts. Here, the overall median splits the values into
+      halves and is left out of both when the count is odd. Q1 is the median of the lower half,
+      and Q3 is the median of the upper half. Consider `s = [2, 4, 7, 9, 12, 15, 20]`.
+
+      1. Seven values have their median at index 3, which holds 9.
+      2. Leaving 9 out, the lower half is `[2, 4, 7]`, and its middle value is 4, so Q1 is 4.
+      3. The upper half is `[12, 15, 20]`, and its middle value is 15, so Q3 is 15.
+    prompt: >-
+      Quartiles cut sorted data into four parts. Here, Q1 is the median of the lower half and Q3
+      is the median of the upper half. With an odd count, the overall median is left out of
+      both halves. Tap Q1 in `s`.
+    code: |
+      times = [17, 5, 24, 10, 3, 29, 14, 22, 8, 19, 11]
+      s = sorted(times)
+    sequence:
+      kind: array
+      name: s
+      cells: [3, 5, 8, 10, 11, 14, 17, 19, 22, 24, 29]
+    correct: 2
+    explanation: >-
+      Eleven values have their median at index 5. Leaving it out, the lower half is indices 0
+      to 4, `[3, 5, 8, 10, 11]`, and its middle is index 2, which holds 8.
+    misses:
+      - index: 0
+        explanation: 3 is the smallest value. Q1 is the middle of the lower half, not its start.
+      - index: 1
+        explanation: >-
+          The lower half is indices 0 to 4, five values, so its middle is index 2, one place
+          to the right.
+      - index: 3
+        explanation: >-
+          The lower half is indices 0 to 4, five values, so its middle is index 2, one place to
+          the left. The overall median at index 5 belongs to neither half.
+      - index: 4
+        explanation: 11 is the last value of the lower half, not its middle.
+      - index: 5
+        explanation: >-
+          14 is the overall median, `s[11 // 2]`. Q1 is the median of the half below it.
+      - index: 6
+        explanation: This is in the upper half. Q1 comes from the lower half, indices 0 to 4.
+      - index: 7
+        explanation: This is in the upper half. Q1 comes from the lower half, indices 0 to 4.
+      - index: 8
+        explanation: 22 is Q3, the median of the upper half. Q1 is its match in the lower half.
+      - index: 9
+        explanation: This is in the upper half. Q1 comes from the lower half, indices 0 to 4.
+      - index: 10
+        explanation: 29 is the largest value. Q1 comes from the lower half, indices 0 to 4.
+
+  - format: tap-cell
+    id: fence-flags-outlier
+    heading: Which value is flagged?
+    workedExample: |-
+      Consider `s = [2, 5, 6, 7, 8, 9, 30]`, with Q1 = 5 and Q3 = 9. The rule flags a value
+      that lies more than 1.5 times the IQR below Q1 or above Q3.
+
+      1. The IQR is 9 - 5 = 4, and 1.5 times 4 is 6.
+      2. So the fences are 5 - 6 = -1 and 9 + 6 = 15.
+      3. Only 30 lies outside them, above 15, so the rule flags 30 and nothing else.
+    prompt: >-
+      The interquartile range (IQR) is Q3 minus Q1, the width of the middle half of the data. A
+      common rule flags a value as an outlier when it is below Q1 minus 1.5 times the IQR, or
+      above Q3 plus 1.5 times the IQR. These two limits are the fences. Q1 and Q3 below are the
+      medians of the lower and upper halves, with the overall median left out of both. Tap the
+      one value the rule flags.
+    code: |
+      s = [4, 30, 33, 35, 36, 38, 41, 43, 45, 49, 58]
+      q1, q3 = 33, 45
+      iqr = q3 - q1
+      low = q1 - 1.5 * iqr
+      high = q3 + 1.5 * iqr
+    sequence:
+      kind: array
+      name: s
+      cells: [4, 30, 33, 35, 36, 38, 41, 43, 45, 49, 58]
+    correct: 0
+    explanation: >-
+      The IQR is 45 - 33 = 12, and 1.5 times 12 is 18. The fences are 33 - 18 = 15 and
+      45 + 18 = 63. Only 4 lies outside them, below 15.
+    misses:
+      - index: 1
+        explanation: 30 is above the lower fence, 33 - 18 = 15, so it is not flagged.
+      - index: 2
+        explanation: 33 is Q1 itself. Only values below 15 or above 63 are flagged.
+      - index: 3
+        explanation: 35 lies between Q1 and Q3, in the middle half, which the rule never flags.
+      - index: 4
+        explanation: 36 lies between Q1 and Q3, in the middle half, which the rule never flags.
+      - index: 5
+        explanation: 38 lies between Q1 and Q3, in the middle half, which the rule never flags.
+      - index: 6
+        explanation: 41 lies between Q1 and Q3, in the middle half, which the rule never flags.
+      - index: 7
+        explanation: 43 lies between Q1 and Q3, in the middle half, which the rule never flags.
+      - index: 8
+        explanation: 45 is Q3 itself. Only values below 15 or above 63 are flagged.
+      - index: 9
+        explanation: 49 is above Q3 but below the upper fence, 45 + 18 = 63.
+      - index: 10
+        explanation: >-
+          58 is the largest value, but the upper fence is 45 + 18 = 63, and 58 is below it.
+          The low end has the real outlier.

@@ -100,7 +100,7 @@ Challenges marked out of scope are implementation or data tasks rather than deci
 
 | Source | Topic | Deck | Status |
 | --- | --- | --- | --- |
-| `machine_learning_engineering_prep/` | Statistics crash course | – | planned |
+| `machine_learning_engineering_prep/` | Statistics crash course | `describing-data`, `describing-data-review`, `describing-data-checkpoint` | done |
 
 ## Mastery curriculum ([#9](https://github.com/knakamura13/facet-learning/issues/9))
 
@@ -261,3 +261,6 @@ New decks written for a skill path in the mastery tree. Each path splits into te
 | Trees and graphs #13 | Minimum spanning trees | `spanning-trees` | done |
 | Trees and graphs #13 | Minimum spanning trees: review | `spanning-trees-review` | done |
 | Trees and graphs #13 | Minimum spanning trees: checkpoint | `spanning-trees-checkpoint` | done |
+| Role-specific #9 | Statistics: describing data (teaching levels) | `describing-data` | done |
+| Role-specific #9 | Statistics: describing data (review variants) | `describing-data-review` | done |
+| Role-specific #9 | Statistics: describing data (checkpoint) | `describing-data-checkpoint` | done |
