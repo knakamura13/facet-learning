@@ -17,7 +17,7 @@ Where every topic in the `py-coding-challenges` repo stands as a deck. The order
 | Source | Topic | Deck | Status |
 | --- | --- | --- | --- |
 | Phase 0a | Cost accounting and the Python data model | `operation-costs`, `hidden-work`, `names-and-objects` | done |
-| Phase 0b | The solve routine (restate, examples, brute force, pattern, trace) | – | planned |
+| Phase 0b | The solve routine (restate, examples, brute force, pattern, trace) | `problem-solving-routine`, `hidden-work`, `method-selection` | done |
 | Phase 1, 1 | Hash maps and prefix sums | `hash-lookups`, `prefix-counts` | done |
 | Phase 1, 2 | Sorting and interval sweeps | `sort-order`, `interval-merging`, `event-sweeps`, `greedy-scheduling` | done |
 | Phase 1, 3 | BFS and DFS on grids and graphs | `reachability`, `traversal-layers` | partial |
@@ -47,10 +47,10 @@ Topic 3 is partial because the deck covers grids. Graph traversal on adjacency l
 
 | Source | Topic | Deck | Status |
 | --- | --- | --- | --- |
-| 001 arrays | Arrays | – | planned |
+| 001 arrays | Arrays | `arrays-and-strings`, `pointer-scans`, `grid-indices` | done |
 | 002 hash maps | Hash maps | `hash-lookups`, `prefix-counts` | done |
 | 003 sorting | Sorting | `sort-order`, `interval-merging`, `event-sweeps`, `greedy-scheduling` | partial |
-| 004 string manipulation | Strings | – | planned |
+| 004 string manipulation | Strings | `arrays-and-strings`, `palindromes`, `substring-search` | done |
 | 005 greedy algorithms | Greedy | `grid-tables`, `subsequence-tables`, `dp-storage`, `greedy-choices` | partial |
 | 006 search | Search | `exact-search`, `boundary-search`, `feasible-limits` | partial |
 | 007 dynamic programming | Dynamic programming | `repeated-states`, `one-dimensional-tables`, `dp-storage`, `method-selection` | partial |
