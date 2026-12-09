@@ -1,0 +1,339 @@
+id: describing-data-review
+title: "Statistics: describing data (review)"
+description: Fresh data for the mean, median, spread and quartile skills, for recall on later days. No worked examples this time.
+heading: What does this give?
+
+questions:
+  - id: median-moves-review
+    heading: Which change moves it?
+    prompt: |-
+      These seven values are already sorted, and their median is 35.
+
+      ```python
+      s = [20, 26, 31, 35, 40, 47, 61]
+      ```
+
+      Which single change moves the median?
+    options:
+      - id: cross
+        text: 47 becomes 30
+        explanation: >-
+          30 lands below 35, so sorted the values are 20, 26, 30, 31, 35, 40, 61, and the
+          middle one is now 31. Changing a value on one side of the median moves the median only
+          when that value crosses to the other side.
+      - id: huge
+        text: 61 becomes 610
+        explanation: >-
+          610 is still the largest, so the order is unchanged and the middle value stays 35.
+          The mean moves a lot, but the median does not.
+      - id: tiny
+        text: 20 becomes 2
+        explanation: >-
+          2 is still the smallest, so the middle value stays 35. Only the mean moves.
+      - id: same-side
+        text: 26 becomes 34
+        explanation: >-
+          34 is still below 35, so three values stay below the middle and 35 is still the
+          median.
+    correct: cross
+    followUps:
+      huge:
+        prompt: After 61 becomes 610, which value sits in the middle of the sorted list?
+        options:
+          - id: still-35
+            text: Still 35, since 610 stays last
+          - id: is-610
+            text: 610, since it is now far from the rest
+          - id: is-40
+            text: 40, since the largest value pulls the middle up one place
+        correct: still-35
+        explanation: >-
+          The median depends on order, not size. A value that stays on the same side of the
+          middle cannot move it, however far it goes.
+      tiny:
+        prompt: After 20 becomes 2, how many values sit below 35?
+        options:
+          - id: three
+            text: Three, the same as before
+          - id: two
+            text: Two, since 2 drops out of the data
+          - id: four
+            text: Four, since the low end stretched
+        correct: three
+        explanation: >-
+          2, 26 and 31 are below 35, and 40, 47 and 61 are above it. With three on each side, 35
+          is still the middle value.
+      same-side:
+        prompt: For the median to change, where must a value from below 35 end up?
+        options:
+          - id: other-side
+            text: On the other side of the current median
+          - id: anywhere
+            text: Anywhere, as long as it moves by enough
+          - id: middle
+            text: Exactly on the median
+        correct: other-side
+        explanation: >-
+          26 and 34 are both below 35, so three values stay on each side and 35 stays in the
+          middle. A value from below can change the median only by ending up above 35. Even
+          then the median stays 35 if the next value in sorted order, here 40, is also 35.
+
+  - id: population-sd-review
+    heading: What does it return?
+    prompt: |-
+      `statistics.pstdev(xs)` returns the standard deviation that divides the total of squared
+      deviations by `len(xs)`. Answers are rounded to two decimal places.
+
+      ```python
+      import statistics
+
+      xs = [12, 4, 15, 8, 6]
+      statistics.pstdev(xs)
+      ```
+
+      What does the call return?
+    options:
+      - id: four
+        text: "4.0"
+        explanation: >-
+          The mean is 9, and the deviations 3, -5, 6, -1 and -3 square to 9, 25, 36, 1 and 9,
+          which total 80. 80 / 5 is a variance of 16, and its square root is 4.0.
+      - id: variance
+        text: "16.0"
+        explanation: >-
+          16 is the variance, in squared units. The standard deviation is its square root.
+      - id: sample
+        text: "4.47"
+        explanation: >-
+          That divides 80 by 4 before the square root, as `statistics.stdev` does for a sample.
+          `pstdev` divides by `len(xs)`, which is 5.
+      - id: zero
+        text: "0.0"
+        explanation: >-
+          That averages the deviations without squaring them. Deviations from the mean always
+          cancel to 0, so they are squared first.
+    correct: four
+    followUps:
+      variance:
+        prompt: How is a standard deviation related to the variance?
+        options:
+          - id: root
+            text: It is the square root of the variance
+          - id: same
+            text: It is the same number with another name
+          - id: half
+            text: It is half the variance
+        correct: root
+        explanation: >-
+          The variance is in squared units. Its square root brings the spread back to the units
+          of the data.
+      sample:
+        prompt: What does `pstdev` divide the total of squared deviations by?
+        options:
+          - id: n
+            text: "`len(xs)`, the count, here 5"
+          - id: n-minus-one
+            text: "`len(xs) - 1`, one less, here 4"
+          - id: n-plus-one
+            text: "`len(xs) + 1`, one more, here 6"
+        correct: n
+        explanation: >-
+          `pstdev` treats `xs` as the whole population and divides by the count. `stdev`
+          treats it as a sample and divides by one less.
+      zero:
+        prompt: Why is each deviation squared before the deviations are added?
+        options:
+          - id: cancel
+            text: Unsquared deviations always add up to 0
+          - id: bigger
+            text: To make the result bigger and easier to read
+          - id: integers
+            text: To turn the deviations into whole numbers
+        correct: cancel
+        explanation: >-
+          Values above the mean and below it balance exactly, so their raw deviations sum to 0.
+          Squaring makes every deviation count as positive.
+
+  - id: whole-team-variance-review
+    heading: Which divisor fits?
+    prompt: |-
+      These are last week's on-call hours for all 6 people on a team. You want the variance of
+      this team's hours, not an estimate for any other team.
+
+      ```python
+      xs = [6, 8, 9, 11, 12, 14]
+      ```
+
+      The squared deviations from the mean total 42. What is the variance?
+    options:
+      - id: population
+        text: "7, dividing by 6"
+        explanation: >-
+          The 6 people are the whole group you asked about, the population, so the convention
+          divides by `n`: 42 / 6 is 7.
+      - id: sample
+        text: "8.4, dividing by 5"
+        explanation: >-
+          Dividing by `n - 1` is the convention for a sample that estimates a larger group.
+          These 6 people are the whole team you asked about.
+      - id: root
+        text: "About 2.65, the square root of 7"
+        explanation: >-
+          That is the standard deviation. The question asks for the variance, before any
+          square root.
+      - id: total
+        text: "42, the total itself"
+        explanation: >-
+          42 is the total of squared deviations. To get the variance, that total is divided by a
+          count.
+    correct: population
+    followUps:
+      sample:
+        prompt: What are the 6 people, for this question?
+        options:
+          - id: population
+            text: The population, the whole team
+          - id: sample
+            text: A sample, since 6 is a small number
+          - id: unknown
+            text: A sample, since there are other teams
+        correct: population
+        explanation: >-
+          What matters is the question, not the size. Here the group is this team, and all of
+          it is in `xs`.
+      root:
+        prompt: Which describes the spread in squared hours?
+        options:
+          - id: variance
+            text: The variance, 7
+          - id: sd
+            text: The standard deviation, about 2.65
+          - id: neither
+            text: Neither, both are in hours
+        correct: variance
+        explanation: >-
+          Squaring the deviations puts the variance in squared units. Its square root, the
+          standard deviation, is back in hours.
+      total:
+        prompt: What does the variance do with the total of squared deviations?
+        options:
+          - id: divides
+            text: Divides it by a count
+          - id: keeps
+            text: Keeps it as it is
+          - id: roots
+            text: Takes its square root
+        correct: divides
+        explanation: >-
+          The variance is an average of squared deviations, so the total is divided by a
+          count. Which count depends on whether `xs` is the whole population.
+
+  - format: tap-cell
+    id: tap-third-quartile-review
+    heading: Where is Q3?
+    prompt: >-
+      Q1 and Q3 are the medians of the lower and upper halves of the sorted data. With an odd
+      count, the overall median is left out of both halves. Tap Q3 in `s`.
+    code: |
+      waits = [21, 4, 38, 12, 26, 9, 15]
+      s = sorted(waits)
+    sequence:
+      kind: array
+      name: s
+      cells: [4, 9, 12, 15, 21, 26, 38]
+    correct: 5
+    explanation: >-
+      Seven values have their median at index 3. Leaving it out, the upper half is indices 4 to
+      6, `[21, 26, 38]`, and its middle is index 5, which holds 26.
+    misses:
+      - index: 0
+        explanation: 4 is the smallest value. Q3 comes from the upper half, indices 4 to 6.
+      - index: 1
+        explanation: 9 is Q1, the median of the lower half. Q3 is its match in the upper half.
+      - index: 2
+        explanation: This is in the lower half. Q3 comes from the upper half, indices 4 to 6.
+      - index: 3
+        explanation: >-
+          15 is the overall median, `s[7 // 2]`. It is left out of both halves, and Q3 is the
+          median of the half above it.
+      - index: 4
+        explanation: 21 is the first value of the upper half, indices 4 to 6. Its middle is index 5.
+      - index: 6
+        explanation: 38 is the largest value, the end of the upper half, not its middle.
+
+  - id: even-halves-iqr-review
+    heading: What is the IQR?
+    prompt: |-
+      Q1 and Q3 are the medians of the lower and upper halves of the sorted data, and the IQR is
+      Q3 minus Q1. With an odd count, the overall median is left out of both halves. With an
+      even count, the sorted data splits into two halves of the same size, and nothing is left
+      out.
+
+      ```python
+      s = [6, 9, 13, 16, 20, 25, 27, 34]
+      ```
+
+      What is the IQR?
+    options:
+      - id: fifteen
+        text: "15"
+        explanation: >-
+          Eight values split into halves of four, `[6, 9, 13, 16]` and `[20, 25, 27, 34]`. Each
+          half has an even count, so Q1 is (9 + 13) / 2 = 11 and Q3 is (25 + 27) / 2 = 26. The
+          IQR is 26 - 11 = 15.
+      - id: eighteen
+        text: "18"
+        explanation: >-
+          That leaves the middle pair, 16 and 20, out of both halves, as if the count were odd.
+          With eight values, each half keeps four.
+      - id: range
+        text: "28"
+        explanation: >-
+          28 is the largest value minus the smallest, the range. The IQR leaves out the lowest
+          and highest quarters of the data.
+      - id: from-median
+        text: "8"
+        explanation: >-
+          That is Q3 minus the median, 26 - 18. The IQR is Q3 minus Q1, which spans both sides
+          of the median.
+    correct: fifteen
+    followUps:
+      eighteen:
+        prompt: With eight sorted values, which values make up the lower half?
+        options:
+          - id: four
+            text: The first four, `[6, 9, 13, 16]`
+          - id: three
+            text: The first three, leaving the middle pair out
+          - id: five
+            text: The first five, through the middle pair
+        correct: four
+        explanation: >-
+          An even count has no single median value to leave out, so the halves split it
+          evenly. Only an odd count drops its middle value from both halves.
+      range:
+        prompt: Which part of the data does the IQR measure?
+        options:
+          - id: middle-half
+            text: The middle half, from Q1 to Q3
+          - id: all
+            text: All of it, from the smallest value to the largest
+          - id: upper
+            text: The upper half, from the median to the largest
+        correct: middle-half
+        explanation: >-
+          Leaving out the lowest and highest quarters is what keeps the IQR steady when an
+          extreme value moves even further out.
+      from-median:
+        prompt: Between which two values does the IQR run?
+        options:
+          - id: q1-q3
+            text: From Q1 to Q3
+          - id: median-q3
+            text: From the median to Q3
+          - id: q1-median
+            text: From Q1 to the median
+        correct: q1-q3
+        explanation: >-
+          The IQR is Q3 minus Q1, so it spans the middle half of the data, on both sides of the
+          median.

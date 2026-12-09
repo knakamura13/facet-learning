@@ -135,8 +135,8 @@ const STAGGER = 0.2;
 /** Between two branch sectors, and inside a sector's edges, in radians. */
 const SECTOR_GAP = 0.07;
 const SECTOR_MARGIN = 0.03;
-/** A branch with fewer paths still gets this many paths' width. */
-const MIN_SECTOR_WEIGHT = 3;
+/** A branch with fewer paths still gets this many paths' width, so three sibling fans clear each other. */
+const MIN_SECTOR_WEIGHT = 4;
 /** Skills and checkpoints sit on a circle this far from their path, spread by up to 0.44 rad. */
 const FAN_RADIUS = 66;
 const FAN_MAX_STEP = 0.44;

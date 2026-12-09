@@ -76,8 +76,13 @@ function overlaps(nodes: readonly TreeNode[], zoom: number): string[] {
 	return out;
 }
 
-/** Measured on 2026-12-01 (#231): what the dashes cross, and the nodes they pass through, summed over every open path. */
-const DASH_CROSSINGS = 71;
+/**
+ * What the dashes cross, and the nodes they pass through, summed over every open path. Measured on
+ * 2026-12-01 (#231). Re-measured on 2026-12-09 when Practical Python added two dashes from Sequences
+ * and search across Foundations (71 to 76). Re-measure only when new content adds dashes, never for a
+ * layout change.
+ */
+const DASH_CROSSINGS = 76;
 const DASH_NODE_PASSES = 32;
 
 /** The roadmap's planned material the home tree adds: the whole branch until its file exists, then its unwritten paths. */

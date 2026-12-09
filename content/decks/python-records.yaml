@@ -1,0 +1,654 @@
+id: python-records
+title: Practical Python
+description: Split record lines into fields, total values by key, rank the totals with their ties, and read nested JSON. Each card asks for one decision, with a worked example on hand.
+heading: What does this give?
+
+questions:
+  - id: split-a-record
+    heading: What does it print?
+    workedExample: |-
+      A practical Python round hands you raw records, such as the lines of a CSV export, and asks
+      for a report: read each record, total the values by key, rank the totals, and dig values
+      out of nested JSON. Reading starts with `s.split(sep)`, which suits simple records (in
+      real CSV a quoted field can hold a comma, so real CSV files go through the `csv` module).
+      Consider `s = "red|4"` split at `"|"`.
+
+      1. The one `|` in `s` sits between `red` and `4`, so `split` makes one cut and two pieces.
+      2. The separator itself is dropped, so the pieces are `red` and `4`.
+      3. `split` only cuts text, so every piece is a string, the digits too. `s.split("|")` is
+         `['red', '4']`, and its last item is the string `'4'`, not the number 4.
+    prompt: |-
+      `line.split(",")` cuts `line` at every comma and returns the pieces as a list. Each line
+      of a sales export is one record.
+
+      ```python
+      line = "2026-03-04,north,1250"
+      fields = line.split(",")
+      print(fields)
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`['2026-03-04', 'north', '1250']`"
+        explanation: >-
+          Two commas make three pieces, and the commas are dropped. Each piece is a string, so
+          `'1250'` keeps its quotes in the printed list. Doing arithmetic with it needs a
+          conversion first.
+      - id: number
+        text: "`['2026-03-04', 'north', 1250]`"
+        explanation: >-
+          `split` cuts text and never converts it. The last piece holds only digits, but it is
+          still the string `'1250'`.
+      - id: dashes
+        text: "`['2026', '03', '04', 'north', '1250']`"
+        explanation: >-
+          That also cuts at each dash. `split(",")` cuts only at the separator it is given, so
+          the date stays one piece.
+      - id: separators
+        text: "`['2026-03-04', ',', 'north', ',', '1250']`"
+        explanation: >-
+          That keeps each comma as an item of its own. `split` drops the separator and returns
+          only the text between them.
+    correct: right
+    followUps:
+      number:
+        prompt: What type is each piece that `split` returns?
+        options:
+          - id: text
+            text: A string, even when it holds only digits
+          - id: digits
+            text: A number, whenever the piece holds only digits
+          - id: original
+            text: Whatever type the value had before it was written to the file
+        correct: text
+        explanation: >-
+          `split` works on text and returns text. Turning `'1250'` into the number 1250 is a
+          separate step.
+      dashes:
+        prompt: 'Where does `line.split(",")` cut `line`?'
+        options:
+          - id: commas
+            text: Only at each comma
+          - id: commas-dashes
+            text: At every comma and every dash
+          - id: punctuation
+            text: At every character that is not a letter or a digit
+        correct: commas
+        explanation: >-
+          `split` cuts only at the separator you pass. A date written with dashes stays one
+          field.
+      separators:
+        prompt: What does `split` do with the commas themselves?
+        options:
+          - id: drops
+            text: Drops them and keeps only the text between them
+          - id: items
+            text: Keeps each one as an item of its own
+          - id: attached
+            text: Keeps each one at the end of the piece before it
+        correct: drops
+        explanation: >-
+          The separator marks where to cut and is part of no piece. Two commas give three
+          pieces.
+
+  - id: convert-before-adding
+    heading: Which line totals it?
+    workedExample: |-
+      `int(s)` turns a string of digits into a whole number. Consider `row = "7,cup"` and
+      `count = 10`. The line `n, name = row.split(",")` unpacks the two pieces: the first goes
+      to `n` and the second to `name`.
+
+      1. `row.split(",")` is `['7', 'cup']`, so `n` is the string `'7'` and `name` is `'cup'`.
+      2. `count + n` would add a number and a string, and Python raises `TypeError` for that.
+      3. `int(n)` is the number 7, so `count + int(n)` is 17.
+    prompt: |-
+      `int(s)` turns a string of digits into a whole number, so `int("12")` is 12. A line such
+      as `name, qty = row.split(",")` unpacks the two pieces of `row` into two names, in order.
+
+      ```python
+      rows = ["pens,12", "ink,3", "pads,25"]
+      total = 0
+      for row in rows:
+          name, qty = row.split(",")
+          # one line goes here
+      ```
+
+      Which line leaves `total` at 40?
+    options:
+      - id: right
+        text: "`total += int(qty)`"
+        explanation: >-
+          `qty` holds the digits, `'12'`, `'3'` and `'25'` in turn. `int` turns each into a
+          number, and 12 + 3 + 25 is 40.
+      - id: no-convert
+        text: "`total += qty`"
+        explanation: >-
+          On the first pass `qty` is the string `'12'` and `total` is the number 0. Adding a
+          number and a string raises `TypeError`, so the loop stops on its first pass.
+      - id: whole-row
+        text: "`total += int(row)`"
+        explanation: >-
+          `row` is the whole line, `'pens,12'`, and `int` cannot read letters or a comma. It
+          raises `ValueError` on the first pass.
+      - id: name
+        text: "`total += int(name)`"
+        explanation: >-
+          `name` gets the first piece, `'pens'`, since unpacking follows the order of the
+          pieces. `int('pens')` raises `ValueError`.
+    correct: right
+    followUps:
+      no-convert:
+        prompt: On the first pass, what are `total` and `qty`?
+        options:
+          - id: mixed
+            text: A number and a string, so `+=` fails
+          - id: numbers
+            text: Two numbers, since `qty` holds only digits
+          - id: strings
+            text: Two strings, so `+=` joins them
+        correct: mixed
+        explanation: >-
+          `split` returns strings, and Python will not add a string to a number. `int(qty)`
+          converts first.
+      whole-row:
+        prompt: What does `int` need from its string?
+        options:
+          - id: digits
+            text: A whole number written in digits, such as `'12'`
+          - id: somewhere
+            text: Any text that has digits somewhere in it
+          - id: zero
+            text: Any text, which it reads as 0 when there are no digits
+        correct: digits
+        explanation: >-
+          `int('pens,12')` fails because of the letters and the comma. Split the row first and
+          convert only the piece that holds the number.
+      name:
+        prompt: '`name, qty = "pens,12".split(",")` runs. What does `name` hold?'
+        options:
+          - id: first
+            text: "`'pens'`, the first piece"
+          - id: number
+            text: "`'12'`, since the number is the useful part"
+          - id: whole
+            text: "`'pens,12'`, the whole row"
+        correct: first
+        explanation: >-
+          Unpacking hands out the pieces in order: the first to the first name, the second to
+          the second. The digits are in `qty`.
+
+  - format: step-trace
+    id: trace-totals-by-key
+    heading: Predict each step
+    workedExample: |-
+      Consider `lines = ["a,3", "a,2"]` and `totals = {}`. Each pass runs
+      `totals[k] = totals.get(k, 0) + int(amt)`: it reads the running total for the key, or 0
+      for a new key, and stores that plus the amount.
+
+      1. On the first pass `k` is `"a"`, which is not a key yet, so `get` returns 0 and the line
+         stores 0 + 3, which is 3.
+      2. On the second pass `"a"` holds the 3 from step 1, so `get` returns 3 and the line
+         stores 3 + 2, which is 5.
+      3. Both lines share one key, so `totals` ends as `{"a": 5}`: one key, holding the sum of
+         its amounts.
+    prompt: >-
+      `d.get(k, default)` returns the value stored under the key `k`, or `default` when `k` is
+      not a key of `d`. Each line of `lines` is one order: a region and an amount. Step through
+      the loop and predict each value before it is shown.
+    code: |
+      lines = ["west,5", "east,8", "west,4", "north,6", "east,12"]
+      totals = {}
+      for i in range(len(lines)):
+          region, amt = lines[i].split(",")
+          totals[region] = totals.get(region, 0) + int(amt)
+    sequence:
+      kind: array
+      name: lines
+      cells: ["west,5", "east,8", "west,4", "north,6", "east,12"]
+    start:
+      - { name: i, at: 2 }
+    steps:
+      - line: 5
+        ask: On the pass with `i` at 2, what does `totals.get(region, 0)` return?
+        options:
+          - id: five
+            text: "`5`"
+            explanation: >-
+              `region` is `"west"`, and the pass with `i` at 0 stored 5 under it. The `"east"`
+              pass did not touch it, so `get` reads 5, and the line stores 9.
+          - id: zero
+            text: "`0`"
+            explanation: >-
+              0 is the default, used only for a key that is missing. `"west"` became a key on
+              the pass with `i` at 0, so `get` reads its stored 5.
+          - id: nine
+            text: "`9`"
+            explanation: >-
+              9 is what this pass stores, after adding 4. `get` reads the total from before the
+              update, which is 5.
+          - id: four
+            text: "`4`"
+            explanation: >-
+              4 is this pass's own amount, `int(amt)`. `get` reads what `"west"` already holds
+              from earlier passes, which is 5.
+        correct: five
+        also:
+          - { name: i, at: 3 }
+      - line: 5
+        ask: On the pass with `i` at 3, what does `totals.get(region, 0)` return?
+        options:
+          - id: zero
+            text: "`0`"
+            explanation: >-
+              `"north"` appears for the first time here, so it is not a key yet, and `get`
+              returns the default, 0. The line then stores 6.
+          - id: six
+            text: "`6`"
+            explanation: >-
+              6 is what this pass stores. Before the update `"north"` is not a key, so `get`
+              returns its default, 0.
+          - id: none
+            text: "`None`"
+            explanation: >-
+              `get` returns `None` for a missing key only when no default is passed. Here the
+              default is 0.
+        correct: zero
+        also:
+          - { name: i, at: 4 }
+      - ask: What does `totals` hold when the loop ends?
+        options:
+          - id: right
+            text: '`{"west": 9, "east": 20, "north": 6}`'
+            explanation: >-
+              Each region's amounts add up: west 5 + 4, east 8 + 12, and north 6 alone.
+          - id: last
+            text: '`{"west": 4, "east": 12, "north": 6}`'
+            explanation: >-
+              Those are the last amounts seen, which `totals[region] = int(amt)` would leave.
+              `get` reads the stored total, so each amount adds to it.
+          - id: counts
+            text: '`{"west": 2, "east": 2, "north": 1}`'
+            explanation: >-
+              Those count the lines for each region, which adding 1 would give. This line adds
+              `int(amt)`, the amount of each order.
+        correct: right
+
+  - id: count-or-total
+    heading: What does it print?
+    workedExample: |-
+      Counting and totaling look alike but answer different questions: how many records a key
+      has, and how much they add up to. Consider `visits = [("tea", 4), ("tea", 1)]`.
+
+      1. `Counter([p for p, s in visits])` sees `"tea"` twice, so it holds `"tea": 2`, the
+         number of records.
+      2. `c = Counter()` starts empty. `c["tea"] += 4` reads 0 for the missing key and stores 4.
+      3. `c["tea"] += 1` then stores 4 + 1, so the total is 5, while the count is 2.
+    prompt: |-
+      Both `by_count` and `by_total` are `Counter`s from the `collections` module. On a plain
+      `dict`, square brackets raise `KeyError` for a missing key.
+
+      ```python
+      from collections import Counter
+
+      sales = [("ana", 30), ("bo", 15), ("ana", 20)]
+      by_count = Counter([name for name, amt in sales])
+      by_total = Counter()
+      for name, amt in sales:
+          by_total[name] += amt
+      print(by_count["ana"], by_total["ana"])
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`2 50`"
+        explanation: >-
+          `by_count` counts the names, and `"ana"` appears twice. `by_total` adds each amount
+          under its name, and 30 + 20 is 50.
+      - id: both-total
+        text: "`50 50`"
+        explanation: >-
+          `Counter([...])` counts how many times each name appears. It never sees the amounts,
+          so `by_count["ana"]` is 2, the number of sales.
+      - id: key-error
+        text: It raises `KeyError` in the loop
+        explanation: >-
+          A `Counter` reads a missing key as 0, so `by_total[name] += amt` starts each new name
+          at 0 and adds.
+    correct: right
+    followUps:
+      both-total:
+        prompt: '`Counter(["ana", "bo", "ana"])` is built. What does it hold for `"ana"`?'
+        options:
+          - id: count
+            text: 2, how many times `"ana"` appears
+          - id: sum
+            text: The sum of ana's amounts
+          - id: one
+            text: 1, since each name is a key once
+        correct: count
+        explanation: >-
+          A `Counter` built from a list counts its items. To total amounts, add each amount
+          under its key, as the loop does.
+      key-error:
+        prompt: '`c = Counter()` is empty, and `c["bo"] += 15` runs. What happens?'
+        options:
+          - id: stores
+            text: '`c["bo"]` becomes 15'
+          - id: raises
+            text: It raises `KeyError`, since `"bo"` is missing
+          - id: counts
+            text: '`c["bo"]` becomes 1, since a `Counter` counts'
+        correct: stores
+        explanation: >-
+          A missing key reads as 0 in a `Counter`, and `+=` stores 0 + 15. That is why a
+          `Counter` can total as well as count.
+
+  - format: tap-cell
+    id: rank-ties-keep-order
+    heading: Tap the region it prints
+    workedExample: |-
+      Consider `totals = {"a": 3, "b": 5, "c": 3}` and
+      `sorted(totals.items(), key=lambda kv: kv[1], reverse=True)`. Each pair `kv` is a key and
+      its value, so `kv[1]` is the total.
+
+      1. `totals.items()` gives `("a", 3)`, `("b", 5)` and `("c", 3)`, in the order the keys
+         were added.
+      2. The largest total is 5, so `("b", 5)` comes first.
+      3. `a` and `c` tie at 3. The sort is stable even with `reverse=True`, so they keep their
+         order from step 1. The result is `[("b", 5), ("a", 3), ("c", 3)]`.
+    prompt: >-
+      `d.items()` gives each key of `d` with its value, as `(key, value)` pairs, in the order
+      the keys were first added. `reverse=True` puts the largest sort key first, and the sort
+      stays stable: pairs whose sort keys tie keep the order they came in. Tap the region this
+      code prints.
+    code: |
+      totals = {"east": 4, "west": 9, "south": 9, "north": 6}
+      ranked = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+      print(ranked[1][0])
+    sequence:
+      kind: array
+      name: totals
+      cells: [east, west, south, north]
+    correct: 2
+    explanation: >-
+      From high to low, west and south tie at 9. west was added first, so it stays ahead:
+      `ranked` runs west, south, north, east, and `ranked[1][0]` is south.
+    misses:
+      - index: 0
+        explanation: east has the smallest total, 4, so it lands last, at index 3 of `ranked`.
+      - index: 1
+        explanation: >-
+          west ties with south at 9 and was added first. `reverse=True` does not flip a tie, so
+          west stays ahead, at index 0.
+      - index: 3
+        explanation: north's 6 is below both 9s, so it lands at index 2 of `ranked`, after the tie.
+
+  - id: top-three-cutoff
+    heading: Who makes the top three?
+    workedExample: |-
+      Consider `units = {"x": 5, "y": 7, "w": 5}`, ranked with
+      `key=lambda kv: (-kv[1], kv[0])` and cut with `[:2]`. The negated count puts the largest
+      first, and the name settles a tie from A to Z.
+
+      1. The keys are `(-5, "x")`, `(-7, "y")` and `(-5, "w")`. -7 is the smallest, so `y`
+         comes first.
+      2. `x` and `w` tie on -5, so their names decide, and `"w" < "x"` puts `w` next.
+      3. `[:2]` keeps the first two pairs, so the top two are `y` and `w`. `x` ties with `w`
+         but misses the cut.
+    prompt: |-
+      A report lists the top three sellers by units, high to low, and breaks a tie by name from
+      A to Z. A slice that leaves out its start, such as `xs[:3]`, starts at index 0.
+
+      ```python
+      units = {"kai": 12, "ada": 15, "mo": 9, "lee": 12, "bea": 12}
+      ranked = sorted(units.items(), key=lambda kv: (-kv[1], kv[0]))
+      top = [name for name, n in ranked[:3]]
+      ```
+
+      What is `top`?
+    options:
+      - id: right
+        text: "`['ada', 'bea', 'kai']`"
+        explanation: >-
+          ada leads with 15. kai, lee and bea tie on 12, and the name sorts them bea, kai, lee.
+          `[:3]` keeps three pairs, so lee misses the cut.
+      - id: input-order
+        text: "`['ada', 'kai', 'lee']`"
+        explanation: >-
+          That keeps the tied sellers in the order they were added. The key's second item,
+          `kv[0]`, sorts them by name, so bea comes before kai and lee.
+      - id: whole-tie
+        text: "`['ada', 'bea', 'kai', 'lee']`"
+        explanation: >-
+          `ranked[:3]` stops before index 3, so it holds three pairs. A slice does not stretch
+          to take in the rest of a tie.
+      - id: low-first
+        text: "`['mo', 'bea', 'kai']`"
+        explanation: >-
+          Negating the units turns 15 into -15, which sorts below -12 and -9, so ada comes
+          first. A sort still puts the lowest key first.
+    correct: right
+    followUps:
+      input-order:
+        prompt: '`(-12, "kai")` and `(-12, "bea")` tie on their first item. What decides their order?'
+        options:
+          - id: name
+            text: The second item, the name, so bea comes first
+          - id: added
+            text: The order they were added, so kai comes first
+          - id: either
+            text: Nothing, so either may come first
+        correct: name
+        explanation: >-
+          Tuple keys compare item by item, and a tie moves on to the next item. Input order
+          matters only when the whole keys are equal.
+      whole-tie:
+        prompt: How many pairs does `ranked[:3]` hold?
+        options:
+          - id: three
+            text: Three, at indices 0, 1 and 2
+          - id: four
+            text: Four, at indices 0 to 3
+          - id: stretch
+            text: As many as it takes to finish the tie
+        correct: three
+        explanation: >-
+          A slice stops before its stop index, whatever the values are. A report that must keep
+          a whole tie needs a rule of its own.
+      low-first:
+        prompt: Which key does a sort put first among -15, -12 and -9?
+        options:
+          - id: smallest
+            text: "-15, the smallest"
+          - id: closest
+            text: "-9, the one closest to zero"
+          - id: reverse
+            text: "-15, but only when `reverse=True` is passed"
+        correct: smallest
+        explanation: >-
+          -15 is less than -12 and -9, and a sort puts the smallest key first. Negating a number
+          is how one part of a key runs from high to low.
+
+  - id: read-nested-value
+    heading: What does it print?
+    workedExample: |-
+      Consider the JSON text `{"user": {"tags": ["a", "b"]}}` and `d = json.loads(text)`. Each
+      `[...]` takes one step in: a key into a dict, or an index into a list.
+
+      1. The outer object becomes a dict, so `d["user"]` is the inner dict
+         `{"tags": ["a", "b"]}`.
+      2. `d["user"]["tags"]` reads that dict's `"tags"` key, which holds the list `["a", "b"]`.
+      3. `d["user"]["tags"][1]` takes index 1 of that list, which is `"b"`.
+    prompt: |-
+      `json.loads(text)` turns JSON text into Python values: an object becomes a `dict`, and an
+      array becomes a `list`. Square brackets raise `KeyError` when a dict lacks the key. An
+      order export, loaded that way, gives this `data`.
+
+      ```python
+      data = {
+          "store": "north",
+          "orders": [
+              {"id": 7, "items": [{"sku": "pen"}, {"sku": "cup"}]},
+              {"id": 8, "items": [{"sku": "ink"}, {"sku": "pad"}]},
+          ],
+      }
+      print(data["orders"][1]["items"][0]["sku"])
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`ink`"
+        explanation: >-
+          `data["orders"]` is the list of two orders, and index 1 is the second, id 8. Its
+          `"items"` list starts with the ink item, so `[0]["sku"]` is ink.
+      - id: first-order
+        text: "`pen`"
+        explanation: >-
+          That reads `[1]` as the first order. List indices start at 0, so `[1]` is the second
+          order, id 8, whose first item is ink.
+      - id: swapped
+        text: "`cup`"
+        explanation: >-
+          That applies `[0]` to the orders and `[1]` to the items. Each index applies to the
+          value just before it, so `[1]` picks the order and `[0]` the item.
+      - id: key-error
+        text: It raises `KeyError`
+        explanation: >-
+          `data["orders"]` is a list, and a list takes an index, so `[1]` picks its second
+          item. Every key this line reads exists.
+    correct: right
+    followUps:
+      first-order:
+        prompt: '`data["orders"]` holds two orders. Which one is `data["orders"][1]`?'
+        options:
+          - id: second
+            text: The second, since indices start at 0
+          - id: first
+            text: The first, since `[1]` means first
+          - id: none
+            text: Neither, since a list has no index 1
+        correct: second
+        explanation: >-
+          Index 0 is the first item and index 1 the second, in a list from JSON as in any
+          other list.
+      swapped:
+        prompt: 'In `data["orders"][1]["items"][0]`, which value does `[1]` index?'
+        options:
+          - id: before
+            text: '`data["orders"]`, the value just before it'
+          - id: items
+            text: The `"items"` list, the last list the expression names
+          - id: every
+            text: Every list in `data`, one level at a time
+        correct: before
+        explanation: >-
+          Each bracket applies to the value the expression has reached so far, read from left
+          to right.
+      key-error:
+        prompt: 'What does `[1]` do to the list `data["orders"]`?'
+        options:
+          - id: index
+            text: Takes the item at index 1
+          - id: key
+            text: Looks up a key named 1, which is missing
+          - id: type
+            text: Raises `TypeError`, since a list from JSON cannot be indexed
+        correct: index
+        explanation: >-
+          `json.loads` gives an ordinary list for a JSON array, so the usual indices work. A
+          key lookup happens only on a dict.
+
+  - id: safe-missing-key
+    heading: What does it print?
+    workedExample: |-
+      `d.get(k, {})` returns an empty dict when `k` is missing, so a second `.get` can follow
+      it. Consider `users = [{"name": "jo"}, {"name": "ki", "address": {"zip": "02139"}}]` and
+      `u.get("address", {}).get("city", "?")` for each user `u`.
+
+      1. jo has no `"address"`, so the first `get` returns `{}`, and `{}.get("city", "?")` is
+         `"?"`.
+      2. ki has an address, but it has no `"city"`, so the second `get` returns its default,
+         `"?"`.
+      3. So the result for both users is `"?"`, and no lookup raises.
+    prompt: |-
+      `d.get(k, default)` returns `default` when `k` is not a key, where square brackets would
+      raise `KeyError`. Calling a method a value does not have, such as `get` on `None`, raises
+      `AttributeError`. Not every order has a coupon, and not every coupon has an amount off.
+
+      ```python
+      orders = [
+          {"id": 1, "coupon": {"code": "SPRING", "off": 5}},
+          {"id": 2},
+          {"id": 3, "coupon": {"code": "VIP"}},
+      ]
+      offs = [o.get("coupon", {}).get("off", 0) for o in orders]
+      print(offs)
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`[5, 0, 0]`"
+        explanation: >-
+          Order 1 has both keys, so 5. Order 2 has no coupon, so the first `get` returns `{}`,
+          and `{}.get("off", 0)` is 0. Order 3's coupon has no `"off"`, so the second `get`
+          returns 0.
+      - id: stops
+        text: "`[5, {}, 0]`"
+        explanation: >-
+          The `{}` from the first `get` is not the end. The expression goes on to call
+          `.get("off", 0)` on it, which gives 0.
+      - id: none
+        text: "`[5, None, None]`"
+        explanation: >-
+          `get` returns `None` for a missing key only when no default is passed. Both calls
+          here pass one, `{}` and 0.
+      - id: raises
+        text: It raises `AttributeError` at order 2
+        explanation: >-
+          The first `get` returns `{}`, a dict, and a dict has a `get` method. `None`, which
+          `get` returns when no default is passed, would lack one.
+    correct: right
+    followUps:
+      stops:
+        prompt: '`o = {"id": 2}`. What is `o.get("coupon", {}).get("off", 0)`?'
+        options:
+          - id: zero
+            text: 0, read from the empty dict by the second `get`
+          - id: empty
+            text: "`{}`, since the expression stops at the missing coupon"
+          - id: raises
+            text: It raises `KeyError`, since `"off"` is missing
+        correct: zero
+        explanation: >-
+          Each `.get` runs on the value before it. An empty dict has no keys, so its `get`
+          returns the default, 0.
+      none:
+        prompt: '`c = {"code": "VIP"}`. What is `c.get("off", 0)`?'
+        options:
+          - id: default
+            text: 0, the default that was passed
+          - id: none
+            text: '`None`, since `"off"` is not a key of `c`'
+          - id: raises
+            text: It raises `KeyError`
+        correct: default
+        explanation: >-
+          With a default passed, a missing key gives that default. `None` comes back only when
+          `get` is called with the key alone.
+      raises:
+        prompt: 'Which of these raises `AttributeError` for `o = {"id": 2}`?'
+        options:
+          - id: no-default
+            text: '`o.get("coupon").get("off", 0)`'
+          - id: with-default
+            text: '`o.get("coupon", {}).get("off", 0)`'
+          - id: one-get
+            text: '`o.get("coupon", {})`'
+        correct: no-default
+        explanation: >-
+          With no default, `get` returns `None` for the missing coupon, and `None` has no `get`
+          method. The `{}` default hands the next `get` a dict to work on.

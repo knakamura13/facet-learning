@@ -2,7 +2,7 @@
  * Places graph labels so that none overlaps a node, an edge or another label, and none leaves its
  * box. A label's spots are its forms in order (one line, then wrapped narrower and narrower, then
  * the same a size smaller), each on every side in order, then (with `slides`) above and below slid
- * sideways. A label with no clear spot gets `null`: the caller hides it rather than let it overlap. Labels keep `inset` from every side
+ * sideways, and left and right slid up and down. A label with no clear spot gets `null`: the caller hides it rather than let it overlap. Labels keep `inset` from every side
  * of the box (Kyle: text never bumps against the screen edge), while the drawing itself may run
  * past the box. Everything is in px, in the box's coordinates.
  */
@@ -41,7 +41,10 @@ export interface LabelRequest {
 	sideFirst?: boolean;
 	/** How much placing this label counts against others; 1 when not given. The search places the most weight first. */
 	weight?: number;
-	/** After every side in a form, try above and below (if in `sides`) slid sideways in `SLIDE` steps, up to half the label's width. Not with `sideFirst`. */
+	/**
+	 * After every side in a form, try above and below (if in `sides`) slid sideways in `SLIDE` steps, up
+	 * to half the label's width, then left and right slid up and down, up to half its height. Not with `sideFirst`.
+	 */
 	slides?: boolean;
 }
 
@@ -123,7 +126,10 @@ function candidate(node: Circle, size: Size, side: Side, gap: number, box: Size,
 	return { x: right ? node.x + d : node.x - d - size.w, y: up ? node.y - d - size.h : node.y + d, ...size };
 }
 
-/** Above and below (those of `sides`), slid sideways from centered: SLIDE px each way, then twice that, up to half the width. */
+/**
+ * Above and below (those of `sides`), slid sideways from centered: SLIDE px each way, then twice that,
+ * up to half the width. Then left and right, slid up and down the same way, up to half the height.
+ */
 function slid(node: Circle, size: Size, gap: number, sides: readonly Side[]): { side: Side; rect: Rect }[] {
 	const out: { side: Side; rect: Rect }[] = [];
 	const reach = node.r + gap;
@@ -132,6 +138,13 @@ function slid(node: Circle, size: Size, gap: number, sides: readonly Side[]): { 
 		for (const side of vertical) {
 			const y = side === 'above' ? node.y - reach - size.h : node.y + reach;
 			for (const sign of [-1, 1]) out.push({ side, rect: { x: node.x - size.w / 2 + sign * shift, y, ...size } });
+		}
+	}
+	const level = (['left', 'right'] as const).filter((side) => sides.includes(side));
+	for (let shift = SLIDE; shift <= size.h / 2; shift += SLIDE) {
+		for (const side of level) {
+			const x = side === 'left' ? node.x - reach - size.w : node.x + reach;
+			for (const sign of [-1, 1]) out.push({ side, rect: { x, y: node.y - size.h / 2 + sign * shift, ...size } });
 		}
 	}
 	return out;

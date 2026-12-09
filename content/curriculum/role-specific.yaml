@@ -1,0 +1,244 @@
+# Role-specific topics. Part of the mastery map (issue #9).
+# Material a data, analyst or Python-heavy round may add on top of the coding core.
+# Each path is self-contained: add a path to `paths` and its drills under `drills`.
+id: role-specific
+title: Role-specific topics
+summary: Material a data, analyst or Python-heavy round may add on top of the coding core.
+order: 6
+
+paths:
+  - id: statistics
+    title: "Statistics: describing data"
+    summary: Find the mean and the median, measure spread with the variance and standard deviation, and flag outliers with quartiles.
+    after: [arrays-and-strings]
+    levels:
+      - id: mean-and-median
+        title: Compare the mean and the median
+      - id: variance-and-deviation
+        title: Measure spread with the variance
+      - id: quartiles-and-fences
+        title: Find quartiles and flag outliers
+    checkpoints:
+      - id: summarize-a-dataset
+        title: Summarize a dataset
+        summary: Find the center, the spread and the outliers of new data, and find the call that breaks a suggested median.
+
+  - id: practical-python
+    title: Practical Python
+    summary: Split record lines into fields, total values by key, rank the totals with their ties, and read nested JSON safely.
+    after: [hash-lookups, sort-order]
+    afterNote: Hash lookups teaches `Counter` and `defaultdict(int)`, and Sort order teaches `key=`, `lambda`, tuple keys and stable ties.
+    levels:
+      - id: split-record-fields
+        title: Split a record into fields
+      - id: total-by-key
+        title: Total values by key
+      - id: rank-the-totals
+        title: Rank the totals, ties included
+      - id: read-nested-json
+        title: Read nested JSON safely
+    checkpoints:
+      - id: build-a-report
+        title: Build a report from records
+        summary: Parse, total, rank and read nested records on new data, and find the call that breaks a suggested total.
+
+drills:
+  # Statistics: describing data
+  - questionId: mean-of-values
+    disposition: keep
+    path: statistics
+    skill: mean-and-median
+    note: 'The mean is `sum(xs) / len(xs)`. Pick it for five values. The worked example introduces the path.'
+  - questionId: median-of-unsorted
+    disposition: keep
+    path: statistics
+    skill: mean-and-median
+    note: Tap the cell of an unsorted list that holds the median, which is not the middle position.
+  - questionId: outlier-moves-mean
+    disposition: keep
+    path: statistics
+    skill: mean-and-median
+    note: One value becomes an outlier. The mean moves by the change over the count, and the median stays.
+  - questionId: trace-variance
+    disposition: keep
+    path: statistics
+    skill: variance-and-deviation
+    note: Trace the mean, one squared deviation, their total, the variance and the standard deviation.
+  - questionId: sample-divides-by-n-minus-1
+    disposition: keep
+    path: statistics
+    skill: variance-and-deviation
+    note: A sample that estimates a larger group divides by `n - 1`. Pick the estimate.
+  - questionId: median-of-even-count
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    note: With an even count the median averages `s[n // 2 - 1]` and `s[n // 2]`. Predict it.
+  - questionId: tap-first-quartile
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    note: Tap Q1, the median of the lower half, on 11 sorted values with the overall median left out.
+  - questionId: fence-flags-outlier
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    note: From stated quartiles, compute the IQR and its fences, and tap the one value outside them.
+  - questionId: median-moves-review
+    disposition: keep
+    path: statistics
+    skill: mean-and-median
+    variant: true
+    note: Pick the one change that moves the median, the one that crosses the middle.
+  - questionId: population-sd-review
+    disposition: keep
+    path: statistics
+    skill: variance-and-deviation
+    variant: true
+    note: 'Predict `statistics.pstdev` on fresh values.'
+  - questionId: whole-team-variance-review
+    disposition: keep
+    path: statistics
+    skill: variance-and-deviation
+    variant: true
+    note: The data is the whole population, so the variance divides by `n`.
+  - questionId: tap-third-quartile-review
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    variant: true
+    note: Tap Q3 on 7 sorted values with the overall median left out.
+  - questionId: even-halves-iqr-review
+    disposition: keep
+    path: statistics
+    skill: quartiles-and-fences
+    variant: true
+    note: Compute the IQR of 8 values, whose halves have an even count.
+  - questionId: checkpoint-even-median-outlier
+    disposition: exam
+    path: statistics
+    tests: [mean-and-median, quartiles-and-fences]
+    note: Predict the mean and the median of an even count with one outlier.
+  - questionId: checkpoint-sample-sd
+    disposition: exam
+    path: statistics
+    tests: [variance-and-deviation]
+    note: Estimate the standard deviation of a chain's queues from 4 of its 120 shops, dividing by `n - 1` before the square root.
+  - questionId: checkpoint-sd-or-iqr
+    disposition: exam
+    path: statistics
+    tests: [variance-and-deviation, quartiles-and-fences]
+    note: One value becomes an outlier. The standard deviation grows many times over, and the IQR stays.
+  - questionId: checkpoint-flag-unsorted
+    disposition: exam
+    path: statistics
+    tests: [quartiles-and-fences]
+    note: Sort, find the quartiles and fences, and pick the values the rule flags at both ends.
+  - questionId: checkpoint-debug-unsorted-median
+    disposition: exam
+    path: statistics
+    tests: [mean-and-median, quartiles-and-fences]
+    note: 'Debugging: pick the call a suggested median gets wrong because it never sorts.'
+
+  # Practical Python
+  - questionId: split-a-record
+    disposition: keep
+    path: practical-python
+    skill: split-record-fields
+    note: 'With `split` stated, predict the pieces of a CSV line: every piece is a string, digits too. The worked example introduces the path.'
+  - questionId: convert-before-adding
+    disposition: keep
+    path: practical-python
+    skill: split-record-fields
+    note: 'With `int` and unpacking stated, pick the line that totals the quantity field, against adding the string, `int` on the row and `int` on the name.'
+  - questionId: trace-totals-by-key
+    disposition: keep
+    path: practical-python
+    skill: total-by-key
+    note: 'With `get` and its default stated, step through `totals[region] = totals.get(region, 0) + int(amt)`: a stored total, a new key, and the final totals.'
+  - questionId: count-or-total
+    disposition: keep
+    path: practical-python
+    skill: total-by-key
+    note: '`Counter` of the names counts sales, and `+=` on a `Counter` totals the amounts. Predict both for one name.'
+  - questionId: rank-ties-keep-order
+    disposition: keep
+    path: practical-python
+    skill: rank-the-totals
+    note: 'With `items()` and a stable `reverse=True` stated, tap the region at index 1 of the ranking when two totals tie.'
+  - questionId: top-three-cutoff
+    disposition: keep
+    path: practical-python
+    skill: rank-the-totals
+    note: 'Rank by `(-units, name)` and cut with `[:3]`: the name decides which of three tied sellers make the top three.'
+  - questionId: read-nested-value
+    disposition: keep
+    path: practical-python
+    skill: read-nested-json
+    note: 'With `json.loads` stated, follow `data["orders"][1]["items"][0]["sku"]` one bracket at a time.'
+  - questionId: safe-missing-key
+    disposition: keep
+    path: practical-python
+    skill: read-nested-json
+    note: 'Predict `o.get("coupon", {}).get("off", 0)` for an order with both keys, one with no coupon and one whose coupon has no amount.'
+  - questionId: string-max-review
+    disposition: keep
+    path: practical-python
+    skill: split-record-fields
+    variant: true
+    note: '`max` of unconverted fields compares strings, so `"8"` beats `"60"`.'
+  - questionId: defaultdict-total-review
+    disposition: keep
+    path: practical-python
+    skill: total-by-key
+    variant: true
+    note: 'Total with `defaultdict(int)` and predict one total and the number of keys.'
+  - questionId: largest-total-review
+    disposition: keep
+    path: practical-python
+    skill: total-by-key
+    variant: true
+    note: 'Tap the name with the largest total, not the most sales or the largest single sale.'
+  - questionId: rank-ties-review
+    disposition: keep
+    path: practical-python
+    skill: rank-the-totals
+    variant: true
+    note: 'Tap the name at index 3 of a `reverse=True` ranking whose tie keeps its input order. No sort, ascending order and a flipped tie each give another cell.'
+  - questionId: nested-index-review
+    disposition: keep
+    path: practical-python
+    skill: read-nested-json
+    variant: true
+    note: 'Follow a key, an index, a key and `[-1]` through fresh nested data.'
+  - questionId: which-user-raises-review
+    disposition: keep
+    path: practical-python
+    skill: read-nested-json
+    variant: true
+    note: 'Tap the user whose `u["stats"]` raises `KeyError`: a missing inner key is safe under `get`, a missing outer key is not.'
+  - questionId: checkpoint-parse-totals
+    disposition: exam
+    path: practical-python
+    tests: [split-record-fields, total-by-key]
+    note: 'Unpack three fields, keep only one day''s lines, and total the count by the item field.'
+  - questionId: checkpoint-rank-top-two
+    disposition: exam
+    path: practical-python
+    tests: [total-by-key, rank-the-totals]
+    note: 'Total with `defaultdict(int)`, rank with `reverse=True`, and print the top two when they tie.'
+  - questionId: checkpoint-nested-totals
+    disposition: exam
+    path: practical-python
+    tests: [total-by-key, read-nested-json]
+    note: 'Total quantities by sku across nested orders, with a missing `items` list and a missing `qty` that counts as 1.'
+  - questionId: checkpoint-string-ranking
+    disposition: exam
+    path: practical-python
+    tests: [split-record-fields, rank-the-totals]
+    note: 'Tap the name at index 1 of a ranking whose scores, written before the names, were never converted, so they sort as strings and two of them tie.'
+  - questionId: checkpoint-debug-keeps-first
+    disposition: exam
+    path: practical-python
+    tests: [total-by-key]
+    note: 'Debugging: pick the call a suggested total gets wrong because `get` keeps the first amount and never adds.'

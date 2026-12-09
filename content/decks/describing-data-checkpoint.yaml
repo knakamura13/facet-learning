@@ -1,0 +1,387 @@
+id: describing-data-checkpoint
+title: "Statistics: describing data (checkpoint)"
+description: Summarize new data with the mean, median, spread and quartile fences, and find the call that breaks a suggested median.
+heading: What does this give?
+
+questions:
+  - id: checkpoint-even-median-outlier
+    prompt: |-
+      Eight commute times in minutes, one of them from a day a road was closed.
+
+      ```python
+      xs = [24, 31, 18, 27, 22, 140, 29, 25]
+      ```
+
+      What are the mean and the median?
+    options:
+      - id: right
+        text: Mean 39.5, median 26
+        explanation: >-
+          The values add to 316, and 316 / 8 is 39.5. Sorted, they are 18, 22, 24, 25, 27, 29,
+          31, 140. With eight values the median is the mean of the 4th and 5th, (25 + 27) / 2,
+          which is 26. The 140 pulls the mean far above the median.
+      - id: one-middle
+        text: Mean 39.5, median 27
+        explanation: >-
+          27 is the 5th sorted value alone. With an even count the median averages the two
+          middle values, 25 and 27.
+      - id: unsorted
+        text: Mean 39.5, median 24.5
+        explanation: >-
+          That averages 27 and 22, the middle pair in the order the times were logged. The
+          median reads the middle of sorted order, where the pair is 25 and 27.
+      - id: drop-outlier
+        text: Mean 39.5, median 25
+        explanation: >-
+          25 is the median of the seven times left once the 140 is dropped, and also the 4th
+          sorted value alone. The median keeps all eight values and averages the middle pair,
+          25 and 27, which gives 26.
+    correct: right
+    followUps:
+      one-middle:
+        prompt: With eight sorted values, which values does the median use?
+        options:
+          - id: pair
+            text: The 4th and 5th values, averaged
+          - id: fifth
+            text: The 5th value alone, since `8 // 2` is 4
+          - id: all
+            text: All eight values, averaged
+        correct: pair
+        explanation: >-
+          An even count has no single middle value. The median sits halfway between the two
+          values closest to the middle.
+      unsorted:
+        prompt: In which order does the median read the values?
+        options:
+          - id: sorted
+            text: Sorted order, smallest to largest
+          - id: logged
+            text: The order they were logged
+          - id: either
+            text: Either, since both hold the same values
+        correct: sorted
+        explanation: >-
+          The middle of the data means the middle once sorted. The middle positions of an
+          unsorted list can hold any values.
+      drop-outlier:
+        prompt: Does the median leave the 140 out before it finds the middle?
+        options:
+          - id: keeps
+            text: No, it sorts all eight values
+          - id: drops
+            text: Yes, it drops the far-off value
+          - id: even
+            text: Only when the count is even
+        correct: keeps
+        explanation: >-
+          The median drops nothing. It resists the 140 because the 140 sorts to the end, away
+          from the middle pair, not because it is left out.
+
+  - id: checkpoint-sample-sd
+    prompt: |-
+      A coffee chain runs 120 shops. On Friday morning an area manager counts the queue at 4 of
+      them. Head office wants the standard deviation of Friday's morning queues across all 120
+      shops. Answers are rounded to two decimal places.
+
+      ```python
+      queues = [11, 4, 9, 8]
+      ```
+
+      Which value is the usual estimate?
+    options:
+      - id: right
+        text: "2.94"
+        explanation: >-
+          The mean is 8, and the squared deviations 9, 16, 1 and 0 total 26. The 4 shops stand
+          in for 120, so they are a sample, and the variance divides by 3, which gives about
+          8.67. The standard deviation is its square root, about 2.94.
+      - id: by-n
+        text: "2.55"
+        explanation: >-
+          That divides 26 by 4 before the square root. Dividing by `n` fits only when the 4
+          counts cover every shop asked about, and head office asked about 120.
+      - id: variance
+        text: "8.67"
+        explanation: >-
+          8.67 is the sample variance, in people squared. The standard deviation is its square
+          root.
+      - id: no-divide
+        text: "5.10"
+        explanation: >-
+          That is the square root of 26, the total of squared deviations. The total is divided
+          by a count before the square root.
+    correct: right
+    followUps:
+      by-n:
+        prompt: Head office asks about all 120 shops, and the manager counted 4. Which divisor fits?
+        options:
+          - id: n-minus-one
+            text: 3, since the 4 counts are a sample
+          - id: n
+            text: 4, since the 4 counts are all the data on hand
+          - id: shops
+            text: 120, the number of shops
+        correct: n-minus-one
+        explanation: >-
+          A sample that estimates a larger group divides by `n - 1`. Dividing by `n` tends to
+          come out too small, since the deviations are measured from the sample's own mean.
+      variance:
+        prompt: What turns a variance into a standard deviation?
+        options:
+          - id: root
+            text: Taking its square root
+          - id: divide
+            text: Dividing it by the count
+          - id: nothing
+            text: Nothing, they are the same number
+        correct: root
+        explanation: >-
+          The variance is in squared units. The square root puts the spread back in people,
+          the units of the data.
+      no-divide:
+        prompt: What does the variance divide the total of 26 by here?
+        options:
+          - id: three
+            text: 3, one less than the count of shops
+          - id: none
+            text: Nothing, the total is already the variance
+          - id: four
+            text: 4, the count of shops
+        correct: three
+        explanation: >-
+          The variance is an average of squared deviations, so the total is divided by a count.
+          For a sample, the convention uses `n - 1`.
+
+  - id: checkpoint-sd-or-iqr
+    prompt: |-
+      These are one day's sales at 7 stores. The 30 turns out to be a typo for 300. Quartiles
+      here are the medians of the lower and upper halves, with the overall median left out of
+      both.
+
+      ```python
+      before = [12, 15, 17, 18, 20, 23, 30]
+      after = [12, 15, 17, 18, 20, 23, 300]
+      ```
+
+      What happens to the standard deviation and the IQR?
+    options:
+      - id: right
+        text: The SD grows many times over, and the IQR stays the same
+        explanation: >-
+          The SD squares every deviation, and 300 lies far from the rest, so dividing by `n`
+          it goes from about 5.44 to about 98.91. Q3 is the median of the upper half,
+          `[20, 23, 30]` before and `[20, 23, 300]` after, so it stays 23. Q1 stays 15, and the
+          IQR stays 8.
+      - id: iqr-grows
+        text: The IQR grows many times over, and the SD barely moves
+        explanation: >-
+          The change lands in the top quarter, which the IQR leaves out. The SD squares the
+          new value's deviation, so it is the one that jumps.
+      - id: both
+        text: Both grow many times over
+        explanation: >-
+          The SD does, but Q1 and Q3 are both still the same values, 15 and 23, so the IQR
+          stays 8.
+      - id: neither
+        text: Neither changes, since six of the seven values stay the same
+        explanation: >-
+          The IQR holds, but the SD squares the deviation of every value. One value moving by
+          270 takes it from about 5.44 to about 98.91.
+    correct: right
+    followUps:
+      iqr-grows:
+        prompt: After the change, what is the upper half, and what is its median?
+        options:
+          - id: twenty-three
+            text: "`[20, 23, 300]`, with median 23"
+          - id: three-hundred
+            text: "`[20, 23, 300]`, with median 300"
+          - id: shifted
+            text: "`[23, 300]`, with median 161.5"
+        correct: twenty-three
+        explanation: >-
+          300 takes the last place, where 30 was. The middle of the upper half is still 23, so
+          Q3 does not move.
+      both:
+        prompt: Which values set the IQR?
+        options:
+          - id: quartiles
+            text: Only Q1 and Q3
+          - id: every
+            text: Every value, as with the SD
+          - id: extremes
+            text: The smallest and largest values
+        correct: quartiles
+        explanation: >-
+          The IQR is Q3 minus Q1. A value that moves further out in the top quarter changes
+          neither quartile.
+      neither:
+        prompt: Does the SD use the value that changed?
+        options:
+          - id: uses
+            text: Yes, it squares every value's deviation
+          - id: skips-max
+            text: No, the SD leaves out the largest value
+          - id: middle
+            text: Only when the value is in the middle half
+        correct: uses
+        explanation: >-
+          Like the mean, the SD uses every value, and squaring makes a far-off value count even
+          more.
+
+  - id: checkpoint-flag-unsorted
+    prompt: |-
+      Quartiles here are the medians of the lower and upper halves of the sorted data, with the
+      overall median left out of both. The rule flags a value below Q1 minus 1.5 times the IQR
+      or above Q3 plus 1.5 times the IQR.
+
+      ```python
+      xs = [31, 95, 24, 37, 3, 29, 26, 34, 21, 27, 32]
+      ```
+
+      Which values does the rule flag?
+    options:
+      - id: right
+        text: 3 and 95
+        explanation: >-
+          Sorted, the values are 3, 21, 24, 26, 27, 29, 31, 32, 34, 37, 95. Leaving out the
+          median, 29, Q1 is 24 and Q3 is 34. The IQR is 10, and 1.5 times 10 is 15, so the
+          fences are 9 and 49. 3 is below 9, and 95 is above 49.
+      - id: only-high
+        text: Only 95
+        explanation: >-
+          95 is above the high fence, 49. The rule has a low fence too, at 24 - 15 = 9, and 3
+          is below it.
+      - id: outside-box
+        text: 3, 21, 37 and 95
+        explanation: >-
+          21 and 37 lie outside Q1 to Q3, but inside the fences, 9 and 49. Only a value past a
+          fence is flagged.
+      - id: none
+        text: None of them
+        explanation: >-
+          That follows from widening the fences with the range, 92. The fences use the IQR, 10,
+          so they sit at 9 and 49, and two values lie outside.
+    correct: right
+    followUps:
+      only-high:
+        prompt: Which fence does 3 fall past?
+        options:
+          - id: low
+            text: The low fence, Q1 minus 1.5 times the IQR, at 9
+          - id: high-only
+            text: Neither, since the rule checks only large values
+          - id: high
+            text: The high fence, at 49
+        correct: low
+        explanation: >-
+          The rule checks both ends. A value far below the rest is as much an outlier as one
+          far above.
+      outside-box:
+        prompt: Where does the rule draw its limits?
+        options:
+          - id: fences
+            text: 1.5 times the IQR past Q1 and Q3
+          - id: quartiles
+            text: At Q1 and Q3 themselves
+          - id: extremes
+            text: At the smallest and largest values
+        correct: fences
+        explanation: >-
+          About a quarter of the data lies below Q1 and about a quarter above Q3, so values just
+          past the quartiles are common. The rule reaches further out before it calls a value
+          unusual.
+      none:
+        prompt: Which spread do the fences use?
+        options:
+          - id: iqr
+            text: The IQR, Q3 minus Q1, which is 10 here
+          - id: range
+            text: The range, the largest minus the smallest
+          - id: sd
+            text: The standard deviation
+        correct: iqr
+        explanation: >-
+          The range includes the outliers themselves, so fences built from it would stretch to
+          cover them. The IQR comes from the middle half and ignores the ends.
+
+  - id: checkpoint-debug-unsorted-median
+    heading: Which call does it fail on?
+    prompt: |-
+      A suggested solution should return the median of `xs`. `n % 2` is the remainder of `n`
+      divided by 2, so it is 1 when `n` is odd.
+
+      ```python
+      def median(xs):
+          n = len(xs)
+          mid = n // 2
+          if n % 2 == 1:
+              return xs[mid]
+          return (xs[mid - 1] + xs[mid]) / 2
+      ```
+
+      Which call returns the wrong answer?
+    options:
+      - id: right
+        text: "`median([2, 9, 4])`"
+        explanation: >-
+          Sorted, the values are 2, 4, 9, so the median is 4. The code never sorts, so it
+          returns `xs[1]`, which is 9.
+      - id: sorted
+        text: "`median([3, 5, 8, 13])`"
+        explanation: >-
+          The list is already sorted, so the middle pair, 5 and 8, is the right pair, and 6.5
+          is the true median.
+      - id: descending
+        text: "`median([9, 4, 1])`"
+        explanation: >-
+          Descending order is sorted order reversed, which keeps the middle value in the middle
+          position. The code returns 4, which is right.
+      - id: lucky
+        text: "`median([8, 5, 6, 2])`"
+        explanation: >-
+          Sorted, the list is `[2, 5, 6, 8]`, so the middle pair is 5 then 6. As given, indices 1
+          and 2 hold that same pair, so the code returns 5.5, which is right by luck.
+    correct: right
+    followUps:
+      sorted:
+        prompt: When `xs` arrives already sorted, what does the missing sort cost?
+        options:
+          - id: nothing
+            text: Nothing, its middle cells hold the median
+          - id: even
+            text: The even case reads the wrong pair of cells
+          - id: error
+            text: It raises an error on sorted input
+        correct: nothing
+        explanation: >-
+          The bug shows only on input whose middle positions hold other values than sorted
+          order would put there.
+      descending:
+        prompt: Is the middle position of `[9, 4, 1]` its median?
+        options:
+          - id: yes
+            text: Yes, reversal keeps the middle in place
+          - id: ascending
+            text: No, only ascending order keeps it there
+          - id: nine
+            text: No, the median of these values is 9
+        correct: yes
+        explanation: >-
+          Sorted, the values are 1, 4, 9, and 4 is the middle. In `[9, 4, 1]` it sits at
+          index 1, the middle position, so this call cannot expose the bug.
+      lucky:
+        prompt: Which values sit at indices 1 and 2 of `[8, 5, 6, 2]`?
+        options:
+          - id: same-pair
+            text: 5 and 6
+          - id: first-pair
+            text: 8 and 5
+          - id: ends
+            text: 6 and 2
+        correct: same-pair
+        explanation: >-
+          Index 0 holds 8, so indices 1 and 2 hold 5 and 6, the same pair sorting puts in the
+          middle. Only those two cells matter for an even count, so the unsorted list still
+          gives the right median.

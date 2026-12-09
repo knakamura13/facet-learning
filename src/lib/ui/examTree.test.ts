@@ -77,7 +77,7 @@ describe('the passed exam tree', () => {
 		// The one fault left under Decision 2B (#219): passing Arrays and strings can open ten paths across
 		// four branches (eight at Interview), which fit only at about the whole-tree zoom, where Pointer
 		// scans sits almost straight behind Exact search. The widest bow tried clears it, not by 8px.
-		expect(faults).toEqual(['arrays-and-strings -> path:pointer-scans passes path:exact-search at 3.5px']);
+		expect(faults).toEqual(['arrays-and-strings -> path:pointer-scans passes path:exact-search at 3.2px']);
 	});
 
 	it('bows a dashed route away only where the tree\'s own bow is not clear', () => {
@@ -120,13 +120,37 @@ describe('the tree moment on every screen', () => {
 
 	// The one fault left under Decision 2B, as at the Deep level above.
 	it('keeps every route clear on a phone at the Interview level too, but for Pointer scans', () => {
-		expect(sweep(curriculumAt(curriculum, 'interview'), phone)).toEqual(['arrays-and-strings -> path:pointer-scans passes path:exact-search at 4.8px']);
+		expect(sweep(curriculumAt(curriculum, 'interview'), phone)).toEqual(['arrays-and-strings -> path:pointer-scans passes path:exact-search at 4.4px']);
+	});
+
+	// The passed path is always labeled (resultTree.ts) on the desktop split result, at both levels:
+	// Arrays and strings opens nine paths, and its one clear spot sits between two of their routes.
+	it('labels the passed path in every desktop split result', () => {
+		const box = { w: 1000, h: 800 };
+		const missing: string[] = [];
+		for (const level of ['interview', 'deep'] as const) {
+			const now = curriculumAt(curriculum, level);
+			const layoutNow = layoutTree(withPlanned(now));
+			const viewNow = projectCurriculum(now, [], level);
+			const ids = new Set(now.branches.flatMap((branch) => branch.paths.map((path) => path.id)));
+			const measure = (key: string, form: { wrap: number | null; small: boolean }) => {
+				const width = (layoutNow.byKey.get(key)?.title ?? '').length * (form.small ? 5.6 : 6.2);
+				return { w: Math.min(width, form.wrap ?? width), h: (form.wrap === null ? 1 : Math.ceil(width / form.wrap)) * (form.small ? 15 : 16) };
+			};
+			for (const id of ids) {
+				const opened = canOpen(id).filter((one) => ids.has(one));
+				if (opened.length === 0) continue;
+				const tree = resultTree(layoutNow, viewNow, { kind: 'path', pathId: id, pathLit: true, opened }, []);
+				if (placeResult(tree, layoutNow, box, box, 'desktop', measure).labels.get(`path:${id}`) === null) missing.push(`${level} ${id}`);
+			}
+		}
+		expect(missing).toEqual([]);
 	});
 
 	// The split result's tree box: the left of a 1440x900 screen, and the clipped left of a landscape phone.
 	for (const [name, box, screen, left] of [
 		['desktop', { w: 1000, h: 800 }, 'desktop', []],
-		['landscape', { w: 440, h: 390 }, 'landscape', ['arrays-and-strings -> path:pointer-scans passes path:exact-search at 6.2px']]
+		['landscape', { w: 440, h: 390 }, 'landscape', ['arrays-and-strings -> path:pointer-scans passes path:exact-search at 5.7px']]
 	] as const) {
 		it(`keeps every route clear in the ${name} split result${left.length > 0 ? ', but for Pointer scans' : ''}`, () => {
 			const faults = sweep(curriculum, (layoutNow, viewNow, pathId, opened) => {

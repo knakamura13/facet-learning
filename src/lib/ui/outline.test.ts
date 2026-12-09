@@ -153,8 +153,10 @@ describe('visibleOutline without a query', () => {
 		expect(branches.slice(1).every((branch) => branch.expanded === false || branch.node.action === 'none')).toBe(true);
 	});
 
-	it('gives the planned branch no expanded state', () => {
-		expect(view().at(-1)!.expanded).toBeNull();
+	it('gives a row that is not written yet no expanded state', () => {
+		const planned = nodes(outline).filter((node) => node.status === 'not written yet');
+		expect(planned.length).toBeGreaterThan(0);
+		for (const row of planned) expect(flat(view(row.title)).find((item) => item.node.key === row.key)!.expanded).toBeNull();
 	});
 
 	it('flips a row from its default when toggled', () => {
@@ -219,7 +221,7 @@ describe('visibleOutline with a query', () => {
 	});
 
 	it('locks a path, and every row in it, until its prerequisite paths are cleared', () => {
-		const lockedPaths = nodes(outline).filter((node) => node.kind === 'path' && node.action === 'none');
+		const lockedPaths = nodes(outline).filter((node) => node.kind === 'path' && node.action === 'none' && node.status !== 'not written yet');
 		expect(lockedPaths.length).toBeGreaterThan(0);
 		for (const path of lockedPaths) {
 			expect(path.status).toBe('locked');

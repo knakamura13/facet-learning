@@ -64,11 +64,13 @@ for (const screen of SCREENS) {
 			expect(await violations(page)).toEqual([]);
 		});
 
-		test('the planned branch is read once and skipped by focus', async ({ page, browserName }) => {
+		test('a path not written yet is read once and skipped by focus', async ({ page, browserName }) => {
 			await openTree(page);
-			await expect(page.getByRole('img', { name: 'Role-specific topics, not written yet' })).toHaveCount(1);
-			for (const name of ['Role-specific topics', 'Practical Python', 'Statistics', 'AI engineering']) {
-				await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveCount(0);
+			await expect(page.getByRole('img', { name: 'AI engineering, not written yet' })).toHaveCount(1);
+			await expect(page.getByRole('button', { name: /^AI engineering/ })).toHaveCount(0);
+			// Its branch and the written paths beside it are buttons.
+			for (const name of ['Role-specific topics', 'Statistics: describing data', 'Practical Python']) {
+				await expect(page.getByRole('button', { name: new RegExp(`^${name}, `) })).toHaveCount(1);
 			}
 			// Branches and paths are buttons in curriculum order, named by title and status. WebKit's Tab
 			// skips buttons unless the user turns that on, as Safari does.
@@ -197,10 +199,11 @@ test.describe('mouse', () => {
 		await openTree(page);
 		const node = page.getByRole('button', { name: /^Data structures, / });
 		const [x, y] = center(await node.boundingBox());
-		// 60px right of the node lands at the screen's center, at twice the zoom.
-		await page.mouse.dblclick(x + 60, y);
+		// 60px left of the node (empty tree, where the right side holds Stack matching) lands at the
+		// screen's center, at twice the zoom.
+		await page.mouse.dblclick(x - 60, y);
 		await expect(title(page)).toHaveCSS('opacity', '0');
-		await expect.poll(async () => center(await node.boundingBox())[0]).toBeCloseTo(720 - 120, -1);
+		await expect.poll(async () => center(await node.boundingBox())[0]).toBeCloseTo(720 + 120, -1);
 		expect(Math.abs(center(await node.boundingBox())[1] - 450)).toBeLessThan(3);
 		await page.keyboard.down('Shift');
 		await page.mouse.dblclick(720, 450);

@@ -211,7 +211,8 @@ describe('treeScene, the real curriculum', () => {
 		expect([...states].every((state) => state === 'open' || state === 'locked')).toBe(true);
 		expect(real.nodes.some((one) => one.glow)).toBe(false);
 		expect(real.radar.every((axis) => axis.value === 0)).toBe(true);
-		expect(real.radar.some((axis) => axis.branchId === 'role-specific')).toBe(false);
+		// Only a written branch has a corner: a planned one has no skills to count.
+		expect(real.radar.every((axis) => curriculum.branches.some((branch) => branch.id === axis.branchId))).toBe(true);
 	});
 });
 

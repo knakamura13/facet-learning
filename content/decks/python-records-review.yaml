@@ -1,0 +1,285 @@
+id: python-records-review
+title: Practical Python (review)
+description: Fresh records for the split, total, rank and nested JSON skills, for recall on later days. No worked examples this time.
+heading: What does this give?
+
+questions:
+  - id: string-max-review
+    heading: What does it print?
+    prompt: |-
+      Strings compare one character at a time from the left, digits included.
+
+      ```python
+      rows = ["ana,8", "bo,15", "cy,60"]
+      ages = [row.split(",")[1] for row in rows]
+      print(max(ages))
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`8`"
+        explanation: >-
+          `split` returns strings, so `ages` is `['8', '15', '60']`. Compared by first
+          character, `'8'` beats `'6'` and `'1'`, so `max` returns `'8'`. Converting each piece
+          with `int` would make it 60.
+      - id: numbers
+        text: "`60`"
+        explanation: >-
+          60 is the largest number, but `ages` holds strings. Their first characters decide,
+          and `'8'` is above `'6'`.
+      - id: type-error
+        text: It raises `TypeError`
+        explanation: >-
+          `max` compares strings with each other without trouble. `TypeError` comes from
+          comparing a string with a number, and `ages` holds only strings.
+    correct: right
+    followUps:
+      numbers:
+        prompt: What does `ages` hold?
+        options:
+          - id: strings
+            text: "`['8', '15', '60']`, three strings"
+          - id: ints
+            text: "`[8, 15, 60]`, three numbers"
+          - id: names
+            text: "`['ana', 'bo', 'cy']`, the three names"
+        correct: strings
+        explanation: >-
+          `split` never converts. Comparing the ages as numbers needs `int` on each piece.
+      type-error:
+        prompt: Which of these raises `TypeError`?
+        options:
+          - id: mixed
+            text: '`max(["8", 15])`'
+          - id: strings
+            text: '`max(["8", "15"])`'
+          - id: ints
+            text: "`max([8, 15])`"
+        correct: mixed
+        explanation: >-
+          Python compares two strings or two numbers, but not a string with a number.
+
+  - id: defaultdict-total-review
+    heading: What does it print?
+    prompt: |-
+      ```python
+      from collections import defaultdict
+
+      rows = ["cy,4", "al,6", "cy,5", "al,1", "bo,3"]
+      totals = defaultdict(int)
+      for row in rows:
+          name, n = row.split(",")
+          totals[name] += int(n)
+      print(totals["cy"], len(totals))
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`9 3`"
+        explanation: >-
+          cy's amounts are 4 and 5, which add to 9. The rows name three people, cy, al and bo,
+          so `totals` has three keys.
+      - id: counts
+        text: "`2 3`"
+        explanation: >-
+          2 is how many rows cy has. The loop adds `int(n)`, cy's amounts, which come to 9.
+      - id: last
+        text: "`5 3`"
+        explanation: >-
+          5 is cy's last amount. `+=` adds to what is stored, so the 4 from cy's first row
+          stays in the total.
+      - id: rows
+        text: "`9 5`"
+        explanation: >-
+          Five rows ran, but a dictionary holds one entry per key. A repeated name updates its
+          entry, so there are three keys.
+    correct: right
+    followUps:
+      counts:
+        prompt: Which line would make `totals["cy"]` count rows instead?
+        options:
+          - id: one
+            text: "`totals[name] += 1`"
+          - id: amount
+            text: "`totals[name] += int(n)`"
+          - id: assign
+            text: "`totals[name] = int(n)`"
+        correct: one
+        explanation: >-
+          Adding 1 counts rows. Adding `int(n)` totals the amounts, which is what this loop
+          does.
+      last:
+        prompt: '`totals["cy"]` is 4, and `totals["cy"] += 5` runs. What does it hold now?'
+        options:
+          - id: nine
+            text: 9, the stored 4 plus the new 5
+          - id: five
+            text: 5, the new amount in place of the 4
+          - id: joined
+            text: 45, the two amounts written side by side
+        correct: nine
+        explanation: >-
+          `+=` reads the stored value, adds, and stores the sum. Only a plain `=` would replace
+          the 4.
+      rows:
+        prompt: How many keys does `totals` have after five rows that name three people?
+        options:
+          - id: three
+            text: 3, one per name
+          - id: five
+            text: 5, one per row
+          - id: two
+            text: 2, only the names that repeat
+        correct: three
+        explanation: >-
+          A key is stored once. Each repeat of a name changes its value and adds no key.
+
+  - format: tap-cell
+    id: largest-total-review
+    heading: Tap the largest total
+    prompt: >-
+      Each sale is a name and an amount. Tap the name whose total ends up the largest.
+    code: |
+      sales = [("ru", 9), ("ed", 4), ("jo", 13), ("ed", 3), ("ed", 2), ("ru", 6)]
+      totals = {}
+      for name, amt in sales:
+          totals[name] = totals.get(name, 0) + amt
+    sequence:
+      kind: array
+      name: totals
+      cells: [ru, ed, jo]
+    correct: 0
+    explanation: >-
+      ru's two sales add to 9 + 6 = 15, ed's three to 9, and jo's one to 13. So ru has the
+      largest total.
+    misses:
+      - index: 1
+        explanation: ed has the most sales, three, but they add to only 4 + 3 + 2 = 9.
+      - index: 2
+        explanation: jo has the single largest sale, 13, but ru's two sales add to 15.
+
+  - format: tap-cell
+    id: rank-ties-review
+    heading: Tap the name it prints
+    prompt: Tap the name that this code prints.
+    code: |
+      totals = {"jo": 7, "al": 11, "sam": 7, "kit": 5, "bea": 9}
+      ranked = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+      print(ranked[3][0])
+    sequence:
+      kind: array
+      name: totals
+      cells: [jo, al, sam, kit, bea]
+    correct: 2
+    explanation: >-
+      From high to low, al leads with 11, then bea with 9. jo and sam tie at 7, and the stable
+      sort keeps jo, added first, ahead. So `ranked` runs al, bea, jo, sam, kit, and index 3
+      holds sam.
+    misses:
+      - index: 0
+        explanation: >-
+          jo ties with sam at 7 and was added first. `reverse=True` keeps a tie in its input
+          order, so jo lands at index 2, one place before sam.
+      - index: 1
+        explanation: al has the largest total, 11, so it lands at index 0.
+      - index: 3
+        explanation: >-
+          kit sits at index 3 of `totals` as written, but `ranked` is sorted. kit has the
+          smallest total, 5, so it lands last, at index 4.
+      - index: 4
+        explanation: >-
+          bea would be at index 3 from low to high. `reverse=True` puts the largest first, so
+          bea's 9, the second highest, lands at index 1.
+
+  - id: nested-index-review
+    heading: What does it print?
+    prompt: |-
+      A team export, loaded with `json.loads`, gives this `data`.
+
+      ```python
+      data = {
+          "team": "core",
+          "members": [
+              {"name": "ida", "skills": ["sql", "go"]},
+              {"name": "raj", "skills": ["css", "js", "py"]},
+          ],
+      }
+      print(data["members"][1]["skills"][-1])
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`py`"
+        explanation: >-
+          `data["members"][1]` is the second member, raj. `["skills"]` gives raj's list, and
+          `[-1]` is its last item, py.
+      - id: first-member
+        text: "`go`"
+        explanation: >-
+          go is the last skill of ida, the first member. Index 1 is the second member, raj.
+      - id: key-error
+        text: It raises `KeyError`
+        explanation: >-
+          `data["members"]` is a list, so `[1]` is an index, not a key. Every key the line
+          reads exists.
+    correct: right
+    followUps:
+      first-member:
+        prompt: 'Which member is `data["members"][1]`?'
+        options:
+          - id: second
+            text: raj, the second
+          - id: first
+            text: ida, the first
+          - id: both
+            text: Both, as a list
+        correct: second
+        explanation: >-
+          List indices start at 0, so index 1 is the second member.
+      key-error:
+        prompt: 'What kind of value is `data["members"]`?'
+        options:
+          - id: list
+            text: A list, so `[1]` takes an index
+          - id: dict
+            text: A dict, so `[1]` looks up the key 1
+          - id: string
+            text: A string, so `[1]` takes a character
+        correct: list
+        explanation: >-
+          A JSON array loads as a list, and square brackets on a list take an index.
+
+  - format: tap-cell
+    id: which-user-raises-review
+    heading: Tap where it raises
+    prompt: >-
+      Square brackets raise `KeyError` for a missing key, and `get` returns its default. Tap
+      the user whose pass raises.
+    code: |
+      users = [
+          {"name": "li", "stats": {"logins": 4}},
+          {"name": "ma"},
+          {"name": "ze", "stats": {"logins": 2, "posts": 7}},
+      ]
+      for u in users:
+          print(u["stats"].get("posts", 0))
+    sequence:
+      kind: array
+      name: users
+      cells: [li, ma, ze]
+    correct: 1
+    explanation: >-
+      ma has no `"stats"` key, so `u["stats"]` raises `KeyError` before `get` runs.
+      `u.get("stats", {})` would have given an empty dict instead.
+    misses:
+      - index: 0
+        explanation: >-
+          li has `"stats"`, so the brackets work. Its stats lack `"posts"`, but `get` returns
+          the default, so this pass prints 0.
+      - index: 2
+        explanation: >-
+          ze has both keys, so its pass would print 7. The loop never gets there, since ma
+          comes first and raises.
