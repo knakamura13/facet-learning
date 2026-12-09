@@ -670,3 +670,69 @@ questions:
         explanation: >-
           A list keeps no hash of its values, so `in` checks them from the front until it finds `x`
           or runs out. A set looks in about one place on average.
+
+  - id: odd-letters-review
+    heading: Which call returns True?
+    prompt: |-
+      A palindrome reads the same forwards and backwards. A word's letters can be rearranged into
+      one exactly when at most one letter appears an odd number of times. `can_mirror` checks that
+      by keeping the set of letters seen an odd number of times so far:
+
+      ```python
+      def can_mirror(word):
+          odd = set()
+          for ch in word:
+              if ch in odd:
+                  odd.remove(ch)
+              else:
+                  odd.add(ch)
+          return len(odd) <= 1
+      ```
+
+      Which call returns `True`?
+    options:
+      - id: cocoa
+        text: '`can_mirror("cocoa")`'
+        explanation: >-
+          `c` and `o` each appear twice, so they leave `odd` again, and only `a` is left at the
+          end. One odd letter can sit in the middle, so the call returns `True`: `coaoc` reads the
+          same both ways.
+      - id: banana
+        text: '`can_mirror("banana")`'
+        explanation: >-
+          One letter appears just once here, but that is not the only odd count. Count the `a`s
+          as well.
+      - id: moon
+        text: '`can_mirror("moon")`'
+        explanation: >-
+          The `o`s pair off, but two other letters appear once each, and only one letter can sit
+          in the middle.
+    correct: cocoa
+    followUps:
+      banana:
+        prompt: Which letters of `banana` are in `odd` when the loop ends?
+        options:
+          - id: b-and-a
+            text: "`b` and `a`"
+          - id: b-only
+            text: Only `b`
+          - id: all-three
+            text: "`b`, `a` and `n`"
+        correct: b-and-a
+        explanation: >-
+          `b` appears once and `a` three times, both odd counts, while the two `n`s pair off. So
+          `odd` ends with two letters and the call returns `False`. A letter seen three times is
+          odd too.
+      moon:
+        prompt: Which letters of `moon` are in `odd` when the loop ends?
+        options:
+          - id: m-and-n
+            text: "`m` and `n`"
+          - id: none
+            text: None, since `o` repeats
+          - id: m-only
+            text: Only `m`
+        correct: m-and-n
+        explanation: >-
+          The two `o`s cancel out, but `m` and `n` are each seen once. Two odd letters cannot both
+          sit in the middle, so the call returns `False`.

@@ -329,6 +329,11 @@ drills:
     path: pointer-scans
     skill: decide-to-write
     note: 'Sort colors: with the three rules stated, drag `low`, `mid` and `high` after a 2 is swapped into `high`, which leaves `mid` on the unread 0.'
+  - questionId: fill-from-back-drag
+    disposition: keep
+    path: pointer-scans
+    skill: decide-to-write
+    note: 'URLify: filling from the back, a space writes `%20` into three cells, so drag `write` back three and `read` back one, onto the same cell.'
   - questionId: trace-pairs-review
     disposition: keep
     path: pointer-scans
@@ -419,6 +424,12 @@ drills:
     skill: choose-moving-end
     variant: true
     note: 'Rotate by three reversals, each a scan from both ends that moves both ends after a swap. Predict the printed list.'
+  - questionId: front-fill-review
+    disposition: keep
+    path: pointer-scans
+    skill: decide-to-write
+    variant: true
+    note: 'URLify filled from the front: the `%20` for a space overwrites letters not yet read. Predict the printed text.'
   - questionId: checkpoint-unique-pairs
     disposition: exam
     path: pointer-scans
@@ -485,6 +496,11 @@ drills:
     path: palindromes
     skill: allow-one-skip
     note: At the first pair that differs, name the two checks that leave out the left or the right character.
+  - questionId: one-edit-replace
+    disposition: keep
+    path: palindromes
+    skill: allow-one-skip
+    note: 'One away: a scan of two strings that allows one mismatch. Between equal lengths the mismatch is a replacement, so both indices move past it.'
   - questionId: grow-odd-center
     disposition: keep
     path: palindromes
@@ -524,6 +540,12 @@ drills:
     skill: allow-one-skip
     variant: true
     note: Both checks fail because each leaves a second pair that differs. Predict the result.
+  - questionId: one-edit-two-review
+    disposition: keep
+    path: palindromes
+    skill: allow-one-skip
+    variant: true
+    note: 'One away on lengths that differ by one: skipping the extra letter leaves a second mismatch, so the call returns `False`.'
   - questionId: grow-even-review
     disposition: keep
     path: palindromes
@@ -571,6 +593,11 @@ drills:
     path: grid-indices
     skill: read-row-and-column
     note: 'With `%` stated, tap the cell of a grid stored row by row that is row 2, column 1, using `(i // cols, i % cols)`.'
+  - questionId: mark-then-zero
+    disposition: keep
+    path: grid-indices
+    skill: read-row-and-column
+    note: 'Zero matrix: mark rows and columns in boolean lists first, then write. Predict the final grid against the spread, row-only and swapped grids.'
   - questionId: transpose-swaps-back
     disposition: keep
     path: grid-indices
@@ -608,6 +635,12 @@ drills:
     skill: read-row-and-column
     variant: true
     note: 'A column sum loops over `range(len(grid[0]))` on a grid with fewer rows than columns, so it raises `IndexError`.'
+  - questionId: zero-spread-review
+    disposition: keep
+    path: grid-indices
+    skill: read-row-and-column
+    variant: true
+    note: 'Zero matrix written during the scan: the scan acts on zeros it wrote itself. Predict the grid, where only the first cell survives.'
   - questionId: turn-corner-review
     disposition: keep
     path: grid-indices
@@ -924,6 +957,11 @@ drills:
     path: hash-lookups
     skill: select-key-or-complement
     note: 'Trace the walk with the start test removed and count the repeated steps, then the total with it: when no value repeats in the list, each value is stepped onto at most once in all.'
+  - questionId: first-missing-walk
+    disposition: keep
+    path: hash-lookups
+    skill: select-key-or-complement
+    note: 'Missing integer: walk `x` up from 1 while `x in s`. Tap where the walk stops, name the values it never looks up, and predict the answer once the gap is filled.'
   - questionId: trace-seen-pairs
     disposition: keep
     path: hash-lookups
@@ -934,6 +972,11 @@ drills:
     path: hash-lookups
     skill: maintain-seen
     note: 'Tap where a seen-set scan returns: the first value already in the set.'
+  - questionId: odd-letters-trace
+    disposition: keep
+    path: hash-lookups
+    skill: maintain-seen
+    note: 'Palindrome permutation: trace a set of letters seen an odd number of times, where a third copy goes back in, then apply the rule that at most one odd letter allows a palindrome.'
   - questionId: dict-read-review
     disposition: keep
     path: hash-lookups
@@ -1000,6 +1043,12 @@ drills:
     skill: maintain-seen
     variant: true
     note: 'Pick the repeat check that is O(n) on average, against nested loops, sorting first and a list of seen values, with each cost named.'
+  - questionId: odd-letters-review
+    disposition: keep
+    path: hash-lookups
+    skill: maintain-seen
+    variant: true
+    note: 'Pick the word whose letters can be rearranged into a palindrome, against a letter seen three times and two letters seen once.'
   - questionId: checkpoint-which-starts
     disposition: exam
     path: hash-lookups
@@ -1024,6 +1073,12 @@ drills:
     covers: [one-visit]
     tests: [select-key-or-complement]
     note: 'Count the `while` tests when the loop visits the list, so each copy of a run start walks the run again.'
+  - questionId: checkpoint-first-missing-bound
+    disposition: exam
+    path: hash-lookups
+    covers: [one-visit]
+    tests: [select-key-or-complement]
+    note: 'Missing integer: explain why the walk from 1 returns at most n + 1 on n values of any size, so it stays O(n) on average.'
   - questionId: checkpoint-gap-lookup
     disposition: exam
     path: hash-lookups

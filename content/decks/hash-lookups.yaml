@@ -653,6 +653,105 @@ questions:
               step lands on them.
         correct: four
 
+  - id: first-missing-walk
+    format: step-trace
+    heading: Predict each step
+    workedExample: |-
+      Consider `first_missing([2, 7, 1])`, so `s` is `{1, 2, 7}`. The walk asks `x in s` for
+      `x = 1`, then 2, then 3 and so on, and stops at the first value that is not in `s`.
+
+      1. `x` starts at 1. 1 is in `s`, so line 5 moves `x` to 2.
+      2. 2 is in `s` too, so `x` moves to 3.
+      3. 3 is not in `s`, so the test on line 4 fails, and the call returns 3, the smallest
+         positive whole number missing from the list.
+    prompt: >-
+      `first_missing` returns the smallest positive whole number (1, 2, 3 and so on) that is not
+      in `nums`. It puts the values in a set, then walks `x` up from 1 while `x` is in the set, so
+      the first value the walk cannot find is the answer. The cells show the values 1 to 7, and
+      `x` is drawn at 1, where line 3 starts it. Predict each step before it is shown.
+    code: |
+      def first_missing(nums):
+          s = set(nums)
+          x = 1
+          while x in s:
+              x += 1
+          return x
+
+      first_missing([5, -1, 3, 1, 8, 2])
+    sequence:
+      kind: array
+      cells: [1, 2, 3, 4, 5, 6, 7]
+    start:
+      - { name: x, at: 0 }
+    steps:
+      - line: 4
+        ask: Where is `x` when the test on line 4 first comes out false?
+        pointer: x
+        correct: 3
+        explanation: >-
+          1, 2 and 3 are all in `s`, so the walk steps past each of them. 4 is not in `nums`, so
+          the test fails with `x` at 4, and that is the answer.
+        misses:
+          - index: 0
+            explanation: 1 is in `nums`, so the first test passes and line 5 moves `x` on to 2.
+          - index: 2
+            explanation: >-
+              3 is in `s`, so the test passes and `x` moves on to 4. The walk stops on a value it
+              cannot find, not on the last one it found.
+          - index: 4
+            explanation: >-
+              5 is in `nums`, but the walk never gets that far. It stops at the first missing
+              value, and 4 comes before 5.
+          - index: 5
+            explanation: 6 is missing too, but the walk stops at the first missing value, and 4 comes first.
+          - index: 6
+            explanation: >-
+              7 is not in `nums` either, but the walk stops sooner, at 4, the first value it cannot
+              find.
+        elsewhere: The walk passes 1, 2 and 3, which are all in `s`, and stops at 4, the first missing value.
+      - line: 4
+        ask: Which values of `nums` does line 4 never look up?
+        options:
+          - id: right
+            text: "`5`, `-1` and `8`"
+            explanation: >-
+              Line 4 asks only for 1, 2, 3 and 4. -1 is below where `x` starts, and 5 and 8 lie
+              past the gap at 4, so no test asks for them.
+          - id: negative-only
+            text: Only `-1`
+            explanation: >-
+              -1 is never asked for, since `x` starts at 1 and only goes up. But the walk also
+              stops at 4, so it never reaches 5 or 8 either.
+          - id: large-only
+            text: Only `5` and `8`
+            explanation: >-
+              The walk stops at 4, so it never reaches 5 or 8. It never asks for -1 either: `x`
+              starts at 1 and only goes up.
+          - id: none
+            text: None, every value is looked up
+            explanation: >-
+              Line 2 reads every value to build `s`, but line 4 asks only whether `x` is in it,
+              and `x` takes just the values 1 to 4.
+        correct: right
+      - ask: Suppose `nums` also held a 4. What would the call return then?
+        options:
+          - id: six
+            text: "`6`"
+            explanation: >-
+              With 4 present the walk passes 4, and 5 is in `nums` too, so it goes on to 6, which
+              is missing.
+          - id: five
+            text: "`5`"
+            explanation: >-
+              5 is in `nums`, so the test passes at 5 and the walk goes on. It stops only at a value
+              that is missing.
+          - id: nine
+            text: "`9`"
+            explanation: >-
+              That is the largest value plus 1. The walk stops at the first positive value that is
+              missing, and with 4 added that is 6, well before 9.
+        correct: six
+
   - id: trace-seen-pairs
     format: step-trace
     heading: Predict each step
@@ -805,3 +904,106 @@ questions:
           The second 3 is a repeat too, but the scan meets the second 8 first and returns there.
       - index: 5
         explanation: 6 appears once, and the scan has already returned before reaching it.
+
+  - id: odd-letters-trace
+    format: step-trace
+    heading: Predict each step
+    workedExample: |-
+      Consider `can_mirror("tote")`. A letter not in `odd` is added, and a letter already in it is
+      removed, so `odd` always holds the letters seen an odd number of times so far.
+
+      1. `t` and then `o` are new, so both are added, and `odd` holds `t` and `o`.
+      2. The second `t` is already in `odd`, so it is removed. Two `t`s is an even count, so `odd`
+         holds only `o`.
+      3. `e` is new, so it is added. `odd` ends with `o` and `e`, two letters, so `len(odd) <= 1` is
+         false and the call returns `False`: no order of those four letters reads the same both
+         ways.
+    prompt: >-
+      A palindrome reads the same forwards and backwards. A word's letters can be rearranged into
+      one exactly when at most one letter appears an odd number of times: the other letters pair
+      off around the middle, and one odd letter can sit in the middle. `can_mirror` keeps `odd`,
+      the set of letters seen an odd number of times so far. `odd.remove(ch)` takes `ch` out of
+      the set. The passes with `i` at 0 and 1 have run, so `odd` holds `m` and `a`. Predict each
+      step before it is shown.
+    code: |
+      def can_mirror(word):
+          odd = set()
+          for i, ch in enumerate(word):
+              if ch in odd:
+                  odd.remove(ch)
+              else:
+                  odd.add(ch)
+          return len(odd) <= 1
+
+      can_mirror("mamma")
+    sequence:
+      kind: string
+      name: word
+      cells: [m, a, m, m, a]
+    start:
+      - { name: i, at: 1 }
+    steps:
+      - line: 4
+        ask: On the pass with `i` at 2, `ch` is `m`. What does `odd` hold after this pass?
+        options:
+          - id: a-only
+            text: "`{'a'}`"
+            explanation: >-
+              `m` is already in `odd`, so line 5 removes it. Two `m`s so far is an even count, and
+              only `a` is left.
+          - id: unchanged
+            text: "`{'m', 'a'}`"
+            explanation: >-
+              That treats the second `m` as a new letter. `m` is already in `odd`, so the `if`
+              branch runs and removes it.
+          - id: m-only
+            text: "`{'m'}`"
+            explanation: >-
+              Line 5 removes `ch`, the letter just read, which is `m`. The `a` has been seen once,
+              an odd count, so it stays.
+        correct: a-only
+        also:
+          - { name: i, at: 2 }
+      - line: 4
+        ask: On the pass with `i` at 3, `ch` is `m` again. What is `len(odd)` after this pass?
+        options:
+          - id: two
+            text: '2'
+            explanation: >-
+              `m` is not in `odd` now, so line 7 adds it back: three `m`s so far is an odd count.
+              `odd` holds `a` and `m`.
+          - id: one
+            text: '1'
+            explanation: >-
+              That keeps `m` out once it was removed. `odd` follows the count so far, and a third
+              `m` makes it odd again, so line 7 adds it back.
+          - id: zero
+            text: '0'
+            explanation: >-
+              Only `ch` changes on a pass. The `a` is still in `odd`, and the `m` is added back,
+              so `odd` holds two letters.
+        correct: two
+        also:
+          - { name: i, at: 3 }
+      - line: 8
+        ask: The pass with `i` at 4 runs, and the loop ends. What does the call return?
+        options:
+          - id: one-odd
+            text: "`True`, since only `m` is left in `odd`"
+            explanation: >-
+              The last `a` is already in `odd`, so it is removed, which leaves only `m`. `len(odd)`
+              is 1, so the call returns `True`: `mamam` reads the same both ways, with the third
+              `m` in the middle.
+          - id: false-odd
+            text: "`False`, since `m` appears three times"
+            explanation: >-
+              Three is an odd count, but one letter with an odd count is allowed: it sits in the
+              middle. Only a second odd letter rules a palindrome out.
+          - id: false-order
+            text: "`False`, since `mamma` is not a palindrome"
+            explanation: >-
+              The question is whether the letters can be rearranged into one. `can_mirror` never
+              looks at the order, and `mamam` uses the same letters.
+        correct: one-odd
+        also:
+          - { name: i, at: 4 }

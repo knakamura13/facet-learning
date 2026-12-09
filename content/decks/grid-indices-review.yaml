@@ -132,6 +132,95 @@ questions:
           `grid[r]` is a row, and indexing that row picks a column. So `grid[r][1]` walks down
           column 1 as `r` grows.
 
+  - id: zero-spread-review
+    heading: What does this print?
+    prompt: |-
+      This `zero_out` should set the whole row and column of each 0 to 0, but it writes the
+      zeros as soon as it finds a 0, during the same scan:
+
+      ```python
+      def zero_out(grid):
+          rows, cols = len(grid), len(grid[0])
+          for r in range(rows):
+              for c in range(cols):
+                  if grid[r][c] == 0:
+                      for k in range(cols):
+                          grid[r][k] = 0
+                      for k in range(rows):
+                          grid[k][c] = 0
+
+      grid = [[6, 2, 9], [3, 0, 5], [1, 8, 4]]
+      zero_out(grid)
+      print(grid)
+      ```
+
+      What does it print?
+    options:
+      - id: spread
+        text: "`[[6, 0, 0], [0, 0, 0], [0, 0, 0]]`"
+        explanation: >-
+          At `grid[1][1]` the scan zeros row 1 and column 1. It then reads `grid[1][2]`, now 0,
+          and zeros column 2, and on row 2 it meets those new zeros again and zeros row 2. Only
+          `grid[0][0]` survives: the scan acts on the zeros at `(1, 1)`, `(1, 2)`, `(2, 1)` and
+          `(2, 2)`, and none of them is in row 0 or column 0.
+      - id: intended
+        text: "`[[6, 0, 9], [0, 0, 0], [1, 0, 4]]`"
+        explanation: >-
+          That is the right answer to the task, which marking rows and columns first would give.
+          This version writes during the scan, so the scan later reads zeros it wrote itself.
+      - id: all-zero
+        text: "`[[0, 0, 0], [0, 0, 0], [0, 0, 0]]`"
+        explanation: >-
+          Only a 0 that the scan acts on in row 0 or column 0 could clear `grid[0][0]`. Which
+          zeros does the scan act on, and where do they sit?
+      - id: no-row-two
+        text: "`[[6, 0, 0], [0, 0, 0], [1, 0, 0]]`"
+        explanation: >-
+          That stops the spread after column 2. The scan still has row 2 to read, and its cells
+          in columns 1 and 2 are 0 by then.
+    correct: spread
+    followUps:
+      intended:
+        prompt: Just after the scan handles `grid[1][1]`, what does `grid[1][2]` hold, and what happens when the scan reads it?
+        options:
+          - id: new-zero
+            text: 0, written a moment ago, so the scan zeros column 2 as well
+          - id: old-five
+            text: 5, since the scan reads the values the grid started with
+          - id: skipped
+            text: 0, but the scan skips cells it has written
+        correct: new-zero
+        explanation: >-
+          Row 1 was zeroed in full, so `grid[1][2]` already holds 0 when the scan reaches it, and
+          the test `grid[r][c] == 0` cannot tell it from an original 0. Marking first keeps the
+          scan from ever seeing a 0 it wrote.
+      all-zero:
+        prompt: The scan acts on zeros at `(1, 1)`, `(1, 2)`, `(2, 1)` and `(2, 2)`. Which of them is in row 0 or column 0?
+        options:
+          - id: none
+            text: None of them, so `grid[0][0]` keeps its 6
+          - id: first
+            text: "`(1, 1)`, so `grid[0][0]` becomes 0"
+          - id: all
+            text: All of them
+        correct: none
+        explanation: >-
+          Each acted-on 0 zeros only its own row and column, and none of them is in row 0 or
+          column 0. `grid[0][0]` was also read first, while it still held 6.
+      no-row-two:
+        prompt: When the scan reaches `grid[2][1]`, what does it hold, and what happens?
+        options:
+          - id: zero-row
+            text: 0, from column 1 being zeroed, so the scan zeros all of row 2
+          - id: eight
+            text: 8, its old value, so nothing happens
+          - id: ignored
+            text: 0, but the scan acts only on zeros it found in row 1
+        correct: zero-row
+        explanation: >-
+          Column 1 was zeroed while the scan was on row 1, so `grid[2][1]` reads 0. The scan then
+          zeros row 2, which reaches `grid[2][0]` too.
+
   - id: turn-corner-review
     heading: Where does it land?
     prompt: >-

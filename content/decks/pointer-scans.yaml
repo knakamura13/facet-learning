@@ -1179,3 +1179,78 @@ questions:
           - index: 5
             explanation: One 2 was placed, so `high` moves back one cell, from index 7 to index 6.
         elsewhere: One 2 was placed at index 7, so `high` moves back one cell, to index 6.
+
+  - format: drag-pointers
+    id: fill-from-back-drag
+    heading: Place the pointers
+    workedExample: |-
+      Consider `urlify(['I', ' ', 'a', 'm', '', ''], 4)`. `read` starts on the last character of
+      the text, index 3, and `write` on the last cell, index 5. A letter is copied into `write`,
+      and a space puts `'%'`, `'2'` and `'0'` into the three cells ending at `write`.
+
+      1. `m` is copied into index 5 and `a` into index 4. Each pass moves both pointers back one,
+         so `read` is on 1 and `write` on 3.
+      2. `chars[1]` is the space, so `'0'`, `'2'` and `'%'` go into indices 3, 2 and 1. `write`
+         moves back 3, to 0, and `read` back 1, to 0.
+      3. `I` is copied onto itself at index 0, and `chars` reads `I%20am`. `write` never dropped
+         below `read`, so it never overwrote a character that `read` had not reached.
+    prompt: >-
+      `urlify` replaces each space in the first `n` characters of `chars` with `%20`, in place.
+      The list ends with two spare cells for each space, so the text grows into them. It fills
+      from the back, so `write` stays at or to the right of `read` and never overwrites a
+      character that `read` has not reached. Three passes have copied `a`, `e` and `s`, and the
+      cells show `chars` now, with the space drawn as `' '`. Drag `read` and `write` to where
+      they sit when the next pass ends.
+    code: |
+      def urlify(chars, n):
+          read, write = n - 1, len(chars) - 1
+          while read >= 0:
+              if chars[read] == ' ':
+                  chars[write] = '0'
+                  chars[write - 1] = '2'
+                  chars[write - 2] = '%'
+                  write -= 3
+              else:
+                  chars[write] = chars[read]
+                  write -= 1
+              read -= 1
+
+      urlify(['a', 't', ' ', 's', 'e', 'a', '', ''], 6)
+    sequence:
+      kind: array
+      name: chars
+      cells: [a, t, "' '", s, e, s, e, a]
+    pointers:
+      - name: read
+        start: 2
+        correct: 1
+        explanation: '`read -= 1` runs once per pass, so `read` moves from the space to the `t` at index 1.'
+        misses:
+          - index: 2
+            explanation: >-
+              `read -= 1` runs at the end of every pass, the space included, so `read` moves on
+              to index 1.
+          - index: 0
+            explanation: >-
+              `read` moves one cell per pass, whatever it read. Only `write` moves three for a
+              space.
+        elsewhere: '`read` moves back one cell per pass, from index 2 to index 1.'
+      - name: write
+        start: 4
+        correct: 1
+        explanation: >-
+          `'0'`, `'2'` and `'%'` go into indices 4, 3 and 2, and `write` moves back 3, to 1. It
+          now sits on the same cell as `read`: with no space left to read, every later character
+          is copied onto itself.
+        misses:
+          - index: 3
+            explanation: >-
+              That moves `write` one cell, as for a letter. A space writes three characters,
+              into indices 4, 3 and 2, so `write` moves back three.
+          - index: 2
+            explanation: >-
+              Index 2 gets the `'%'`, the last of the three characters. `write -= 3` then leaves
+              `write` one cell further left, on the next cell to fill.
+          - index: 4
+            explanation: The space writes its `'0'` into index 4 first, so `write` cannot stay there.
+        elsewhere: The space fills indices 4, 3 and 2, so `write` moves back three cells, to index 1.

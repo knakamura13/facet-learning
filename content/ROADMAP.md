@@ -17,7 +17,7 @@ Where every topic in the `py-coding-challenges` repo stands as a deck. The order
 | Source | Topic | Deck | Status |
 | --- | --- | --- | --- |
 | Phase 0a | Cost accounting and the Python data model | `operation-costs`, `hidden-work`, `names-and-objects` | done |
-| Phase 0b | The solve routine (restate, examples, brute force, pattern, trace) | – | planned |
+| Phase 0b | The solve routine (restate, examples, brute force, pattern, trace) | `problem-solving-routine`, `hidden-work`, `method-selection` | done |
 | Phase 1, 1 | Hash maps and prefix sums | `hash-lookups`, `prefix-counts` | done |
 | Phase 1, 2 | Sorting and interval sweeps | `sort-order`, `interval-merging`, `event-sweeps`, `greedy-scheduling` | done |
 | Phase 1, 3 | BFS and DFS on grids and graphs | `reachability`, `traversal-layers` | partial |
@@ -47,10 +47,10 @@ Topic 3 is partial because the deck covers grids. Graph traversal on adjacency l
 
 | Source | Topic | Deck | Status |
 | --- | --- | --- | --- |
-| 001 arrays | Arrays | – | planned |
+| 001 arrays | Arrays | `arrays-and-strings`, `pointer-scans`, `grid-indices` | done |
 | 002 hash maps | Hash maps | `hash-lookups`, `prefix-counts` | done |
 | 003 sorting | Sorting | `sort-order`, `interval-merging`, `event-sweeps`, `greedy-scheduling` | partial |
-| 004 string manipulation | Strings | – | planned |
+| 004 string manipulation | Strings | `arrays-and-strings`, `palindromes`, `substring-search` | done |
 | 005 greedy algorithms | Greedy | `grid-tables`, `subsequence-tables`, `dp-storage`, `greedy-choices` | partial |
 | 006 search | Search | `exact-search`, `boundary-search`, `feasible-limits` | partial |
 | 007 dynamic programming | Dynamic programming | `repeated-states`, `one-dimensional-tables`, `dp-storage`, `method-selection` | partial |
@@ -79,7 +79,7 @@ Only chapters 1 and 2 are in the repo so far (12 problems).
 
 | Source | Topic | Deck | Status |
 | --- | --- | --- | --- |
-| Chapter 1 | Arrays and strings (unique, permutation, URLify, palindrome permutation, one away, compression, rotate matrix, zero matrix, string rotation) | – | planned |
+| Chapter 1 | Arrays and strings (unique, permutation, URLify, palindrome permutation, one away, compression, rotate matrix, zero matrix, string rotation) | `hash-lookups`, `pointer-scans`, `grid-indices`, `subsequence-tables`, `problem-solving-routine-checkpoint`, `arrays-and-strings`, `palindromes` | done |
 | Chapter 2 | Linked lists (remove duplicates, kth to last, delete middle node) | `link-rewrites`, `pointer-walks` | partial |
 
 ## `custom_challenges/`
@@ -88,7 +88,7 @@ Only chapters 1 and 2 are in the repo so far (12 problems).
 | --- | --- | --- | --- |
 | cc_001 | Maze traversal | `reachability`, `traversal-layers` | partial |
 | cc_002 | Connected sinks in a pipe system (grid components) | `reachability`, `traversal-layers` | partial |
-| cc_003 | Missing integer | – | planned |
+| cc_003 | Missing integer | `hash-lookups`, `problem-solving-routine-review`, `hash-lookups-checkpoint` | done |
 | cc_004 | Monte Carlo statistics aggregation (data analysis task) | – | out of scope |
 | cc_005 | Xs and Os (three in a row) | – | out of scope |
 | cc_006 | Majority password detection | `hash-lookups`, `prefix-counts` | partial |
