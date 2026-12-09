@@ -7,6 +7,7 @@
 	in the branch tint, so the trace goes on from the truth.
 -->
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
 	import type { BoardView, OptionView, TraceView } from '#lib/domain/lesson.ts';
 	import { plainText, renderInline } from '#lib/markdown/render.ts';
 	import AnswerTiles from './AnswerTiles.svelte';
@@ -22,8 +23,8 @@
 		checked,
 		atOnce,
 		onselect,
-		ask = $bindable(),
-		strip = $bindable()
+		ask,
+		strip
 	}: {
 		trace: TraceView;
 		board: BoardView;
@@ -33,10 +34,10 @@
 		checked: boolean;
 		atOnce: boolean;
 		onselect: (id: string) => void;
-		/** The current step's ask, where focus goes when a new step opens. */
-		ask?: HTMLElement;
-		/** The strip and its tabs, kept in sight after a cell step's Check. */
-		strip?: HTMLElement;
+		/** Attached to the current step's ask, where focus goes when a new step opens. */
+		ask?: Attachment<HTMLElement>;
+		/** Attached to the strip and its tabs, kept in sight after a cell step's Check. */
+		strip?: Attachment<HTMLElement>;
 	} = $props();
 
 	const onCells = $derived(trace.kind === 'cell');
@@ -60,10 +61,10 @@
 
 <div class="current">
 	<p class="count">Step {trace.step} of {trace.total}</p>
-	<h2 class="ask" tabindex="-1" bind:this={ask}>{@html renderInline(trace.ask)}</h2>
+	<h2 class="ask" tabindex="-1" {@attach ask}>{@html renderInline(trace.ask)}</h2>
 </div>
 
-<div bind:this={strip}>
+<div {@attach strip}>
 	<PointerStrip
 		{board}
 		{name}
