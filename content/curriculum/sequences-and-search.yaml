@@ -640,7 +640,7 @@ drills:
     path: grid-indices
     skill: read-row-and-column
     variant: true
-    note: 'Zero matrix written during the scan: new zeros spread right and down. Predict the grid, where only the first cell survives.'
+    note: 'Zero matrix written during the scan: the scan acts on zeros it wrote itself. Predict the grid, where only the first cell survives.'
   - questionId: turn-corner-review
     disposition: keep
     path: grid-indices

@@ -423,7 +423,7 @@ questions:
           return max(nums) + 1
       ```
 
-      Which test shows that this code is wrong?
+      `max(nums)` is the largest value in `nums`. Which test shows that this code is wrong?
     options:
       - id: all-negative
         text: "`[-6, -3]`"
@@ -452,11 +452,11 @@ questions:
         prompt: On which kind of list does `max(nums) + 1` give the right answer?
         options:
           - id: full-run
-            text: One that holds every number from 1 up to its largest value, which is not negative
+            text: One whose largest value is 0 or more, with all of 1 up to it present
           - id: sorted
-            text: One whose values are in sorted order
+            text: One whose values are in sorted order, from smallest to largest
           - id: no-copies
-            text: One with no repeated values
+            text: One with no repeated values, so each number appears once
         correct: full-run
         explanation: >-
           Then the first missing number is the one right after the largest, which is exactly
@@ -466,11 +466,11 @@ questions:
         prompt: Why does `[-4, 1, 2]` not expose the code?
         options:
           - id: positives-decide
-            text: Its largest value is 2, and 1 and 2 are both present, so both answers are 3
+            text: 1 and 2 are present and 2 is the largest, so both give 3
           - id: max-skips
-            text: "`max` skips negative values"
+            text: "`max` skips negative values, so it never reads the -4"
           - id: negatives-pass
-            text: Negative values never affect a function's answer
+            text: Negative values never change what a function returns
         correct: positives-decide
         explanation: >-
           The -4 is not the largest value, so `max` still finds 2, and the right answer ignores
@@ -480,7 +480,7 @@ questions:
         prompt: What does a second copy of 2 change in `[1, 2, 2]`?
         options:
           - id: nothing
-            text: Nothing, since both `max` and the right answer ignore copies
+            text: Nothing, since neither answer depends on copies
           - id: max-grows
             text: "`max` counts it, so the code returns 4"
           - id: answer-grows

@@ -320,7 +320,7 @@ questions:
           `c` is neither.
 
   - id: one-edit-two-review
-    heading: What does it return?
+    heading: What does it return, and why?
     prompt: |-
       `one_away(s, t)` returns `True` when inserting, deleting or replacing at most one
       character turns one string into the other. It swaps the strings so `s` is the longer,
@@ -328,7 +328,7 @@ questions:
       `i` moves past `s[i]`, and `j` moves too only when the lengths are equal. A second
       mismatch returns `False`.
 
-      What does `one_away("stamp", "stomps")` return?
+      What does `one_away("stamp", "stomps")` return, and why?
     options:
       - id: two-edits
         text: "`False`, since it needs two edits"

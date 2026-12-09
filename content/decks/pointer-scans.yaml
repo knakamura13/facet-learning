@@ -1193,12 +1193,12 @@ questions:
       2. `chars[1]` is the space, so `'0'`, `'2'` and `'%'` go into indices 3, 2 and 1. `write`
          moves back 3, to 0, and `read` back 1, to 0.
       3. `I` is copied onto itself at index 0, and `chars` reads `I%20am`. `write` never dropped
-         below `read`, so every cell it wrote had already been read.
+         below `read`, so it never overwrote a character that `read` had not reached.
     prompt: >-
       `urlify` replaces each space in the first `n` characters of `chars` with `%20`, in place.
       The list ends with two spare cells for each space, so the text grows into them. It fills
-      from the back, so `write` stays at or to the right of `read` and never lands on a
-      character that has not been read yet. Three passes have copied `a`, `e` and `s`, and the
+      from the back, so `write` stays at or to the right of `read` and never overwrites a
+      character that `read` has not reached. Three passes have copied `a`, `e` and `s`, and the
       cells show `chars` now, with the space drawn as `' '`. Drag `read` and `write` to where
       they sit when the next pass ends.
     code: |

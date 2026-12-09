@@ -1,6 +1,6 @@
 id: palindromes
 title: Palindromes
-description: Compare mirrored characters, allow one deletion, and grow a palindrome from its center. Each card asks for one decision, with a worked example on hand.
+description: Compare mirrored characters, allow one edit, and grow a palindrome from its center. Each card asks for one decision, with a worked example on hand.
 heading: What happens next?
 
 questions:
@@ -294,7 +294,8 @@ questions:
     heading: Which characters come next?
     workedExample: |-
       Consider `one_away("brand", "band")`. `s` is the longer string, so `i` reads `"brand"` and
-      `j` reads `"band"`. `i` moves on every pass, and `j` moves on a match.
+      `j` reads `"band"`. `i` moves on every pass, and `j` moves on a match. What `j` does at a
+      mismatch depends on whether the two lengths are equal.
 
       1. `s[0]` and `t[0]` are both `b`, so both indices move to 1.
       2. `s[1]` is `r` and `t[1]` is `a`, the first mismatch, so the one edit is used. The lengths
@@ -313,7 +314,8 @@ questions:
               s, t = t, s  # s is the longer
           if len(s) - len(t) > 1:
               return False
-          i = j = 0
+          i = 0
+          j = 0
           edits = 0
           while i < len(s) and j < len(t):
               if s[i] != t[j]:

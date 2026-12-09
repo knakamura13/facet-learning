@@ -1,6 +1,6 @@
 id: hash-lookups-checkpoint
 title: "Hash lookups: checkpoint"
-description: Find where runs of consecutive numbers start, explain why each value needs only one visit, and choose the lookups for a pair search, on new inputs.
+description: Find where runs of consecutive numbers start, explain why a walk over a set stays linear, and choose the lookups for a pair search, on new inputs.
 heading: Which one is right?
 
 questions:
@@ -286,19 +286,20 @@ questions:
       n + 1, so the walk takes O(n) time on average. Why can it never return more than n + 1?
     options:
       - id: needs-each
-        text: To get past k, the walk needs 1 to k all in `nums`, k different values, so k ≤ n
+        text: Each number the walk passes must be in `nums`, so it passes at most n of them
         explanation: >-
-          Returning k + 1 means the tests for 1, 2, ..., k all passed, so `nums` holds k
-          different values. It holds only n values, so k is at most n, and the walk runs at most
-          n + 1 tests of O(1) each on average.
+          The walk moves past `x` only when `x in s` is true, so the numbers it passes, 1, 2 and
+          so on, are all different values of `nums`. `nums` holds only n values, so the walk
+          passes at most n numbers, returns at most n + 1 and runs at most n + 1 tests of O(1)
+          each on average.
       - id: per-item
-        text: The `while` loop takes one step for each item of `nums`
+        text: The `while` loop runs exactly once per item of `nums`, so it stops after n steps
         explanation: How many steps does the walk take when `nums` holds no 1?
-      - id: cheap-tests
-        text: Each `x in s` test costs O(1) on average
-        explanation: That prices one test. What limits how many tests run?
+      - id: build-cost
+        text: Building `s` takes O(n) time, so the walk that follows takes O(n) as well
+        explanation: That prices building `s`, before the walk starts. What limits how many tests the walk runs?
       - id: drops-large
-        text: Building the set leaves out values larger than n
+        text: Building `s` leaves out values larger than n, so the walk cannot pass n
         explanation: Does `set(nums)` ever leave a value out?
     correct: needs-each
     followUps:
@@ -315,19 +316,20 @@ questions:
         explanation: >-
           The first test asks for 1, which is missing, so the call returns 1 at once. The walk
           takes one step per number from 1 that it finds, not one per item.
-      cheap-tests:
-        prompt: Each `x in s` test costs O(1) on average. What else decides the cost of the walk?
+      build-cost:
+        prompt: Building `s` takes O(n) time. What decides how long the walk after it takes?
         options:
           - id: count
             text: How many tests run before one comes out false
-          - id: size
-            text: How large the values in `nums` are
+          - id: build
+            text: The O(n) time it took to build `s` first
           - id: order
-            text: The order of the values in `nums`
+            text: The order in which `nums` holds its values
         correct: count
         explanation: >-
-          The walk costs the number of tests times the cost of each. The tests stop at the first
-          missing number, which is at most n + 1, so the count is what keeps the walk linear.
+          The walk is a separate loop, so it costs the number of tests times O(1) each on
+          average. The tests stop at the first missing number, which is at most n + 1, so the
+          count is what keeps the walk linear.
       drops-large:
         prompt: "`s = set([1, 40])`. Is 40 in `s`, and what does `first_missing([1, 40])` return?"
         options:

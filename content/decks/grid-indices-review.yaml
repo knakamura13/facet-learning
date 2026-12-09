@@ -161,8 +161,8 @@ questions:
         explanation: >-
           At `grid[1][1]` the scan zeros row 1 and column 1. It then reads `grid[1][2]`, now 0,
           and zeros column 2, and on row 2 it meets those new zeros again and zeros row 2. Only
-          `grid[0][0]` survives: it was read before any 0 was written, and none of those zeros
-          sits in row 0 or column 0.
+          `grid[0][0]` survives: the scan acts on the zeros at `(1, 1)`, `(1, 2)`, `(2, 1)` and
+          `(2, 2)`, and none of them is in row 0 or column 0.
       - id: intended
         text: "`[[6, 0, 9], [0, 0, 0], [1, 0, 4]]`"
         explanation: >-
@@ -171,8 +171,8 @@ questions:
       - id: all-zero
         text: "`[[0, 0, 0], [0, 0, 0], [0, 0, 0]]`"
         explanation: >-
-          The new zeros spread to the right and downward, but the scan never goes back to a cell
-          it has passed. Look at `grid[0][0]`.
+          Only a 0 that the scan acts on in row 0 or column 0 could clear `grid[0][0]`. Which
+          zeros does the scan act on, and where do they sit?
       - id: no-row-two
         text: "`[[6, 0, 0], [0, 0, 0], [1, 0, 0]]`"
         explanation: >-

@@ -653,7 +653,6 @@ questions:
       a = "melon"
       b = "onmel"
       doubled = a + a
-      print(b in doubled)
     sequence:
       kind: string
       name: doubled

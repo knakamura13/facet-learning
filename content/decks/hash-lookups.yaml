@@ -706,8 +706,8 @@ questions:
             explanation: 6 is missing too, but the walk stops at the first missing value, and 4 comes first.
           - index: 6
             explanation: >-
-              7 is one more than the number of values in `nums`. The walk stops sooner, at 4, the
-              first value it cannot find.
+              7 is not in `nums` either, but the walk stops sooner, at 4, the first value it cannot
+              find.
         elsewhere: The walk passes 1, 2 and 3, which are all in `s`, and stops at 4, the first missing value.
       - line: 4
         ask: Which values of `nums` does line 4 never look up?
@@ -922,8 +922,9 @@ questions:
       A palindrome reads the same forwards and backwards. A word's letters can be rearranged into
       one exactly when at most one letter appears an odd number of times: the other letters pair
       off around the middle, and one odd letter can sit in the middle. `can_mirror` keeps `odd`,
-      the set of letters seen an odd number of times so far. The passes with `i` at 0 and 1 have
-      run, so `odd` holds `m` and `a`. Predict each step before it is shown.
+      the set of letters seen an odd number of times so far. `odd.remove(ch)` takes `ch` out of
+      the set. The passes with `i` at 0 and 1 have run, so `odd` holds `m` and `a`. Predict each
+      step before it is shown.
     code: |
       def can_mirror(word):
           odd = set()
@@ -988,7 +989,7 @@ questions:
         ask: The pass with `i` at 4 runs, and the loop ends. What does the call return?
         options:
           - id: one-odd
-            text: "`True`"
+            text: "`True`, since only `m` is left in `odd`"
             explanation: >-
               The last `a` is already in `odd`, so it is removed, which leaves only `m`. `len(odd)`
               is 1, so the call returns `True`: `mamam` reads the same both ways, with the third

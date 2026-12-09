@@ -648,10 +648,10 @@ questions:
   - id: rotation-length-review
     heading: Which call does it get wrong?
     prompt: |-
-      `b` is a rotation of `a` when `b` is `a[k:] + a[:k]` for some `k`: some letters move from
-      the front to the back. `t in s` is `True` when `t` appears inside `s` as a run of
-      neighboring letters. This check uses the fact that every rotation of `a` appears inside
-      `a + a`:
+      `b` is a rotation of `a` when `b` is `a[k:] + a[:k]` for some `k`, 0 included: the first
+      `k` letters move from the front to the back. `t in s` is `True` when `t` appears inside `s`
+      as a run of neighboring letters. This check uses the fact that every rotation of `a`
+      appears inside `a + a`:
 
       ```python
       def is_rotation(a, b):
