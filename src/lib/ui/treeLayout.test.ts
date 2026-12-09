@@ -80,17 +80,21 @@ function overlaps(nodes: readonly TreeNode[], zoom: number): string[] {
 const DASH_CROSSINGS = 71;
 const DASH_NODE_PASSES = 32;
 
+/** The roadmap's planned material the home tree adds: the whole branch until its file exists, then its unwritten paths. */
+const plannedBranchShown = !curriculum.branches.some((branch) => branch.id === PLANNED_BRANCH.id);
+const unwritten = PLANNED_BRANCH.paths.filter((p) => !paths.some((one) => one.id === p.id));
+const plannedKeys = [...(plannedBranchShown ? [`branch:${PLANNED_BRANCH.id}`] : []), ...unwritten.map((p) => `path:${p.id}`)];
+
 const branchOf = (pathId: string) => curriculum.branches.find((branch) => branch.paths.some((p) => p.id === pathId))?.id;
 
 describe('nodes', () => {
-	it('has one node for every branch, path, skill and checkpoint, plus the planned branch', () => {
+	it('has one node for every branch, path, skill and checkpoint, plus the planned material', () => {
 		const expected = [
 			...curriculum.branches.map((b) => `branch:${b.id}`),
 			...paths.map((p) => `path:${p.id}`),
 			...paths.flatMap((p) => p.skills.map((s) => `skill:${s.id}`)),
 			...paths.flatMap((p) => p.checkpoints.map((c) => `checkpoint:${c.id}`)),
-			`branch:${PLANNED_BRANCH.id}`,
-			...PLANNED_BRANCH.paths.map((p) => `path:${p.id}`)
+			...plannedKeys
 		];
 		expect(tree.nodes.map((n) => n.key).sort()).toEqual(expected.sort());
 		expect(tree.byKey.size).toBe(tree.nodes.length);
@@ -98,8 +102,8 @@ describe('nodes', () => {
 
 	it("titles every node with its curriculum title, and the planned branch with the roadmap's", () => {
 		const titles = new Map<string, string>([
-			[`branch:${PLANNED_BRANCH.id}`, PLANNED_BRANCH.title],
-			...PLANNED_BRANCH.paths.map((p) => [`path:${p.id}`, p.title] as [string, string])
+			...(plannedBranchShown ? [[`branch:${PLANNED_BRANCH.id}`, PLANNED_BRANCH.title] as [string, string]] : []),
+			...unwritten.map((p) => [`path:${p.id}`, p.title] as [string, string])
 		]);
 		for (const branch of curriculum.branches) {
 			titles.set(`branch:${branch.id}`, branch.title);
@@ -112,9 +116,9 @@ describe('nodes', () => {
 		expect(new Map(tree.nodes.map((n) => [n.key, n.title]))).toEqual(titles);
 	});
 
-	it('marks only the planned branch and its paths as planned', () => {
+	it('marks only the planned material as planned', () => {
 		const planned = tree.nodes.filter((n) => n.planned).map((n) => n.key);
-		expect(planned.sort()).toEqual([`branch:${PLANNED_BRANCH.id}`, ...PLANNED_BRANCH.paths.map((p) => `path:${p.id}`)].sort());
+		expect(planned.sort()).toEqual([...plannedKeys].sort());
 	});
 
 	it('puts the first branch at the top and the rest clockwise in curriculum order', () => {
@@ -528,6 +532,41 @@ describe('fan spacing', () => {
 			// clearance, the worst by 1.43 (4.57 from m3's edge). A search that finds a clear fan
 			// here should make this list empty.
 			expect(broken(fanGaps(withPath(p, child))), name).toEqual(['skill:m1 -> skill:m2 past path:p: -0.85', 'skill:m2 -> checkpoint:c2 past skill:m3: -1.43']);
+		}
+	});
+});
+
+describe('withPlanned', () => {
+	const pathOf = (id: string) => ({ id, title: id, after: [], skills: [{ id: `${id}-skill`, title: 'Skill', line: 'main' }], forks: [], checkpoints: [] });
+	const base: TreeSource = { branches: [{ id: 'foundations', title: 'Foundations', paths: [pathOf('arrays')] }] };
+
+	it('adds the whole planned branch while no branch file writes it', () => {
+		const source = withPlanned(base);
+		expect(source.branches.map((branch) => branch.id)).toEqual(['foundations', PLANNED_BRANCH.id]);
+		const layout = layoutTree(source);
+		expect(layout.byKey.get(`branch:${PLANNED_BRANCH.id}`)!.planned).toBe(true);
+		expect(PLANNED_BRANCH.paths.every((p) => layout.byKey.get(`path:${p.id}`)!.planned)).toBe(true);
+	});
+
+	it('keeps a written branch real and adds only the paths it does not write, as planned paths', () => {
+		const written: TreeSource = { branches: [...base.branches, { id: PLANNED_BRANCH.id, title: 'Role-specific topics', paths: [pathOf('statistics')] }] };
+		const source = withPlanned(written);
+		expect(source.branches.map((branch) => branch.id)).toEqual(['foundations', PLANNED_BRANCH.id]);
+		const layout = layoutTree(source);
+		expect(layout.byKey.get(`branch:${PLANNED_BRANCH.id}`)!.planned).toBe(false);
+		expect(layout.byKey.get('path:statistics')!.planned).toBe(false);
+		expect(layout.byKey.get('skill:statistics-skill')!.planned).toBe(false);
+		const added = PLANNED_BRANCH.paths.filter((p) => p.id !== 'statistics');
+		expect(added.length).toBe(PLANNED_BRANCH.paths.length - 1);
+		for (const p of added) expect(layout.byKey.get(`path:${p.id}`)).toMatchObject({ planned: true, branchId: PLANNED_BRANCH.id });
+		expect(layout.nodes.filter((n) => n.key === 'path:statistics')).toHaveLength(1);
+	});
+
+	it('keeps the planned branch in the last sector either way', () => {
+		const written: TreeSource = { branches: [...base.branches, { id: PLANNED_BRANCH.id, title: 'Role-specific topics', paths: [pathOf('statistics')] }] };
+		for (const source of [withPlanned(base), withPlanned(written)]) {
+			const branches = layoutTree(source).nodes.filter((n) => n.kind === 'branch');
+			expect(branches.at(-1)!.id).toBe(PLANNED_BRANCH.id);
 		}
 	});
 });

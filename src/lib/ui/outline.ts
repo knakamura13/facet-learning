@@ -30,8 +30,22 @@ export interface OutlineNode {
 	children: readonly OutlineNode[];
 }
 
-/** The rows of the whole curriculum, in order, ending with the planned branch. */
-export function buildOutline(tree: TreeView, planned: { id: string; title: string } = PLANNED_BRANCH): OutlineNode[] {
+interface PlannedSource {
+	id: string;
+	title: string;
+	paths: readonly { id: string; title: string }[];
+}
+
+/** An inert row for roadmap material with no drills yet. */
+function plannedRow(kind: 'branch' | 'path', id: string, title: string, branchId: string): OutlineNode {
+	return { key: `${kind}:${id}`, kind, id, title, branchId, action: 'none', href: null, status: 'not written yet', pending: false, children: [] };
+}
+
+/**
+ * The rows of the whole curriculum, in order. The roadmap's planned material comes last: the whole
+ * planned branch while it has no curriculum file, then only the paths that file does not write yet.
+ */
+export function buildOutline(tree: TreeView, planned: PlannedSource = PLANNED_BRANCH): OutlineNode[] {
 	const branches: OutlineNode[] = tree.branches.map((branch) => {
 		const paths: OutlineNode[] = branch.paths.map((path) => {
 			// A path whose prerequisite paths are not all cleared is locked, and so is everything in it.
@@ -91,20 +105,11 @@ export function buildOutline(tree: TreeView, planned: { id: string; title: strin
 				children: [...skills, ...checkpoints]
 			};
 		});
-		return { key: `branch:${branch.id}`, kind: 'branch', id: branch.id, title: branch.title, branchId: branch.id, action: 'toggle', href: null, status: '', pending: false, children: paths };
+		const written = new Set(branch.paths.map((path) => path.id));
+		const unwritten = branch.id === planned.id ? planned.paths.filter((path) => !written.has(path.id)).map((path) => plannedRow('path', path.id, path.title, branch.id)) : [];
+		return { key: `branch:${branch.id}`, kind: 'branch', id: branch.id, title: branch.title, branchId: branch.id, action: 'toggle', href: null, status: '', pending: false, children: [...paths, ...unwritten] };
 	});
-	branches.push({
-		key: `branch:${planned.id}`,
-		kind: 'branch',
-		id: planned.id,
-		title: planned.title,
-		branchId: planned.id,
-		action: 'none',
-		href: null,
-		status: 'not written yet',
-		pending: false,
-		children: []
-	});
+	if (!tree.branches.some((branch) => branch.id === planned.id)) branches.push(plannedRow('branch', planned.id, planned.title, planned.id));
 	return branches;
 }
 
