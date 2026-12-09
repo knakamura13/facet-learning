@@ -24,8 +24,9 @@ async function breakDeckLoad(page: Page, message: string) {
 		const body = await response.text();
 		// The fetch decodes the body, so the encoding header must not describe it any more.
 		const { 'content-encoding': _encoding, ...headers } = response.headers();
-		// The deck's own chunk starts with the deck. Other chunks that list it are loaded with the app.
-		const broken = new RegExp(`^\\s*(?:var|const|let)\\s+\\w+=\\{id:[\`'"]${deck.id}[\`'"]`).test(body);
+		// The deck's own chunk starts with the deck, parsed from a JSON string. Other chunks that list it
+		// are loaded with the app.
+		const broken = new RegExp(`^\\s*(?:var|const|let)\\s+\\w+=JSON\\.parse\\(['"\`]\\{"id":"${deck.id}"`).test(body);
 		// Chunks are immutable, so a stub must not be cached for the reload that follows.
 		await route.fulfill({ status: response.status(), headers: { ...headers, 'cache-control': 'no-store' }, body: broken ? `throw new Error(${JSON.stringify(message)});` : body });
 	});
