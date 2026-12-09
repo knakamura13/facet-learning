@@ -45,7 +45,9 @@ for (const screen of SCREENS) {
 			// Every path of the branch on screen is labeled, and no label sits under the panel.
 			const box = (await panel(page).boundingBox())!;
 			// The zoom is past the path-label threshold. The solver still hides a label with no clear spot
-			// (#205's rule): on the phone two of this branch's nine paths have none (PR note for Kyle).
+			// (#205's rule): on the phone two of this branch's nine paths have none (PR note for Kyle), and on
+			// a landscape phone Tree summaries has none since Role-specific widened its sector (PR 276 note).
+			const hidden = { phone: 2, landscape: 1, desktop: 0 }[screen.name];
 			const missing: string[] = [];
 			for (const path of BRANCH.paths) {
 				if ((await pathNode(page, path.title).count()) === 0) continue;
@@ -53,7 +55,7 @@ for (const screen of SCREENS) {
 				if (node.y < 0 || node.y > screen.height || node.x < 0 || node.x > screen.width) continue;
 				if ((await label(page, path.title).count()) === 0) missing.push(path.title);
 			}
-			expect(missing.length, missing.join(', ')).toBeLessThanOrEqual(screen.name === 'phone' ? 2 : 0);
+			expect(missing.length, missing.join(', ')).toBeLessThanOrEqual(hidden);
 			const labels = await page.locator('.labels .label:not(.measure)').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON()));
 			for (const one of labels) expect(apart(one, box)).toBe(true);
 			if (screen.name === 'phone') {

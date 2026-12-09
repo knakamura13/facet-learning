@@ -123,6 +123,30 @@ describe('the tree moment on every screen', () => {
 		expect(sweep(curriculumAt(curriculum, 'interview'), phone)).toEqual(['arrays-and-strings -> path:pointer-scans passes path:exact-search at 4.4px']);
 	});
 
+	// The passed path is always labeled (resultTree.ts) on the desktop split result, at both levels:
+	// Arrays and strings opens nine paths, and its one clear spot sits between two of their routes.
+	it('labels the passed path in every desktop split result', () => {
+		const box = { w: 1000, h: 800 };
+		const missing: string[] = [];
+		for (const level of ['interview', 'deep'] as const) {
+			const now = curriculumAt(curriculum, level);
+			const layoutNow = layoutTree(withPlanned(now));
+			const viewNow = projectCurriculum(now, [], level);
+			const ids = new Set(now.branches.flatMap((branch) => branch.paths.map((path) => path.id)));
+			const measure = (key: string, form: { wrap: number | null; small: boolean }) => {
+				const width = (layoutNow.byKey.get(key)?.title ?? '').length * (form.small ? 5.6 : 6.2);
+				return { w: Math.min(width, form.wrap ?? width), h: (form.wrap === null ? 1 : Math.ceil(width / form.wrap)) * (form.small ? 15 : 16) };
+			};
+			for (const id of ids) {
+				const opened = canOpen(id).filter((one) => ids.has(one));
+				if (opened.length === 0) continue;
+				const tree = resultTree(layoutNow, viewNow, { kind: 'path', pathId: id, pathLit: true, opened }, []);
+				if (placeResult(tree, layoutNow, box, box, 'desktop', measure).labels.get(`path:${id}`) === null) missing.push(`${level} ${id}`);
+			}
+		}
+		expect(missing).toEqual([]);
+	});
+
 	// The split result's tree box: the left of a 1440x900 screen, and the clipped left of a landscape phone.
 	for (const [name, box, screen, left] of [
 		['desktop', { w: 1000, h: 800 }, 'desktop', []],
