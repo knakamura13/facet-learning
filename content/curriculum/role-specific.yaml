@@ -123,7 +123,7 @@ drills:
     disposition: exam
     path: statistics
     tests: [variance-and-deviation]
-    note: Estimate a fleet's standard deviation from a sample of 4, dividing by `n - 1` before the square root.
+    note: Estimate the standard deviation of a chain's queues from 4 of its 120 shops, dividing by `n - 1` before the square root.
   - questionId: checkpoint-sd-or-iqr
     disposition: exam
     path: statistics
@@ -204,7 +204,7 @@ drills:
     path: practical-python
     skill: rank-the-totals
     variant: true
-    note: 'Tap the name at index 2 of a `reverse=True` ranking whose tie keeps its input order.'
+    note: 'Tap the name at index 3 of a `reverse=True` ranking whose tie keeps its input order. No sort, ascending order and a flipped tie each give another cell.'
   - questionId: nested-index-review
     disposition: keep
     path: practical-python
@@ -221,7 +221,7 @@ drills:
     disposition: exam
     path: practical-python
     tests: [split-record-fields, total-by-key]
-    note: 'Unpack three fields and total the count by the item field.'
+    note: 'Unpack three fields, keep only one day''s lines, and total the count by the item field.'
   - questionId: checkpoint-rank-top-two
     disposition: exam
     path: practical-python
@@ -236,7 +236,7 @@ drills:
     disposition: exam
     path: practical-python
     tests: [split-record-fields, rank-the-totals]
-    note: 'Tap the name at index 1 of a ranking whose scores were never converted, so they sort as strings.'
+    note: 'Tap the name at index 1 of a ranking whose scores, written before the names, were never converted, so they sort as strings and two of them tie.'
   - questionId: checkpoint-debug-keeps-first
     disposition: exam
     path: practical-python

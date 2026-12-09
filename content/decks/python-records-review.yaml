@@ -165,26 +165,33 @@ questions:
     heading: Tap the name it prints
     prompt: Tap the name that this code prints.
     code: |
-      totals = {"jo": 7, "al": 11, "sam": 7, "kit": 3}
+      totals = {"jo": 7, "al": 11, "sam": 7, "kit": 5, "bea": 9}
       ranked = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
-      print(ranked[2][0])
+      print(ranked[3][0])
     sequence:
       kind: array
       name: totals
-      cells: [jo, al, sam, kit]
+      cells: [jo, al, sam, kit, bea]
     correct: 2
     explanation: >-
-      From high to low, al leads with 11. jo and sam tie at 7, and the stable sort keeps jo,
-      added first, ahead. So `ranked` runs al, jo, sam, kit, and index 2 holds sam.
+      From high to low, al leads with 11, then bea with 9. jo and sam tie at 7, and the stable
+      sort keeps jo, added first, ahead. So `ranked` runs al, bea, jo, sam, kit, and index 3
+      holds sam.
     misses:
       - index: 0
         explanation: >-
           jo ties with sam at 7 and was added first. `reverse=True` keeps a tie in its input
-          order, so jo lands at index 1.
+          order, so jo lands at index 2, one place before sam.
       - index: 1
         explanation: al has the largest total, 11, so it lands at index 0.
       - index: 3
-        explanation: kit has the smallest total, 3, so it lands last, at index 3.
+        explanation: >-
+          kit sits at index 3 of `totals` as written, but `ranked` is sorted. kit has the
+          smallest total, 5, so it lands last, at index 4.
+      - index: 4
+        explanation: >-
+          bea would be at index 3 from low to high. `reverse=True` puts the largest first, so
+          bea's 9, the second highest, lands at index 1.
 
   - id: nested-index-review
     heading: What does it print?

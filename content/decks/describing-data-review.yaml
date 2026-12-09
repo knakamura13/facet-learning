@@ -74,8 +74,9 @@ questions:
             text: Exactly on the median
         correct: other-side
         explanation: >-
-          26 and 34 are both below 35, so the count on each side stays three. A value that
-          crosses the middle changes which value is in the middle.
+          26 and 34 are both below 35, so three values stay on each side and 35 stays in the
+          middle. A value from below can change the median only by ending up above 35. Even
+          then the median stays 35 if the next value in sorted order, here 40, is also 35.
 
   - id: population-sd-review
     heading: What does it return?
@@ -132,9 +133,9 @@ questions:
           - id: n
             text: "`len(xs)`, the count, here 5"
           - id: n-minus-one
-            text: "`len(xs) - 1`, here 4"
+            text: "`len(xs) - 1`, one less, here 4"
           - id: n-plus-one
-            text: "`len(xs) + 1`, here 6"
+            text: "`len(xs) + 1`, one more, here 6"
         correct: n
         explanation: >-
           `pstdev` treats `xs` as the whole population and divides by the count. `stdev`
@@ -143,7 +144,7 @@ questions:
         prompt: Why is each deviation squared before the deviations are added?
         options:
           - id: cancel
-            text: Unsquared deviations from the mean always add to 0
+            text: Unsquared deviations always add up to 0
           - id: bigger
             text: To make the result bigger and easier to read
           - id: integers
@@ -183,14 +184,15 @@ questions:
       - id: total
         text: "42, the total itself"
         explanation: >-
-          42 is the total of squared deviations. The variance divides it by a count.
+          42 is the total of squared deviations. To get the variance, that total is divided by a
+          count.
     correct: population
     followUps:
       sample:
         prompt: What are the 6 people, for this question?
         options:
           - id: population
-            text: The population, since they are every member of the group asked about
+            text: The population, the whole team
           - id: sample
             text: A sample, since 6 is a small number
           - id: unknown
@@ -203,9 +205,9 @@ questions:
         prompt: Which describes the spread in squared hours?
         options:
           - id: variance
-            text: The variance, in hours squared
+            text: The variance, 7
           - id: sd
-            text: The standard deviation
+            text: The standard deviation, about 2.65
           - id: neither
             text: Neither, both are in hours
         correct: variance
@@ -216,7 +218,7 @@ questions:
         prompt: What does the variance do with the total of squared deviations?
         options:
           - id: divides
-            text: Divides it by a count, `n` or `n - 1`
+            text: Divides it by a count
           - id: keeps
             text: Keeps it as it is
           - id: roots
@@ -263,7 +265,9 @@ questions:
     heading: What is the IQR?
     prompt: |-
       Q1 and Q3 are the medians of the lower and upper halves of the sorted data, and the IQR is
-      Q3 minus Q1. With an odd count, the overall median would be left out of both halves.
+      Q3 minus Q1. With an odd count, the overall median is left out of both halves. With an
+      even count, the sorted data splits into two halves of the same size, and nothing is left
+      out.
 
       ```python
       s = [6, 9, 13, 16, 20, 25, 27, 34]

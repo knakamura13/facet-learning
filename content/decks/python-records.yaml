@@ -9,8 +9,9 @@ questions:
     workedExample: |-
       A practical Python round hands you raw records, such as the lines of a CSV export, and asks
       for a report: read each record, total the values by key, rank the totals, and dig values
-      out of nested JSON. Reading starts with `s.split(sep)`. Consider `s = "red|4"` split at
-      `"|"`.
+      out of nested JSON. Reading starts with `s.split(sep)`, which suits simple records (in
+      real CSV a quoted field can hold a comma, so real CSV files go through the `csv` module).
+      Consider `s = "red|4"` split at `"|"`.
 
       1. The one `|` in `s` sits between `red` and `4`, so `split` makes one cut and two pieces.
       2. The separator itself is dropped, so the pieces are `red` and `4`.
@@ -94,11 +95,11 @@ questions:
   - id: convert-before-adding
     heading: Which line totals it?
     workedExample: |-
-      `int(s)` turns a string of digits into a whole number. Consider `row = "cup,7"` and
-      `count = 10`. The line `name, n = row.split(",")` unpacks the two pieces: the first goes
-      to `name` and the second to `n`.
+      `int(s)` turns a string of digits into a whole number. Consider `row = "7,cup"` and
+      `count = 10`. The line `n, name = row.split(",")` unpacks the two pieces: the first goes
+      to `n` and the second to `name`.
 
-      1. `row.split(",")` is `['cup', '7']`, so `name` is `'cup'` and `n` is the string `'7'`.
+      1. `row.split(",")` is `['7', 'cup']`, so `n` is the string `'7'` and `name` is `'cup'`.
       2. `count + n` would add a number and a string, and Python raises `TypeError` for that.
       3. `int(n)` is the number 7, so `count + int(n)` is 17.
     prompt: |-
@@ -284,7 +285,8 @@ questions:
       2. `c = Counter()` starts empty. `c["tea"] += 4` reads 0 for the missing key and stores 4.
       3. `c["tea"] += 1` then stores 4 + 1, so the total is 5, while the count is 2.
     prompt: |-
-      Both `by_count` and `by_total` are `Counter`s from the `collections` module.
+      Both `by_count` and `by_total` are `Counter`s from the `collections` module. On a plain
+      `dict`, square brackets raise `KeyError` for a missing key.
 
       ```python
       from collections import Counter
@@ -481,7 +483,8 @@ questions:
       3. `d["user"]["tags"][1]` takes index 1 of that list, which is `"b"`.
     prompt: |-
       `json.loads(text)` turns JSON text into Python values: an object becomes a `dict`, and an
-      array becomes a `list`. An order export, loaded that way, gives this `data`.
+      array becomes a `list`. Square brackets raise `KeyError` when a dict lacks the key. An
+      order export, loaded that way, gives this `data`.
 
       ```python
       data = {
@@ -572,7 +575,8 @@ questions:
       3. So the result for both users is `"?"`, and no lookup raises.
     prompt: |-
       `d.get(k, default)` returns `default` when `k` is not a key, where square brackets would
-      raise `KeyError`. Not every order has a coupon, and not every coupon has an amount off.
+      raise `KeyError`. Calling a method a value does not have, such as `get` on `None`, raises
+      `AttributeError`. Not every order has a coupon, and not every coupon has an amount off.
 
       ```python
       orders = [

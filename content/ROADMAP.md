@@ -100,7 +100,9 @@ Challenges marked out of scope are implementation or data tasks rather than deci
 
 | Source | Topic | Deck | Status |
 | --- | --- | --- | --- |
-| `machine_learning_engineering_prep/` | Statistics crash course | `describing-data`, `describing-data-review`, `describing-data-checkpoint` | done |
+| `machine_learning_engineering_prep/` | Statistics crash course | `describing-data`, `describing-data-review`, `describing-data-checkpoint` | partial |
+
+The statistics crash course is partial because the Statistics path covers only its first section, descriptive statistics (mean, median, variance, standard deviation, quartiles and outlier fences). Probability distributions, hypothesis testing, linear regression and A/B testing have no deck yet.
 
 ## Mastery curriculum ([#9](https://github.com/knakamura13/facet-learning/issues/9))
 
@@ -261,9 +263,9 @@ New decks written for a skill path in the mastery tree. Each path splits into te
 | Trees and graphs #13 | Minimum spanning trees | `spanning-trees` | done |
 | Trees and graphs #13 | Minimum spanning trees: review | `spanning-trees-review` | done |
 | Trees and graphs #13 | Minimum spanning trees: checkpoint | `spanning-trees-checkpoint` | done |
-| Role-specific #9 | Statistics: describing data (teaching levels) | `describing-data` | done |
-| Role-specific #9 | Statistics: describing data (review variants) | `describing-data-review` | done |
-| Role-specific #9 | Statistics: describing data (checkpoint) | `describing-data-checkpoint` | done |
+| Role-specific #9 | Statistics: describing data (teaching levels) | `describing-data` | in review |
+| Role-specific #9 | Statistics: describing data (review variants) | `describing-data-review` | in review |
+| Role-specific #9 | Statistics: describing data (checkpoint) | `describing-data-checkpoint` | in review |
 | Role-specific #9 | Practical Python (teaching levels) | `python-records` | in review |
 | Role-specific #9 | Practical Python (review variants) | `python-records-review` | in review |
 | Role-specific #9 | Practical Python (checkpoint) | `python-records-checkpoint` | in review |

@@ -11,42 +11,69 @@ questions:
 
       ```python
       lines = [
-          "monday,tea,3", "monday,cake,2",
-          "tuesday,tea,10", "tuesday,cake,1", "tuesday,tea,4",
+          "mon,tea,3", "mon,cake,2",
+          "tue,tea,10", "tue,cake,1", "tue,tea,4",
       ]
       units = {}
       for line in lines:
           day, item, n = line.split(",")
-          units[item] = units.get(item, 0) + int(n)
+          if day == "tue":
+              units[item] = units.get(item, 0) + int(n)
       print(units)
       ```
 
       What does it print?
     options:
       - id: right
+        text: "`{'tea': 14, 'cake': 1}`"
+        explanation: >-
+          Only the three `tue` lines pass the `if`. The key is `item`, the second field, so tea
+          adds 10 + 4 = 14, and cake adds 1.
+      - id: all-days
         text: "`{'tea': 17, 'cake': 3}`"
         explanation: >-
-          The key is `item`, the second field. tea's counts add to 3 + 10 + 4 = 17, and cake's
-          to 2 + 1 = 3.
-      - id: counts
-        text: "`{'tea': 3, 'cake': 2}`"
-        explanation: >-
-          Those are how many lines each item has. The loop adds `int(n)`, the count on each
-          line, not 1.
+          That also adds the `mon` lines. The `if` skips them, so tea's 3 and cake's 2 never
+          reach `units`.
       - id: by-day
-        text: "`{'monday': 5, 'tuesday': 15}`"
+        text: "`{'tue': 15}`"
         explanation: >-
-          That groups by `day`, the first field. Unpacking puts the second field in `item`, and
-          the code totals by `item`.
-      - id: last
-        text: "`{'tea': 4, 'cake': 1}`"
+          That keys the totals by `day`, the first field. Unpacking puts the second field in
+          `item`, and the code totals by `item`.
+      - id: counts
+        text: "`{'tea': 2, 'cake': 1}`"
         explanation: >-
-          Those are the last counts seen. `get` reads the stored total, so each line adds to
-          it.
+          Those count the `tue` lines for each item. The loop adds `int(n)`, the count on each
+          line, not 1.
     correct: right
     followUps:
+      all-days:
+        prompt: 'On the line `"mon,tea,3"`, what happens to `units`?'
+        options:
+          - id: skipped
+            text: Nothing, since `day` is `"mon"`
+          - id: added
+            text: tea gains 3, since tea is an item
+          - id: stops
+            text: The loop stops at the first `mon` line
+        correct: skipped
+        explanation: >-
+          The update sits inside `if day == "tue":`, so it runs only on Tuesday lines. The loop
+          still moves on to the next line.
+      by-day:
+        prompt: '`day, item, n = "tue,tea,10".split(",")` runs. What is `item`?'
+        options:
+          - id: second
+            text: "`'tea'`, the second piece"
+          - id: first
+            text: "`'tue'`, the first piece"
+          - id: last
+            text: "`'10'`, the last of the pieces"
+        correct: second
+        explanation: >-
+          Unpacking hands out the pieces in order. The `if` reads `day`, and the dictionary is
+          keyed by `item`, so the days never become keys.
       counts:
-        prompt: 'On the line `"tuesday,tea,10"`, how much does the loop add to tea?'
+        prompt: 'On the line `"tue,tea,10"`, how much does the loop add to tea?'
         options:
           - id: ten
             text: 10, the value of `int(n)`
@@ -58,31 +85,6 @@ questions:
         explanation: >-
           The line adds `int(n)`, the count each line records. Adding 1 instead would count
           lines.
-      by-day:
-        prompt: '`day, item, n = "monday,tea,3".split(",")` runs. What is `item`?'
-        options:
-          - id: second
-            text: "`'tea'`, the second piece"
-          - id: first
-            text: "`'monday'`, the first piece"
-          - id: last
-            text: "`'3'`, the last piece"
-        correct: second
-        explanation: >-
-          Unpacking hands out the pieces in order. The dictionary is keyed by `item`, so the
-          days never become keys.
-      last:
-        prompt: '`units["tea"]` is 3, and the line `"tuesday,tea,10"` runs. What does `units["tea"]` hold after it?'
-        options:
-          - id: thirteen
-            text: "13"
-          - id: ten
-            text: "10"
-          - id: three
-            text: "3"
-        correct: thirteen
-        explanation: >-
-          `units.get("tea", 0)` reads the stored 3, and the line stores 3 + 10.
 
   - id: checkpoint-rank-top-two
     heading: What does it print?
@@ -246,32 +248,36 @@ questions:
     id: checkpoint-string-ranking
     heading: Tap the name it prints
     prompt: >-
-      Each row is a name and a score. Tap the name that this code prints.
+      A quiz export writes each player's best score first and the player's name second. Tap
+      the name that this code prints.
     code: |
-      rows = ["ana,9", "bo,12", "cy,30", "di,4"]
+      rows = ["9,kim", "30,lu", "9,ota", "12,pia"]
       pairs = [row.split(",") for row in rows]
-      ranked = sorted(pairs, key=lambda p: p[1], reverse=True)
-      print(ranked[1][0])
+      ranked = sorted(pairs, key=lambda p: p[0], reverse=True)
+      print(ranked[1][1])
     sequence:
       kind: array
-      name: names
-      cells: [ana, bo, cy, di]
-    correct: 3
+      name: players
+      cells: [kim, lu, ota, pia]
+    correct: 2
     explanation: >-
-      `split` leaves each score a string, so the key compares `'9'`, `'12'`, `'30'` and `'4'`
-      one character at a time. From high to low that is `'9'`, `'4'`, `'30'`, `'12'`, so index
-      1 holds di.
+      `split` leaves each score a string, so the key compares `'9'`, `'30'`, `'9'` and `'12'`
+      one character at a time. From high to low that is `'9'`, `'9'`, `'30'`, `'12'`, and the
+      stable sort keeps kim, listed first, ahead of ota. So `ranked` runs kim, ota, lu, pia, and
+      index 1 holds ota.
     misses:
       - index: 0
-        explanation: ana's `'9'` has the highest first character, so ana lands at index 0.
+        explanation: >-
+          kim ties with ota on `'9'` and comes first in `rows`. `reverse=True` keeps a tie in
+          its input order, so kim lands at index 0.
       - index: 1
         explanation: >-
-          As numbers, 12 would come second, after 30. But the scores are strings, and `'12'`
-          starts with the lowest character, `'1'`, so bo lands last.
-      - index: 2
+          As numbers, 30 would lead. As strings, `'30'` starts with `'3'`, below `'9'`, so lu
+          lands at index 2, after both 9s.
+      - index: 3
         explanation: >-
-          As numbers, 30 would lead. As strings, `'30'` starts with `'3'`, below `'9'` and
-          `'4'`, so cy lands at index 2.
+          As numbers, 12 would come second. But the scores are strings, and `'12'` starts with
+          the lowest character, `'1'`, so pia lands last.
 
   - id: checkpoint-debug-keeps-first
     heading: Which call does it fail on?
@@ -322,21 +328,21 @@ questions:
             text: 3 and 0, since the later amount is the total
         correct: same
         explanation: >-
-          The line keeps a name's first amount and never adds. That goes wrong only when a later
-          amount for the same name is not 0.
+          The line keeps a name's first amount and never adds. That goes wrong only when a
+          name's later amounts do not add up to 0.
       no-repeat:
         prompt: When does keeping only a name's first amount give a wrong total?
         options:
           - id: later
-            text: When a name repeats with a later amount that is not 0
+            text: When a name repeats and its later amounts do not add up to 0
           - id: two-names
             text: Whenever the lines hold two different names or more, in any order
           - id: nonzero
             text: Whenever any amount is not 0
         correct: later
         explanation: >-
-          With no repeat, the first amount is the whole total. The bug shows only when a later
-          amount for the same name is lost.
+          With no repeat, the first amount is the whole total. The result goes wrong only when
+          the amounts the line drops for a name do not add up to 0.
       one-line:
         prompt: With one line, how many amounts does its name have?
         options:

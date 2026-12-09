@@ -7,7 +7,7 @@ questions:
   - id: mean-of-values
     heading: What is the mean?
     workedExample: |-
-      Describing data means summing up a list of numbers in a few values: where its center is,
+      Describing data means summarizing a list of numbers with a few values: where its center is,
       how far it spreads, and which values stand out. The first summary is the mean, the sum of
       the values divided by how many there are. Consider `xs = [4, 10, 7]`.
 
@@ -76,11 +76,11 @@ questions:
         prompt: What does `sum(xs)` give on its own?
         options:
           - id: total
-            text: The total, which the mean then divides by the count
+            text: The total of the values
           - id: already-mean
-            text: The mean, since `sum` averages the values
+            text: The mean of the values
           - id: count
-            text: The count of values
+            text: The count of the values
         correct: total
         explanation: >-
           `sum` adds the values and stops there. Dividing that total by `len(xs)` gives the
@@ -98,8 +98,9 @@ questions:
       3. In `xs`, 6 sits at index 2. The middle position of `xs` holds 2, which is not the
          median, since `xs` was never sorted.
     prompt: >-
-      The median is the middle value once the values are sorted. For an odd count, that is
-      `s[len(s) // 2]` of the sorted list `s`. Tap the cell of `xs` that holds the median.
+      The median is the middle value once the values are sorted. `sorted(xs)` returns a new list
+      of the values in ascending order. For an odd count, the median is `s[len(s) // 2]` of the
+      sorted list `s`. Tap the cell of `xs` that holds the median.
     code: |
       xs = [41, 18, 33, 52, 27, 60, 35]
       s = sorted(xs)
@@ -135,12 +136,15 @@ questions:
   - id: outlier-moves-mean
     heading: What changes?
     workedExample: |-
-      Consider `[5, 6, 7]`, whose mean and median are both 6. Then the 7 is recorded as 70.
+      Consider `[4, 6, 8]`, whose mean and median are both 6. Then the 4 is recorded as 40. The
+      mean moves by the change in the total divided by the count, and the median is read again
+      from the sorted values.
 
-      1. The total rises by 70 - 7 = 63, from 18 to 81. The count stays 3, so the mean rises
-         by 63 / 3 = 21, to 27.
-      2. Sorted, 70 takes the last place, where 7 was, so the middle value is still 6.
-      3. So one far-off value moved the mean by 21 and left the median where it was.
+      1. The total rises by 40 - 4 = 36, from 18 to 54. The count stays 3, so the mean rises
+         by 36 / 3 = 12, to 18.
+      2. Sorted, the values are now `[6, 8, 40]`. 40 moved past both 6 and 8, so the middle
+         value is now 8.
+      3. So the new mean is 18 and the new median is 8.
     prompt: |-
       An outlier is a value far from the rest. These seven daily sign-up counts have a mean of
       12 and a median of 11.
@@ -267,6 +271,8 @@ questions:
               11 is the middle value once sorted, the median. Line 4 divides the sum by the
               count.
         correct: twelve
+        also:
+          - { name: i, at: 2 }
       - line: 7
         ask: On the pass with `i` at 2, what does line 7 add to `total`?
         options:
@@ -288,7 +294,7 @@ questions:
               deviation, -5.
         correct: twenty-five
         also:
-          - { name: i, at: 2 }
+          - { name: i, at: 4 }
       - line: 7
         ask: After the last pass of line 7, what does `total` hold?
         options:
@@ -308,8 +314,6 @@ questions:
               That totals the squares of the values themselves. Line 7 squares each value
               minus the mean.
         correct: eighty
-        also:
-          - { name: i, at: 4 }
       - line: 8
         ask: What is `var`?
         options:
@@ -353,10 +357,9 @@ questions:
       3. The data is the same in both. Only what it stands for changes the divisor.
     prompt: |-
       A **population** is every member of the group you care about. A **sample** is some
-      members, used to estimate that group. `statistics.pvariance(xs)` divides the total of
-      squared deviations by `n`, the count, and `statistics.variance(xs)` divides it by
-      `n - 1`. The usual convention divides by `n` for a whole population and by `n - 1` for a
-      sample that estimates a population's variance.
+      members, used to estimate that group. The usual convention divides the total of squared
+      deviations by `n`, the count, for a whole population, and by `n - 1` for a sample that
+      estimates a population's variance.
 
       Support picked 5 tickets at random from last month's thousands and logged each wait in
       minutes, to estimate the variance of every wait last month. Their squared deviations from
@@ -369,14 +372,16 @@ questions:
       Which value is the estimate?
     options:
       - id: sample
-        text: "10, from `statistics.variance`"
+        text: 10, dividing by 4
         explanation: >-
           The 5 waits stand in for thousands, so they are a sample, and the convention divides
           by 4: 40 / 4 is 10. The deviations are measured from the sample's own mean, and
           measuring from any other number would give these 5 values a larger total. So dividing
-          by `n` tends to come out too small for the whole month.
+          by `n` tends to come out too small for the whole month. Libraries pick different
+          defaults: `statistics.variance(xs)` and pandas' `Series.var()` give 10, while NumPy's
+          `np.var(xs)` gives 8.0.
       - id: population
-        text: "8, from `statistics.pvariance`"
+        text: 8, dividing by 5
         explanation: >-
           Dividing by `n` fits when `xs` holds every member of the group. These 5 waits are
           used to estimate thousands of others.
@@ -404,11 +409,11 @@ questions:
         prompt: What does taking the square root of a variance give?
         options:
           - id: sd
-            text: The standard deviation, in the same units as the values
+            text: The standard deviation
           - id: sample-variance
             text: The sample variance
           - id: mean
-            text: The mean
+            text: The mean of the values
         correct: sd
         explanation: >-
           A variance is in squared units, minutes squared here. Its square root, the standard
@@ -491,11 +496,11 @@ questions:
         prompt: For an even count, which values does the median average?
         options:
           - id: middle-two
-            text: Only the two middle values once sorted
+            text: The two middle values once sorted
           - id: every
-            text: Every value
+            text: Every value in the sorted list
           - id: extremes
-            text: The smallest and the largest
+            text: The smallest and the largest values
         correct: middle-two
         explanation: >-
           The mean uses every value. The median uses only the middle of sorted order, which is
@@ -515,7 +520,9 @@ questions:
     prompt: >-
       Quartiles cut sorted data into four parts. Here, Q1 is the median of the lower half and Q3
       is the median of the upper half. With an odd count, the overall median is left out of
-      both halves. Tap Q1 in `s`.
+      both halves. Tools such as NumPy and pandas interpolate between values by default and can
+      give a different quartile, so this path always uses the median of each half. Tap Q1 in
+      `s`.
     code: |
       times = [17, 5, 24, 10, 3, 29, 14, 22, 8, 19, 11]
       s = sorted(times)

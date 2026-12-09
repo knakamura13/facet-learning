@@ -30,11 +30,12 @@ questions:
         explanation: >-
           That averages 27 and 22, the middle pair in the order the times were logged. The
           median reads the middle of sorted order, where the pair is 25 and 27.
-      - id: swapped
-        text: Mean 26, median 39.5
+      - id: drop-outlier
+        text: Mean 39.5, median 25
         explanation: >-
-          The two are swapped. The mean adds every value, so the 140 drags it up to 39.5. The
-          median stays among the typical times, at 26.
+          25 is the median of the seven times left once the 140 is dropped, and also the 4th
+          sorted value alone. The median keeps all eight values and averages the middle pair,
+          25 and 27, which gives 26.
     correct: right
     followUps:
       one-middle:
@@ -63,64 +64,64 @@ questions:
         explanation: >-
           The middle of the data means the middle once sorted. The middle positions of an
           unsorted list can hold any values.
-      swapped:
-        prompt: Which of the two does the 140 pull far from the typical times?
+      drop-outlier:
+        prompt: Does the median leave the 140 out before it finds the middle?
         options:
-          - id: mean
-            text: The mean, since it adds every value
-          - id: median
-            text: The median, since 140 is far from the middle
-          - id: both
-            text: Both, by the same amount
-        correct: mean
+          - id: keeps
+            text: No, it sorts all eight values
+          - id: drops
+            text: Yes, it drops the far-off value
+          - id: even
+            text: Only when the count is even
+        correct: keeps
         explanation: >-
-          140 only sits at the end of the sorted order, so the median ignores how big it is.
-          The mean grows with it.
+          The median drops nothing. It resists the 140 because the 140 sorts to the end, away
+          from the middle pair, not because it is left out.
 
   - id: checkpoint-sample-sd
     prompt: |-
-      A dispatcher picks 4 drivers at random from a fleet of 300 and logs each one's deliveries
-      for a day, to estimate the standard deviation for the whole fleet. Answers are rounded to
-      two decimal places.
+      A coffee chain runs 120 shops. On Friday morning an area manager counts the queue at 4 of
+      them. Head office wants the standard deviation of Friday's morning queues across all 120
+      shops. Answers are rounded to two decimal places.
 
       ```python
-      xs = [8, 12, 15, 9]
+      queues = [11, 4, 9, 8]
       ```
 
-      Which value is the estimate?
+      Which value is the usual estimate?
     options:
       - id: right
-        text: "3.16"
+        text: "2.94"
         explanation: >-
-          The mean is 11, and the squared deviations 9, 1, 16 and 4 total 30. The 4 drivers
-          are a sample, so the variance divides by 3, which gives 10. The standard deviation is
-          its square root, about 3.16.
+          The mean is 8, and the squared deviations 9, 16, 1 and 0 total 26. The 4 shops stand
+          in for 120, so they are a sample, and the variance divides by 3, which gives about
+          8.67. The standard deviation is its square root, about 2.94.
       - id: by-n
-        text: "2.74"
+        text: "2.55"
         explanation: >-
-          That divides 30 by 4 before the square root. Dividing by `n` fits only when the 4
-          drivers are the whole group, and here they stand in for 300.
+          That divides 26 by 4 before the square root. Dividing by `n` fits only when the 4
+          counts cover every shop asked about, and head office asked about 120.
       - id: variance
-        text: "10"
+        text: "8.67"
         explanation: >-
-          10 is the sample variance, in deliveries squared. The standard deviation is its
-          square root.
+          8.67 is the sample variance, in people squared. The standard deviation is its square
+          root.
       - id: no-divide
-        text: "5.48"
+        text: "5.10"
         explanation: >-
-          That is the square root of 30, the total of squared deviations. The total is divided
+          That is the square root of 26, the total of squared deviations. The total is divided
           by a count before the square root.
     correct: right
     followUps:
       by-n:
-        prompt: The 4 drivers stand in for a fleet of 300. Which divisor does the usual convention use?
+        prompt: Head office asks about all 120 shops, and the manager counted 4. Which divisor fits?
         options:
           - id: n-minus-one
-            text: 3, one less than the count, since they are a sample
+            text: 3, since the 4 counts are a sample
           - id: n
-            text: 4, the count, since they are all the data on hand
-          - id: fleet
-            text: 300, the size of the fleet
+            text: 4, since the 4 counts are all the data on hand
+          - id: shops
+            text: 120, the number of shops
         correct: n-minus-one
         explanation: >-
           A sample that estimates a larger group divides by `n - 1`. Dividing by `n` tends to
@@ -129,24 +130,24 @@ questions:
         prompt: What turns a variance into a standard deviation?
         options:
           - id: root
-            text: Taking the square root of the variance
+            text: Taking its square root
           - id: divide
-            text: Dividing the variance by the count
+            text: Dividing it by the count
           - id: nothing
-            text: Nothing, the two are the same number
+            text: Nothing, they are the same number
         correct: root
         explanation: >-
-          The variance is in squared units. The square root puts the spread back in deliveries,
+          The variance is in squared units. The square root puts the spread back in people,
           the units of the data.
       no-divide:
-        prompt: What does the variance divide the total of 30 by here?
+        prompt: What does the variance divide the total of 26 by here?
         options:
           - id: three
-            text: 3, one less than the count of drivers
+            text: 3, one less than the count of shops
           - id: none
             text: Nothing, the total is already the variance
           - id: four
-            text: 4, the count of drivers
+            text: 4, the count of shops
         correct: three
         explanation: >-
           The variance is an average of squared deviations, so the total is divided by a count.
@@ -206,7 +207,7 @@ questions:
         prompt: Which values set the IQR?
         options:
           - id: quartiles
-            text: Only Q1 and Q3, which the change does not reach
+            text: Only Q1 and Q3
           - id: every
             text: Every value, as with the SD
           - id: extremes
@@ -219,7 +220,7 @@ questions:
         prompt: Does the SD use the value that changed?
         options:
           - id: uses
-            text: Yes, every value's squared deviation goes into it
+            text: Yes, it squares every value's deviation
           - id: skips-max
             text: No, the SD leaves out the largest value
           - id: middle
@@ -281,7 +282,7 @@ questions:
         prompt: Where does the rule draw its limits?
         options:
           - id: fences
-            text: 1.5 times the IQR beyond Q1 and beyond Q3
+            text: 1.5 times the IQR past Q1 and Q3
           - id: quartiles
             text: At Q1 and Q3 themselves
           - id: extremes
@@ -340,19 +341,19 @@ questions:
       - id: lucky
         text: "`median([8, 5, 6, 2])`"
         explanation: >-
-          Sorted, the list is `[2, 5, 6, 8]`, with 5 and 6 in the middle. As given, 5 and 6 are
-          in the middle too, so the code returns 5.5, which is right by luck.
+          Sorted, the list is `[2, 5, 6, 8]`, so the middle pair is 5 then 6. As given, indices 1
+          and 2 hold that same pair, so the code returns 5.5, which is right by luck.
     correct: right
     followUps:
       sorted:
         prompt: When `xs` arrives already sorted, what does the missing sort cost?
         options:
           - id: nothing
-            text: Nothing, since the middle cells already hold the middle values
+            text: Nothing, its middle cells hold the median
           - id: even
-            text: The even case returns the wrong pair
+            text: The even case reads the wrong pair of cells
           - id: error
-            text: It raises an error
+            text: It raises an error on sorted input
         correct: nothing
         explanation: >-
           The bug shows only on input whose middle positions hold other values than sorted
@@ -361,11 +362,11 @@ questions:
         prompt: Is the middle position of `[9, 4, 1]` its median?
         options:
           - id: yes
-            text: Yes, reversing sorted order leaves the middle value in place
+            text: Yes, reversal keeps the middle in place
           - id: ascending
-            text: No, only an ascending list keeps it there
+            text: No, only ascending order keeps it there
           - id: nine
-            text: No, the median is 9
+            text: No, the median of these values is 9
         correct: yes
         explanation: >-
           Sorted, the values are 1, 4, 9, and 4 is the middle. In `[9, 4, 1]` it sits at
@@ -374,12 +375,13 @@ questions:
         prompt: Which values sit at indices 1 and 2 of `[8, 5, 6, 2]`?
         options:
           - id: same-pair
-            text: 5 and 6, the same pair that sorting would put in the middle
+            text: 5 and 6
           - id: first-pair
             text: 8 and 5
           - id: ends
-            text: 2 and 8
+            text: 6 and 2
         correct: same-pair
         explanation: >-
-          Only the two middle cells matter for an even count. Here they hold the right pair
-          even though the list is not sorted.
+          Index 0 holds 8, so indices 1 and 2 hold 5 and 6, the same pair sorting puts in the
+          middle. Only those two cells matter for an even count, so the unsorted list still
+          gives the right median.
