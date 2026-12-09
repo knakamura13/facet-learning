@@ -88,7 +88,7 @@ Only chapters 1 and 2 are in the repo so far (12 problems).
 | --- | --- | --- | --- |
 | cc_001 | Maze traversal | `reachability`, `traversal-layers` | partial |
 | cc_002 | Connected sinks in a pipe system (grid components) | `reachability`, `traversal-layers` | partial |
-| cc_003 | Missing integer | – | planned |
+| cc_003 | Missing integer | `hash-lookups`, `problem-solving-routine-review`, `hash-lookups-checkpoint` | done |
 | cc_004 | Monte Carlo statistics aggregation (data analysis task) | – | out of scope |
 | cc_005 | Xs and Os (three in a row) | – | out of scope |
 | cc_006 | Majority password detection | `hash-lookups`, `prefix-counts` | partial |

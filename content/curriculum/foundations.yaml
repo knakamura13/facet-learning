@@ -505,6 +505,12 @@ drills:
     skill: pick-counterexample
     variant: true
     note: Pick the empty test for a longest-run function that starts at 1.
+  - questionId: first-missing-max-review
+    disposition: keep
+    path: problem-solving-routine
+    skill: pick-counterexample
+    variant: true
+    note: 'Missing integer: pick the all-negative test that breaks `max(nums) + 1`, against a full run, a negative beside a full run, and a repeat.'
   - questionId: trace-repeat-pair-review
     disposition: keep
     path: problem-solving-routine

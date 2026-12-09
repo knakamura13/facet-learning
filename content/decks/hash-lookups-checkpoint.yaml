@@ -268,6 +268,80 @@ questions:
           Only the copies of 4 pass the start test. 5 and 6 never start walks, so all the
           repeated work here comes from the repeated 4s.
 
+  - id: checkpoint-first-missing-bound
+    heading: Why can it never go higher?
+    prompt: |-
+      `first_missing` returns the smallest positive whole number that is not in `nums`:
+
+      ```python
+      def first_missing(nums):
+          s = set(nums)
+          x = 1
+          while x in s:
+              x += 1
+          return x
+      ```
+
+      `nums` holds n integers, and they can be any size. The call never returns more than
+      n + 1, so the walk takes O(n) time on average. Why can it never return more than n + 1?
+    options:
+      - id: needs-each
+        text: To get past k, the walk needs 1 to k all in `nums`, k different values, so k ≤ n
+        explanation: >-
+          Returning k + 1 means the tests for 1, 2, ..., k all passed, so `nums` holds k
+          different values. It holds only n values, so k is at most n, and the walk runs at most
+          n + 1 tests of O(1) each on average.
+      - id: per-item
+        text: The `while` loop takes one step for each item of `nums`
+        explanation: How many steps does the walk take when `nums` holds no 1?
+      - id: cheap-tests
+        text: Each `x in s` test costs O(1) on average
+        explanation: That prices one test. What limits how many tests run?
+      - id: drops-large
+        text: Building the set leaves out values larger than n
+        explanation: Does `set(nums)` ever leave a value out?
+    correct: needs-each
+    followUps:
+      per-item:
+        prompt: How many times does `x += 1` run for `first_missing([6, 7, 8])`?
+        options:
+          - id: zero
+            text: Never, since 1 is not in the list
+          - id: three
+            text: Three times, once per item
+          - id: eight
+            text: Eight times, up to the largest value
+        correct: zero
+        explanation: >-
+          The first test asks for 1, which is missing, so the call returns 1 at once. The walk
+          takes one step per number from 1 that it finds, not one per item.
+      cheap-tests:
+        prompt: Each `x in s` test costs O(1) on average. What else decides the cost of the walk?
+        options:
+          - id: count
+            text: How many tests run before one comes out false
+          - id: size
+            text: How large the values in `nums` are
+          - id: order
+            text: The order of the values in `nums`
+        correct: count
+        explanation: >-
+          The walk costs the number of tests times the cost of each. The tests stop at the first
+          missing number, which is at most n + 1, so the count is what keeps the walk linear.
+      drops-large:
+        prompt: "`s = set([1, 40])`. Is 40 in `s`, and what does `first_missing([1, 40])` return?"
+        options:
+          - id: kept
+            text: 40 is in `s`, and the call returns 2
+          - id: dropped
+            text: 40 is not in `s`, and the call returns 2
+          - id: reaches
+            text: 40 is in `s`, and the call returns 41
+        correct: kept
+        explanation: >-
+          A set keeps every distinct value. The walk still returns 2, because it stops at the first
+          missing number and never climbs as high as 40.
+
   - id: checkpoint-gap-lookup
     heading: Which test belongs in the if?
     prompt: |-

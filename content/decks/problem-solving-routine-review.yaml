@@ -412,6 +412,84 @@ questions:
           The line sits after the `if`/`else`, at loop level, so it runs whichever branch was
           taken. A run that is still going at the end has already been counted.
 
+  - id: first-missing-max-review
+    heading: Which test exposes the bug?
+    prompt: |-
+      ```python
+      # Return the smallest positive whole number
+      # (1, 2, 3 and so on) that is not in nums.
+      # nums is not empty.
+      def first_missing(nums):
+          return max(nums) + 1
+      ```
+
+      Which test shows that this code is wrong?
+    options:
+      - id: all-negative
+        text: "`[-6, -3]`"
+        explanation: >-
+          The right answer is 1, since no positive number is in the list. The code returns
+          `-3 + 1`, which is -2, not even positive. A gap breaks it too: `[1, 3]` should give 2,
+          not 4.
+      - id: no-gap
+        text: "`[2, 3, 1]`"
+        explanation: >-
+          1, 2 and 3 are all present, so the right answer is 4, and `max + 1` is 4 as well. The
+          order of the values changes neither.
+      - id: with-negative
+        text: "`[-4, 1, 2]`"
+        explanation: >-
+          The right answer is 3, since 1 and 2 are present. The largest value is 2, so the code
+          also returns 3. The -4 changes neither answer.
+      - id: repeat
+        text: "`[1, 2, 2]`"
+        explanation: >-
+          The right answer is 3, and `max` is 2, so the code returns 3 as well. A second copy of
+          2 changes neither answer.
+    correct: all-negative
+    followUps:
+      no-gap:
+        prompt: On which kind of list does `max(nums) + 1` give the right answer?
+        options:
+          - id: full-run
+            text: One that holds every number from 1 up to its largest value, which is not negative
+          - id: sorted
+            text: One whose values are in sorted order
+          - id: no-copies
+            text: One with no repeated values
+        correct: full-run
+        explanation: >-
+          Then the first missing number is the one right after the largest, which is exactly
+          `max(nums) + 1`. A test exposes the code only by breaking that: a gap below the largest
+          value, or every value below 0.
+      with-negative:
+        prompt: Why does `[-4, 1, 2]` not expose the code?
+        options:
+          - id: positives-decide
+            text: Its largest value is 2, and 1 and 2 are both present, so both answers are 3
+          - id: max-skips
+            text: "`max` skips negative values"
+          - id: negatives-pass
+            text: Negative values never affect a function's answer
+        correct: positives-decide
+        explanation: >-
+          The -4 is not the largest value, so `max` still finds 2, and the right answer ignores
+          anything below 1. A list with a negative exposes the code only when it also has a gap,
+          as `[-4, 1, 3]` does, or when every value is negative.
+      repeat:
+        prompt: What does a second copy of 2 change in `[1, 2, 2]`?
+        options:
+          - id: nothing
+            text: Nothing, since both `max` and the right answer ignore copies
+          - id: max-grows
+            text: "`max` counts it, so the code returns 4"
+          - id: answer-grows
+            text: The right answer becomes 4, since 2 appears twice
+        correct: nothing
+        explanation: >-
+          `max([1, 2, 2])` is 2, and the right answer asks only which numbers are present. Copies
+          change neither, so a repeat cannot separate the two.
+
   - format: step-trace
     id: trace-repeat-pair-review
     heading: Trace the brute force
