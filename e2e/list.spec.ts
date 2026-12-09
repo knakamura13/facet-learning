@@ -58,18 +58,17 @@ test('opening puts focus on the search field with a mouse and keyboard, and not 
 	else await expect(field).toBeFocused();
 });
 
-test('announces each row\'s state, and the planned branch as not written yet', async ({ page }) => {
+test('announces each row\'s state, and a path not written yet as such', async ({ page }) => {
 	const dialog = await openList(page);
 	// A locked row is text, not a control.
 	await expect(dialog.getByText(named(LOCKED_CHECKPOINT, LOCKED_STATUS))).toBeVisible();
 	await expect(dialog.getByRole('link', { name: new RegExp(LOCKED_CHECKPOINT) })).toHaveCount(0);
 	await expect(dialog.getByRole('button', { name: new RegExp(LOCKED_CHECKPOINT) })).toHaveCount(0);
-	// The planned row is last, inert, and has no chevron.
-	const planned = dialog.getByText(named('Role-specific topics', 'not written yet'));
-	await expect(planned).toBeVisible();
-	await expect(dialog.getByRole('button', { name: /Role-specific/ })).toHaveCount(0);
-	await expect(dialog.getByRole('link', { name: /Role-specific/ })).toHaveCount(0);
-	expect(await dialog.locator('nav > ul > li').last().innerText()).toMatch(named('Role-specific topics', 'not written yet'));
+	// A path not written yet is inert, with no chevron, under its written branch.
+	await dialog.getByRole('button', { name: 'Role-specific topics' }).click();
+	await expect(dialog.getByText(named('AI engineering', 'not written yet'))).toBeVisible();
+	await expect(dialog.getByRole('button', { name: /AI engineering/ })).toHaveCount(0);
+	await expect(dialog.getByRole('link', { name: /AI engineering/ })).toHaveCount(0);
 });
 
 test('only actionable rows are controls: locked and planned rows hold nothing focusable', async ({ page }) => {
@@ -109,7 +108,7 @@ test('Tab visits the field, Close, then each actionable row in order, skipping l
 		'Sequences and search'
 	]);
 	expect(names.join('|')).not.toContain(LOCKED_CHECKPOINT);
-	expect(names.join('|')).not.toContain('Role-specific');
+	expect(names.join('|')).not.toContain('AI engineering');
 	// Focus stays inside the open view.
 	await expect.poll(() => dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
 });
@@ -172,9 +171,10 @@ test('searching "order" keeps matches and their ancestors, bolds the match and d
 	await field.fill('two-pointer edit');
 	await expect(dialog.getByText(named(LOCKED_CHECKPOINT, LOCKED_STATUS))).toBeVisible();
 	await expect(dialog.getByRole('link', { name: new RegExp(LOCKED_CHECKPOINT) })).toHaveCount(0);
-	// The planned branch matches nothing, so it is not in the results.
-	await field.fill('role');
-	await expect(dialog.getByText(/Role-specific topics/)).toHaveCount(0);
+	// A path not written yet is found, and stays inert.
+	await field.fill('engineering');
+	await expect(dialog.getByText(named('AI engineering', 'not written yet'))).toBeVisible();
+	await expect(dialog.getByRole('button', { name: /AI engineering/ })).toHaveCount(0);
 });
 
 test('no match shows one line, and the clear control brings the outline back', async ({ page }) => {
