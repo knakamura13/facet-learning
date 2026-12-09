@@ -33,6 +33,14 @@ const DECK_PREFIX = 'virtual:deck/';
 const isVirtual = (id: string) =>
 	id === INDEX || id === LOADERS || id === ALL || id === CURRICULUM || id === DEPTHS || id === EXAMS || id.startsWith(DECK_PREFIX);
 
+/**
+ * A data module as `JSON.parse` of a string. A browser reads a JSON string faster than the same data
+ * written as an object literal, and Review and practice load every deck before they plan.
+ */
+export function dataModule(name: string, value: unknown): string {
+	return `export const ${name} = JSON.parse(${JSON.stringify(JSON.stringify(value))});\n`;
+}
+
 function summarize(deck: Deck): DeckSummary {
 	return {
 		id: deck.id,
@@ -68,14 +76,14 @@ export function decksPlugin(contentDir = 'content/decks', curriculumContentDir =
 			if (name === CURRICULUM || name === DEPTHS || name === EXAMS) {
 				for (const file of curriculumFiles(curriculumDir)) this.addWatchFile(file);
 				const curriculum = loadCurriculum(curriculumDir, dir);
-				if (name === DEPTHS) return `export const depths = ${JSON.stringify(depthMap(curriculum))};\n`;
-				if (name === EXAMS) return `export const examItems = ${JSON.stringify(examItemKeys(curriculum))};\n`;
-				return `export const curriculum = ${JSON.stringify(curriculum)};\n`;
+				if (name === DEPTHS) return dataModule('depths', depthMap(curriculum));
+				if (name === EXAMS) return dataModule('examItems', examItemKeys(curriculum));
+				return dataModule('curriculum', curriculum);
 			}
 			for (const file of deckFiles(dir)) this.addWatchFile(file);
 
 			if (name === INDEX) {
-				return `export const decks = ${JSON.stringify(decks().map(summarize))};\n`;
+				return dataModule('decks', decks().map(summarize));
 			}
 			if (name === LOADERS) {
 				const entries = decks().map(
@@ -91,7 +99,7 @@ export function decksPlugin(contentDir = 'content/decks', curriculumContentDir =
 				return `${imports.join('\n')}\nexport const decks = [${list.join(', ')}];\n`;
 			}
 			const deck = decks().find((candidate) => DECK_PREFIX + candidate.id === name);
-			return deck ? `export const deck = ${JSON.stringify(deck)};\n` : undefined;
+			return deck ? dataModule('deck', deck) : undefined;
 		},
 		configureServer(server) {
 			server.watcher.add(dir);
