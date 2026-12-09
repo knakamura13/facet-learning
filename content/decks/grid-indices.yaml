@@ -150,6 +150,112 @@ questions:
       - index: 11
         explanation: '`11 // 4` is 2 and `11 % 4` is 3, so this is row 2, column 3, the last cell.'
 
+  - id: mark-then-zero
+    heading: What does this print?
+    workedExample: |-
+      Consider `grid = [[1, 0], [3, 4]]`. The first pass only marks: a 0 at `grid[r][c]` sets
+      `zero_row[r]` and `zero_col[c]` to `True`. The second pass writes 0 into every cell whose row
+      or column is marked.
+
+      1. The only 0 is `grid[0][1]`, in row 0 and column 1, so the first pass sets `zero_row[0]` and
+         `zero_col[1]`.
+      2. In the second pass, `grid[0][0]` and `grid[0][1]` are in row 0, and `grid[1][1]` is in
+         column 1, so all three become 0.
+      3. `grid[1][0]` is in row 1 and column 0, and neither is marked, so it keeps its 3. `grid`
+         ends as `[[0, 0], [3, 0]]`.
+    prompt: |-
+      `zero_out` sets the whole row and column of each 0 to 0. A 0 written during the scan would
+      look like an original one, so the first pass only marks rows and columns, and the second
+      writes. `[False] * rows` is a list of `rows` copies of `False`.
+
+      ```python
+      def zero_out(grid):
+          rows, cols = len(grid), len(grid[0])
+          zero_row = [False] * rows
+          zero_col = [False] * cols
+          for r in range(rows):
+              for c in range(cols):
+                  if grid[r][c] == 0:
+                      zero_row[r] = True
+                      zero_col[c] = True
+          for r in range(rows):
+              for c in range(cols):
+                  if zero_row[r] or zero_col[c]:
+                      grid[r][c] = 0
+
+      grid = [[4, 7, 2, 9], [5, 3, 0, 6], [8, 1, 7, 2]]
+      zero_out(grid)
+      print(grid)
+      ```
+
+      What does it print?
+    options:
+      - id: marked
+        text: "`[[4, 7, 0, 9], [0, 0, 0, 0], [8, 1, 0, 2]]`"
+        explanation: >-
+          The only 0 is `grid[1][2]`, so the first pass sets `zero_row[1]` and `zero_col[2]`. The
+          second pass zeros all of row 1, plus `grid[0][2]` and `grid[2][2]` in column 2, and
+          every other cell keeps its value.
+      - id: spread
+        text: "`[[4, 7, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]`"
+        explanation: >-
+          That is what writing during the scan gives: the zeros written into row 1 are read
+          later as if they were original, and they spread. Here the first pass changes no cell
+          of `grid`.
+      - id: row-only
+        text: "`[[4, 7, 2, 9], [0, 0, 0, 0], [8, 1, 7, 2]]`"
+        explanation: >-
+          That zeros the row of the 0 but not its column. The test `zero_row[r] or zero_col[c]`
+          also catches the cells above and below the 0.
+      - id: swapped
+        text: "`[[4, 0, 2, 9], [5, 0, 0, 6], [0, 0, 0, 0]]`"
+        explanation: >-
+          That zeros row 2 and column 1, which swaps the two indices of the 0. In `grid[1][2]`
+          the first index picks the row.
+    correct: marked
+    followUps:
+      spread:
+        prompt: While the first pass runs, how many cells of `grid` hold 0?
+        options:
+          - id: one
+            text: One, `grid[1][2]`, since that pass writes only to the two lists
+          - id: four
+            text: Four, once row 1 has been written
+          - id: six
+            text: Six, once row 1 and column 2 have been written
+        correct: one
+        explanation: >-
+          The first pass sets entries of `zero_row` and `zero_col` and leaves `grid` alone, so
+          every 0 it finds is an original. Only the second pass writes into `grid`, and it reads
+          the marks, not the cells.
+      row-only:
+        prompt: After `zero_col[2]` is set to `True`, which cells does the second pass zero for it?
+        options:
+          - id: column
+            text: Every cell in column 2, one in each row
+          - id: original
+            text: Only `grid[1][2]`, the original 0
+          - id: row-two
+            text: Every cell in row 2
+        correct: column
+        explanation: >-
+          The test is `zero_row[r] or zero_col[c]`, so a cell is zeroed when its row is marked or
+          its column is. With column 2 marked, `grid[0][2]`, `grid[1][2]` and `grid[2][2]` all
+          become 0.
+      swapped:
+        prompt: "`grid[1][2]` is 0. Which row and which column does the first pass mark?"
+        options:
+          - id: row-one
+            text: Row 1 and column 2
+          - id: row-two
+            text: Row 2 and column 1
+          - id: rows
+            text: Rows 1 and 2
+        correct: row-one
+        explanation: >-
+          A cell is named row first, then column, so `grid[1][2]` is in row 1 and column 2. The
+          first pass sets `zero_row[1]` and `zero_col[2]`.
+
   - id: transpose-swaps-back
     heading: What does this print?
     workedExample: |-

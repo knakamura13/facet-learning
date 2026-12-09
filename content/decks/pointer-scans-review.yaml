@@ -1046,3 +1046,92 @@ questions:
         explanation: >-
           Reversing the whole list brings the back to the front. The next two calls only put
           each part back in its own order.
+
+  - id: front-fill-review
+    heading: What does this print?
+    prompt: |-
+      `chars` holds a text in its first `n` cells, then two spare cells for each space. This
+      version replaces each space with `%20` in place, but it fills from the front:
+
+      ```python
+      def urlify_front(chars, n):
+          write = 0
+          for read in range(n):
+              if chars[read] == ' ':
+                  chars[write] = '%'
+                  chars[write + 1] = '2'
+                  chars[write + 2] = '0'
+                  write += 3
+              else:
+                  chars[write] = chars[read]
+                  write += 1
+
+      chars = ['b', 'e', ' ', 'o', 'k', '', '']
+      urlify_front(chars, 5)
+      print("".join(chars))
+      ```
+
+      What does it print?
+    options:
+      - id: overwritten
+        text: "`be%2020`"
+        explanation: >-
+          The space at index 2 writes `%`, `2` and `0` into indices 2, 3 and 4, over the `o` and
+          `k` that have not been read yet. The next passes read the `2` and the `0` from there and
+          copy them into indices 5 and 6. Filling from the back keeps `write` from passing `read`.
+      - id: intended
+        text: "`be%20ok`"
+        explanation: >-
+          That is the right answer to the task. By the time `read` reaches indices 3 and 4, the
+          space has already written over them.
+      - id: dropped
+        text: "`be%20`"
+        explanation: >-
+          The loop still runs for indices 3 and 4, and each pass copies whatever it reads into
+          the next cell, so the text keeps growing past `%20`.
+      - id: index-error
+        text: It raises `IndexError`
+        explanation: >-
+          `write` ends at 7, but the last cell written is index 6, which `chars` has. The spare
+          cells make room for every write.
+    correct: overwritten
+    followUps:
+      intended:
+        prompt: After the pass for the space, what do `chars[3]` and `chars[4]` hold?
+        options:
+          - id: two-zero
+            text: "`'2'` and `'0'`, written by that pass"
+          - id: o-k
+            text: "`'o'` and `'k'`, the letters still waiting to be read"
+          - id: empty
+            text: Empty strings, the spare cells
+        correct: two-zero
+        explanation: >-
+          `write` was 2 when the space was read, so the pass wrote into indices 2, 3 and 4. The
+          `o` and `k` were still unread there, and they are lost before `read` reaches them.
+      dropped:
+        prompt: On the pass with `read` at 3, what does the loop read and where does it write it?
+        options:
+          - id: copies-two
+            text: It reads the `2` written there and copies it into index 5
+          - id: skips
+            text: It skips the cell, because the space pass already wrote it
+          - id: stops
+            text: Nothing, the loop stops after the space
+        correct: copies-two
+        explanation: >-
+          `range(5)` runs `read` through every index up to 4, and the loop body copies whatever
+          `chars[read]` holds. After the space pass that is `2`, and then `0`.
+      index-error:
+        prompt: Which is the largest index this call writes into?
+        options:
+          - id: six
+            text: 6, the last cell of `chars`
+          - id: seven
+            text: 7, the final value of `write`
+          - id: four
+            text: 4, the end of the original text
+        correct: six
+        explanation: >-
+          The last write is `chars[write]` with `write` at 6. Only after it does `write` become 7,
+          and nothing is written there.

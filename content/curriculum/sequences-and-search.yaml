@@ -329,6 +329,11 @@ drills:
     path: pointer-scans
     skill: decide-to-write
     note: 'Sort colors: with the three rules stated, drag `low`, `mid` and `high` after a 2 is swapped into `high`, which leaves `mid` on the unread 0.'
+  - questionId: fill-from-back-drag
+    disposition: keep
+    path: pointer-scans
+    skill: decide-to-write
+    note: 'URLify: filling from the back, a space writes `%20` into three cells, so drag `write` back three and `read` back one, onto the same cell.'
   - questionId: trace-pairs-review
     disposition: keep
     path: pointer-scans
@@ -419,6 +424,12 @@ drills:
     skill: choose-moving-end
     variant: true
     note: 'Rotate by three reversals, each a scan from both ends that moves both ends after a swap. Predict the printed list.'
+  - questionId: front-fill-review
+    disposition: keep
+    path: pointer-scans
+    skill: decide-to-write
+    variant: true
+    note: 'URLify filled from the front: the `%20` for a space overwrites letters not yet read. Predict the printed text.'
   - questionId: checkpoint-unique-pairs
     disposition: exam
     path: pointer-scans
@@ -582,6 +593,11 @@ drills:
     path: grid-indices
     skill: read-row-and-column
     note: 'With `%` stated, tap the cell of a grid stored row by row that is row 2, column 1, using `(i // cols, i % cols)`.'
+  - questionId: mark-then-zero
+    disposition: keep
+    path: grid-indices
+    skill: read-row-and-column
+    note: 'Zero matrix: mark rows and columns in boolean lists first, then write. Predict the final grid against the spread, row-only and swapped grids.'
   - questionId: transpose-swaps-back
     disposition: keep
     path: grid-indices
@@ -619,6 +635,12 @@ drills:
     skill: read-row-and-column
     variant: true
     note: 'A column sum loops over `range(len(grid[0]))` on a grid with fewer rows than columns, so it raises `IndexError`.'
+  - questionId: zero-spread-review
+    disposition: keep
+    path: grid-indices
+    skill: read-row-and-column
+    variant: true
+    note: 'Zero matrix written during the scan: new zeros spread right and down. Predict the grid, where only the first cell survives.'
   - questionId: turn-corner-review
     disposition: keep
     path: grid-indices

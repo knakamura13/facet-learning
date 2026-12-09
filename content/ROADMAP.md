@@ -79,7 +79,7 @@ Only chapters 1 and 2 are in the repo so far (12 problems).
 
 | Source | Topic | Deck | Status |
 | --- | --- | --- | --- |
-| Chapter 1 | Arrays and strings (unique, permutation, URLify, palindrome permutation, one away, compression, rotate matrix, zero matrix, string rotation) | – | planned |
+| Chapter 1 | Arrays and strings (unique, permutation, URLify, palindrome permutation, one away, compression, rotate matrix, zero matrix, string rotation) | `hash-lookups`, `pointer-scans`, `grid-indices`, `subsequence-tables`, `problem-solving-routine-checkpoint`, `arrays-and-strings`, `palindromes` | done |
 | Chapter 2 | Linked lists (remove duplicates, kth to last, delete middle node) | `link-rewrites`, `pointer-walks` | partial |
 
 ## `custom_challenges/`
