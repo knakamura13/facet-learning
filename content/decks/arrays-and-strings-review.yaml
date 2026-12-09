@@ -644,3 +644,79 @@ questions:
         explanation: >-
           Leaving out the stop runs the slice to the end, so the last character is included.
           `word[-3:-1]` would stop before it.
+
+  - id: rotation-length-review
+    heading: Which call does it get wrong?
+    prompt: |-
+      `b` is a rotation of `a` when `b` is `a[k:] + a[:k]` for some `k`: some letters move from
+      the front to the back. `t in s` is `True` when `t` appears inside `s` as a run of
+      neighboring letters. This check uses the fact that every rotation of `a` appears inside
+      `a + a`:
+
+      ```python
+      def is_rotation(a, b):
+          return b in a + a
+      ```
+
+      Which call returns a wrong answer?
+    options:
+      - id: shorter
+        text: '`is_rotation("tide", "de")`'
+        explanation: >-
+          `"de"` appears inside `"tidetide"`, so the call returns `True`. But a rotation keeps
+          every letter of `a`, so it is as long as `a`, and `"de"` is not. Testing
+          `len(a) == len(b)` before the `in` fixes it.
+      - id: reversed
+        text: '`is_rotation("tide", "edit")`'
+        explanation: >-
+          `"edit"` does not appear inside `"tidetide"`, so the call returns `False`, which is
+          right: reading `a` backwards is not a rotation.
+      - id: rotated
+        text: '`is_rotation("tide", "deti")`'
+        explanation: >-
+          `"deti"` starts at index 2 of `"tidetide"`, so the call returns `True`, which is right.
+      - id: same
+        text: '`is_rotation("tide", "tide")`'
+        explanation: >-
+          `"tide"` starts at index 0 of `"tidetide"`, so the call returns `True`, which is right.
+    correct: shorter
+    followUps:
+      reversed:
+        prompt: Which strings are rotations of `"tide"`?
+        options:
+          - id: four
+            text: '`"tide"`, `"idet"`, `"deti"` and `"etid"`'
+          - id: any-order
+            text: Every order of its letters, `"edit"` included
+          - id: backwards
+            text: Only `"edit"`, the letters read backwards
+        correct: four
+        explanation: >-
+          A rotation cuts `a` once and swaps the two parts, so the letters keep their order around
+          the loop. `"edit"` reverses that order, so it is not a rotation, and `False` is right.
+      rotated:
+        prompt: Which `k` makes `"tide"[k:] + "tide"[:k]` equal `"deti"`?
+        options:
+          - id: two
+            text: '`k = 2`'
+          - id: three
+            text: '`k = 3`'
+          - id: none
+            text: No `k` does, so it is not a rotation
+        correct: two
+        explanation: >-
+          `"tide"[2:]` is `"de"` and `"tide"[:2]` is `"ti"`, which join to `"deti"`. So it is a
+          rotation, and `True` is the right answer for it.
+      same:
+        prompt: Under the rule `b == a[k:] + a[:k]`, is `"tide"` a rotation of itself?
+        options:
+          - id: yes
+            text: Yes, with `k = 0` nothing moves
+          - id: no
+            text: No, a rotation must move at least one letter
+          - id: only-same
+            text: Only if all its letters are the same
+        correct: yes
+        explanation: >-
+          `a[0:]` is all of `a` and `a[:0]` is empty, so `k = 0` gives `a` back. The check is
+          right to return `True`.

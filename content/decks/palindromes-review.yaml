@@ -319,6 +319,80 @@ questions:
           A deletion helps only if it removes one of the two characters that differ. The middle
           `c` is neither.
 
+  - id: one-edit-two-review
+    heading: What does it return?
+    prompt: |-
+      `one_away(s, t)` returns `True` when inserting, deleting or replacing at most one
+      character turns one string into the other. It swaps the strings so `s` is the longer,
+      then scans with `i` on `s` and `j` on `t`. At the first mismatch it uses its one edit:
+      `i` moves past `s[i]`, and `j` moves too only when the lengths are equal. A second
+      mismatch returns `False`.
+
+      What does `one_away("stamp", "stomps")` return?
+    options:
+      - id: two-edits
+        text: "`False`, since it needs two edits"
+        explanation: >-
+          `s` is `"stomps"`. After `st`, `o` meets `a`, the first mismatch, and only `i` moves,
+          since `s` is longer. Then `m` meets the same `a`, a second mismatch, so the call
+          returns `False`. Turning `stamp` into `stomps` takes a replacement and an insertion.
+      - id: length-ok
+        text: "`True`, since the lengths differ by one"
+        explanation: >-
+          A length gap of one allows the call to go on, but the letters must still line up
+          once the extra one is skipped.
+      - id: replace-a
+        text: "`True`, by replacing the `a` with `o`"
+        explanation: >-
+          Replacing the `a` gives `stomp`, which is still one letter short of `stomps`. That
+          would be a second edit.
+      - id: length-fails
+        text: "`False`, since the lengths differ"
+        explanation: >-
+          Strings whose lengths differ by one can still be one edit apart, by an insertion. The
+          call returns `False` here for another reason.
+    correct: two-edits
+    followUps:
+      length-ok:
+        prompt: After `one_away` skips the `o` of `"stomps"`, which two characters does it compare next?
+        options:
+          - id: m-a
+            text: "`m` in `stomps` and `a` in `stamp`, which differ"
+          - id: m-m
+            text: "`m` in both, which match"
+          - id: p-p
+            text: "`p` in both, which match"
+        correct: m-a
+        explanation: >-
+          `j` waits on the `a` while `i` moves past the `o`, so the `m` meets that `a`. A
+          second mismatch means one edit is not enough, whatever the lengths.
+      replace-a:
+        prompt: "`stamp` with its `a` replaced by `o` is `stomp`. How far is that from `stomps`?"
+        options:
+          - id: one-more
+            text: One more edit, adding the final `s`
+          - id: equal
+            text: No edit, they are the same
+          - id: two-more
+            text: Two more edits
+        correct: one-more
+        explanation: >-
+          The replacement fixes the middle, and the extra `s` needs an insertion. That is two
+          edits in all, so `False` is right.
+      length-fails:
+        prompt: What does `one_away("stomp", "stomps")` return?
+        options:
+          - id: insert
+            text: "`True`, by adding the final `s`"
+          - id: gap
+            text: "`False`, since the lengths differ"
+          - id: replace
+            text: "`False`, since the last letters differ"
+        correct: insert
+        explanation: >-
+          The lengths differ by one, and every letter of `stomp` lines up with `stomps`, so one
+          insertion is enough. A length gap of one never makes the call fail by itself.
+
   - format: drag-pointers
     id: grow-even-review
     heading: How far does it grow?

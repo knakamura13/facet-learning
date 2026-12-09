@@ -631,3 +631,56 @@ questions:
         explanation: >-
           Strings can't be changed, so writing one character of a string fails. A list of
           characters is an ordinary list, and any one of its cells can be replaced.
+
+  - format: tap-cell
+    id: rotation-start-tap
+    heading: Where does it start?
+    workedExample: |-
+      Consider `a = "stop"` and its rotation `a[2:] + a[:2]`, which moves the first 2 letters to
+      the back. `+` joins two strings into a new one.
+
+      1. `a[2:]` is `"op"` and `a[:2]` is `"st"`, so the rotation is `"opst"`.
+      2. `a + a` is `"stopstop"`. Its letters from index 2 are `"op"`, the end of the first copy,
+         followed by `"st"`, the start of the second copy.
+      3. So `"opst"` appears in `"stopstop"` starting at index 2, the number of letters that
+         moved.
+    prompt: >-
+      A rotation of a string moves some letters from its front to its back, keeping their order:
+      `a[k:] + a[:k]` for some `k`. `+` joins two strings, so `a + a` holds two copies of `a`
+      in a row, and every rotation of `a` appears inside it, starting at index `k`. `b` is a
+      rotation of `a`. Tap the cell of `doubled` where the copy of `b` starts.
+    code: |
+      a = "melon"
+      b = "onmel"
+      doubled = a + a
+      print(b in doubled)
+    sequence:
+      kind: string
+      name: doubled
+      cells: [m, e, l, o, n, m, e, l, o, n]
+    correct: 3
+    explanation: >-
+      `b` is `a[3:] + a[:3]`: `"on"` followed by `"mel"`. In `doubled`, index 3 starts the `on`
+      at the end of the first copy, and the second copy supplies `mel`, so `doubled[3:8]` is
+      `"onmel"`.
+    misses:
+      - index: 0
+        explanation: '`doubled[0:5]` is `"melon"`, which is `a` itself. `b` starts with `o`.'
+      - index: 1
+        explanation: 'The five letters from index 1 are `"elonm"`. `b` starts with `o`.'
+      - index: 2
+        explanation: 'The five letters from index 2 are `"lonme"`, one cell too early.'
+      - index: 4
+        explanation: Index 4 holds `n`. `b` starts with the `o` just before it.
+      - index: 5
+        explanation: Index 5 starts the second copy of `a`, which reads `"melon"` again.
+      - index: 6
+        explanation: 'Only `"elon"` is left from index 6, and `b` starts with `o`.'
+      - index: 7
+        explanation: 'Only `"lon"` is left from index 7, too short to hold `b`.'
+      - index: 8
+        explanation: >-
+          Index 8 holds an `o`, but only `"on"` is left from there, so `b` cannot fit. The copy
+          of `b` starts at the `o` in the first copy of `a`.
+      - index: 9
+        explanation: Index 9 is the last `n`, with nothing after it to hold the rest of `b`.

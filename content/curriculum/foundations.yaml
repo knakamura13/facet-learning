@@ -179,6 +179,11 @@ drills:
     path: arrays-and-strings
     skill: slice-and-string
     note: '`list(s)` builds a separate list, so editing it and joining leaves the string unchanged.'
+  - questionId: rotation-start-tap
+    disposition: keep
+    path: arrays-and-strings
+    skill: slice-and-string
+    note: 'String rotation: with `a[k:] + a[:k]` stated, tap where `b` starts inside `a + a`, which is `k`.'
   - questionId: negative-index-review
     disposition: keep
     path: arrays-and-strings
@@ -251,6 +256,12 @@ drills:
     skill: slice-and-string
     variant: true
     note: Read a slice with a negative start and no stop.
+  - questionId: rotation-length-review
+    disposition: keep
+    path: arrays-and-strings
+    skill: slice-and-string
+    variant: true
+    note: '`b in a + a` alone accepts a shorter `b`, so a rotation check also needs `len(a) == len(b)`. Pick the call it gets wrong.'
   - questionId: checkpoint-reverse-range
     disposition: exam
     path: arrays-and-strings

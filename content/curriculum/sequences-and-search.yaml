@@ -485,6 +485,11 @@ drills:
     path: palindromes
     skill: allow-one-skip
     note: At the first pair that differs, name the two checks that leave out the left or the right character.
+  - questionId: one-edit-replace
+    disposition: keep
+    path: palindromes
+    skill: allow-one-skip
+    note: 'One away: a scan of two strings that allows one mismatch. Between equal lengths the mismatch is a replacement, so both indices move past it.'
   - questionId: grow-odd-center
     disposition: keep
     path: palindromes
@@ -524,6 +529,12 @@ drills:
     skill: allow-one-skip
     variant: true
     note: Both checks fail because each leaves a second pair that differs. Predict the result.
+  - questionId: one-edit-two-review
+    disposition: keep
+    path: palindromes
+    skill: allow-one-skip
+    variant: true
+    note: 'One away on lengths that differ by one: skipping the extra letter leaves a second mismatch, so the call returns `False`.'
   - questionId: grow-even-review
     disposition: keep
     path: palindromes
