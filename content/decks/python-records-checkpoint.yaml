@@ -1,0 +1,351 @@
+id: python-records-checkpoint
+title: Practical Python (checkpoint)
+description: Parse, total, rank and read nested records on new data, and find the call that breaks a suggested total.
+heading: What does this give?
+
+questions:
+  - id: checkpoint-parse-totals
+    heading: What does it print?
+    prompt: |-
+      Each line of a bakery log is a day, an item and a count.
+
+      ```python
+      lines = [
+          "monday,tea,3", "monday,cake,2",
+          "tuesday,tea,10", "tuesday,cake,1", "tuesday,tea,4",
+      ]
+      units = {}
+      for line in lines:
+          day, item, n = line.split(",")
+          units[item] = units.get(item, 0) + int(n)
+      print(units)
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`{'tea': 17, 'cake': 3}`"
+        explanation: >-
+          The key is `item`, the second field. tea's counts add to 3 + 10 + 4 = 17, and cake's
+          to 2 + 1 = 3.
+      - id: counts
+        text: "`{'tea': 3, 'cake': 2}`"
+        explanation: >-
+          Those are how many lines each item has. The loop adds `int(n)`, the count on each
+          line, not 1.
+      - id: by-day
+        text: "`{'monday': 5, 'tuesday': 15}`"
+        explanation: >-
+          That groups by `day`, the first field. Unpacking puts the second field in `item`, and
+          the code totals by `item`.
+      - id: last
+        text: "`{'tea': 4, 'cake': 1}`"
+        explanation: >-
+          Those are the last counts seen. `get` reads the stored total, so each line adds to
+          it.
+    correct: right
+    followUps:
+      counts:
+        prompt: 'On the line `"tuesday,tea,10"`, how much does the loop add to tea?'
+        options:
+          - id: ten
+            text: 10, the value of `int(n)`
+          - id: one
+            text: 1, one more line for tea
+          - id: joined
+            text: "`'10'`, joined onto the total as text"
+        correct: ten
+        explanation: >-
+          The line adds `int(n)`, the count each line records. Adding 1 instead would count
+          lines.
+      by-day:
+        prompt: '`day, item, n = "monday,tea,3".split(",")` runs. What is `item`?'
+        options:
+          - id: second
+            text: "`'tea'`, the second piece"
+          - id: first
+            text: "`'monday'`, the first piece"
+          - id: last
+            text: "`'3'`, the last piece"
+        correct: second
+        explanation: >-
+          Unpacking hands out the pieces in order. The dictionary is keyed by `item`, so the
+          days never become keys.
+      last:
+        prompt: '`units["tea"]` is 3, and the line `"tuesday,tea,10"` runs. What does `units["tea"]` hold after it?'
+        options:
+          - id: thirteen
+            text: "13"
+          - id: ten
+            text: "10"
+          - id: three
+            text: "3"
+        correct: thirteen
+        explanation: >-
+          `units.get("tea", 0)` reads the stored 3, and the line stores 3 + 10.
+
+  - id: checkpoint-rank-top-two
+    heading: What does it print?
+    prompt: |-
+      Each sale is a rep and an amount.
+
+      ```python
+      from collections import defaultdict
+
+      sales = [("ivy", 40), ("ole", 25), ("bao", 30), ("ole", 15), ("ivy", 5), ("bao", 15)]
+      totals = defaultdict(int)
+      for rep, amt in sales:
+          totals[rep] += amt
+      ranked = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+      print(ranked[:2])
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`[('ivy', 45), ('bao', 45)]`"
+        explanation: >-
+          ivy has 40 + 5 = 45, ole 25 + 15 = 40 and bao 30 + 15 = 45. ivy and bao tie, and the
+          stable sort keeps ivy, added first, ahead even with `reverse=True`.
+      - id: flipped
+        text: "`[('bao', 45), ('ivy', 45)]`"
+        explanation: >-
+          That puts bao ahead of ivy. The sort key is only the total, so the names are never
+          compared, and `reverse=True` keeps tied pairs in the order they were added.
+      - id: backwards
+        text: "`[('bao', 45), ('ole', 40)]`"
+        explanation: >-
+          That reverses the order the reps were added. `reverse=True` sorts from the largest
+          total down, so both 45s lead.
+      - id: three
+        text: "`[('ivy', 45), ('bao', 45), ('ole', 40)]`"
+        explanation: >-
+          `[:2]` stops before index 2, so it holds two pairs.
+    correct: right
+    followUps:
+      flipped:
+        prompt: ivy and bao both total 45, and ivy was added first. Where does `reverse=True` put them?
+        options:
+          - id: input
+            text: ivy first, since a tie keeps its input order
+          - id: flip
+            text: bao first, since `reverse=True` flips every order
+          - id: name
+            text: bao first, by name
+        correct: input
+        explanation: >-
+          `reverse=True` orders the sort keys from large to small and leaves tied pairs as they
+          came. Only a key that includes the name would order them by name.
+      backwards:
+        prompt: What does `reverse=True` reverse?
+        options:
+          - id: keys
+            text: The key order, so the largest total comes first
+          - id: input
+            text: The input order, so the last pair added comes first
+          - id: letters
+            text: The letters inside each name
+        correct: keys
+        explanation: >-
+          `sorted` still compares the totals. `reverse=True` only makes it put the largest
+          first.
+      three:
+        prompt: How many pairs does `ranked[:2]` hold?
+        options:
+          - id: two
+            text: 2, at indices 0 and 1
+          - id: three
+            text: 3, at indices 0, 1 and 2
+          - id: one
+            text: 1, at index 1
+        correct: two
+        explanation: >-
+          A slice stops before its stop index.
+
+  - id: checkpoint-nested-totals
+    heading: What does it print?
+    prompt: |-
+      An item with no `"qty"` counts as one unit.
+
+      ```python
+      data = {"orders": [
+          {"id": 1, "items": [{"sku": "mug", "qty": 2}, {"sku": "tee"}]},
+          {"id": 2},
+          {"id": 3, "items": [{"sku": "tee", "qty": 3}, {"sku": "mug", "qty": 1}]},
+      ]}
+      qty = {}
+      for order in data["orders"]:
+          for item in order.get("items", []):
+              sku = item["sku"]
+              qty[sku] = qty.get(sku, 0) + item.get("qty", 1)
+      print(qty)
+      ```
+
+      What does it print?
+    options:
+      - id: right
+        text: "`{'mug': 3, 'tee': 4}`"
+        explanation: >-
+          Order 2 has no items, so `get` gives an empty list and its inner loop runs no passes.
+          mug adds 2 + 1 = 3. The first tee has no qty and counts 1, so tee adds 1 + 3 = 4.
+      - id: missing-zero
+        text: "`{'mug': 3, 'tee': 3}`"
+        explanation: >-
+          That counts the tee with no qty as 0. `item.get("qty", 1)` returns its default, 1,
+          for the missing key.
+      - id: counts
+        text: "`{'mug': 2, 'tee': 2}`"
+        explanation: >-
+          Those count how many times each sku appears. The loop adds each item's quantity.
+      - id: raises
+        text: It raises `KeyError` at order 2
+        explanation: >-
+          Order 2 is read with `order.get("items", [])`, which returns the empty list for the
+          missing key. Only square brackets would raise.
+    correct: right
+    followUps:
+      missing-zero:
+        prompt: '`item = {"sku": "tee"}`. What is `item.get("qty", 1)`?'
+        options:
+          - id: one
+            text: 1, the default that was passed
+          - id: zero
+            text: 0, since the key is missing
+          - id: none
+            text: "`None`, since the key is missing"
+        correct: one
+        explanation: >-
+          A missing key gives whatever default is passed. Here the code passes 1, for an item
+          listed once.
+      counts:
+        prompt: What does each item add to its sku's total?
+        options:
+          - id: quantity
+            text: Its `"qty"`, or 1 when it has none
+          - id: one
+            text: 1 for every time its sku appears in an order
+          - id: position
+            text: Its position in the list
+        correct: quantity
+        explanation: >-
+          The loop adds `item.get("qty", 1)`, so an item with a quantity of 3 adds 3.
+      raises:
+        prompt: '`order = {"id": 2}`. How many passes does `for item in order.get("items", []):` run?'
+        options:
+          - id: zero
+            text: Zero, since the default is an empty list
+          - id: once
+            text: One, with `item` set to `None`
+          - id: error
+            text: It raises `KeyError` before the loop starts
+        correct: zero
+        explanation: >-
+          `get` returns the empty list, and a loop over an empty list runs no passes.
+
+  - format: tap-cell
+    id: checkpoint-string-ranking
+    heading: Tap the name it prints
+    prompt: >-
+      Each row is a name and a score. Tap the name that this code prints.
+    code: |
+      rows = ["ana,9", "bo,12", "cy,30", "di,4"]
+      pairs = [row.split(",") for row in rows]
+      ranked = sorted(pairs, key=lambda p: p[1], reverse=True)
+      print(ranked[1][0])
+    sequence:
+      kind: array
+      name: names
+      cells: [ana, bo, cy, di]
+    correct: 3
+    explanation: >-
+      `split` leaves each score a string, so the key compares `'9'`, `'12'`, `'30'` and `'4'`
+      one character at a time. From high to low that is `'9'`, `'4'`, `'30'`, `'12'`, so index
+      1 holds di.
+    misses:
+      - index: 0
+        explanation: ana's `'9'` has the highest first character, so ana lands at index 0.
+      - index: 1
+        explanation: >-
+          As numbers, 12 would come second, after 30. But the scores are strings, and `'12'`
+          starts with the lowest character, `'1'`, so bo lands last.
+      - index: 2
+        explanation: >-
+          As numbers, 30 would lead. As strings, `'30'` starts with `'3'`, below `'9'` and
+          `'4'`, so cy lands at index 2.
+
+  - id: checkpoint-debug-keeps-first
+    heading: Which call does it fail on?
+    prompt: |-
+      A suggested solution should total each name's amounts.
+
+      ```python
+      def totals_by_name(lines):
+          totals = {}
+          for line in lines:
+              name, amt = line.split(",")
+              totals[name] = totals.get(name, int(amt))
+          return totals
+      ```
+
+      For which call does it return a wrong total?
+    options:
+      - id: right
+        text: '`totals_by_name(["al,4", "bo,1", "al,2"])`'
+        explanation: >-
+          al's first amount, 4, is stored. On the third line al is already a key, so `get`
+          returns the stored 4 and ignores its default, and nothing adds the 2. al gets 4 where
+          the total is 6.
+      - id: zero-repeat
+        text: '`totals_by_name(["bo,3", "al,40", "bo,0"])`'
+        explanation: >-
+          bo repeats, but its later amount is 0. The stored 3 stays, and 3 is bo's real total,
+          3 + 0.
+      - id: no-repeat
+        text: '`totals_by_name(["al,5", "bo,2"])`'
+        explanation: >-
+          No name repeats, so each name's first amount is its whole total, and the result is
+          right.
+      - id: one-line
+        text: '`totals_by_name(["al,7"])`'
+        explanation: >-
+          One line gives al one amount, so keeping the first amount is right.
+    correct: right
+    followUps:
+      zero-repeat:
+        prompt: 'For `["bo,3", "al,40", "bo,0"]`, what does the function return for bo, and what is bo''s total?'
+        options:
+          - id: same
+            text: 3 and 3, so the result for bo is right
+          - id: replaced
+            text: 0 and 3, since the later amount replaces the first
+          - id: swapped
+            text: 3 and 0, since the later amount is the total
+        correct: same
+        explanation: >-
+          The line keeps a name's first amount and never adds. That goes wrong only when a later
+          amount for the same name is not 0.
+      no-repeat:
+        prompt: When does keeping only a name's first amount give a wrong total?
+        options:
+          - id: later
+            text: When a name repeats with a later amount that is not 0
+          - id: two-names
+            text: Whenever the lines hold two different names or more, in any order
+          - id: nonzero
+            text: Whenever any amount is not 0
+        correct: later
+        explanation: >-
+          With no repeat, the first amount is the whole total. The bug shows only when a later
+          amount for the same name is lost.
+      one-line:
+        prompt: With one line, how many amounts does its name have?
+        options:
+          - id: one
+            text: One, so its first amount is its total
+          - id: two
+            text: Two, the amount stored and the default passed to `get`
+          - id: zero
+            text: Zero, since `get` finds no key
+        correct: one
+        explanation: >-
+          A single line gives its name one amount, so keeping the first amount is right.

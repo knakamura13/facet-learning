@@ -64,7 +64,8 @@ const PATH_TITLES = [
 	'Dynamic programming: two strings',
 	'DP: saving space',
 	'Method selection',
-	'Statistics: describing data'
+	'Statistics: describing data',
+	'Practical Python'
 ];
 
 const ARRAYS_AND_STRINGS_DECKS = new Set(['arrays-and-strings', 'arrays-and-strings-review', 'arrays-and-strings-checkpoint']);
@@ -109,7 +110,7 @@ describe('shipped curriculum', () => {
 	const decks = loadDecks('content/decks');
 	const paths = curriculum.branches.flatMap((item) => item.paths);
 
-	it('lists the 52 skill paths in plan order', () => {
+	it('lists the 53 skill paths in plan order', () => {
 		expect(paths.map((item) => item.title)).toEqual(PATH_TITLES);
 	});
 
@@ -126,7 +127,7 @@ describe('shipped curriculum', () => {
 
 	it('gives every checkpoint the skills that lead into it, including a converging path', () => {
 		const byId = new Map(paths.map((item) => [item.id, item]));
-		expect(paths.flatMap((item) => item.checkpoints)).toHaveLength(53);
+		expect(paths.flatMap((item) => item.checkpoints)).toHaveLength(54);
 		for (const item of paths) {
 			const skillIds = new Set(item.skills.map((skill) => skill.id));
 			for (const skill of item.skills) expect(skillIds.has(skill.id)).toBe(true);

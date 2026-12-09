@@ -31,10 +31,10 @@ Where every topic in the `py-coding-challenges` repo stands as a deck. The order
 | Phase 2, 11 | Graphs: topological sort, union-find, Dijkstra | `dependency-order`, `connectivity`, `weighted-paths` | done |
 | Phase 2, 12 | Recursion and backtracking | `recursive-calls`, `search-state`, `enumerating-choices` | done |
 | Phase 2, 13 | Two-dimensional DP and greedy | `grid-tables`, `subsequence-tables`, `dp-storage`, `greedy-choices` | done |
-| Phase 3 | Python practical coding (LRU cache, rate limiter, aggregation, asyncio) | – | planned |
+| Phase 3 | Python practical coding (LRU cache, rate limiter, aggregation, asyncio) | `python-records`, `python-records-review`, `python-records-checkpoint` | partial |
 | Phase 3 | AI-role topics (ML fundamentals, embeddings, LLM system design) | – | planned |
 
-Topic 3 is partial because the deck covers grids. Graph traversal on adjacency lists (cloning, cycle detection) comes with topic 11.
+Topic 3 is partial because the deck covers grids. Graph traversal on adjacency lists (cloning, cycle detection) comes with topic 11. Python practical coding is partial because the Practical Python path covers aggregation (splitting records, totaling and ranking by key, nested JSON). The LRU cache, the rate limiter and asyncio have no deck yet.
 
 ## Decks that are not one curriculum topic
 
@@ -264,3 +264,6 @@ New decks written for a skill path in the mastery tree. Each path splits into te
 | Role-specific #9 | Statistics: describing data (teaching levels) | `describing-data` | done |
 | Role-specific #9 | Statistics: describing data (review variants) | `describing-data-review` | done |
 | Role-specific #9 | Statistics: describing data (checkpoint) | `describing-data-checkpoint` | done |
+| Role-specific #9 | Practical Python (teaching levels) | `python-records` | in review |
+| Role-specific #9 | Practical Python (review variants) | `python-records-review` | in review |
+| Role-specific #9 | Practical Python (checkpoint) | `python-records-checkpoint` | in review |
