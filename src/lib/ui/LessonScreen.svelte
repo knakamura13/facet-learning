@@ -46,6 +46,7 @@
 	import Sheet from './Sheet.svelte';
 	import StepTrace from './StepTrace.svelte';
 	import { applyBranch, type BranchId } from './branch';
+	import { hold } from './hold.ts';
 
 	let {
 		title,
@@ -160,10 +161,16 @@
 			live = false;
 		};
 	});
+	// Each question is a keyed card, and the old and new cards overlap while they slide, so these
+	// references use `hold` rather than `bind:this`.
 	let exampleLink: HTMLButtonElement | undefined = $state();
 	let heading: HTMLElement | undefined = $state();
 	let stepAsk: HTMLElement | undefined = $state();
 	let stepStrip: HTMLElement | undefined = $state();
+	const holdExampleLink = hold<HTMLButtonElement>((node) => (exampleLink = node));
+	const holdHeading = hold<HTMLElement>((node) => (heading = node));
+	const holdStepAsk = hold<HTMLElement>((node) => (stepAsk = node));
+	const holdStepStrip = hold<HTMLElement>((node) => (stepStrip = node));
 	let feedbackPanel: HTMLElement | undefined = $state();
 
 	// The landscape phone layout (static/layout.js): two columns that each scroll on their own.
@@ -205,6 +212,7 @@
 	// Landscape (#215): at each step the question column centers the highlighted code line, so the
 	// line a step is about is always beside the step. Only that column scrolls.
 	let askColumn: HTMLElement | undefined = $state();
+	const holdAskColumn = hold<HTMLElement>((node) => (askColumn = node));
 	$effect(() => {
 		const line = view?.trace?.line;
 		const column = askColumn;
@@ -312,27 +320,27 @@
 				<div class="content" in:slide={{ direction: 'in' }} out:slide={{ direction: 'out' }}>
 					<!-- The question, then the way to answer it. One column in portrait and on desktop; in
 					     landscape each is a column that scrolls on its own. -->
-					<div class="question-pane" bind:this={askColumn} {...pane('Question')}>
+					<div class="question-pane" {@attach holdAskColumn} {...pane('Question')}>
 					{#if view.stage === 'followUp'}
 						<p class="label">Follow-up</p>
 						<RecapCard title={view.heading ?? 'The question'} prompt={view.prompt} picked={view.mainPickText ?? ''} />
-						<h1 class="follow-up" tabindex="-1" bind:this={heading}>
+						<h1 class="follow-up" tabindex="-1" {@attach holdHeading}>
 							<Prose source={view.followUpPrompt ?? ''} />
 						</h1>
 					{:else}
 						{#if view.heading}
-							<h1 class="heading" tabindex="-1" bind:this={heading}>{view.heading}</h1>
+							<h1 class="heading" tabindex="-1" {@attach holdHeading}>{view.heading}</h1>
 						{:else}
 							<!-- Some decks have no heading: the prompt is the question. Screen readers still get a
 							     heading to land on, and the progress the screen shows only as segments. -->
-							<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>Question {view.position} of {view.total}</h1>
+							<h1 class="visually-hidden" tabindex="-1" {@attach holdHeading}>Question {view.position} of {view.total}</h1>
 						{/if}
 						<Prose source={view.prompt} />
 						{#if view.workedExample && workedExamples}
 							<!-- Lesson Round 2, Example 10: a line under the prompt opens the worked example. -->
 							<p class="help">
 								Need help?
-								<button type="button" class="example-link" bind:this={exampleLink} onclick={() => (exampleOpen = true)}>
+								<button type="button" class="example-link" {@attach holdExampleLink} onclick={() => (exampleOpen = true)}>
 									Walk through a worked example
 								</button>
 							</p>
@@ -352,8 +360,8 @@
 								checked={Boolean(view.verdict)}
 								{atOnce}
 								onselect={(id) => lesson.select(id, atOnce)}
-								bind:ask={stepAsk}
-								bind:strip={stepStrip}
+								ask={holdStepAsk}
+								strip={holdStepStrip}
 							/>
 						{/key}
 					{:else if view.format === 'drag-pointers' && view.board}
