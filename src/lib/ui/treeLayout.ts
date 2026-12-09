@@ -77,6 +77,8 @@ interface SourceBranch {
 
 interface SourcePath {
 	id: string;
+	/** A roadmap path with no drills yet, drawn but inert inside a written branch. */
+	planned?: boolean;
 	title: string;
 	after: readonly string[];
 	skills: readonly { id: string; title: string; line: string }[];
@@ -85,8 +87,9 @@ interface SourcePath {
 }
 
 /**
- * The branch on the roadmap with no drills yet (Phase 3 in `content/ROADMAP.md`). It takes its
- * sector so the tree keeps its approved shape, and is drawn but inert.
+ * The roadmap's Role-specific branch (Phase 3 in `content/ROADMAP.md`). Until its curriculum file
+ * exists it takes its sector as a whole planned branch, so the tree keeps its approved shape. Once the
+ * file exists, `withPlanned` keeps only the paths it does not write yet, drawn but inert.
  */
 export const PLANNED_BRANCH: SourceBranch = {
 	id: 'role-specific',
@@ -148,9 +151,16 @@ export const PREREQUISITE_BOW = 0.06;
 const polar = (angle: number, radius: number): Point => [Math.cos(angle) * radius, Math.sin(angle) * radius];
 const keyOf = (kind: TreeNodeKind, id: string) => `${kind}:${id}`;
 
-/** The source with the planned branch added, for the home tree. */
+/**
+ * The source with the roadmap's planned paths added, for the home tree. With no written Role-specific
+ * branch the whole planned branch is added. With one, its unwritten paths join it as planned paths.
+ */
 export function withPlanned(source: TreeSource): TreeSource {
-	return { branches: [...source.branches, PLANNED_BRANCH] };
+	const written = source.branches.find((branch) => branch.id === PLANNED_BRANCH.id);
+	if (!written) return { branches: [...source.branches, PLANNED_BRANCH] };
+	const ids = new Set(written.paths.map((path) => path.id));
+	const rest = PLANNED_BRANCH.paths.filter((path) => !ids.has(path.id)).map((path) => ({ ...path, planned: true }));
+	return { branches: source.branches.map((branch) => (branch === written ? { ...branch, paths: [...branch.paths, ...rest] } : branch)) };
 }
 
 export function layoutTree(source: TreeSource): TreeLayout {
@@ -206,7 +216,7 @@ export function layoutTree(source: TreeSource): TreeLayout {
 				const angle = at + width / 2;
 				const radius = BRANCH_DISTANCE + depth * RING + (kids.length > 1 && index % 2 ? RING * STAGGER : 0);
 				const [x, y] = polar(angle, radius);
-				const node = add({ key: keyOf('path', path.id), kind: 'path', id: path.id, title: path.title, branchId: branch.id, pathId: path.id, x, y, dir: angle, planned });
+				const node = add({ key: keyOf('path', path.id), kind: 'path', id: path.id, title: path.title, branchId: branch.id, pathId: path.id, x, y, dir: angle, planned: planned || path.planned === true });
 				edges.push(link(parent, node, shared));
 				place(node.key, at, at + width, depth + 1);
 				at += width;

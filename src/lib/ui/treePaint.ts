@@ -171,7 +171,8 @@ function paintNode(g: CanvasRenderingContext2D, node: SceneNode, x: number, y: n
 				width: 2,
 				dash: planned ? [4, 3] : undefined
 			},
-			...branchIconShapes(node.node.id, x, y, r * 0.62, tone)
+			// A planned branch shows a plus, whatever icon its written form will have.
+			...branchIconShapes(planned ? 'planned' : node.node.id, x, y, r * 0.62, tone)
 		]);
 		return;
 	}

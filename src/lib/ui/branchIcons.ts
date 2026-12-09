@@ -88,7 +88,13 @@ export function branchIconShapes(id: string, x: number, y: number, u: number, co
 			});
 			return [fill(dots), stroke(links)];
 		}
-		// planned or unknown branches: a plus
+		// three bars rising from a baseline: data read for a role
+		case 'role-specific': {
+			const base = y + 0.6 * u;
+			const bars = ([-0.5, 0, 0.5] as const).flatMap((a, i) => line(x + a * u, base - 0.3 * u, x + a * u, base - (0.65 + 0.35 * i) * u));
+			return [stroke([...line(x - 0.85 * u, base, x + 0.85 * u, base), ...bars])];
+		}
+		// a planned branch, or an unknown one: a plus
 		default:
 			return [stroke([...line(x, y - 0.7 * u, x, y + 0.7 * u), ...line(x - 0.7 * u, y, x + 0.7 * u, y)])];
 	}

@@ -135,7 +135,11 @@
 	// A zoom out that stretches past the whole tree is still the whole tree, so the title holds.
 	const atHome = $derived(open === null && (isHome(camera, screen, covered) || camera.zoom < homeZoomNow - 1e-4));
 	const buttons = $derived(layout.nodes.filter((node) => (node.kind === 'branch' || node.kind === 'path') && !node.planned));
-	const planned = $derived(layout.nodes.find((node) => node.kind === 'branch' && node.planned) ?? null);
+	// Each piece of roadmap material with no drills yet is read once: a planned branch as a whole, or a
+	// planned path inside a written branch.
+	const planned = $derived(
+		layout.nodes.filter((node) => node.planned && (node.kind === 'branch' || (node.kind === 'path' && !layout.byKey.get(`branch:${node.branchId}`)?.planned)))
+	);
 	const tree = $derived(routes(layout));
 	const edgesByKey = $derived(new Map(layout.edges.map((edge) => [edgeKey(edge), edge])));
 	/** Steps out from the radar: a branch 1, its first paths 2, and so on; a skill one past its path. */
@@ -1453,10 +1457,18 @@
 				onblur={() => focusKey === node.key && (focusKey = null)}
 			></button>
 		{/each}
-		{#if planned}
-			{@const [x, y] = nodeAt(planned)}
-			<span class="planned" role="img" aria-label="{planned.title}, not written yet" style:transform="translate({x - 17}px, {y - 17}px)"></span>
-		{/if}
+		{#each planned as node (node.key)}
+			{@const [x, y] = nodeAt(node)}
+			{@const size = hitSize(node)}
+			<span
+				class="planned"
+				role="img"
+				aria-label="{node.title}, not written yet"
+				style:width="{size}px"
+				style:height="{size}px"
+				style:transform="translate({x - size / 2}px, {y - size / 2}px)"
+			></span>
+		{/each}
 	</div>
 
 	<!-- Labels keep out of the title only while it shows. -->
@@ -1634,11 +1646,6 @@
 		background: transparent;
 		cursor: pointer;
 		pointer-events: auto;
-	}
-
-	.planned {
-		width: 34px;
-		height: 34px;
 	}
 
 	.title {

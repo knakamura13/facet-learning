@@ -64,10 +64,33 @@ describe('skips (#210)', () => {
 });
 
 describe('buildOutline', () => {
-	it('lists the branches in curriculum order and ends with the inert Role-specific row', () => {
-		expect(outline.slice(0, -1).map((node) => node.id)).toEqual(curriculum.branches.map((branch) => branch.id));
-		const last = outline.at(-1)!;
-		expect(last).toMatchObject({ id: 'role-specific', title: 'Role-specific topics', action: 'none', status: 'not written yet', children: [] });
+	it('lists the branches in curriculum order, then the planned material', () => {
+		const written = curriculum.branches.some((branch) => branch.id === 'role-specific');
+		expect(outline.slice(0, written ? undefined : -1).map((node) => node.id)).toEqual(curriculum.branches.map((branch) => branch.id));
+		if (!written) expect(outline.at(-1)!).toMatchObject({ id: 'role-specific', title: 'Role-specific topics', action: 'none', status: 'not written yet', children: [] });
+		const rows = nodes(outline).filter((node) => node.status === 'not written yet');
+		expect(rows.length).toBeGreaterThan(0);
+		for (const row of rows) expect(row).toMatchObject({ action: 'none', href: null, pending: false, children: [] });
+	});
+
+	it('adds a written branch the paths it does not write yet, as inert rows, and no separate branch row', () => {
+		const planned = { id: 'foundations', title: 'Foundations later', paths: [{ id: 'arrays-and-strings', title: 'Arrays and strings' }, { id: 'future-path', title: 'Future path' }] };
+		const rows = buildOutline(project(), planned);
+		expect(rows.map((node) => node.id)).toEqual(curriculum.branches.map((branch) => branch.id));
+		const foundations = rows.find((node) => node.id === 'foundations')!;
+		expect(foundations.children.filter((node) => node.id === 'arrays-and-strings')).toHaveLength(1);
+		expect(foundations.children.at(-1)).toEqual({
+			key: 'path:future-path',
+			kind: 'path',
+			id: 'future-path',
+			title: 'Future path',
+			branchId: 'foundations',
+			action: 'none',
+			href: null,
+			status: 'not written yet',
+			pending: false,
+			children: []
+		});
 	});
 
 	it('gives every row a title, and only locked or planned rows no action', () => {
