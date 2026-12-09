@@ -6,6 +6,7 @@ Kyle chooses the model per task, and a model he names in his own message wins. O
 
 - Writing and reviewing deck content (lessons, drills, exams) and design work: Opus 5.5 High (`model: "opus"`, `effort: "high"`).
 - Read-only code reviewers: a model other than the one that wrote the change (`sonnet` when Opus wrote it).
+- Two independent passes of one brief (research, audits, second opinions): one `opus` and one `sonnet`, never two runs of the same model.
 - Mechanical work, such as collecting notes, status flips and mechanical edits: Sonnet or Haiku.
 - Never Fable.
 

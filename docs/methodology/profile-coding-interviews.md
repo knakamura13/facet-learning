@@ -4,17 +4,17 @@ The first filled [subject profile](subject-profile.md), written from the curricu
 
 ## 0. Viability
 
-Likely viable. Gates G1 to G6 pass: five branches off a Foundations hub with a few named cross-branch prerequisites and no cycle, a Python runtime as the oracle, each wrong option tied to a misconception, arrays and graphs drawn as text and cells. See the worked example in [`viability.md`](viability.md).
+Likely viable, and gates G1 to G6 pass. Five branches grow off a Foundations hub, with a few named cross-branch prerequisites and no cycle. A Python runtime is the oracle, each wrong option ties to a misconception, and arrays and graphs draw as text and cells. See the worked example in [`viability.md`](viability.md).
 
 ## 1. Audience and baseline
 
-- **Learner.** Someone preparing for coding interviews at general tech and non-tech companies. Top-tier and AI-lab-only material is tagged deep.
+- **Learner.** Someone preparing for coding interviews at general tech and non-tech companies (the owner's audience rule, #154). Material needed mainly for top-tier or AI-lab interviews is `deep`. Frequency is judged from company-tagged problem counts that leave out the five largest company lists, since those lists hold nearly everything.
 - **Baseline.** Reads basic Python: loops, functions, lists, dicts and sets, comprehensions and common built-ins. Anything past that is taught before a card uses it. Slicing, `//`, aliasing, Big-O and binary are all taught, not assumed. A card relying on an operator past the baseline states it in one clause.
 - **Target level.** The default depth is `interview`.
 
 ## 2. Scope source
 
-- **Source of truth.** A widely used interview-prep book's algorithm chapters plus current, dated evidence on what interviews ask (problem lists, hiring reports, candidate reports, and reporting on how AI tools changed interviews). Researched twice on different models and reconciled.
+- **Source of truth.** A widely used interview-prep book's algorithm chapters, used only as a topic checklist. Current, dated evidence on what interviews ask adds to it: problem lists, hiring reports, candidate reports, and reporting on how AI tools changed interviews. Researched by independent agents on different models and reconciled (#154).
 - **Weighting.** High, medium or low, each with cited evidence and a trend.
 - **Freshness.** Re-check when interview formats shift materially. The last full pass was November 2026.
 
@@ -41,19 +41,19 @@ Missing: entering a value, choosing among whole candidate states, and questions 
 
 ## 6. Depth axis
 
-`interview` (default), then `deep` (algorithms-course material). `DEPTHS` in `src/lib/content/curriculum.ts` orders them, so a level can be added. Items inherit their parent's depth and may only be deeper.
+`interview` (default, what general-company interviews ask), then `deep` (algorithms-course material and top-tier-only topics). `DEPTHS` in `src/lib/content/depth.ts` orders them, so a level can be added. Items inherit their parent's depth and can only go deeper. The learner picks a level in Settings and sees everything at or below it. Write the default level first. The build rules are in "Mapping a deck onto the tree" in `content/README.md`.
 
 ## 7. Structure
 
 - **Branches.** Foundations, Sequences and search, Data structures, Trees and graphs, Problem-solving patterns.
 - **Prerequisite shape.** A tree with cross-branch `after` edges, checked for cycles.
-- **Skippable primers.** Reading binary is the first. Others are listed per plan.
+- **Skippable primers.** Four primer skills and the whole Growth rates path. A test pins the list, and `content/README.md` names them.
 - **Path size.** 6 to 10 teaching cards, two to four skills on the main line, at least three drills per skill.
 
 ## 8. Review model
 
 - **Review cadence.** Attempts replayed in `(at, id)` order, counting only the first attempt per question per day (`src/lib/domain/srs.ts`).
-- **Checkpoint shape.** `EXAM_SIZE` is 5. A pool of 5 or fewer shows every item every sitting, which is why the pool-overlap rule exists. One debugging item per checkpoint.
+- **Checkpoint shape.** A sitting draws `EXAM_SIZE` items and passes with at most `EXAM_MAX_MISSES` first-try misses (`src/lib/domain/exam.ts`). A test requires every pool to hold at least one full sitting at every depth. A pool of exactly that size shows every item every sitting, which is why the pool-overlap rule exists. One debugging item per checkpoint deck (#154). It shows a near-miss of the path's own code and asks which line is wrong or which input fails.
 
 ## 9. Sourcing and legal
 
@@ -61,17 +61,19 @@ The repo is public. Wording is original. No text from books, courses or other ap
 
 ## 10. Writers and reviewers
 
-The owner sets the model per task. Content writers and reviewers are the strongest available model at high effort, each in a fresh context, and the reviewer is a different agent from the writer. Read-only code reviewers use a different model from the writer.
+Models follow `AGENTS.md`. Opus 5.5 High plans, writes and reviews content, each agent in a fresh context, and the reviewer is never the writer. The writers of one branch work in sequence in one worktree. Each writer commit gets its own reviewer and fixer ([pipeline](pipeline.md) steps 6 to 8). The oracle is CPython 3.12, so every snippet runs before its output appears in an explanation. The owner signs off on product calls and on checkpoint changes outside the standing calls.
 
 ## 11. Pieces coupled to this subject
 
-For the second-subject test (#169, step 4), these are what a new profile may break:
+For the second-subject test (#169, step 5), a new profile tests these pieces:
 
 | Piece | Where | Coupling |
 | --- | --- | --- |
 | `code` field on questions | `src/lib/content/schema.ts` | A code snippet is a first-class field. Languages could use it for sentences, with different meaning |
 | `sequence` with `kind: array` or `string` | `schema.ts` | One cell per value or character, at most 8 for drag and trace |
 | `pointers`, `markers`, `misses` by index | `schema.ts` | Assume positions in a sequence |
-| Depth levels | `src/lib/content/curriculum.ts` | Named for interviews |
+| Depth levels | `src/lib/content/depth.ts` | Named for interviews |
+| Branch names and hues | `design/tokens.json` | One entry per branch id |
+| Planned branch | `PLANNED_BRANCH` in `src/lib/ui/treeLayout.ts` | `role-specific` (Practical Python, Statistics, AI engineering) is drawn on the home tree as inert placeholders with no curriculum file. A real branch file for it replaces the placeholder |
 | Python as oracle | writer and reviewer briefs | Not available for languages or certifications |
 | Replay rule | `src/lib/domain/srs.ts` | Tuned for reasoning questions |

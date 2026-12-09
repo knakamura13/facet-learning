@@ -2,6 +2,8 @@
 
 A deck is one YAML file in `content/decks/`. The file name must equal the deck `id`. `pnpm dev`, `pnpm build`, and `pnpm test` all validate every deck and fail with the file and path of the first problem.
 
+This guide covers writing decks. To plan a new path, branch or subject, start with the [curriculum methodology](../docs/methodology/README.md).
+
 ## Question design
 
 ### Prompt and worked setup
