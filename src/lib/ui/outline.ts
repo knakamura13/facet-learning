@@ -8,7 +8,7 @@
 
 import { pathLocked as isPathLocked, type TreeView } from '#lib/domain/mastery.ts';
 import { PLANNED_BRANCH } from './treeLayout';
-import { checkpointNeeds, checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
+import { checkpointNeeds, checkpointNodeState, missedSkillHref, retestHref, retestSkills, skillLessonHref, skillNodeState, skillsOf } from './nodeStates';
 
 export type OutlineKind = 'branch' | 'path' | 'skill' | 'checkpoint';
 
@@ -51,8 +51,10 @@ export function buildOutline(tree: TreeView, planned: PlannedSource = PLANNED_BR
 			// A path whose prerequisite paths are not all cleared is locked, and so is everything in it.
 			const pathLocked = isPathLocked(path);
 			const retest = retestSkills(path);
-			const skills = [...path.main, ...path.forks.flatMap((fork) => fork.skills)].map((skill): OutlineNode => {
-				const href = skillLessonHref(skill);
+			const skills = skillsOf(path).map((skill): OutlineNode => {
+				// Missed reads as missed here too, and leads to the same Review, as in the path sheet (#207).
+				const missed = skillNodeState(skill, pathLocked, retest) === 'missed';
+				const href = missed ? missedSkillHref(skill, path) : skillLessonHref(skill);
 				const locked = pathLocked || skill.lockedBy.length > 0;
 				const open = !locked && href !== null;
 				return {
@@ -63,18 +65,17 @@ export function buildOutline(tree: TreeView, planned: PlannedSource = PLANNED_BR
 					branchId: branch.id,
 					action: open ? 'link' : 'none',
 					href: open ? href : null,
-					// Missed reads as missed here too, as on the tree and in the path sheet (#207).
-					status: skillNodeState(skill, pathLocked, retest) === 'missed' ? 'missed' : locked ? 'locked' : skill.status.toLowerCase(),
+					status: missed ? 'missed' : locked ? 'locked' : skill.status.toLowerCase(),
 					pending: open && skill.state !== 'mastered',
 					children: []
 				};
 			});
 			const checkpoints = path.checkpoints.map((checkpoint): OutlineNode => {
 				// A checkpoint with no exam item at the learner's level cannot be sat. One failed today
-				// leads to its review, since a retake counts only tomorrow (#207).
+				// leads to its review, since a retake counts only tomorrow (#207),
+				// even when a skill has lapsed since and the exam is locked again.
 				const open = !pathLocked && checkpoint.state !== 'locked' && checkpoint.sitting > 0;
 				const failed = checkpointNodeState(checkpoint, pathLocked) === 'failed';
-				const all = path.main.length + path.forks.reduce((sum, fork) => sum + fork.skills.length, 0);
 				// Sealed by skills on an open path: say what it still needs, as the path sheet's row does.
 				const needs = !pathLocked && checkpoint.state === 'locked' && checkpoint.sitting > 0 ? checkpointNeeds(checkpoint) : null;
 				return {
@@ -83,8 +84,8 @@ export function buildOutline(tree: TreeView, planned: PlannedSource = PLANNED_BR
 					id: checkpoint.id,
 					title: checkpoint.title,
 					branchId: branch.id,
-					action: open ? 'link' : 'none',
-					href: failed ? examReviewHref(checkpoint.id, checkpoint.retest.length === all ? [] : checkpoint.retest) : open ? `/exam/${checkpoint.id}` : null,
+					action: failed || open ? 'link' : 'none',
+					href: failed ? retestHref(checkpoint, path) : open ? `/exam/${checkpoint.id}` : null,
 					status: failed
 						? 'checkpoint, failed, retake tomorrow'
 						: `checkpoint, ${checkpoint.skipped && !pathLocked ? 'skipped' : checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}${needs ? `, ${needs.toLowerCase()}` : ''}`,
