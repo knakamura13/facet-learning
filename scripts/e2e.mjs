@@ -61,8 +61,8 @@ const args = process.argv.slice(2);
 if (!process.env.CI && isWholeRun(args)) await takeTurn();
 
 const child = spawn('playwright', ['test', ...args], { stdio: 'inherit' });
-// Ctrl+C reaches Playwright too. Stay until it has stopped its servers, so the next run does not start early.
-process.on('SIGINT', () => {});
-process.on('SIGTERM', () => child.kill('SIGTERM'));
+// Pass a stop on, and stay until Playwright has stopped its servers, so the next run does not start early.
+// Ctrl+C reaches Playwright directly as well. It ignores a second SIGINT within a second.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => child.kill(signal));
 const [code, signal] = await once(child, 'exit');
 process.exit(code ?? 128 + constants.signals[signal]);
