@@ -51,6 +51,54 @@ test('once an answer is saved it stays closed: on the next question and on the n
 	await expect(sheet(page)).toBeHidden();
 });
 
+test.describe('on a slow connection', () => {
+	/** Holds back the account check, which the example waits for, until the returned function is called. */
+	async function slowAccount(page: Page) {
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await page.route('**/api/me', async (route) => {
+			await held;
+			await route.continue();
+		});
+		return async () => {
+			const answered = page.waitForResponse('**/api/me');
+			release();
+			await answered;
+			await page.waitForTimeout(300);
+		};
+	}
+
+	test('an example the learner opened and closed does not open again', async ({ page }) => {
+		const finish = await slowAccount(page);
+		await page.goto(URL);
+		await exampleLink(page).click();
+		await sheet(page).getByRole('button', { name: 'Close' }).click();
+		await finish();
+		await expect(sheet(page)).toBeHidden();
+	});
+
+	test('the example never opens over the flag sheet', async ({ page }) => {
+		const finish = await slowAccount(page);
+		await page.goto(URL);
+		await page.getByRole('button', { name: 'More options' }).click();
+		await page.getByRole('menuitem', { name: 'Flag this question' }).click();
+		const note = page.getByRole('dialog', { name: 'Flag this question' }).getByRole('textbox');
+		await note.fill('The prompt');
+		await finish();
+		await expect(sheet(page)).toBeHidden();
+		await expect(note).toBeFocused();
+		await expect(note).toHaveValue('The prompt');
+	});
+
+	test('it still opens by itself when the learner has done nothing yet', async ({ page }) => {
+		const finish = await slowAccount(page);
+		await page.goto(URL);
+		await expect(exampleLink(page)).toBeVisible();
+		await finish();
+		await expect(sheet(page)).toBeVisible();
+	});
+});
+
 test('a deck without worked examples opens nothing', async ({ page }) => {
 	await page.goto(`/play/${cellsDeck.id}`);
 	await expect(page.locator('[aria-label^="Index "]').first()).toBeVisible();

@@ -150,17 +150,21 @@
 
 	let quitOpen = $state(false);
 	let exampleOpen = $state(false);
+	/** The learner opened the example from its link, so it no longer needs to open by itself. */
+	let exampleUsed = false;
 
 	// A signed-in device learns about answers made on another device only at its first sync. If the
 	// learner has not started by then, the lesson is planned again with them, since a deck plays its
 	// unanswered questions first. Likewise the first question's worked example opens by itself, once,
-	// only on a deck with no answers from any device. After that only the link opens it.
+	// only on a deck with no answers from any device. After that only the link opens it. On a slow
+	// connection the learner may have a dialog open by then: nothing opens over it, and the question it
+	// is about stays.
 	$effect(() => {
 		let live = true;
 		void firstSync().then(() => {
-			if (!live || !lesson.pristine) return;
+			if (!live || !lesson.pristine || document.querySelector('dialog[open]')) return;
 			if (source.outdated?.()) lesson.restart();
-			if (opensExample(view)) exampleOpen = true;
+			if (!exampleUsed && opensExample(view)) exampleOpen = true;
 		});
 		return () => {
 			live = false;
@@ -305,6 +309,11 @@
 		}
 	}
 
+	function openExample() {
+		exampleUsed = true;
+		exampleOpen = true;
+	}
+
 	function leave() {
 		void goto(resolve('/'));
 	}
@@ -368,7 +377,7 @@
 							<!-- Lesson Round 2, Example 10: a line under the prompt opens the worked example. -->
 							<p class="help">
 								Need help?
-								<button type="button" class="example-link" {@attach holdExampleLink} onclick={() => (exampleOpen = true)}>
+								<button type="button" class="example-link" {@attach holdExampleLink} onclick={openExample}>
 									Walk through a worked example
 								</button>
 							</p>
