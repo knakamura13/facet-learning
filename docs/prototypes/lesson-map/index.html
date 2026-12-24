@@ -18,7 +18,7 @@
 	--sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 	--ease: cubic-bezier(0.2, 0, 0, 1); --dur: 150ms;
-	--safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+	--safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -29,11 +29,11 @@ body {
 }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button:disabled { cursor: default; }
-code { font: 0.94em/1.4 var(--mono); background: var(--hover); border-radius: 4px; padding: 1px 5px; }
+code { font: 0.94em/1.4 var(--mono); background: var(--hover); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
 ul, ol { list-style: none; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 :focus { outline: none; }
-:focus-visible, .ring:focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .eyebrow { font-size: 14px; line-height: 20px; color: var(--soft); }
 .soft { color: var(--soft); }
@@ -68,12 +68,12 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 @media (pointer: coarse) { .option .key { display: none; } }
 
 /* screens */
-.screen { width: 100%; max-width: 640px; min-height: 100dvh; margin: 0 auto; padding: 0 calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l)); display: flex; flex-direction: column; }
+.screen { width: 100%; max-width: 640px; min-height: 100dvh; margin: 0 auto; padding: var(--safe-t) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l)); display: flex; flex-direction: column; }
 .bar { display: flex; align-items: center; gap: 12px; min-height: 52px; }
 
 /* map screen */
 #map { max-width: 640px; }
-#map .bar { justify-content: space-between; }
+#map .bar { justify-content: space-between; min-height: 64px; }
 #map h1 { font-size: 22px; line-height: 28px; }
 .next { background: var(--card); border: 1px solid var(--accent-line); border-radius: 12px; padding: 16px; display: grid; gap: 8px; }
 .next h2 { font-size: 18px; line-height: 24px; }
@@ -85,8 +85,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 .changed li + li { margin-top: 8px; }
 .changed b { display: block; font-weight: 600; font-size: 15px; }
 .views { display: flex; gap: 8px; margin: 12px 0 8px; }
-.trail { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; }
-.trail svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.trail { position: relative; }
+.trail ol { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 8px; }
+.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .node { position: relative; width: 100%; height: 100%; min-height: 64px; display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 12px; transition: background var(--dur) var(--ease); }
 .node:hover { background: var(--hover); }
 .node:active { background: var(--line); }
@@ -94,11 +95,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 .node[data-next] .glyph { box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--text); }
 .node .t { display: block; font-size: 15px; line-height: 19px; font-weight: 600; }
 .node .s { display: block; font-size: 13px; line-height: 18px; color: var(--soft); }
-.node[data-state='slipped'] .s:first-of-type { color: var(--rose); }
+.node[data-state='slipped'] .s { color: var(--rose); }
 .node[data-state='waits'] .t { color: var(--soft); }
-.tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 600; }
-.tag.go { background: var(--text); color: var(--page); }
-.tag.new { background: var(--line); color: var(--text); }
+.tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 600; background: var(--text); color: var(--page); }
 .node[data-changed] .glyph { animation: pulse 900ms var(--ease) 1; }
 @keyframes pulse { 0% { transform: scale(0.8); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
 .list > li, .kinds > li { padding: 14px 0; border-top: 1px solid var(--line); }
@@ -128,7 +127,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 .cells { display: flex; gap: var(--gap); }
 .cells div { width: var(--cell); height: 48px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); display: grid; place-items: center; font: 500 18px/1 var(--mono); transition: opacity var(--dur) var(--ease) 100ms, border-color var(--dur) var(--ease); }
 .cells .at { border-color: var(--accent); }
-.cells .out { opacity: 0.4; border-style: dashed; }
+.cells .out { opacity: 0.55; border-style: dashed; }
 .cells .pair { background: var(--accent-tint); border-color: var(--accent); border-width: 2px; }
 .idx { display: flex; gap: var(--gap); margin-top: 4px; }
 .idx span { width: var(--cell); text-align: center; font: 400 12px/16px var(--mono); color: var(--soft); }
@@ -186,7 +185,7 @@ dialog .primary { margin-top: 16px; }
 
 /* A phone on its side: the board on the left, its controls on the right, both in view. */
 @media (orientation: landscape) and (max-height: 540px) {
-	.screen { max-width: none; }
+	.screen, #map { max-width: none; }
 	#lesson { height: 100dvh; min-height: 0; padding-bottom: 0; }
 	.bar { min-height: 46px; }
 	.work { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; min-height: 0; }
@@ -195,11 +194,11 @@ dialog .primary { margin-top: 16px; }
 	.moves { margin-top: 0; }
 	.ask { gap: 8px; }
 	.follow { gap: 8px; }
-	.story { gap: 6px; margin-top: 6px; }
+	.story { gap: 8px; margin-top: 6px; }
 	#lesson[data-type='clues'] .work { grid-template-columns: 1fr 220px; }
 	#map .cols { display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
-	.trail { gap: 4px 8px; }
-	.node { min-height: 58px; padding: 6px 8px; }
+	.trail ol { gap: 16px 8px; }
+	.node { min-height: 56px; padding: 6px 8px; }
 	.views { margin-top: 0; }
 	#end { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px 24px; padding-top: 14px; }
 	#end h1, #end .stats { grid-column: 1; }
@@ -212,7 +211,7 @@ dialog .primary { margin-top: 16px; }
 	#map { max-width: 1040px; }
 	#map .cols { display: grid; grid-template-columns: 380px 1fr; gap: 48px; margin-top: 24px; }
 	.views { margin-top: 0; }
-	.trail { gap: 24px 16px; }
+	.trail ol { gap: 28px 16px; }
 	.stage { padding-top: 40px; }
 	.moves { margin-top: 8px; }
 	.ask { flex: none; }
@@ -241,7 +240,7 @@ const Core = (() => {
 	/* ---------- ideas: the name each follow-up gives to the belief behind a wrong pick ---------- */
 	const IDEAS = {
 		way: { name: 'Which way a move changes the sum', guide: 'Worked case: in `[1, 4, 9, 11]` the first sum is `1 + 11 = 12`. Stepping `l` onto the 4 gives 15. Stepping `r` onto the 9 gives 10.' },
-		out: { name: 'What a missed sum rules out', guide: 'Worked case: in `[1, 4, 9, 11]` with target 10, `1 + 11 = 12` is too large. The 11 is too large for every partner here. The 1 is not, and `1 + 9 = 10`.' },
+		out: { name: 'What a missed sum rules out', guide: 'Worked case: in `[2, 5, 8, 12]` with target 10, `2 + 12 = 14` is too large. The 12 is too large for every partner here. The 2 is not, and `2 + 8 = 10`.' },
 		stop: { name: 'When a scan can stop', guide: 'Worked case: in `[1, 4, 9, 11]` with target 13, the sums are 12, then 15, then `4 + 9 = 13`. The scan missed twice before it found the pair.' },
 		back: { name: 'Whether a dropped value comes back', guide: 'Worked case: in `[1, 4, 9, 11]` with target 10, `r` leaves the 11 after `1 + 11 = 12`. The other pairs with 11 add up to 15 and 20.' },
 		clue: { name: 'Which details decide the method', guide: 'Worked case: ask of each detail, "If this were different, would I search another way?" A list in no order: yes. A list on blue paper: no.' },
@@ -566,12 +565,14 @@ const Core = (() => {
 	const TWO = ['two', 'run', 'You stopped `l` on the last copy.'];
 
 	set('trace-scan', 'lesson', 'trace-scan', [outside('repeated-letters', 'arrays-and-strings', 'trace-scan', FIRST), outside('compare-neighbors', 'arrays-and-strings', 'trace-scan')], { outside: true });
-	set('trace-scan/look', 'look', 'trace-scan', [outside('adjacent-repeat-review', 'arrays-and-strings-review', 'trace-scan', FIRST)], { outside: true });
-	set('trace-scan/alone', 'alone', 'trace-scan', [outside('first-repeat-review', 'arrays-and-strings-review', 'trace-scan', FIRST)], { outside: true });
+	set('trace-scan/look-1', 'look', 'trace-scan', [outside('adjacent-repeat-review', 'arrays-and-strings-review', 'trace-scan', FIRST)], { outside: true });
+	set('trace-scan/look-2', 'look', 'trace-scan', [outside('first-repeat-review', 'arrays-and-strings-review', 'trace-scan', FIRST)], { outside: true });
+	set('trace-scan/alone', 'alone', 'trace-scan', [outside('checkpoint-reverse-range', 'arrays-and-strings-checkpoint', 'trace-scan')], { outside: true });
 	set('lesson', 'lesson', 'choose-moving-end', [...scanQuestions('scan-a'), ...storyQuestions('jars')]);
 	set('key', 'lesson', 'select-key-or-complement', [outside('missing-complement', 'hash-lookups', 'select-key-or-complement', FOUR)], { outside: true });
-	set('key/look', 'look', 'select-key-or-complement', [outside('one-below-review', 'hash-lookups-review', 'select-key-or-complement', FOUR)], { outside: true });
-	set('key/alone', 'alone', 'select-key-or-complement', [outside('complement-review', 'hash-lookups-review', 'select-key-or-complement', FOUR)], { outside: true });
+	set('key/look-1', 'look', 'select-key-or-complement', [outside('complement-review', 'hash-lookups-review', 'select-key-or-complement', FOUR)], { outside: true });
+	set('key/look-2', 'look', 'select-key-or-complement', [outside('one-below-review', 'hash-lookups-review', 'select-key-or-complement', FOUR)], { outside: true });
+	set('key/alone', 'alone', 'select-key-or-complement', [outside('checkpoint-gap-lookup', 'hash-lookups-checkpoint', 'select-key-or-complement')], { outside: true });
 	for (const name of ['alone-a', 'alone-b', 'alone-c']) set(name, 'alone', 'choose-moving-end', scanQuestions(name));
 	for (const name of ['look-1', 'look-2', 'look-3', 'look-4', 'look-5', 'look-6']) set(name, 'look', 'choose-moving-end', [moveQuestion(name, name, BOARDS[name].l, BOARDS[name].r, true)]);
 	for (const name of ['why-1', 'why-2']) set(name, 'look', 'choose-moving-end', [whyQuestion(name, name)]);
@@ -582,13 +583,15 @@ const Core = (() => {
 	}
 	for (const name of ['cost-1', 'cost-2', 'cost-3']) set(name, 'look', 'identify-decisive-constraint', [costQuestion(name, name, true)]);
 	set('distinct', 'lesson', 'preserve-distinct-indices', [outside('self-pair', 'pointer-scans', 'preserve-distinct-indices'), outside('equal-copies', 'pointer-scans', 'preserve-distinct-indices', NONE)], { outside: true });
-	set('distinct/look', 'look', 'preserve-distinct-indices', [outside('equal-copies-review', 'pointer-scans-review', 'preserve-distinct-indices', NONE)], { outside: true });
-	set('distinct/alone', 'alone', 'preserve-distinct-indices', [outside('self-pair-review', 'pointer-scans-review', 'preserve-distinct-indices', NONE)], { outside: true });
+	set('distinct/look-1', 'look', 'preserve-distinct-indices', [outside('equal-copies-review', 'pointer-scans-review', 'preserve-distinct-indices', NONE)], { outside: true });
+	set('distinct/look-2', 'look', 'preserve-distinct-indices', [outside('self-pair-review', 'pointer-scans-review', 'preserve-distinct-indices', NONE)], { outside: true });
+	set('distinct/alone', 'alone', 'preserve-distinct-indices', [outside('checkpoint-unique-pairs', 'pointer-scans-checkpoint', 'preserve-distinct-indices')], { outside: true });
 	set('repeats', 'lesson', 'handle-repeats', [outside('skip-run', 'pointer-scans', 'handle-repeats', TWO), outside('trace-distinct-pairs', 'pointer-scans', 'handle-repeats')], { outside: true });
-	set('repeats/look', 'look', 'handle-repeats', [outside('skip-right-run-review', 'pointer-scans-review', 'handle-repeats', TWO)], { outside: true });
-	set('repeats/alone', 'alone', 'handle-repeats', [outside('skip-both-runs-review', 'pointer-scans-review', 'handle-repeats', TWO)], { outside: true });
+	set('repeats/look-1', 'look', 'handle-repeats', [outside('skip-right-run-review', 'pointer-scans-review', 'handle-repeats', TWO)], { outside: true });
+	set('repeats/look-2', 'look', 'handle-repeats', [outside('skip-both-runs-review', 'pointer-scans-review', 'handle-repeats', TWO)], { outside: true });
+	set('repeats/alone', 'alone', 'handle-repeats', [outside('checkpoint-three-sum', 'pointer-scans-checkpoint', 'handle-repeats')], { outside: true });
 	set('mirrored', 'lesson', 'compare-mirrored-pair', [outside('mirrored-pair-third', 'palindromes', 'compare-mirrored-pair'), outside('first-mismatch-stops', 'palindromes', 'compare-mirrored-pair')], { outside: true });
-	set('mirrored/alone', 'alone', 'compare-mirrored-pair', [outside('exact-case-review', 'palindromes-review', 'compare-mirrored-pair')], { outside: true });
+	set('mirrored/alone', 'alone', 'compare-mirrored-pair', [outside('checkpoint-clean-digits', 'palindromes-checkpoint', 'compare-mirrored-pair')], { outside: true });
 
 	const setById = (id) => SETS.find((s) => s.id === id);
 	const skillById = (id) => SKILLS.find((s) => s.id === id);
@@ -660,8 +663,8 @@ const Core = (() => {
 			if (open.length) next = step(0, 'continue', open[0]);
 			else if (waiting.length) {
 				const w = waiting[0];
-				const looks = SETS.filter((s) => s.skill === k.id && s.mode === 'look' && guards(Q[s.questions[0]], w.slip) && !(Q[s.questions[0]].type === 'why' && w.slip === 'out'));
-				next = step(1 + w.at / 1e6, 'look', freshest(looks), { idea: w.idea, did: w.did, guided: w.misses > 1 });
+				const looks = SETS.filter((s) => s.skill === k.id && s.mode === 'look' && Q[s.questions[0]].input !== Q[w.question].input && guards(Q[s.questions[0]], w.slip) && !(Q[s.questions[0]].type === 'why' && w.slip === 'out'));
+				next = step(1 + w.at / 1e6, 'look', freshest(looks), { idea: w.idea, did: w.did, slip: w.slip, guided: w.misses > 1 });
 			} else if (state === 'started') next = step(2, 'alone', freshest(alone), { missed: mine.some((a) => !a.correct) });
 			else if (state === 'ready') next = step(3, 'start', SETS.find((s) => s.skill === k.id && s.mode === 'lesson') ?? freshest(alone));
 			if (next) steps.push(next);
@@ -696,7 +699,8 @@ const Core = (() => {
 	const stateLine = (s) => (s.state === 'slipped' || s.state === 'started' ? `${STATE[s.state]}, ${plural(s.left.length, 'step')} left` : STATE[s.state]);
 	const inputWord = (step) => (skillById(step.skill).id === 'identify-decisive-constraint' ? 'problem' : 'list');
 
-	function stepCopy(step) {
+	/** `brief` leaves out what the learner did, for a screen that already says it. */
+	function stepCopy(step, brief = false) {
 		if (!step) return { title: 'Everything here is solid', reason: 'Nothing slipped and nothing is waiting.', action: null };
 		const skill = skillById(step.skill);
 		const word = step.outside ? 'question' : inputWord(step);
@@ -704,7 +708,7 @@ const Core = (() => {
 		if (step.type === 'continue') return { title: `Carry on: ${lower(skill.title)}`, reason: `You left after ${step.done} of ${step.total} questions. Your answers are kept.`, action: `Carry on, ${step.total - step.done} left` };
 		if (step.type === 'look') {
 			const input = step.fresh ? `This is the same idea on a new ${word}.` : `This is the same idea on a ${word} you have seen, because the prototype has no new ones left.`;
-			return { title: `Second look: ${lower(IDEAS[step.idea].name)}`, reason: `${step.did} ${input}${step.guided ? ' You have missed it more than once, so a worked case comes first.' : ''}`, action: start };
+			return { title: `Second look: ${lower(IDEAS[step.idea].name)}`, reason: `${brief ? '' : `${step.did} `}${input}${step.guided ? ' You have missed it more than once, so a worked case comes first.' : ''}`, action: start };
 		}
 		if (step.type === 'alone') return { title: `On your own: ${lower(skill.title)}`, reason: `${step.missed ? 'What slipped is repaired.' : 'Every answer was right.'} One clean run on a ${step.fresh ? 'new ' : ''}${word}, with no help, makes this skill solid.`, action: start };
 		const names = skill.after.map((id) => skillById(id).title);
@@ -776,9 +780,11 @@ function h(tag, props = {}, ...children) {
 		else if (key === 'style') el.style.cssText = value;
 		else el.setAttribute(key, value === true ? '' : value);
 	}
-	el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+	el.append(...kids(children));
 	return el;
 }
+const kids = (children) => children.flat().filter((c) => c !== null && c !== undefined && c !== false);
+const fill = (id, ...children) => $(id).replaceChildren(...kids(children));
 function say(text) {
 	$('live').textContent = '';
 	setTimeout(() => ($('live').textContent = plain(text)), 60);
@@ -827,15 +833,15 @@ function glyph(state, hue) {
 }
 
 /* ---------- map screen ---------- */
-function showMap() {
+function showMap(arriving = false) {
 	sitting = null;
 	const now = Core.derive(log);
 	const diff = Core.changes(Core.derive(log.slice(0, seen)), now);
 	renderMap(now, diff);
 	show('map');
 	drawEdges();
-	focus($('go') ?? $('map-title'));
-	if (diff.length) say(`What changed. ${diff.map((c) => `${Core.skillById(c.id).title}: ${c.moved ? `was ${c.was}, now ${c.now}` : c.now}. ${c.why}`).join(' ')}`);
+	if (!arriving) focus($('go') ?? $('map-title'));
+	if (diff.length) say(`What changed. ${diff.map((c) => `${Core.skillById(c.id).title}. ${changeLine(c)} ${c.why}`).join(' ')}`);
 }
 
 function renderMap(now = Core.derive(log), diff = Core.changes(Core.derive(log.slice(0, seen)), now)) {
@@ -850,14 +856,14 @@ function renderMap(now = Core.derive(log), diff = Core.changes(Core.derive(log.s
 	const changed = diff.length > 0 && h('section', { class: 'changed', 'aria-labelledby': 'changed-title' },
 		h('h2', { id: 'changed-title' }, 'What changed'),
 		h('ul', {}, diff.map((c) => h('li', { style: `--hue: var(--${c.now === 'Slipped' ? 'rose' : Core.skillById(c.id).hue})` },
-			h('b', {}, `${Core.skillById(c.id).title}: ${c.moved ? `${c.was} to ${c.now}` : `still ${Core.lower(c.now)}`}`),
-			h('span', { class: 'soft', html: rich(c.why) }))))
+			h('b', {}, Core.skillById(c.id).title),
+			h('span', { class: 'soft', html: `${changeLine(c)}${now.next?.did === c.why ? '' : ` ${rich(c.why)}`}` }))))
 	);
 	const views = h('div', { class: 'views', role: 'group', 'aria-label': 'Show the map as' },
 		[['map', 'Map', 'Show the skills as a map'], ['list', 'List', 'Show the same map as text'], ['kinds', 'Thinking', 'Group your answers by kind of thinking']].map(([id, name, title]) =>
 			h('button', { class: 'quiet', 'data-view': id, 'aria-pressed': String(view === id), title, onclick: () => { view = id; renderMap(); drawEdges(); focus(document.querySelector(`[data-view="${id}"]`)); } }, name)));
 	const body = { map: () => trail(now, diff), list: () => textMap(now), kinds: () => thinking(now) }[view]();
-	$('map').replaceChildren(
+	fill('map', 
 		h('header', { class: 'bar' },
 			h('div', {}, h('h1', { id: 'map-title', tabindex: '-1' }, 'Your map'), h('p', { class: 'eyebrow' }, `${solid} of ${SKILLS.length} skills solid`)),
 			h('button', { class: 'quiet', title: 'Open the developer panel', onclick: openDev }, 'Developer')),
@@ -865,9 +871,10 @@ function renderMap(now = Core.derive(log), diff = Core.changes(Core.derive(log.s
 	);
 }
 
+const changeLine = (c) => (c.moved ? `Was ${Core.lower(c.was)}, now ${Core.lower(c.now)}.` : `Still ${Core.lower(c.now)}.`);
+
 function trail(now, diff) {
-	const list = h('ol', { class: 'trail', 'aria-label': 'Skills, in the order they build on each other' });
-	list.append(h('li', { role: 'presentation', style: 'position:absolute;inset:0;pointer-events:none', html: '<svg class="edges" aria-hidden="true"></svg>' }));
+	const list = h('ol', { 'aria-label': 'Skills, in the order they build on each other' });
 	for (const s of now.skills) {
 		const skill = Core.skillById(s.id);
 		const change = diff.find((c) => c.id === s.id);
@@ -878,30 +885,32 @@ function trail(now, diff) {
 				glyph(s.state, skill.hue),
 				h('span', {},
 					h('span', { class: 't' }, skill.title), h('span', { class: 'sr' }, '. '),
-					h('span', { class: 's' }, Core.stateLine(s)),
-					h('span', { class: 'sr' }, after.length ? `. Builds on ${Core.and(after)}.` : '.'),
-					isNext && h('span', { class: 'tag go' }, 'Next'), ' ',
-					change?.moved && h('span', { class: 'tag new' }, `Was ${Core.lower(change.was)}`)))));
+					h('span', { class: 's' }, change?.moved ? `${change.now}, was ${Core.lower(change.was)}` : Core.stateLine(s)),
+					h('span', { class: 'sr' }, after.length ? `. Builds on ${Core.and(after)}. ` : '. '),
+					isNext && h('span', { class: 'tag' }, 'Next')))));
 	}
-	return list;
+	const box = h('div', { class: 'trail', html: '<svg class="edges" aria-hidden="true"></svg>' });
+	box.append(list);
+	return box;
 }
 
 function drawEdges() {
 	const svg = document.querySelector('svg.edges');
 	if (!svg) return;
-	const box = svg.getBoundingClientRect();
 	const states = Object.fromEntries(Core.derive(log).skills.map((s) => [s.id, s.state]));
+	const gap = parseFloat(getComputedStyle(document.querySelector('.trail ol')).rowGap);
 	const at = (id) => {
-		const g = document.querySelector(`[data-id="${id}"] .glyph`).getBoundingClientRect();
-		return [g.left - box.left + 20, g.top - box.top + 20];
+		const node = document.querySelector(`[data-id="${id}"]`);
+		const mark = node.querySelector('.glyph');
+		return { x: node.offsetLeft + mark.offsetLeft + 20, y: node.offsetTop + mark.offsetTop + 20, top: node.offsetTop };
 	};
+	// Lines leave below a skill and turn in the gap above the next row, so they never cross a label.
 	svg.innerHTML = SKILLS.flatMap((s) => s.after.map((from) => {
-		const [x1, y1] = at(from), [x2, y2] = at(s.id);
-		const lit = states[from] === 'solid';
-		const bend = (y2 - y1) / 2;
-		const d = x1 === x2 ? `M${x1} ${y1 + 26}V${y2 - 26}` : `M${x1 + 26} ${y1}C${x1 + 26 + bend} ${y1} ${x2} ${y2 - 26 - bend} ${x2} ${y2 - 26}`;
-		return `<path d="${d}" fill="none" stroke="${lit ? `var(--${s.hue})` : 'var(--line-strong)'}" stroke-width="2" ${lit ? '' : 'stroke-dasharray="3 5"'} opacity="${lit ? 0.75 : 1}"/>`;
-	})).join('');
+		const a = at(from), b = at(s.id), lit = states[from] === 'solid';
+		const turn = b.top - gap / 2;
+		const d = a.x === b.x ? `M${a.x} ${a.y + 26}V${b.y - 26}` : `M${a.x} ${a.y + 26}V${turn - 8}Q${a.x} ${turn} ${a.x + 8} ${turn}H${b.x - 8}Q${b.x} ${turn} ${b.x} ${turn + 8}V${b.y - 26}`;
+		return { lit, path: `<path d="${d}" fill="none" stroke="${lit ? `var(--${s.hue})` : 'var(--line-strong)'}" stroke-width="2" ${lit ? 'opacity="0.75"' : 'stroke-dasharray="3 5"'}/>` };
+	})).sort((a, b) => a.lit - b.lit).map((e) => e.path).join('');
 }
 addEventListener('resize', drawEdges);
 
@@ -959,7 +968,7 @@ function openSkill(id) {
 	const s = Core.derive(log).skills.find((x) => x.id === id);
 	const skill = Core.skillById(id);
 	const copy = s.next && Core.stepCopy(s.next);
-	$('sheet').replaceChildren(
+	fill('sheet', 
 		h('header', {}, h('div', {}, h('p', { class: 'eyebrow' }, skill.path), h('h2', { id: 'sheet-title', tabindex: '-1', autofocus: true }, skill.title), h('p', { class: 'soft' }, Core.stateLine(s))), closeButton($('sheet'))),
 		h('p', { style: 'margin-top:8px' }, canLine(s)),
 		h('h3', {}, 'Why it reads this way'),
@@ -976,7 +985,7 @@ function openSkill(id) {
 function openOutside(step) {
 	const set = Core.setById(step.set);
 	const slip = set.questions.map((id) => [id, Object.keys(Q[id].followUps)[0]]).find(([, pick]) => pick);
-	const fill = (withSlip) => {
+	const answer = (withSlip) => {
 		for (const id of set.questions) {
 			const miss = withSlip && id === slip[0];
 			record(id, miss ? slip[1] : 'right', !miss, miss ? { pickedId: 'right', correct: true } : undefined);
@@ -984,13 +993,13 @@ function openOutside(step) {
 		$('sheet').close();
 		showMap();
 	};
-	$('sheet').replaceChildren(
+	fill('sheet', 
 		h('header', {}, h('div', {}, h('p', { class: 'eyebrow' }, 'Outside this prototype'), h('h2', { id: 'sheet-title', tabindex: '-1', autofocus: true }, Core.skillById(step.skill).title)), closeButton($('sheet'))),
 		h('p', { style: 'margin-top:8px' }, `In the app, ${Core.plural(step.total, 'question')} would open here. Only Choose which end moves and Identify the decisive constraint can be played.`),
 		h('p', { style: 'margin-top:8px' }, 'Fill in sample answers to see how the map reacts.'),
 		h('div', { class: 'row', style: 'margin-top:16px' },
-			h('button', { class: 'primary', style: 'margin:0', title: 'Add right answers to the attempt list', onclick: () => fill(false) }, 'All right'),
-			slip && h('button', { class: 'quiet', title: 'Add answers with one mistake to the attempt list', onclick: () => fill(true) }, 'One slip'))
+			h('button', { class: 'primary', style: 'margin:0', title: 'Add right answers to the attempt list', onclick: () => answer(false) }, 'All right'),
+			slip && h('button', { class: 'quiet', title: 'Add answers with one mistake to the attempt list', onclick: () => answer(true) }, 'One slip'))
 	);
 	$('sheet').showModal();
 }
@@ -1000,13 +1009,13 @@ function openDev() {
 	const fourth = Core.setById('alone-c');
 	const minutes = meter.started ? (meter.last - meter.started) / 60000 : 0;
 	const rows = [...log].reverse();
-	$('dev').replaceChildren(
+	fill('dev', 
 		h('header', {}, h('h2', { id: 'dev-title', tabindex: '-1', autofocus: true }, 'Developer'), closeButton($('dev'))),
 		h('p', { class: 'soft' }, 'The map is worked out from the attempt list below each time it is drawn. Nothing else is kept, and a reload clears it.'),
 		h('h3', {}, 'Load a sample list'),
 		h('div', { class: 'row' }, Object.entries(HISTORIES).map(([key, s]) => h('button', { class: 'quiet', 'data-load': key, title: `Replace the attempt list: ${Core.plural(s.entries.length, 'answer')}`, onclick: () => load(key) }, s.name))),
 		h('h3', {}, 'Next-day check'),
-		h('div', { class: 'row' }, h('button', { class: 'quiet', 'data-fourth': true, title: 'Play a fourth list with no help', onclick: () => { $('dev').close(); begin({ set: fourth.id, skill: fourth.skill, type: 'alone', total: 4, done: 0 }); } }, 'Play a list no lesson uses')),
+		h('div', { class: 'row' }, h('button', { class: 'quiet', 'data-fourth': true, title: 'Play a fourth list with no help, for the next-day result', onclick: () => { $('dev').close(); begin({ set: fourth.id, skill: fourth.skill, type: 'alone', total: 4, done: 0 }); } }, 'Play the fourth list')),
 		h('h3', {}, 'Numbers for the scoring guide, since this page loaded'),
 		h('dl', { class: 'nums', id: 'nums' }, [
 			['Words on screen before the first decision', meter.words ?? 'not yet'],
@@ -1037,7 +1046,7 @@ function begin(step) {
 		sitting.i = set.questions.findIndex((id) => count(id) < top);
 	}
 	const title = { lesson: 'Lesson', look: 'Second look', alone: 'On your own' }[set.mode];
-	$('lesson').replaceChildren(
+	fill('lesson', 
 		h('header', { class: 'bar' },
 			h('button', { class: 'quiet', id: 'leave', title: 'Leave and go back to the map', 'aria-label': 'Leave and go back to the map', onclick: () => { tap('moveOn'); showMap(); }, html: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' }),
 			h('span', { class: 'mode' }, title),
@@ -1116,9 +1125,9 @@ const keyed = (i, props, ...children) => h('button', { class: 'option', 'data-ke
 function askMove(q, same) {
 	if (same) return enableMoves(q); // the same board goes on, and focus stays where it is
 	const { target } = BOARDS[q.input];
-	$('stage').replaceChildren(...makeBoard(q.input));
+	fill('stage', ...makeBoard(q.input));
 	drawBoard(q.l, q.r);
-	$('ask').replaceChildren(
+	fill('ask', 
 		sitting.step.guided ? h('p', { class: 'guide', html: rich(guideFor()) }) : '',
 		h('div', { id: 'prompt', class: 'ring', tabindex: '-1' },
 			h('h2', {}, `Find two values that add up to ${target}.`),
@@ -1150,7 +1159,7 @@ function pickMove(pick) {
 			drawBoard(f.result.l, f.result.r, pick === 'stop' ? { label: 'The scan stopped here.' } : {});
 			return f.result.after;
 		}, 'Make the move again', () => {
-			$('stage').replaceChildren(...makeBoard(q.input));
+			fill('stage', ...makeBoard(q.input));
 			drawBoard(q.l, q.r);
 			askMove(q, false);
 		});
@@ -1166,7 +1175,7 @@ function pickMove(pick) {
 		say(`${fixed} ${moved} ${heard}`);
 		return advance();
 	}
-	$('ask').replaceChildren(explanation([`${q.right[0] === 'r' ? 'Too large, so the large end steps in.' : 'Too small, so the small end steps in.'} That is the move on a list you had not seen.`], 'Back to the map', advance, 'Right.'));
+	fill('ask', explanation([q.right[0] === 'r' ? 'The sum was too large, so the large end steps in, and only that end.' : 'The sum was too small, so the small end steps in, and only that end.'], 'Back to the map', advance, 'Right.'));
 	focus($('on'));
 	say(`${moved} ${heard}`);
 }
@@ -1186,7 +1195,7 @@ function explanation(lines, action, go, verdict) {
 
 function askWhy(q) {
 	if (board?.input !== q.input || !$('stage').contains(board.el)) {
-		$('stage').replaceChildren(...makeBoard(q.input));
+		fill('stage', ...makeBoard(q.input));
 		const low = BOARDS[q.input].list[0] === q.dropped;
 		drawBoard(low ? 1 : 0, BOARDS[q.input].list.length - (low ? 1 : 2));
 	}
@@ -1194,9 +1203,9 @@ function askWhy(q) {
 }
 
 function askChoice(q) {
-	if (q.type === 'plan' || q.type === 'cost') $('stage').replaceChildren(...told(q));
+	if (q.type === 'plan' || q.type === 'cost') fill('stage', ...told(q));
 	const state = { tried: sitting.tried };
-	$('ask').replaceChildren(
+	fill('ask', 
 		sitting.step.guided ? h('p', { class: 'guide', html: rich(guideFor()) }) : '',
 		h('h2', { id: 'prompt', class: 'ring', tabindex: '-1', html: rich(q.prompt) }),
 		options(q.options, (pick) => {
@@ -1209,7 +1218,7 @@ function askChoice(q) {
 				return advance();
 			}
 			const last = sitting.i === sitting.set.questions.length - 1;
-			$('ask').replaceChildren(h('h2', { html: rich(q.prompt) }), options(q.options.filter((o) => o.id === pick), () => {}, { right: pick, closed: true }), explanation(q.ties ? [q.ties] : [q.why], last ? (sitting.set.mode === 'look' ? 'Back to the map' : 'See how it went') : 'Next question', advance));
+			fill('ask', h('h2', { html: rich(q.prompt) }), options(q.options.filter((o) => o.id === pick), () => {}, { right: pick, closed: true }), explanation(q.ties ? [q.ties] : [q.why], last ? (sitting.set.mode === 'look' ? 'Back to the map' : 'See how it went') : 'Next question', advance));
 			focus($('on'));
 		}, state)
 	);
@@ -1229,13 +1238,13 @@ function told(q) {
 function askClues(q) {
 	const count = () => `${sitting.found.size} of ${q.right.length} found`;
 	const draw = (off) => {
-		$('stage').replaceChildren(
-			h('div', { id: 'prompt', class: 'ring', tabindex: '-1' }, h('h2', {}, `Tap the ${q.right.length} details that decide the method.`)),
+		fill('stage', 
+			h('div', { id: 'prompt', class: 'ring', tabindex: '-1' }, h('h2', {}, `Mark the ${q.right.length} details that decide the method.`)),
 			h('div', { class: 'story', role: 'group', 'aria-label': 'The problem, one detail at a time' }, q.options.map((o) => {
 				const found = sitting.found.has(o.id);
 				return h('button', { class: `phrase ${found ? 'found' : ''} ${off === o.id || sitting.tried.has(o.id) ? 'off' : ''}`, 'data-phrase': o.id, 'aria-pressed': String(found), disabled: Boolean(off) || sitting.tried.has(o.id), title: found ? 'You marked this one' : 'Mark this detail', onclick: (e) => mark(o.id, e.currentTarget) }, o.text);
 			})));
-		if (!off) $('ask').replaceChildren(sitting.step.guided ? h('p', { class: 'guide', html: rich(guideFor()) }) : '', h('p', { id: 'found', class: 'soft' }, count()));
+		if (!off) fill('ask', sitting.step.guided ? h('p', { class: 'guide', html: rich(guideFor()) }) : '', h('p', { id: 'found', class: 'soft' }, count()));
 	};
 	const mark = (id, el) => {
 		if (sitting.found.has(id)) return;
@@ -1253,7 +1262,7 @@ function askClues(q) {
 		if (sitting.found.size < q.right.length) return say(`Yes. ${count()}.`);
 		finish(q);
 		if (sitting.set.mode === 'look') {
-			$('ask').replaceChildren(explanation(['Each of these three changes how you would search. The rest is scenery.'], 'Back to the map', advance, 'Right.'));
+			fill('ask', explanation(['Change any of these three, and you would search another way. The other details do not matter.'], 'Back to the map', advance, 'Right.'));
 			return focus($('on'));
 		}
 		say('All three found.');
@@ -1272,7 +1281,7 @@ function openFollowUp(q, pick, reveal, action, back) {
 	const draw = (picked) => {
 		const ok = picked === f.correct;
 		const kept = f.options.filter((o) => !picked || o.id === picked || o.id === f.correct);
-		$('ask').replaceChildren(h('div', { class: 'follow ring', id: 'follow', role: 'group', tabindex: '-1', 'aria-labelledby': 'fact asked' },
+		fill('ask', h('div', { class: 'follow ring', id: 'follow', role: 'group', tabindex: '-1', 'aria-labelledby': 'fact asked' },
 			h('p', { class: 'fact', id: 'fact', html: rich(f.fact) }),
 			h('h2', { id: 'asked', html: rich(f.prompt) }),
 			options(kept, (answer) => {
@@ -1295,8 +1304,8 @@ function showEnd() {
 	const slips = missed.map((a) => Q[a.questionId].followUps[a.pickedId]);
 	const names = [...new Set(slips.map((f) => Core.IDEAS[f.idea].name))];
 	const next = Core.derive(log).next;
-	const copy = Core.stepCopy(next);
-	$('end').replaceChildren(
+	const copy = Core.stepCopy(next, slips.some((f) => f.did === next?.did));
+	fill('end', 
 		h('h1', { id: 'end-title' }, slips.length ? `${names.length === 1 ? 'One idea' : `${names.length} ideas`} slipped` : set.mode === 'alone' ? 'You did it with no help' : 'Nothing slipped'),
 		slips.length
 			? h('section', { class: 'slip', 'aria-label': 'The idea that slipped' }, h('h2', {}, names[0]), h('p', { class: 'soft', html: rich(slips[0].did) }), names.length > 1 && h('p', { class: 'soft' }, `Also: ${names.slice(1).map(Core.lower).join(', ')}.`))
@@ -1320,7 +1329,7 @@ addEventListener('keydown', (e) => {
 	if (button) { e.preventDefault(); button.click(); }
 });
 
-showMap();
+showMap(true);
 </script>
 </body>
 </html>

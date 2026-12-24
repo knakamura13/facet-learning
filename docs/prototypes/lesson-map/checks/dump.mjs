@@ -18,4 +18,10 @@ const costs = own.filter((q) => q.type === 'cost').map((q) => ({
 const stories = Object.fromEntries(Object.entries(STORIES).map(([id, s]) => [id, { small: s.small, total: s.total, phrases: s.phrases.map(([t]) => t), smallPrompt: Object.values(Q).find((q) => q.type === 'plan' && q.input === id).followUps.window.prompt }]));
 const questions = own.map((q) => ({ id: q.id, right: q.right, options: q.options, followUps: Object.fromEntries(Object.entries(q.followUps).map(([pick, f]) => [pick, { prompt: f.prompt, options: f.options, correct: f.correct, idea: Core.IDEAS[f.idea].name }])) }));
 
-console.log(JSON.stringify({ boards: BOARDS, moves, whys, costs, stories, questions }));
+// Every string the learner can read, so that any sum written in a sentence is checked too.
+const texts = [];
+const collect = (v) => (typeof v === 'string' ? texts.push(v) : v && typeof v === 'object' ? Object.values(v).forEach(collect) : null);
+collect(own);
+collect(Core.IDEAS);
+
+console.log(JSON.stringify({ texts, guides: Object.fromEntries(Object.entries(Core.IDEAS).map(([id, i]) => [id, i.guide ?? null])), boards: BOARDS, moves, whys, costs, stories, questions }));

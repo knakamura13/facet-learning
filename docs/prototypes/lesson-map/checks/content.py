@@ -144,6 +144,18 @@ for name, s in page["stories"].items():
         best = max(best, len(seen))
     check(best == n - 1, f"{name}: the remembering plan kept {best} of {n}")
 
+# 7b. Every "a + b = c" in any sentence, and the claims in the worked cases.
+for text in page["texts"]:
+    for x, y, z in re.findall(r"(\d+) \+ (\d+) = (\d+)", text):
+        check(int(x) + int(y) == int(z), f"{x} + {y} = {z} in: {text}")
+g = page["guides"]
+check(4 + 11 == 15 and 1 + 9 == 10 and "gives 15" in g["way"] and "gives 10" in g["way"], "guide: way")
+check(all(x + 12 > 10 for x in (2, 5, 8)) and pairs([2, 5, 8, 12], 10) == [(0, 2)] and "[2, 5, 8, 12]" in g["out"], "guide: out")
+check([s for *_, s in scan([1, 4, 9, 11], 13, 0, 3)[0]] == [12, 15, 13] and "target 13" in g["stop"], "guide: stop")
+check([4 + 11, 9 + 11] == [15, 20] and "15 and 20" in g["back"], "guide: back")
+check(pairs([1, 4, 9, 11], 12) == [(0, 3)] and "makes 12" in g["apart"], "guide: apart")
+check(max(len(scan([0, 1, 2], t, 0, 2)[0]) for t in range(-1, 6)) == 2 and "check 2 sums" in g["count"], "guide: count")
+
 # 8. Exactly one right option everywhere, every wrong option has one follow-up, none for the right one.
 for q in page["questions"]:
     ids = [o["id"] for o in q["options"]]
