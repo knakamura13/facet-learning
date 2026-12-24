@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Lesson map prototype</title>
+<link rel="icon" href="data:,">
+<style>
+/* Values copied from src/lib/ui/tokens.css. */
+:root {
+	color-scheme: dark;
+	--page: #08080A; --card: #141517; --inset: #040405; --hover: #1E1F21;
+	--line: #2A2B2E; --line-strong: #424244; --muted: #68696B; --text: #F1F2F4; --soft: #A4A4A7; --press: #D7D7D9;
+	--rose: #F87584; --wrong-line: #7B4048;
+	--teal: #54DDCE; --amber: #F3B957; --violet: #BAABFE;
+	--accent: var(--amber); --accent-tint: #2F291F; --accent-line: #624E2D; --ambient: #110F0D;
+	--sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+	--ease: cubic-bezier(0.2, 0, 0, 1); --dur: 150ms;
+	--safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+	min-height: 100dvh; font: 16px/24px var(--sans); color: var(--text); -webkit-font-smoothing: antialiased;
+	background: radial-gradient(120% 60% at 50% 0%, var(--ambient) 0%, var(--page) 70%) no-repeat, var(--page);
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:disabled { cursor: default; }
+code { font: 0.94em/1.4 var(--mono); background: var(--hover); border-radius: 4px; padding: 1px 5px; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
+:focus { outline: none; }
+:focus-visible, .ring:focus { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.eyebrow { font-size: 14px; line-height: 20px; color: var(--soft); }
+.soft { color: var(--soft); }
+
+/* buttons */
+.primary {
+	display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 20px; border-radius: 8px;
+	background: var(--text); color: var(--page); font-weight: 600; line-height: 20px; transition: background var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.primary:hover { background: var(--press); }
+.primary:active { background: var(--press); transform: scale(0.98); }
+.quiet {
+	display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px;
+	color: var(--soft); font-size: 14px; line-height: 20px; font-weight: 500; transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.quiet:hover { background: var(--hover); color: var(--text); }
+.quiet:active { background: var(--line); }
+.quiet[aria-pressed='true'] { background: var(--line); color: var(--text); }
+.option {
+	display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 48px; padding: 11px 14px; border-radius: 8px;
+	background: var(--card); border: 1px solid var(--line); line-height: 24px; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.option:not(:disabled):hover { background: var(--hover); border-color: var(--line-strong); }
+.option:not(:disabled):active { background: var(--line); transform: scale(0.99); }
+.option .key { flex: none; width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--line-strong); color: var(--soft); font: 500 12px/22px var(--mono); text-align: center; }
+.option .mark { margin-left: auto; padding-left: 8px; flex: none; font-size: 14px; color: var(--soft); }
+.option.right { border-color: var(--accent); background: var(--accent-tint); }
+.option.right .mark { color: var(--accent); }
+.option.wrong { border-color: var(--wrong-line); }
+.option.wrong .mark { color: var(--rose); }
+.option:disabled:not(.right, .wrong) { opacity: 0.55; }
+@media (pointer: coarse) { .option .key { display: none; } }
+
+/* screens */
+.screen { width: 100%; max-width: 640px; min-height: 100dvh; margin: 0 auto; padding: 0 calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l)); display: flex; flex-direction: column; }
+.bar { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+
+/* map screen */
+#map { max-width: 640px; }
+#map .bar { justify-content: space-between; }
+#map h1 { font-size: 22px; line-height: 28px; }
+.next { background: var(--card); border: 1px solid var(--accent-line); border-radius: 12px; padding: 16px; display: grid; gap: 8px; }
+.next h2 { font-size: 18px; line-height: 24px; }
+.next .eyebrow { color: var(--accent); font-weight: 600; }
+.next .primary { margin-top: 4px; justify-self: start; }
+.changed { margin-top: 16px; display: grid; gap: 8px; }
+.changed h2 { font-size: 14px; line-height: 20px; color: var(--soft); font-weight: 500; }
+.changed li { padding-left: 12px; border-left: 2px solid var(--hue); font-size: 14px; line-height: 20px; }
+.changed li + li { margin-top: 8px; }
+.changed b { display: block; font-weight: 600; font-size: 15px; }
+.views { display: flex; gap: 8px; margin: 12px 0 8px; }
+.trail { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; }
+.trail svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.node { position: relative; width: 100%; height: 100%; min-height: 64px; display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 12px; transition: background var(--dur) var(--ease); }
+.node:hover { background: var(--hover); }
+.node:active { background: var(--line); }
+.node .glyph { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--page); }
+.node[data-next] .glyph { box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--text); }
+.node .t { display: block; font-size: 15px; line-height: 19px; font-weight: 600; }
+.node .s { display: block; font-size: 13px; line-height: 18px; color: var(--soft); }
+.node[data-state='slipped'] .s:first-of-type { color: var(--rose); }
+.node[data-state='waits'] .t { color: var(--soft); }
+.tag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 18px; font-weight: 600; }
+.tag.go { background: var(--text); color: var(--page); }
+.tag.new { background: var(--line); color: var(--text); }
+.node[data-changed] .glyph { animation: pulse 900ms var(--ease) 1; }
+@keyframes pulse { 0% { transform: scale(0.8); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.list > li, .kinds > li { padding: 14px 0; border-top: 1px solid var(--line); }
+.list h3, .kinds h3 { font-size: 16px; line-height: 22px; }
+.list p, .kinds p { font-size: 14px; line-height: 21px; color: var(--soft); }
+.list .state { color: var(--text); }
+.strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.strip span { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--line-strong); font: 600 13px/20px var(--mono); text-align: center; }
+.strip .ok { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent); }
+.strip .no { border-color: var(--wrong-line); color: var(--rose); }
+
+/* lesson screen */
+.segs { flex: 1; display: flex; gap: 4px; }
+.segs i { flex: 1; height: 4px; border-radius: 4px; background: var(--line); transition: background var(--dur) var(--ease); }
+.segs i.on { background: var(--accent); }
+.segs i.now { background: var(--soft); }
+.count { font-size: 14px; color: var(--soft); min-width: 44px; text-align: right; }
+.work { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+.stage { padding-top: 8px; }
+.mode { font-size: 14px; line-height: 20px; color: var(--soft); }
+.ask { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.ask h2, .stage h2 { font-size: 18px; line-height: 25px; }
+.board { --n: 6; --gap: 6px; --cell: min(52px, calc((min(100vw, 640px) - 44px - (var(--n) - 1) * var(--gap)) / var(--n))); width: calc(var(--n) * var(--cell) + (var(--n) - 1) * var(--gap)); margin: 0 auto; }
+.tags { position: relative; height: 30px; }
+.tags span { position: absolute; left: 0; top: 0; width: var(--cell); height: 24px; transform: translateX(calc(var(--i) * (var(--cell) + var(--gap)))); transition: transform var(--dur) var(--ease); display: grid; place-items: center; }
+.tags b { min-width: 28px; padding: 0 8px; border-radius: 4px; background: var(--accent); color: var(--page); font: 600 15px/24px var(--mono); text-align: center; }
+.cells { display: flex; gap: var(--gap); }
+.cells div { width: var(--cell); height: 48px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); display: grid; place-items: center; font: 500 18px/1 var(--mono); transition: opacity var(--dur) var(--ease) 100ms, border-color var(--dur) var(--ease); }
+.cells .at { border-color: var(--accent); }
+.cells .out { opacity: 0.4; border-style: dashed; }
+.cells .pair { background: var(--accent-tint); border-color: var(--accent); border-width: 2px; }
+.idx { display: flex; gap: var(--gap); margin-top: 4px; }
+.idx span { width: var(--cell); text-align: center; font: 400 12px/16px var(--mono); color: var(--soft); }
+.sum { margin-top: 10px; text-align: center; font: 500 20px/28px var(--mono); }
+.sum small { display: block; font: 400 14px/20px var(--sans); color: var(--soft); min-height: 20px; }
+.note { margin-top: 6px; text-align: center; font-size: 14px; line-height: 20px; min-height: 20px; color: var(--accent); }
+.moves { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.moves .option { min-height: 56px; align-items: center; justify-content: center; font-weight: 600; }
+.options { display: grid; gap: 8px; }
+.fact { font-size: 14px; line-height: 20px; color: var(--rose); }
+.follow { display: grid; gap: 12px; }
+.explain { display: grid; gap: 8px; }
+.explain p { line-height: 24px; }
+.explain li { padding-left: 14px; border-left: 2px solid var(--accent-line); margin-top: 6px; }
+.guide { padding: 12px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 23px; }
+.story { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.phrase { min-height: 44px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); line-height: 24px; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.phrase:not(:disabled):hover { background: var(--hover); border-color: var(--line-strong); }
+.phrase:not(:disabled):active { background: var(--line); }
+.phrase.found { background: var(--accent-tint); border-color: var(--accent); }
+.phrase.found::before { content: '\2713\00a0'; color: var(--accent); font-weight: 700; }
+.phrase.off { border-color: var(--wrong-line); }
+.told { line-height: 25px; }
+.told mark { background: none; color: inherit; text-decoration: underline 2px var(--accent); text-underline-offset: 4px; }
+.plan { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--accent); font-size: 14px; line-height: 21px; }
+
+/* end screen */
+#end { gap: 20px; padding-top: 28px; }
+#end h1 { font-size: 26px; line-height: 32px; }
+.slip { border: 1px solid var(--wrong-line); border-radius: 12px; background: var(--card); padding: 16px; display: grid; gap: 6px; }
+.slip h2 { font-size: 20px; line-height: 26px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stats div { border-top: 1px solid var(--line-strong); padding-top: 10px; }
+.stats b { display: block; font-size: 22px; line-height: 28px; font-weight: 600; }
+.stats span { font-size: 14px; line-height: 20px; color: var(--soft); }
+#end .quiet { justify-self: start; align-self: flex-start; }
+
+/* dialogs */
+dialog { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 88dvh; overflow: auto; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 16px calc(16px + var(--safe-r)) calc(20px + var(--safe-b)) calc(16px + var(--safe-l)); }
+dialog::backdrop { background: rgba(8, 8, 10, 0.7); }
+dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+dialog h2 { font-size: 20px; line-height: 26px; }
+dialog h3 { font-size: 14px; line-height: 20px; color: var(--soft); font-weight: 500; margin: 16px 0 6px; }
+dialog p, dialog li { font-size: 15px; line-height: 22px; }
+dialog li + li { margin-top: 4px; }
+dialog .primary { margin-top: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row .quiet { border: 1px solid var(--line); }
+.log { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+.log table { border-collapse: collapse; width: 100%; font: 12px/18px var(--mono); }
+.log th, .log td { text-align: left; padding: 6px 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+.log th { color: var(--soft); font-weight: 500; border-top: 0; }
+.nums { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-size: 14px; line-height: 21px; }
+.nums dd { font-family: var(--mono); text-align: right; }
+
+/* A phone on its side: the board on the left, its controls on the right, both in view. */
+@media (orientation: landscape) and (max-height: 540px) {
+	.screen { max-width: none; }
+	#lesson { height: 100dvh; min-height: 0; padding-bottom: 0; }
+	.bar { min-height: 46px; }
+	.work { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; min-height: 0; }
+	.stage, .ask { overflow-y: auto; padding: 4px 6px calc(12px + var(--safe-b)); min-height: 0; }
+	.board { --cell: min(52px, calc((50vw - 60px - (var(--n) - 1) * var(--gap)) / var(--n))); }
+	.moves { margin-top: 0; }
+	.ask { gap: 8px; }
+	.follow { gap: 8px; }
+	.story { gap: 6px; margin-top: 6px; }
+	#lesson[data-type='clues'] .work { grid-template-columns: 1fr 220px; }
+	#map .cols { display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
+	.trail { gap: 4px 8px; }
+	.node { min-height: 58px; padding: 6px 8px; }
+	.views { margin-top: 0; }
+	#end { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px 24px; padding-top: 14px; }
+	#end h1, #end .stats { grid-column: 1; }
+	#end .slip { grid-column: 1; }
+	#end .go { grid-column: 2; grid-row: 1 / span 3; }
+	dialog { margin: auto 0 auto auto; max-width: 440px; max-height: 100dvh; height: 100dvh; border-radius: 16px 0 0 16px; }
+}
+@media (min-width: 1024px) and (min-height: 541px) {
+	.screen { padding-top: 24px; }
+	#map { max-width: 1040px; }
+	#map .cols { display: grid; grid-template-columns: 380px 1fr; gap: 48px; margin-top: 24px; }
+	.views { margin-top: 0; }
+	.trail { gap: 24px 16px; }
+	.stage { padding-top: 40px; }
+	.moves { margin-top: 8px; }
+	.ask { flex: none; }
+	dialog { margin: auto; border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+	<div id="map" class="screen"></div>
+	<div id="lesson" class="screen" hidden></div>
+	<div id="end" class="screen" hidden></div>
+</main>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<dialog id="dev" aria-labelledby="dev-title"></dialog>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+
+<!-- Content and rules. No DOM in here: checks/*.mjs run this block on its own. -->
+<script id="core">
+const Core = (() => {
+	const DECK = 'lesson-map';
+
+	/* ---------- ideas: the name each follow-up gives to the belief behind a wrong pick ---------- */
+	const IDEAS = {
+		way: { name: 'Which way a move changes the sum', guide: 'Worked case: in `[1, 4, 9, 11]` the first sum is `1 + 11 = 12`. Stepping `l` onto the 4 gives 15. Stepping `r` onto the 9 gives 10.' },
+		out: { name: 'What a missed sum rules out', guide: 'Worked case: in `[1, 4, 9, 11]` with target 10, `1 + 11 = 12` is too large. The 11 is too large for every partner here. The 1 is not, and `1 + 9 = 10`.' },
+		stop: { name: 'When a scan can stop', guide: 'Worked case: in `[1, 4, 9, 11]` with target 13, the sums are 12, then 15, then `4 + 9 = 13`. The scan missed twice before it found the pair.' },
+		back: { name: 'Whether a dropped value comes back', guide: 'Worked case: in `[1, 4, 9, 11]` with target 10, `r` leaves the 11 after `1 + 11 = 12`. The other pairs with 11 add up to 15 and 20.' },
+		clue: { name: 'Which details decide the method', guide: 'Worked case: ask of each detail, "If this were different, would I search another way?" A list in no order: yes. A list on blue paper: no.' },
+		room: { name: 'Whether a plan fits the memory limit', guide: 'Worked case: on a list of 4 values, count what each plan has to keep. Then count again for 4,000 values, and compare that with the room the problem gives.' },
+		apart: { name: 'Whether the pair must sit side by side', guide: 'Worked case: in `[1, 4, 9, 11]` the pair that makes 12 is 1 and 11. The 4 and the 9 sit between them.' },
+		count: { name: 'How many sums a scan needs', guide: 'Worked case: on 3 values, `l` and `r` start 2 steps apart. The scan can check 2 sums, and then the ends meet.' },
+		keeps: { name: 'Which match a loop keeps' },
+		look: { name: 'Which value to look up' },
+		equal: { name: 'Whether equal values can form a pair' },
+		run: { name: 'Where a run of copies ends' }
+	};
+	const KINDS = {
+		plan: { name: 'Plan', about: 'Picking the method and saying why it fits' },
+		steps: { name: 'Steps', about: 'Carrying the method out, one move at a time' },
+		cost: { name: 'Cost', about: 'Counting the work and the memory' }
+	};
+
+	/* ---------- the map: real path and skill titles from content/curriculum ---------- */
+	const SKILLS = [
+		{ id: 'trace-scan', title: 'Trace a scan', path: 'Arrays and strings', hue: 'teal', after: [], at: [1, 1], can: 'follow an index through a list, step by step' },
+		{ id: 'choose-moving-end', title: 'Choose which end moves', path: 'Pointer scans', hue: 'amber', after: ['trace-scan'], at: [2, 1], can: 'tell from one sum which end moves, and say why the dropped value is safe to drop' },
+		{ id: 'select-key-or-complement', title: 'Select a key or complement', path: 'Hash lookups', hue: 'amber', after: ['trace-scan'], at: [2, 2], can: 'pick the value to look up in a set or dictionary' },
+		{ id: 'preserve-distinct-indices', title: 'Preserve distinct indices', path: 'Pointer scans', hue: 'amber', after: ['choose-moving-end'], at: [3, 1], can: 'keep two indices on different items, even when the values are equal' },
+		{ id: 'identify-decisive-constraint', title: 'Identify the decisive constraint', path: 'Method selection', hue: 'violet', after: ['choose-moving-end', 'select-key-or-complement'], at: [3, 2], can: 'find the details in a new problem that decide the method' },
+		{ id: 'handle-repeats', title: 'Handle repeats', path: 'Pointer scans', hue: 'amber', after: ['preserve-distinct-indices'], at: [4, 1], can: 'step over copies so that each pair is listed once' },
+		{ id: 'compare-mirrored-pair', title: 'Compare mirrored pairs', path: 'Palindromes', hue: 'amber', after: ['handle-repeats'], at: [5, 1], can: 'match each index with its mirror in a string' }
+	];
+
+	/* ---------- boards. l and r say where the learner takes over. ---------- */
+	const BOARDS = {
+		'scan-a': { list: [2, 7, 9, 12, 16, 22], target: 19, l: 0, r: 5 },
+		'alone-a': { list: [5, 9, 11, 14, 16, 20], target: 27, l: 0, r: 5 },
+		'alone-b': { list: [7, 12, 14, 21, 27, 36], target: 33, l: 0, r: 5 },
+		'alone-c': { list: [2, 8, 11, 18, 24, 26], target: 35, l: 0, r: 5 },
+		'look-1': { list: [5, 10, 16, 18, 25, 29], target: 35, l: 1, r: 5 },
+		'look-2': { list: [6, 12, 14, 22, 25, 32], target: 37, l: 0, r: 4 },
+		'look-3': { list: [4, 9, 11, 13, 17, 21], target: 26, l: 1, r: 5 },
+		'look-4': { list: [4, 10, 13, 15, 19, 28], target: 29, l: 0, r: 4 },
+		'look-5': { list: [7, 12, 16, 22, 28, 30], target: 40, l: 1, r: 5 },
+		'look-6': { list: [10, 16, 18, 25, 30, 38], target: 46, l: 0, r: 4 },
+		'why-1': { list: [3, 8, 11, 17, 24, 30], target: 28, l: 0, r: 5 },
+		'why-2': { list: [4, 9, 15, 21, 26], target: 36, l: 0, r: 4 }
+	};
+
+	const play = (board, l, r) => {
+		const { list, target } = board;
+		while (l < r) {
+			const sum = list[l] + list[r];
+			if (sum === target) return [l, r];
+			if (sum < target) l++;
+			else r--;
+		}
+		return null;
+	};
+
+	/* ---------- questions ---------- */
+	const Q = {};
+	const add = (q) => ((Q[q.id] = { deckId: DECK, ...q }), q.id);
+	const opt = (id, text) => ({ id, text });
+
+	const MOVES = [opt('l', 'Move `l` right'), opt('r', 'Move `r` left'), opt('both', 'Move both in'), opt('stop', 'Stop, no pair')];
+
+	/** What a wrong move does to the board, and what it cost. Shown only after the follow-up is answered. */
+	function outcome(board, l, r, pick) {
+		const { list, target } = board;
+		const sum = list[l] + list[r];
+		const big = sum > target;
+		if (pick === 'stop') return { l, r, found: false, after: 'The pair is still in this list, so stopping here misses it.' };
+		const nl = pick === 'r' ? l : l + 1;
+		const nr = pick === 'l' ? r : r - 1;
+		const next = list[nl] + list[nr];
+		const found = play(board, nl, nr) !== null;
+		const lost = big ? list[l] : list[r];
+		const tail = found ? `The scan can recover on this list, but it dropped ${lost} with no proof.` : `It dropped ${lost} with no proof, and from here the scan finds no pair.`;
+		let after;
+		if (next === target) after = `\`${list[nl]} + ${list[nr]} = ${next}\`, so this double step lands on the pair. That is luck: it dropped ${lost} with no proof.`;
+		else if (pick === 'both') after = `The next sum is \`${list[nl]} + ${list[nr]} = ${next}\`. ${tail}`;
+		else after = `Here the sum went from ${sum} to ${next}, further from ${target}. ${tail}`;
+		return { l: nl, r: nr, found, after };
+	}
+
+	/** One move on a board: the same four options as `too-large-sum` in pointer-scans.yaml, with its follow-ups. */
+	function moveQuestion(id, input, l, r, look) {
+		const board = BOARDS[input];
+		const { list, target } = board;
+		const [a, b] = [list[l], list[r]];
+		const sum = a + b;
+		const big = sum > target;
+		const when = `when \`${a} + ${b} = ${sum}\` was too ${big ? 'large' : 'small'} for ${target}`;
+		const right = big ? 'r' : 'l';
+		const followUps = {
+			[big ? 'l' : 'r']: big
+				? {
+						slip: 'way:l', idea: 'way', did: `You moved \`l\` right ${when}.`, fact: `You moved \`l\` right, onto ${list[l + 1]}.`,
+						prompt: '`nums` is sorted. When `l` moves right, what happens to `nums[l] + nums[r]`?',
+						options: [opt('either', 'It could go either way'), opt('up', 'It stays the same or goes up'), opt('down', 'It goes down')], correct: 'up',
+						explanation: 'Values to the right are at least as large, so moving `l` can only keep or raise the sum.'
+					}
+				: {
+						slip: 'way:r', idea: 'way', did: `You moved \`r\` left ${when}.`, fact: `You moved \`r\` left, onto ${list[r - 1]}.`,
+						prompt: '`nums` is sorted. When `r` moves left, what happens to `nums[l] + nums[r]`?',
+						options: [opt('up', 'It goes up'), opt('either', 'It could go either way'), opt('down', 'It stays the same or goes down')], correct: 'down',
+						explanation: 'Values to the left are at most as large, so moving `r` can only keep or lower the sum.'
+					},
+			both: {
+				slip: 'out', idea: 'out', did: `You moved both ends in ${when}.`, fact: `You moved both ends in, onto ${list[l + 1]} and ${list[r - 1]}.`,
+				...(big
+					? {
+							prompt: 'On `[1, 4, 9, 11]` with target 10, the first sum is `1 + 11 = 12`. Can the 1 still be part of a pair?',
+							options: [opt('used', 'No, the 1 was already in a sum that missed'), opt('open', 'Yes, `1 + 9` is 10, so `l` must stay where it is'), opt('small', 'No, the 1 is too small to reach 10')], correct: 'open',
+							explanation: 'That sum missed only because the 1 was added to 11. The 1 can still pair with something smaller.'
+						}
+					: {
+							prompt: 'On `[1, 4, 9, 11]` with target 15, the first sum is `1 + 11 = 12`. Can the 11 still be part of a pair?',
+							options: [opt('used', 'No, the 11 was already in a sum that missed'), opt('large', 'No, the 11 is too large for a target of 15'), opt('open', 'Yes, `4 + 11` is 15, so `r` must stay where it is')], correct: 'open',
+							explanation: 'That sum missed only because the 11 was added to 1. The 11 can still pair with something larger.'
+						})
+			},
+			stop: {
+				slip: 'stop', idea: 'stop', did: `You stopped the scan ${when}.`, fact: 'You stopped the scan here.',
+				prompt: `The sum \`${a} + ${b}\` is ${sum}, ${big ? 'above' : 'below'} the target ${target}. Which pairs does that rule out?`,
+				options: [opt('all', 'Every pair in the list'), opt('a', `Only the pairs that use ${a}`), opt('b', `Only the pairs that use ${b}`)], correct: big ? 'b' : 'a',
+				explanation: 'One sum settles one value. Pairs among the other values are still open.'
+			}
+		};
+		for (const pick of Object.keys(followUps)) Object.assign(followUps[pick], { result: outcome(board, l, r, pick) });
+		return add({ id, skill: 'choose-moving-end', kind: 'steps', type: 'move', input, l, r, look, options: MOVES, right: [right], followUps, fixed: `Right. Only ${big ? b : a} goes.` });
+	}
+
+	/** "Why was it safe?", which reuses the idea of `ruled-out-pairs`. It always asks about the first sum. */
+	function whyQuestion(id, input) {
+		const { list, target } = BOARDS[input];
+		const [a, b] = [list[0], list.at(-1)];
+		const sum = a + b;
+		const low = sum < target;
+		const dropped = low ? a : b;
+		const pairs = list.slice(1, -1).map((x) => (low ? [a, x] : [x, b]));
+		const shown = pairs.map(([x, y]) => `\`${x} + ${y}\``);
+		return add({
+			id, skill: 'choose-moving-end', kind: 'steps', type: 'why', input, dropped, skipped: pairs,
+			prompt: `\`${low ? 'l' : 'r'}\` left the ${dropped} after one sum, \`${a} + ${b} = ${sum}\`. The pairs ${shown.slice(0, -1).join(', ')} and ${shown.at(-1)} were not tried. Why is that safe?`,
+			options: [opt('used', `The ${dropped} has already had its turn in a sum`), opt('bound', `They all add up to something ${low ? 'smaller' : 'larger'} than ${sum}`), opt('later', `The scan gets back to the ${dropped} later`)],
+			right: ['bound'],
+			why: low ? `The ${b} is the largest partner the ${a} has. With any other partner the sum is smaller still.` : `The ${a} is the smallest partner the ${b} has. With any other partner the sum is larger still.`,
+			followUps: {
+				used: {
+					slip: 'out', idea: 'out', did: `You said the ${dropped} had already had its turn in a sum.`, fact: `You picked "already had its turn".`,
+					prompt: 'On `[3, 5, 6, 10]` with target 8, the first sum is `3 + 10 = 13`. The 3 has had its turn. Can it still be part of a pair?',
+					options: [opt('open', 'Yes, `3 + 5` is 8'), opt('turn', 'No, each value gets one sum'), opt('small', 'No, the 3 is too small to reach 8')], correct: 'open',
+					explanation: 'Being in a sum that missed rules out nothing by itself. What counts is how the sum missed.'
+				},
+				later: {
+					slip: 'back', idea: 'back', did: `You said the scan gets back to the ${dropped} later.`, fact: `You picked "gets back to the ${dropped} later".`,
+					prompt: '`[3, 5, 6, 10]` has 4 items. At most how many sums does a scan from both ends check?',
+					options: [opt('six', '6 sums'), opt('three', '3 sums'), opt('sixteen', '16 sums')], correct: 'three',
+					explanation: 'Each sum moves one end one step closer to the other, and neither end ever moves back. The other pairs are never tried.'
+				}
+			}
+		});
+	}
+
+	/* ---------- stories for "spot the pattern" ---------- */
+	const COMMA = (n) => n.toLocaleString('en-US');
+	const STORIES = {
+		jars: {
+			things: 'jars', thing: 'jar', measure: 'weight', measures: 'weights', low: 'lightest', high: 'heaviest', over: 'Too heavy', under: 'Too light', unit: 'grams', total: 900, small: [200, 300, 450, 700], n: 50000, about: '1.25 billion', holder: 'scanner',
+			phrases: [
+				['A seed bank has a list of its jars,', 'Suppose the list held sacks of rice with the same weights.'],
+				['sorted from lightest to heaviest.'],
+				['The seeds come from 40 countries.', 'Suppose the seeds came from 3 countries.'],
+				['A courier needs two jars that weigh exactly 900 grams together.'],
+				['The scanner that finds them has room for only a few numbers besides the list.'],
+				['The jars are green glass.', 'Suppose the glass were blue, with the same weights.']
+			]
+		},
+		planks: {
+			things: 'planks', thing: 'plank', measure: 'length', measures: 'lengths', low: 'shortest', high: 'longest', over: 'Too long', under: 'Too short', unit: 'cm', total: 340, small: [90, 120, 160, 250], n: 20000, about: '200 million', holder: 'saw',
+			phrases: [
+				['The next boat will be painted red.', 'Suppose the boat were painted white.'],
+				['The builder has a list of planks', 'Suppose the list held steel pipes with the same lengths.'],
+				['in order from shortest to longest.'],
+				['The wood is cedar.', 'Suppose the wood were oak, cut to the same lengths.'],
+				['The hull needs two planks that measure exactly 340 cm end to end.'],
+				['The saw that picks them can remember only a few numbers besides the list.']
+			]
+		},
+		clips: {
+			things: 'clips', thing: 'clip', measure: 'length', measures: 'lengths', low: 'shortest', high: 'longest', over: 'Too long', under: 'Too short', unit: 'seconds', total: 95, small: [15, 30, 45, 80], n: 6000, about: '18 million', holder: 'studio clock',
+			phrases: [
+				['The last gap in a radio show needs two clips that run exactly 95 seconds together.'],
+				['The show airs on Sundays.', 'Suppose the show aired on Tuesdays.'],
+				['The host has a list of clips,', 'Suppose the list held songs with the same lengths.'],
+				['arranged from shortest to longest.'],
+				['The studio clock that finds the two can hold only a few numbers besides the list.'],
+				['Every clip is about birds.', 'Suppose every clip were about trains.']
+			]
+		},
+		cars: {
+			things: 'cars', thing: 'car', measure: 'weight', measures: 'weights', low: 'lightest', high: 'heaviest', over: 'Too heavy', under: 'Too light', unit: 'tonnes', total: 110, small: [20, 35, 50, 90], n: 8000, about: '32 million', holder: 'control box',
+			phrases: [
+				['A rail yard sits beside a river.', 'Suppose the yard sat beside a road.'],
+				['Its control box has space for only a few numbers besides the list of cars.'],
+				['The list runs from the lightest car to the heaviest.'],
+				['The cars are painted in six colors.', 'Suppose every car were gray.'],
+				['The next train needs two cars that weigh exactly 110 tonnes together.'],
+				['It leaves for the coast.', 'Suppose the train left for the mountains.']
+			]
+		},
+		tanks: {
+			things: 'tanks', thing: 'tank', measure: 'volume', measures: 'volumes', low: 'smallest', high: 'largest', over: 'Too much', under: 'Too little', unit: 'liters', total: 700, small: [100, 250, 300, 600], n: 3000, about: '4.5 million', holder: 'pump',
+			phrases: [
+				['An aquarium lists its tanks', 'Suppose the list held barrels with the same volumes.'],
+				['from smallest to largest.'],
+				['The fish come from warm rivers.', 'Suppose the fish came from cold lakes.'],
+				['The pump that picks the tanks can store only a few numbers besides the list.'],
+				['The building has a blue roof.', 'Suppose the roof were gray.'],
+				['Two tanks must hold exactly 700 liters together.']
+			]
+		}
+	};
+
+	const COSTS = {
+		jars: [5, [2, 4, 7, 9, 12]], planks: [6, [1, 3, 6, 8, 11, 15]], tanks: [7, [2, 3, 5, 8, 9, 13, 17]],
+		'cost-1': [4, [3, 5, 6, 10]], 'cost-2': [8, [1, 2, 4, 6, 9, 12, 14, 18]], 'cost-3': [5, [3, 6, 7, 11, 13]]
+	};
+	const PLAIN = { 'cost-1': [2000, '2 million'], 'cost-2': [300, '45,000'], 'cost-3': [12000, '72 million'] };
+
+	function costQuestion(id, input, look) {
+		const story = STORIES[input];
+		const [n, about] = story ? [story.n, story.about] : PLAIN[input];
+		const [k, list] = COSTS[input];
+		const things = story ? story.things : 'values';
+		return add({
+			id, skill: 'identify-decisive-constraint', kind: 'cost', type: 'cost', input, look, n, k, list,
+			prompt: story ? `The list grows to ${COMMA(n)} ${things}. At most how many sums does this plan check?` : `A scan from both ends looks for one pair in a sorted list of ${COMMA(n)} values. At most how many sums does it check?`,
+			options: [opt('pairs', `About ${about}, one for each pair`), opt('halve', `About ${Math.ceil(Math.log2(n))}, since each sum halves the list`), opt('ends', `${COMMA(n - 1)}, since each sum moves one end one step`)],
+			right: ['ends'],
+			why: `The ends start ${COMMA(n - 1)} steps apart, and each sum brings them one step closer.`,
+			followUps: {
+				pairs: {
+					slip: 'count:pairs', idea: 'count', did: 'You counted one sum for each pair.', fact: 'You picked one sum for each pair.',
+					prompt: `\`[${list.join(', ')}]\` has ${k} items. At most how many sums does a scan from both ends check?`,
+					options: [opt('ends', `${k - 1} sums`), opt('pairs', `${(k * (k - 1)) / 2} sums`), opt('square', `${k * k} sums`)], correct: 'ends',
+					explanation: 'Every sum drops a value for good, and all the untried pairs with that value go with it.'
+				},
+				halve: {
+					slip: 'count:halve', idea: 'count', did: 'You counted as if each sum halves the list.', fact: 'You picked half the list for each sum.',
+					prompt: 'A sum misses, and the scan takes its next step. How many values does that step drop?',
+					options: [opt('half', 'Half of the values left'), opt('one', 'One, at one end'), opt('none', 'None until the pair is found')], correct: 'one',
+					explanation: 'The step moves one end past one value. Halving belongs to a search that probes the middle.'
+				}
+			}
+		});
+	}
+
+	function clueQuestion(id, input, look) {
+		const s = STORIES[input];
+		const followUps = {};
+		s.phrases.forEach(([text, change], i) => {
+			if (!change) return;
+			followUps[`p${i}`] = {
+				slip: 'clue', idea: 'clue', did: `You marked "${text.replace(/[.,]$/, '')}" as a deciding detail.`, fact: `You marked "${text.replace(/[.,]$/, '')}".`,
+				prompt: `${change} What would change about the search?`,
+				options: [opt('order', `The ${s.things} would no longer be in order`), opt('nothing', 'Nothing. The order, the total and the limit stay the same'), opt('room', `The ${s.holder} would need more room`)], correct: 'nothing',
+				explanation: 'A detail decides the method only if changing it changes how you search.'
+			};
+		});
+		return add({ id, skill: 'identify-decisive-constraint', kind: 'plan', type: 'clues', input, look, options: s.phrases.map(([text], i) => opt(`p${i}`, text)), right: s.phrases.flatMap(([, change], i) => (change ? [] : [`p${i}`])), followUps });
+	}
+
+	const PLAN_ORDER = { jars: [1, 2, 0], planks: [2, 0, 1], clips: [0, 1, 2], cars: [1, 0, 2], tanks: [2, 1, 0] };
+	function planQuestion(id, input, look) {
+		const s = STORIES[input];
+		const plans = [
+			opt('ends', `Start at both ends of the list. ${s.over}: step in from the ${s.high} end. ${s.under}: step in from the ${s.low} end.`),
+			opt('store', `Walk the list once and remember every ${s.measure} passed. Stop when the missing ${s.measure} is one of them.`),
+			opt('window', `Keep a run of neighboring ${s.things}. ${s.over}: drop the ${s.low} one. ${s.under}: add the next one.`)
+		];
+		const [a, b, c, d] = s.small;
+		return add({
+			id, skill: 'identify-decisive-constraint', kind: 'plan', type: 'plan', input, look, prompt: 'Which plan fits this problem?',
+			options: PLAN_ORDER[input].map((i) => plans[i]), right: ['ends'],
+			ties: ['Sorted: one sum tells you which end to drop.', `Two ${s.things}, one exact total: two positions are enough.`, `Room for a few numbers: it keeps two positions and one sum.`],
+			followUps: {
+				store: {
+					slip: 'room', idea: 'room', did: `You picked the plan that remembers every ${s.measure}.`, fact: `This plan does find the right two ${s.things}.`,
+					prompt: `Say the list has ${COMMA(s.n)} ${s.things}. How many ${s.measures} could this plan end up remembering?`,
+					options: [opt('two', `Two, one for each ${s.thing} it needs`), opt('few', 'A few, since the list is sorted'), opt('most', `Almost all ${COMMA(s.n)}`)], correct: 'most',
+					explanation: `The second ${s.thing} can be the last one on the list. By then the plan has kept every ${s.measure} before it, and the ${s.holder} has room for only a few numbers. The answer is right, but the plan breaks a limit.`
+				},
+				window: {
+					slip: 'apart', idea: 'apart', did: 'You picked the plan that keeps a run of neighbors.', fact: 'This plan only ever tests neighbors.',
+					prompt: `Say the ${s.measures} are ${a}, ${b}, ${c} and ${d} ${s.unit}, and the total is ${s.total}. Is the pair that makes ${s.total} ever a run of neighbors?`,
+					options: [opt('yes-sorted', 'Yes, in a sorted list the pair sits side by side'), opt('no', `No, ${b} and ${c} sit between the two`), opt('yes-drop', `Yes, once the run drops the ${s.low} one`)], correct: 'no',
+					explanation: `The pair is ${a} and ${d}. A run that holds both also holds everything between them, so this plan never tests the two on their own.`
+				}
+			}
+		});
+	}
+
+	/* ---------- sets: what one sitting plays ---------- */
+	const SETS = [];
+	const set = (id, mode, skill, questions, extra) => SETS.push({ id, mode, skill, questions, ...extra });
+	/** One question for each sum of the scan that misses, then "why was it safe?". */
+	const scanQuestions = (input) => {
+		const { list, target, l: l0, r: r0 } = BOARDS[input];
+		const ids = [];
+		for (let l = l0, r = r0; list[l] + list[r] !== target; ) {
+			ids.push(moveQuestion(`${input}/${ids.length + 1}`, input, l, r));
+			if (list[l] + list[r] < target) l++;
+			else r--;
+		}
+		return [...ids, whyQuestion(`${input}/why`, input)];
+	};
+	const storyQuestions = (input) => [clueQuestion(`${input}/clues`, input), planQuestion(`${input}/plan`, input), costQuestion(`${input}/cost`, input)];
+
+	/* Neighbors. Their questions are real deck questions, but the prototype does not play them. */
+	const outside = (id, deckId, skill, slip) => add({ id, deckId, skill, kind: 'steps', type: 'outside', input: id, options: [], right: ['right'], followUps: slip ? { [slip[0]]: { slip: slip[1], idea: slip[1], did: slip[2] } } : {} });
+	const FIRST = ['first-match', 'keeps', 'You kept the first match, not the last.'];
+	const FOUR = ['four', 'look', 'You looked up 4, not -4.'];
+	const NONE = ['none', 'equal', 'You said two equal values cannot pair.'];
+	const TWO = ['two', 'run', 'You stopped `l` on the last copy.'];
+
+	set('trace-scan', 'lesson', 'trace-scan', [outside('repeated-letters', 'arrays-and-strings', 'trace-scan', FIRST), outside('compare-neighbors', 'arrays-and-strings', 'trace-scan')], { outside: true });
+	set('trace-scan/look', 'look', 'trace-scan', [outside('adjacent-repeat-review', 'arrays-and-strings-review', 'trace-scan', FIRST)], { outside: true });
+	set('trace-scan/alone', 'alone', 'trace-scan', [outside('first-repeat-review', 'arrays-and-strings-review', 'trace-scan', FIRST)], { outside: true });
+	set('lesson', 'lesson', 'choose-moving-end', [...scanQuestions('scan-a'), ...storyQuestions('jars')]);
+	set('key', 'lesson', 'select-key-or-complement', [outside('missing-complement', 'hash-lookups', 'select-key-or-complement', FOUR)], { outside: true });
+	set('key/look', 'look', 'select-key-or-complement', [outside('one-below-review', 'hash-lookups-review', 'select-key-or-complement', FOUR)], { outside: true });
+	set('key/alone', 'alone', 'select-key-or-complement', [outside('complement-review', 'hash-lookups-review', 'select-key-or-complement', FOUR)], { outside: true });
+	for (const name of ['alone-a', 'alone-b', 'alone-c']) set(name, 'alone', 'choose-moving-end', scanQuestions(name));
+	for (const name of ['look-1', 'look-2', 'look-3', 'look-4', 'look-5', 'look-6']) set(name, 'look', 'choose-moving-end', [moveQuestion(name, name, BOARDS[name].l, BOARDS[name].r, true)]);
+	for (const name of ['why-1', 'why-2']) set(name, 'look', 'choose-moving-end', [whyQuestion(name, name)]);
+	for (const name of ['planks', 'tanks']) set(name, 'alone', 'identify-decisive-constraint', storyQuestions(name));
+	for (const name of ['clips', 'cars']) {
+		set(`${name}/clues`, 'look', 'identify-decisive-constraint', [clueQuestion(`${name}/clues`, name, true)]);
+		set(`${name}/plan`, 'look', 'identify-decisive-constraint', [planQuestion(`${name}/plan`, name, true)]);
+	}
+	for (const name of ['cost-1', 'cost-2', 'cost-3']) set(name, 'look', 'identify-decisive-constraint', [costQuestion(name, name, true)]);
+	set('distinct', 'lesson', 'preserve-distinct-indices', [outside('self-pair', 'pointer-scans', 'preserve-distinct-indices'), outside('equal-copies', 'pointer-scans', 'preserve-distinct-indices', NONE)], { outside: true });
+	set('distinct/look', 'look', 'preserve-distinct-indices', [outside('equal-copies-review', 'pointer-scans-review', 'preserve-distinct-indices', NONE)], { outside: true });
+	set('distinct/alone', 'alone', 'preserve-distinct-indices', [outside('self-pair-review', 'pointer-scans-review', 'preserve-distinct-indices', NONE)], { outside: true });
+	set('repeats', 'lesson', 'handle-repeats', [outside('skip-run', 'pointer-scans', 'handle-repeats', TWO), outside('trace-distinct-pairs', 'pointer-scans', 'handle-repeats')], { outside: true });
+	set('repeats/look', 'look', 'handle-repeats', [outside('skip-right-run-review', 'pointer-scans-review', 'handle-repeats', TWO)], { outside: true });
+	set('repeats/alone', 'alone', 'handle-repeats', [outside('skip-both-runs-review', 'pointer-scans-review', 'handle-repeats', TWO)], { outside: true });
+	set('mirrored', 'lesson', 'compare-mirrored-pair', [outside('mirrored-pair-third', 'palindromes', 'compare-mirrored-pair'), outside('first-mismatch-stops', 'palindromes', 'compare-mirrored-pair')], { outside: true });
+	set('mirrored/alone', 'alone', 'compare-mirrored-pair', [outside('exact-case-review', 'palindromes-review', 'compare-mirrored-pair')], { outside: true });
+
+	const setById = (id) => SETS.find((s) => s.id === id);
+	const skillById = (id) => SKILLS.find((s) => s.id === id);
+
+	/* ---------- the map, derived from the attempt list and nothing else ---------- */
+
+	/** Attempts in one agreed order, each id once, however they were loaded. */
+	function order(log) {
+		const byId = new Map(log.map((a) => [a.id, a]));
+		return [...byId.values()].filter((a) => Q[a.questionId]).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+	}
+
+	const guards = (q, slip) => Object.values(q.followUps).some((f) => f.slip === slip);
+
+	function derive(log) {
+		const list = order(log);
+		const tries = new Map(); // question id -> positions in the list
+		const seen = new Map(); // input -> [times, last position]
+		const slips = new Map();
+		list.forEach((a, i) => {
+			const q = Q[a.questionId];
+			tries.set(q.id, [...(tries.get(q.id) ?? []), i]);
+			seen.set(q.input, [(seen.get(q.input)?.[0] ?? 0) + 1, i]);
+			if (a.correct) {
+				// Repaired: right on another input, where the old wrong pick was on offer and would have been wrong again.
+				for (const s of slips.values()) if (s.waiting && guards(q, s.slip) && q.input !== Q[s.question].input) Object.assign(s, { waiting: false, misses: 0 });
+			} else {
+				const f = q.followUps[a.pickedId];
+				if (!f) return;
+				const s = slips.get(f.slip) ?? { slip: f.slip, idea: f.idea, misses: 0 };
+				slips.set(f.slip, Object.assign(s, { skill: q.skill, question: q.id, waiting: true, misses: s.misses + 1, at: i, did: f.did }));
+			}
+		});
+
+		/** Where a set stands. A set is open while some of its questions have one answer fewer than the rest. */
+		const run = (s) => {
+			const counts = s.questions.map((id) => tries.get(id)?.length ?? 0);
+			const top = Math.max(...counts);
+			const done = counts.filter((c) => c === top).length;
+			if (top === 0) return { state: 'new', done: 0 };
+			if (done < counts.length) return { state: 'open', done };
+			const last = s.questions.map((id) => tries.get(id).at(-1));
+			return { state: 'done', done, clean: last.every((i) => list[i].correct), end: Math.max(...last) };
+		};
+		/** New inputs first. After that, the one seen longest ago. */
+		const freshest = (sets) => {
+			const rank = (s) => seen.get(Q[s.questions[0]].input) ?? [0, -1];
+			return sets.map((s, i) => [rank(s), i, s]).sort(([a, i], [b, j]) => (a[0] ? 1 : 0) - (b[0] ? 1 : 0) || a[1] - b[1] || i - j)[0]?.[2];
+		};
+		const isNew = (s) => !seen.has(Q[s.questions[0]].input);
+
+		const solid = new Set();
+		for (const k of SKILLS) {
+			const lastMiss = Math.max(-1, ...list.flatMap((a, i) => (!a.correct && Q[a.questionId].skill === k.id ? [i] : [])));
+			if (SETS.some((s) => s.skill === k.id && s.mode === 'alone' && ((r) => r.state === 'done' && r.clean && r.end > lastMiss)(run(s)))) solid.add(k.id);
+		}
+
+		const steps = [];
+		const skills = SKILLS.map((k, order) => {
+			const mine = list.filter((a) => Q[a.questionId].skill === k.id);
+			const waiting = [...slips.values()].filter((s) => s.skill === k.id && s.waiting).sort((a, b) => a.at - b.at);
+			const repaired = [...slips.values()].filter((s) => s.skill === k.id && !s.waiting);
+			const open = SETS.filter((s) => s.questions.some((id) => Q[id].skill === k.id) && run(s).state === 'open');
+			const blockers = k.after.filter((id) => !solid.has(id));
+			const state = waiting.length ? 'slipped' : solid.has(k.id) ? 'solid' : mine.length ? 'started' : blockers.length ? 'waits' : 'ready';
+			const step = (rank, type, s, more) => ({ rank, order, type, skill: k.id, set: s.id, total: s.questions.length, done: run(s).done % s.questions.length, fresh: isNew(s), outside: Boolean(s.outside), ...more });
+			const alone = SETS.filter((s) => s.skill === k.id && s.mode === 'alone');
+			let next = null;
+			if (open.length) next = step(0, 'continue', open[0]);
+			else if (waiting.length) {
+				const w = waiting[0];
+				const looks = SETS.filter((s) => s.skill === k.id && s.mode === 'look' && guards(Q[s.questions[0]], w.slip) && !(Q[s.questions[0]].type === 'why' && w.slip === 'out'));
+				next = step(1 + w.at / 1e6, 'look', freshest(looks), { idea: w.idea, did: w.did, guided: w.misses > 1 });
+			} else if (state === 'started') next = step(2, 'alone', freshest(alone), { missed: mine.some((a) => !a.correct) });
+			else if (state === 'ready') next = step(3, 'start', SETS.find((s) => s.skill === k.id && s.mode === 'lesson') ?? freshest(alone));
+			if (next) steps.push(next);
+
+			const ideas = (group) => [...new Set(group.map((s) => IDEAS[s.idea].name))];
+			const left = [];
+			if (state !== 'solid') {
+				if (open.length) left.push('The rest of the questions you started');
+				for (const name of ideas(waiting)) left.push(`A second look: ${name[0].toLowerCase()}${name.slice(1)}`);
+				if (state === 'waits' || state === 'ready') left.push('The first lesson');
+				left.push('A clean run on something new, with no help');
+			}
+			return { id: k.id, state, answers: mine.length, right: mine.filter((a) => a.correct).length, waiting: ideas(waiting), repaired: ideas(repaired).filter((n) => !ideas(waiting).includes(n)), did: waiting[0]?.did ?? null, blockers, left, next };
+		});
+		steps.sort((a, b) => a.rank - b.rank || a.order - b.order);
+
+		const kinds = Object.keys(KINDS).map((id) => {
+			const mine = list.filter((a) => Q[a.questionId].kind === id);
+			const right = mine.filter((a) => a.correct).length;
+			const names = (on) => [...new Set([...slips.values()].filter((s) => Q[s.question].kind === id && s.waiting === on).map((s) => IDEAS[s.idea].name))];
+			const share = right / mine.length;
+			return { id, answers: mine.map((a) => a.correct), right, waiting: names(true), repaired: names(false), verdict: mine.length < 3 ? 'Too few answers to say' : share >= 0.8 ? 'Strong' : share < 0.6 ? 'Weak' : 'Mixed' };
+		});
+		return { skills, next: steps[0] ?? null, kinds };
+	}
+
+	/* ---------- the words for what was derived ---------- */
+	const lower = (s) => s[0].toLowerCase() + s.slice(1);
+	const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+	const and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
+	const STATE = { solid: 'Solid', slipped: 'Slipped', started: 'In progress', ready: 'Ready', waits: 'Not open yet' };
+	const stateLine = (s) => (s.state === 'slipped' || s.state === 'started' ? `${STATE[s.state]}, ${plural(s.left.length, 'step')} left` : STATE[s.state]);
+	const inputWord = (step) => (skillById(step.skill).id === 'identify-decisive-constraint' ? 'problem' : 'list');
+
+	function stepCopy(step) {
+		if (!step) return { title: 'Everything here is solid', reason: 'Nothing slipped and nothing is waiting.', action: null };
+		const skill = skillById(step.skill);
+		const word = step.outside ? 'question' : inputWord(step);
+		const start = `Start, ${plural(step.total, 'question')}`;
+		if (step.type === 'continue') return { title: `Carry on: ${lower(skill.title)}`, reason: `You left after ${step.done} of ${step.total} questions. Your answers are kept.`, action: `Carry on, ${step.total - step.done} left` };
+		if (step.type === 'look') {
+			const input = step.fresh ? `This is the same idea on a new ${word}.` : `This is the same idea on a ${word} you have seen, because the prototype has no new ones left.`;
+			return { title: `Second look: ${lower(IDEAS[step.idea].name)}`, reason: `${step.did} ${input}${step.guided ? ' You have missed it more than once, so a worked case comes first.' : ''}`, action: start };
+		}
+		if (step.type === 'alone') return { title: `On your own: ${lower(skill.title)}`, reason: `${step.missed ? 'What slipped is repaired.' : 'Every answer was right.'} One clean run on a ${step.fresh ? 'new ' : ''}${word}, with no help, makes this skill solid.`, action: start };
+		const names = skill.after.map((id) => skillById(id).title);
+		return { title: skill.title, reason: names.length ? `${and(names)} ${names.length > 1 ? 'are' : 'is'} solid, and this skill builds on ${names.length > 1 ? 'them' : 'it'}.` : 'The map starts here.', action: start };
+	}
+
+	/** Why a skill is in its state, in one or two sentences. */
+	function because(s) {
+		const skill = skillById(s.id);
+		if (s.state === 'waits') return `It opens when ${and(s.blockers.map((id) => skillById(id).title))} ${s.blockers.length > 1 ? 'are' : 'is'} solid.`;
+		if (s.state === 'ready') return skill.after.length ? `${and(skill.after.map((id) => skillById(id).title))} ${skill.after.length > 1 ? 'are' : 'is'} solid, so this is open.` : 'Nothing comes before it.';
+		if (s.state === 'slipped') return s.did;
+		if (s.state === 'solid') return 'You had a clean run on something new, with no help.';
+		if (s.next?.type === 'continue') return `You answered ${plural(s.answers, 'question')} and left the rest open.`;
+		return s.repaired.length ? `You got it right on something new: ${and(s.repaired.map(lower))}.` : `Right first try on ${s.right === s.answers ? 'every question' : `${s.right} of ${s.answers}`} so far.`;
+	}
+
+	function changes(before, after) {
+		return after.skills.flatMap((s, i) => {
+			const was = before.skills[i];
+			if (was.state === s.state && was.answers === s.answers) return [];
+			return [{ id: s.id, was: STATE[was.state], now: STATE[s.state], moved: was.state !== s.state, why: because(s) }];
+		});
+	}
+
+	/* ---------- sample attempt lists for the developer panel ---------- */
+	function sample(entries, end = Date.now()) {
+		return entries.map(([questionId, pick, followRight = true], i) => {
+			const q = Q[questionId];
+			const at = new Date(end - (entries.length - i) * 60000);
+			const correct = pick === undefined;
+			return { id: `sample-${String(i).padStart(3, '0')}`, at: at.toISOString(), day: localDay(at), deckId: q.deckId, questionId, pickedId: pick ?? q.right[0], correct, ...(correct ? {} : { followUp: { pickedId: followRight ? 'right' : 'wrong', correct: followRight } }) };
+		});
+	}
+	const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	const all = (...ids) => ids.flatMap((id) => setById(id).questions.map((q) => [q]));
+	const miss = (entries, picks) => entries.map(([q]) => (picks[q] ? [q, picks[q]] : [q]));
+	const START = all('trace-scan', 'trace-scan/alone', 'key', 'key/alone');
+	const HISTORIES = {
+		start: { name: 'Before the lesson', entries: START },
+		slipped: { name: 'One idea slipped', entries: [...START, ...miss(all('lesson'), { 'scan-a/3': 'both' })] },
+		twice: { name: 'Same idea missed twice', entries: [...START, ...miss(all('lesson'), { 'scan-a/3': 'both' }), ['look-1', 'both']] },
+		costs: { name: 'Strong plans, weak costs', entries: [...START, ...miss(all('lesson'), { 'jars/cost': 'pairs' }), ...all('alone-a'), ['cost-1', 'halve', false], ...miss(all('planks'), { 'planks/cost': 'pairs' })] },
+		solid: { name: 'Everything solid', entries: [...START, ...all('lesson', 'alone-a', 'planks', 'distinct', 'distinct/alone', 'repeats', 'repeats/alone', 'mirrored', 'mirrored/alone')] },
+		empty: { name: 'No answers at all', entries: [] }
+	};
+
+	return { DECK, IDEAS, KINDS, SKILLS, BOARDS, STORIES, Q, SETS, HISTORIES, setById, skillById, derive, changes, stepCopy, stateLine, because, sample, localDay, lower, plural, and, inputWord };
+})();
+</script>
+
+<!-- The page. -->
+<script>
+const { SKILLS, KINDS, BOARDS, STORIES, Q, HISTORIES } = Core;
+const $ = (id) => document.getElementById(id);
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+
+/* ---------- small helpers ---------- */
+const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+/** Text with `code` spans. */
+const rich = (s) => escape(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const plain = (s) => s.replace(/`/g, '');
+function h(tag, props = {}, ...children) {
+	const el = document.createElement(tag);
+	for (const [key, value] of Object.entries(props ?? {})) {
+		if (value === undefined || value === null || value === false) continue;
+		if (key === 'html') el.innerHTML = value;
+		else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+		else if (key === 'style') el.style.cssText = value;
+		else el.setAttribute(key, value === true ? '' : value);
+	}
+	el.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+	return el;
+}
+function say(text) {
+	$('live').textContent = '';
+	setTimeout(() => ($('live').textContent = plain(text)), 60);
+}
+const focus = (el) => el?.focus({ preventScroll: false });
+
+/* ---------- the only state: the attempt list, and where the learner is on screen ---------- */
+let log = Core.sample(HISTORIES.start.entries, Date.now() - 86400000);
+let seen = log.length; // how much of the list the map had shown when the learner last left it
+let sitting = null;
+let view = 'map';
+const shown = { screen: 'map' };
+const meter = { words: null, opened: null, firstRight: null, decisions: 0, moveOn: 0, started: null, last: null };
+
+let made = 0;
+function record(questionId, pickedId, correct, followUp) {
+	const now = new Date();
+	made += 1;
+	// crypto.randomUUID needs https, and a phone opens this page over plain http.
+	const id = `${now.getTime().toString(36)}-${String(made).padStart(4, '0')}-${Math.random().toString(36).slice(2, 8)}`;
+	log.push({ id, at: now.toISOString(), day: Core.localDay(now), deckId: Q[questionId].deckId, questionId, pickedId, correct, ...(followUp ? { followUp } : {}) });
+}
+function tap(kind) {
+	meter.last = Date.now();
+	meter[kind] += 1;
+}
+
+function show(id) {
+	shown.screen = id;
+	for (const screen of ['map', 'lesson', 'end']) $(screen).hidden = screen !== id;
+	scrollTo(0, 0);
+}
+
+/* ---------- glyphs: the same shapes the tree uses today ---------- */
+function glyph(state, hue) {
+	const c = `var(--${hue})`;
+	const check = '<path d="M13 20.4l4.8 4.8 9.4-10.2" fill="none" stroke="#08080A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
+	const body = {
+		solid: `<circle cx="20" cy="20" r="17" fill="${c}"/>${check}`,
+		slipped: '<circle cx="20" cy="20" r="17" fill="#141517" stroke="var(--rose)" stroke-width="2.6"/><path d="M20 11.5v10" stroke="var(--rose)" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="27" r="2" fill="var(--rose)"/>',
+		started: `<circle cx="20" cy="20" r="17" fill="#141517" stroke="${c}" stroke-width="2.6"/><path d="M20 9a11 11 0 0 1 0 22z" fill="${c}"/>`,
+		ready: `<circle cx="20" cy="20" r="17" fill="#141517" stroke="${c}" stroke-width="2.6"/>`,
+		waits: '<circle cx="20" cy="20" r="17" fill="#141517" stroke="var(--line-strong)" stroke-width="2.6"/><path d="M16 19v-2.6a4 4 0 0 1 8 0V19" fill="none" stroke="var(--muted)" stroke-width="2.2"/><rect x="14" y="19" width="12" height="9" rx="2" fill="var(--muted)"/>'
+	}[state];
+	return h('span', { class: 'glyph', 'aria-hidden': 'true', html: `<svg viewBox="0 0 40 40" width="40" height="40">${body}</svg>` });
+}
+
+/* ---------- map screen ---------- */
+function showMap() {
+	sitting = null;
+	const now = Core.derive(log);
+	const diff = Core.changes(Core.derive(log.slice(0, seen)), now);
+	renderMap(now, diff);
+	show('map');
+	drawEdges();
+	focus($('go') ?? $('map-title'));
+	if (diff.length) say(`What changed. ${diff.map((c) => `${Core.skillById(c.id).title}: ${c.moved ? `was ${c.was}, now ${c.now}` : c.now}. ${c.why}`).join(' ')}`);
+}
+
+function renderMap(now = Core.derive(log), diff = Core.changes(Core.derive(log.slice(0, seen)), now)) {
+	const copy = Core.stepCopy(now.next);
+	const solid = now.skills.filter((s) => s.state === 'solid').length;
+	const next = h('section', { class: 'next', 'aria-labelledby': 'next-title' },
+		h('p', { class: 'eyebrow' }, 'Next step'),
+		h('h2', { id: 'next-title' }, copy.title),
+		h('p', { id: 'next-why', class: 'soft', html: rich(copy.reason) }),
+		copy.action && h('button', { id: 'go', class: 'primary', title: 'Start the next step', 'aria-describedby': 'next-title next-why', onclick: () => begin(now.next) }, copy.action)
+	);
+	const changed = diff.length > 0 && h('section', { class: 'changed', 'aria-labelledby': 'changed-title' },
+		h('h2', { id: 'changed-title' }, 'What changed'),
+		h('ul', {}, diff.map((c) => h('li', { style: `--hue: var(--${c.now === 'Slipped' ? 'rose' : Core.skillById(c.id).hue})` },
+			h('b', {}, `${Core.skillById(c.id).title}: ${c.moved ? `${c.was} to ${c.now}` : `still ${Core.lower(c.now)}`}`),
+			h('span', { class: 'soft', html: rich(c.why) }))))
+	);
+	const views = h('div', { class: 'views', role: 'group', 'aria-label': 'Show the map as' },
+		[['map', 'Map', 'Show the skills as a map'], ['list', 'List', 'Show the same map as text'], ['kinds', 'Thinking', 'Group your answers by kind of thinking']].map(([id, name, title]) =>
+			h('button', { class: 'quiet', 'data-view': id, 'aria-pressed': String(view === id), title, onclick: () => { view = id; renderMap(); drawEdges(); focus(document.querySelector(`[data-view="${id}"]`)); } }, name)));
+	const body = { map: () => trail(now, diff), list: () => textMap(now), kinds: () => thinking(now) }[view]();
+	$('map').replaceChildren(
+		h('header', { class: 'bar' },
+			h('div', {}, h('h1', { id: 'map-title', tabindex: '-1' }, 'Your map'), h('p', { class: 'eyebrow' }, `${solid} of ${SKILLS.length} skills solid`)),
+			h('button', { class: 'quiet', title: 'Open the developer panel', onclick: openDev }, 'Developer')),
+		h('div', { class: 'cols' }, h('div', {}, next, changed), h('div', {}, views, body))
+	);
+}
+
+function trail(now, diff) {
+	const list = h('ol', { class: 'trail', 'aria-label': 'Skills, in the order they build on each other' });
+	list.append(h('li', { role: 'presentation', style: 'position:absolute;inset:0;pointer-events:none', html: '<svg class="edges" aria-hidden="true"></svg>' }));
+	for (const s of now.skills) {
+		const skill = Core.skillById(s.id);
+		const change = diff.find((c) => c.id === s.id);
+		const isNext = now.next?.skill === s.id;
+		const after = skill.after.map((id) => Core.skillById(id).title);
+		list.append(h('li', { style: `grid-row:${skill.at[0]};grid-column:${skill.at[1]}` },
+			h('button', { class: 'node', 'data-id': s.id, 'data-state': s.state, 'data-next': isNext, 'data-changed': Boolean(change), title: 'See what your answers show for this skill', onclick: () => openSkill(s.id) },
+				glyph(s.state, skill.hue),
+				h('span', {},
+					h('span', { class: 't' }, skill.title), h('span', { class: 'sr' }, '. '),
+					h('span', { class: 's' }, Core.stateLine(s)),
+					h('span', { class: 'sr' }, after.length ? `. Builds on ${Core.and(after)}.` : '.'),
+					isNext && h('span', { class: 'tag go' }, 'Next'), ' ',
+					change?.moved && h('span', { class: 'tag new' }, `Was ${Core.lower(change.was)}`)))));
+	}
+	return list;
+}
+
+function drawEdges() {
+	const svg = document.querySelector('svg.edges');
+	if (!svg) return;
+	const box = svg.getBoundingClientRect();
+	const states = Object.fromEntries(Core.derive(log).skills.map((s) => [s.id, s.state]));
+	const at = (id) => {
+		const g = document.querySelector(`[data-id="${id}"] .glyph`).getBoundingClientRect();
+		return [g.left - box.left + 20, g.top - box.top + 20];
+	};
+	svg.innerHTML = SKILLS.flatMap((s) => s.after.map((from) => {
+		const [x1, y1] = at(from), [x2, y2] = at(s.id);
+		const lit = states[from] === 'solid';
+		const bend = (y2 - y1) / 2;
+		const d = x1 === x2 ? `M${x1} ${y1 + 26}V${y2 - 26}` : `M${x1 + 26} ${y1}C${x1 + 26 + bend} ${y1} ${x2} ${y2 - 26 - bend} ${x2} ${y2 - 26}`;
+		return `<path d="${d}" fill="none" stroke="${lit ? `var(--${s.hue})` : 'var(--line-strong)'}" stroke-width="2" ${lit ? '' : 'stroke-dasharray="3 5"'} opacity="${lit ? 0.75 : 1}"/>`;
+	})).join('');
+}
+addEventListener('resize', drawEdges);
+
+/** The text equivalent: everything the map shows, and the reasons. */
+function textMap(now) {
+	return h('ol', { class: 'list' }, now.skills.map((s) => {
+		const skill = Core.skillById(s.id);
+		return h('li', {},
+			h('h3', {}, skill.title),
+			h('p', { class: 'state' }, `${Core.stateLine(s)}${now.next?.skill === s.id ? '. This is the next step' : ''}.`),
+			h('p', { html: rich(Core.because(s)) }),
+			s.waiting.length > 0 && h('p', {}, `Waiting for a second look: ${s.waiting.map(Core.lower).join(', ')}.`),
+			s.repaired.length > 0 && h('p', {}, `Repaired on something new: ${s.repaired.map(Core.lower).join(', ')}.`),
+			h('p', {}, `${canLine(s)}`),
+			h('p', {}, skill.after.length ? `Builds on ${Core.and(skill.after.map((id) => Core.skillById(id).title))}.` : 'Builds on nothing here.'));
+	}));
+}
+const canLine = (s) => `${s.state === 'solid' ? 'You can' : s.answers ? 'You are learning to' : 'You will learn to'} ${Core.skillById(s.id).can}.`;
+
+function thinking(now) {
+	const sure = now.kinds.filter((k) => k.verdict === 'Strong' || k.verdict === 'Weak' || k.verdict === 'Mixed');
+	return h('div', {},
+		h('p', { class: 'soft' }, sure.length ? `${sure.map((k) => `${KINDS[k.id].name}: ${Core.lower(k.verdict)}`).join('. ')}.` : 'Answer a few more questions to see a pattern.'),
+		h('ul', { class: 'kinds', style: 'margin-top:12px' }, now.kinds.map((k) => h('li', {},
+			h('h3', {}, `${KINDS[k.id].name}: ${Core.lower(k.verdict)}`),
+			h('p', {}, KINDS[k.id].about),
+			k.answers.length > 0 && h('div', { class: 'strip', 'aria-hidden': 'true' }, k.answers.map((ok) => h('span', { class: ok ? 'ok' : 'no' }, ok ? '\u2713' : '!'))),
+			h('p', {}, k.answers.length ? `Right first try: ${k.right} of ${k.answers.length}.` : 'No answers yet.'),
+			k.waiting.length > 0 && h('p', {}, `Waiting for a second look: ${k.waiting.map(Core.lower).join(', ')}.`),
+			k.repaired.length > 0 && h('p', {}, `Repaired on something new: ${k.repaired.map(Core.lower).join(', ')}.`)))));
+}
+
+/* Arrow keys move between skills by position. Tab works too. */
+$('map').addEventListener('keydown', (e) => {
+	const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+	const from = e.target.closest('.node');
+	if (!dir || !from) return;
+	e.preventDefault();
+	const mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+	const [x, y] = mid(from);
+	const best = [...document.querySelectorAll('.node')].map((el) => {
+		const [ex, ey] = mid(el);
+		const along = (ex - x) * dir[0] + (ey - y) * dir[1];
+		const across = Math.abs((ex - x) * dir[1]) + Math.abs((ey - y) * dir[0]);
+		return [along > 4 ? along + across * 2 : Infinity, el];
+	}).sort((a, b) => a[0] - b[0])[0];
+	if (best[0] < Infinity) focus(best[1]);
+});
+
+/* ---------- dialogs ---------- */
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+const closeButton = (dialog) => h('button', { class: 'quiet', title: 'Close', 'aria-label': 'Close', onclick: () => dialog.close(), html: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' });
+
+function openSkill(id) {
+	const s = Core.derive(log).skills.find((x) => x.id === id);
+	const skill = Core.skillById(id);
+	const copy = s.next && Core.stepCopy(s.next);
+	$('sheet').replaceChildren(
+		h('header', {}, h('div', {}, h('p', { class: 'eyebrow' }, skill.path), h('h2', { id: 'sheet-title', tabindex: '-1', autofocus: true }, skill.title), h('p', { class: 'soft' }, Core.stateLine(s))), closeButton($('sheet'))),
+		h('p', { style: 'margin-top:8px' }, canLine(s)),
+		h('h3', {}, 'Why it reads this way'),
+		h('p', { html: rich(Core.because(s)) }),
+		s.answers > 0 && h('p', {}, `Right first try: ${s.right} of ${s.answers}.`),
+		s.repaired.length > 0 && h('p', {}, `Repaired on something new: ${s.repaired.map(Core.lower).join(', ')}.`),
+		s.left.length > 0 && [h('h3', {}, 'What is left'), h('ol', { style: 'list-style:decimal;padding-left:20px' }, s.left.map((x) => h('li', {}, x)))],
+		copy && h('button', { class: 'primary', title: 'Start this step', onclick: () => { $('sheet').close(); begin(s.next); } }, copy.action)
+	);
+	$('sheet').showModal();
+}
+
+/** A neighbor's lesson is not built here. Sample answers keep the map moving. */
+function openOutside(step) {
+	const set = Core.setById(step.set);
+	const slip = set.questions.map((id) => [id, Object.keys(Q[id].followUps)[0]]).find(([, pick]) => pick);
+	const fill = (withSlip) => {
+		for (const id of set.questions) {
+			const miss = withSlip && id === slip[0];
+			record(id, miss ? slip[1] : 'right', !miss, miss ? { pickedId: 'right', correct: true } : undefined);
+		}
+		$('sheet').close();
+		showMap();
+	};
+	$('sheet').replaceChildren(
+		h('header', {}, h('div', {}, h('p', { class: 'eyebrow' }, 'Outside this prototype'), h('h2', { id: 'sheet-title', tabindex: '-1', autofocus: true }, Core.skillById(step.skill).title)), closeButton($('sheet'))),
+		h('p', { style: 'margin-top:8px' }, `In the app, ${Core.plural(step.total, 'question')} would open here. Only Choose which end moves and Identify the decisive constraint can be played.`),
+		h('p', { style: 'margin-top:8px' }, 'Fill in sample answers to see how the map reacts.'),
+		h('div', { class: 'row', style: 'margin-top:16px' },
+			h('button', { class: 'primary', style: 'margin:0', title: 'Add right answers to the attempt list', onclick: () => fill(false) }, 'All right'),
+			slip && h('button', { class: 'quiet', title: 'Add answers with one mistake to the attempt list', onclick: () => fill(true) }, 'One slip'))
+	);
+	$('sheet').showModal();
+}
+
+function openDev() {
+	const load = (key) => { log = Core.sample(HISTORIES[key].entries); seen = log.length; $('dev').close(); showMap(); };
+	const fourth = Core.setById('alone-c');
+	const minutes = meter.started ? (meter.last - meter.started) / 60000 : 0;
+	const rows = [...log].reverse();
+	$('dev').replaceChildren(
+		h('header', {}, h('h2', { id: 'dev-title', tabindex: '-1', autofocus: true }, 'Developer'), closeButton($('dev'))),
+		h('p', { class: 'soft' }, 'The map is worked out from the attempt list below each time it is drawn. Nothing else is kept, and a reload clears it.'),
+		h('h3', {}, 'Load a sample list'),
+		h('div', { class: 'row' }, Object.entries(HISTORIES).map(([key, s]) => h('button', { class: 'quiet', 'data-load': key, title: `Replace the attempt list: ${Core.plural(s.entries.length, 'answer')}`, onclick: () => load(key) }, s.name))),
+		h('h3', {}, 'Next-day check'),
+		h('div', { class: 'row' }, h('button', { class: 'quiet', 'data-fourth': true, title: 'Play a fourth list with no help', onclick: () => { $('dev').close(); begin({ set: fourth.id, skill: fourth.skill, type: 'alone', total: 4, done: 0 }); } }, 'Play a list no lesson uses')),
+		h('h3', {}, 'Numbers for the scoring guide, since this page loaded'),
+		h('dl', { class: 'nums', id: 'nums' }, [
+			['Words on screen before the first decision', meter.words ?? 'not yet'],
+			['Seconds from the first board to the first right move', meter.firstRight === null ? 'not yet' : ((meter.firstRight - meter.opened) / 1000).toFixed(1)],
+			['Decisions, which could have been wrong', meter.decisions],
+			['Taps that only move on', meter.moveOn],
+			['Decisions per minute', minutes > 0 ? (meter.decisions / minutes).toFixed(1) : 'not yet']
+		].flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))])),
+		h('h3', {}, `Attempt list, newest first: ${log.length}`),
+		h('div', { class: 'log ring', tabindex: '0', role: 'region', 'aria-label': 'Attempt list' }, h('table', {},
+			h('tr', {}, ['question', 'picked', 'first try', 'follow-up', 'at'].map((t) => h('th', { scope: 'col' }, t))),
+			rows.map((a) => h('tr', {}, [a.questionId, a.pickedId, a.correct ? 'right' : 'missed', a.followUp ? (a.followUp.correct ? 'right' : 'missed') : 'none', a.at.slice(0, 19).replace('T', ' ')].map((t) => h('td', {}, t))))))
+	);
+	$('dev').showModal();
+}
+
+/* ---------- a sitting: one set of questions ---------- */
+function begin(step) {
+	tap('moveOn');
+	if (step.outside) return openOutside(step);
+	seen = log.length;
+	const set = Core.setById(step.set);
+	sitting = { set, step, i: step.done ?? 0, input: null };
+	// A set that was left open starts again at its first unanswered question.
+	if (step.type === 'continue') {
+		const count = (id) => log.filter((a) => a.questionId === id).length;
+		const top = Math.max(...set.questions.map(count));
+		sitting.i = set.questions.findIndex((id) => count(id) < top);
+	}
+	const title = { lesson: 'Lesson', look: 'Second look', alone: 'On your own' }[set.mode];
+	$('lesson').replaceChildren(
+		h('header', { class: 'bar' },
+			h('button', { class: 'quiet', id: 'leave', title: 'Leave and go back to the map', 'aria-label': 'Leave and go back to the map', onclick: () => { tap('moveOn'); showMap(); }, html: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' }),
+			h('span', { class: 'mode' }, title),
+			h('div', { class: 'segs', 'aria-hidden': 'true' }, set.questions.map(() => h('i'))),
+			h('span', { class: 'count', id: 'count' })),
+		h('div', { class: 'work' }, h('section', { class: 'stage', id: 'stage', 'aria-label': 'Problem' }), h('section', { class: 'ask', id: 'ask', 'aria-label': 'Your turn' }))
+	);
+	show('lesson');
+	ask();
+	if (meter.words === null) {
+		meter.words = $('lesson').innerText.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+		meter.opened = meter.started = Date.now();
+	}
+}
+
+const question = () => Q[sitting.set.questions[sitting.i]];
+const isAlone = () => sitting.set.mode === 'alone';
+
+function ask() {
+	const q = question();
+	const total = sitting.set.questions.length;
+	const same = sitting.type === 'move' && q.type === 'move' && sitting.input === q.input;
+	Object.assign(sitting, { type: q.type, input: q.input, first: null, tried: new Set(), found: new Set() });
+	$('lesson').dataset.type = q.type;
+	$('count').textContent = `${sitting.i + 1} of ${total}`;
+	[...document.querySelectorAll('.segs i')].forEach((el, i) => (el.className = i < sitting.i ? 'on' : i === sitting.i ? 'now' : ''));
+	if (q.type === 'move') return askMove(q, same);
+	if (q.type === 'why') return askWhy(q);
+	if (q.type === 'clues') return askClues(q);
+	return askChoice(q);
+}
+
+/** The answer is in. Write it to the list and go on. */
+function finish(q) {
+	record(q.id, sitting.first?.pick ?? q.right[0], !sitting.first, sitting.first ? { pickedId: sitting.first.answer, correct: sitting.first.ok } : undefined);
+}
+function advance() {
+	sitting.i += 1;
+	if (sitting.i < sitting.set.questions.length) return ask();
+	if (sitting.set.mode === 'look') return showMap();
+	showEnd();
+}
+function decided(right) {
+	tap('decisions');
+	if (right && meter.firstRight === null && meter.opened) meter.firstRight = Date.now();
+}
+
+/* ---------- the board ---------- */
+let board = null;
+function makeBoard(input) {
+	const { list } = BOARDS[input];
+	const tag = (name) => h('span', {}, h('b', {}, name));
+	board = { input, l: tag('l'), r: tag('r'), cells: list.map((v) => h('div', {}, String(v))), sum: h('p', { class: 'sum', 'aria-hidden': 'true' }), note: h('p', { class: 'note' }) };
+	board.el = h('div', { class: 'board', role: 'img', style: `--n:${list.length}` }, h('div', { class: 'tags' }, board.l, board.r), h('div', { class: 'cells' }, board.cells), h('div', { class: 'idx' }, list.map((_, i) => h('span', {}, String(i)))));
+	return [board.el, board.sum, board.note];
+}
+const size = (sum, target) => (sum === target ? 'equal' : sum > target ? 'large' : 'small');
+/** Draws a state. `cover` hides the new sum, so that the question about it stays a question. */
+function drawBoard(l, r, { cover = false, label = null, note = '' } = {}) {
+	const { list, target } = BOARDS[board.input];
+	const sum = list[l] + list[r];
+	const found = !cover && sum === target;
+	board.l.style.setProperty('--i', l);
+	board.r.style.setProperty('--i', r);
+	board.cells.forEach((el, i) => (el.className = `${i === l || i === r ? 'at' : ''} ${i < l || i > r ? 'out' : ''} ${found && (i === l || i === r) ? 'pair' : ''}`));
+	const words = found ? 'Pair found.' : cover ? 'The new sum is covered for now.' : isAlone() ? `The target is ${target}.` : `Too ${size(sum, target)} for ${target}.`;
+	board.sum.innerHTML = `${list[l]} + ${list[r]} = ${cover ? '?' : sum}<small>${label ?? words}</small>`;
+	board.note.textContent = note;
+	const out = list.filter((_, i) => i < l || i > r);
+	board.el.setAttribute('aria-label', `Sorted list nums: ${list.join(', ')}. l is at index ${l}, value ${list[l]}. r is at index ${r}, value ${list[r]}. ${cover ? 'Their sum is covered' : `Their sum is ${sum}`}. The target is ${target}. ${out.length ? `Out of play: ${out.join(', ')}.` : 'Every value is in play.'}`);
+	return `${list[l]} plus ${list[r]} is ${cover ? 'covered for now' : sum}. ${found ? 'Pair found.' : cover || isAlone() ? '' : words}`;
+}
+
+const keyed = (i, props, ...children) => h('button', { class: 'option', 'data-key': i + 1, ...props }, h('span', { class: 'key', 'aria-hidden': 'true' }, String(i + 1)), ...children);
+
+function askMove(q, same) {
+	if (same) return enableMoves(q); // the same board goes on, and focus stays where it is
+	const { target } = BOARDS[q.input];
+	$('stage').replaceChildren(...makeBoard(q.input));
+	drawBoard(q.l, q.r);
+	$('ask').replaceChildren(
+		sitting.step.guided ? h('p', { class: 'guide', html: rich(guideFor()) }) : '',
+		h('div', { id: 'prompt', class: 'ring', tabindex: '-1' },
+			h('h2', {}, `Find two values that add up to ${target}.`),
+			h('p', { class: 'soft' }, q.look ? 'This scan has already started. Make the next move.' : 'Make the next move.')),
+		h('div', { class: 'moves', role: 'group', 'aria-label': 'Moves' }, q.options.map((o, i) => keyed(i, { 'data-pick': o.id, title: `${plain(o.text)} (key ${i + 1})`, onclick: () => pickMove(o.id) }, h('span', { html: rich(o.text) }))))
+	);
+	enableMoves(q);
+	focus($('prompt'));
+	say(board.el.getAttribute('aria-label'));
+}
+function enableMoves(q) {
+	for (const b of document.querySelectorAll('[data-pick]')) {
+		const tried = sitting.tried.has(b.dataset.pick);
+		b.disabled = tried;
+		b.title = tried ? 'You tried this move' : `${plain(q.options.find((o) => o.id === b.dataset.pick).text)} (key ${b.dataset.key})`;
+	}
+}
+const guideFor = () => Core.IDEAS[sitting.step.idea].guide;
+
+function pickMove(pick) {
+	const q = question();
+	if (sitting.tried.has(pick)) return;
+	const right = q.right.includes(pick);
+	decided(right);
+	if (!right) {
+		const f = q.followUps[pick];
+		drawBoard(f.result.l, f.result.r, pick === 'stop' ? { label: 'The scan stopped here.' } : { cover: true });
+		return openFollowUp(q, pick, () => {
+			drawBoard(f.result.l, f.result.r, pick === 'stop' ? { label: 'The scan stopped here.' } : {});
+			return f.result.after;
+		}, 'Make the move again', () => {
+			$('stage').replaceChildren(...makeBoard(q.input));
+			drawBoard(q.l, q.r);
+			askMove(q, false);
+		});
+	}
+	const [l, r] = pick === 'l' ? [q.l + 1, q.r] : [q.l, q.r - 1];
+	const fixed = sitting.first ? q.fixed : '';
+	const heard = drawBoard(l, r, { note: fixed });
+	const { list } = BOARDS[q.input];
+	const done = sitting.i === sitting.set.questions.length - 1;
+	const moved = pick === 'l' ? `l moved to index ${l}, value ${list[l]}.` : `r moved to index ${r}, value ${list[r]}.`;
+	finish(q);
+	if (!done) {
+		say(`${fixed} ${moved} ${heard}`);
+		return advance();
+	}
+	$('ask').replaceChildren(explanation([`${q.right[0] === 'r' ? 'Too large, so the large end steps in.' : 'Too small, so the small end steps in.'} That is the move on a list you had not seen.`], 'Back to the map', advance, 'Right.'));
+	focus($('on'));
+	say(`${moved} ${heard}`);
+}
+
+/* ---------- questions with options ---------- */
+function options(list, pick, state = {}) {
+	return h('div', { class: 'options' }, list.map((o, i) => keyed(i, { 'data-option': o.id, disabled: state.tried?.has(o.id) || state.closed, class: `option ${state.right === o.id ? 'right' : state.wrong === o.id ? 'wrong' : ''}`, title: state.tried?.has(o.id) ? 'You tried this one' : `Choose this answer (key ${i + 1})`, onclick: () => pick(o.id) },
+		h('span', { html: rich(o.text) }), state.right === o.id ? h('span', { class: 'mark' }, 'Right') : state.wrong === o.id ? h('span', { class: 'mark' }, 'Your pick') : state.tried?.has(o.id) ? h('span', { class: 'mark' }, 'Tried') : null)));
+}
+
+/** Text that comes after an answer, and the one button that moves on. */
+function explanation(lines, action, go, verdict) {
+	return h('div', { class: 'explain' },
+		h('div', { id: 'why' }, verdict && h('p', {}, h('b', {}, verdict)), lines.map((t) => (Array.isArray(t) ? h('ul', {}, t.map((x) => h('li', { html: rich(x) }))) : h('p', { html: rich(t) })))),
+		h('button', { id: 'on', class: 'primary', title: action, 'aria-describedby': 'why', onclick: () => { tap('moveOn'); go(); } }, action));
+}
+
+function askWhy(q) {
+	if (board?.input !== q.input || !$('stage').contains(board.el)) {
+		$('stage').replaceChildren(...makeBoard(q.input));
+		const low = BOARDS[q.input].list[0] === q.dropped;
+		drawBoard(low ? 1 : 0, BOARDS[q.input].list.length - (low ? 1 : 2));
+	}
+	askChoice(q);
+}
+
+function askChoice(q) {
+	if (q.type === 'plan' || q.type === 'cost') $('stage').replaceChildren(...told(q));
+	const state = { tried: sitting.tried };
+	$('ask').replaceChildren(
+		sitting.step.guided ? h('p', { class: 'guide', html: rich(guideFor()) }) : '',
+		h('h2', { id: 'prompt', class: 'ring', tabindex: '-1', html: rich(q.prompt) }),
+		options(q.options, (pick) => {
+			const right = q.right.includes(pick);
+			decided(right);
+			if (!right) return openFollowUp(q, pick, () => null, 'Choose again', () => askChoice(q));
+			finish(q);
+			if (isAlone()) {
+				say('Right.');
+				return advance();
+			}
+			const last = sitting.i === sitting.set.questions.length - 1;
+			$('ask').replaceChildren(h('h2', { html: rich(q.prompt) }), options(q.options.filter((o) => o.id === pick), () => {}, { right: pick, closed: true }), explanation(q.ties ? [q.ties] : [q.why], last ? (sitting.set.mode === 'look' ? 'Back to the map' : 'See how it went') : 'Next question', advance));
+			focus($('on'));
+		}, state)
+	);
+	focus($('prompt'));
+}
+
+/** The story, with the clues underlined and the plan the learner chose. */
+function told(q) {
+	const s = STORIES[q.input];
+	if (!s) return [h('p', { class: 'mode' }, 'Counting the work of a scan from both ends')];
+	return [
+		h('p', { class: 'told' }, s.phrases.flatMap(([text, change]) => [change ? text : h('mark', {}, text), ' '])),
+		q.type === 'cost' ? h('p', { class: 'plan' }, h('b', {}, 'Your plan: '), Q[q.id.replace('/cost', '/plan')].options.find((o) => o.id === 'ends').text) : ''
+	];
+}
+
+function askClues(q) {
+	const count = () => `${sitting.found.size} of ${q.right.length} found`;
+	const draw = (off) => {
+		$('stage').replaceChildren(
+			h('div', { id: 'prompt', class: 'ring', tabindex: '-1' }, h('h2', {}, `Tap the ${q.right.length} details that decide the method.`)),
+			h('div', { class: 'story', role: 'group', 'aria-label': 'The problem, one detail at a time' }, q.options.map((o) => {
+				const found = sitting.found.has(o.id);
+				return h('button', { class: `phrase ${found ? 'found' : ''} ${off === o.id || sitting.tried.has(o.id) ? 'off' : ''}`, 'data-phrase': o.id, 'aria-pressed': String(found), disabled: Boolean(off) || sitting.tried.has(o.id), title: found ? 'You marked this one' : 'Mark this detail', onclick: (e) => mark(o.id, e.currentTarget) }, o.text);
+			})));
+		if (!off) $('ask').replaceChildren(sitting.step.guided ? h('p', { class: 'guide', html: rich(guideFor()) }) : '', h('p', { id: 'found', class: 'soft' }, count()));
+	};
+	const mark = (id, el) => {
+		if (sitting.found.has(id)) return;
+		const right = q.right.includes(id);
+		decided(right);
+		if (!right) {
+			draw(id);
+			return openFollowUp(q, id, () => null, 'Back to the problem', () => { draw(); focus($('prompt')); });
+		}
+		sitting.found.add(id);
+		el.classList.add('found');
+		el.setAttribute('aria-pressed', 'true');
+		el.title = 'You marked this one';
+		$('found').textContent = count();
+		if (sitting.found.size < q.right.length) return say(`Yes. ${count()}.`);
+		finish(q);
+		if (sitting.set.mode === 'look') {
+			$('ask').replaceChildren(explanation(['Each of these three changes how you would search. The rest is scenery.'], 'Back to the map', advance, 'Right.'));
+			return focus($('on'));
+		}
+		say('All three found.');
+		advance();
+	};
+	draw();
+	focus($('prompt'));
+}
+
+/* ---------- a wrong pick opens a question. The reason comes after its answer. ---------- */
+function openFollowUp(q, pick, reveal, action, back) {
+	const f = q.followUps[pick];
+	sitting.tried.add(pick);
+	const first = !sitting.first;
+	if (first) sitting.first = { pick, answer: null, ok: false };
+	const draw = (picked) => {
+		const ok = picked === f.correct;
+		const kept = f.options.filter((o) => !picked || o.id === picked || o.id === f.correct);
+		$('ask').replaceChildren(h('div', { class: 'follow ring', id: 'follow', role: 'group', tabindex: '-1', 'aria-labelledby': 'fact asked' },
+			h('p', { class: 'fact', id: 'fact', html: rich(f.fact) }),
+			h('h2', { id: 'asked', html: rich(f.prompt) }),
+			options(kept, (answer) => {
+				decided(false);
+				if (first) Object.assign(sitting.first, { answer, ok: answer === f.correct });
+				draw(answer);
+			}, picked ? { right: f.correct, wrong: ok ? null : picked, closed: true } : {}),
+			picked && explanation([f.explanation, reveal()].filter(Boolean), action, back, ok ? 'Right.' : 'Not that one.')));
+		focus(picked ? $('on') : $('follow'));
+		(picked ? $('on') : $('follow')).scrollIntoView({ block: 'nearest' });
+	};
+	draw(null);
+}
+
+/* ---------- end screen ---------- */
+function showEnd() {
+	const { set } = sitting;
+	const latest = set.questions.map((id) => log.filter((a) => a.questionId === id).at(-1));
+	const missed = latest.filter((a) => !a.correct);
+	const slips = missed.map((a) => Q[a.questionId].followUps[a.pickedId]);
+	const names = [...new Set(slips.map((f) => Core.IDEAS[f.idea].name))];
+	const next = Core.derive(log).next;
+	const copy = Core.stepCopy(next);
+	$('end').replaceChildren(
+		h('h1', { id: 'end-title' }, slips.length ? `${names.length === 1 ? 'One idea' : `${names.length} ideas`} slipped` : set.mode === 'alone' ? 'You did it with no help' : 'Nothing slipped'),
+		slips.length
+			? h('section', { class: 'slip', 'aria-label': 'The idea that slipped' }, h('h2', {}, names[0]), h('p', { class: 'soft', html: rich(slips[0].did) }), names.length > 1 && h('p', { class: 'soft' }, `Also: ${names.slice(1).map(Core.lower).join(', ')}.`))
+			: '',
+		h('div', { class: 'stats' }, h('div', {}, h('b', {}, `${latest.length - missed.length} of ${latest.length}`), h('span', {}, 'right first try')), h('div', {}, h('b', {}, String(missed.length)), h('span', {}, 'fixed after a question'))),
+		h('section', { class: 'next go', 'aria-labelledby': 'end-next' },
+			h('p', { class: 'eyebrow' }, 'Next step'), h('h2', { id: 'end-next' }, copy.title), h('p', { id: 'end-why', class: 'soft', html: rich(copy.reason) }),
+			copy.action && h('button', { id: 'end-go', class: 'primary', title: 'Start the next step', 'aria-describedby': 'end-title end-next end-why', onclick: () => begin(next) }, copy.action),
+			h('button', { class: 'quiet', id: 'to-map', title: 'Go back to the map', onclick: () => { tap('moveOn'); showMap(); } }, 'See what changed on the map'))
+	);
+	show('end');
+	focus($('end-go') ?? $('to-map'));
+}
+
+/* ---------- number keys press what they are printed on ---------- */
+addEventListener('keydown', (e) => {
+	if (e.repeat && (e.key === 'Enter' || e.key === ' ')) return e.preventDefault(); // a held key must not answer the next question
+	if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || shown.screen !== 'lesson') return;
+	if (!/^[1-9]$/.test(e.key)) return;
+	const button = [...$('ask').querySelectorAll(`[data-key="${e.key}"]`)].find((b) => !b.disabled);
+	if (button) { e.preventDefault(); button.click(); }
+});
+
+showMap();
+</script>
+</body>
+</html>
