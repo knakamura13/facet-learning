@@ -237,7 +237,6 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 
 /* A phone with the browser's bars showing leaves about 660px. */
 @media (orientation: portrait) and (max-height: 780px) {
-	.app { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 	.bar { height: 44px; }
 	main { gap: 14px; padding-top: 10px; }
 	#goal { font-size: 20px; line-height: 26px; }
@@ -254,6 +253,8 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 	.fact { margin-bottom: 4px; }
 	.tile, .go, .quiet { min-height: 46px; } .tile { padding-block: 8px; }
 	.explain p + p { margin-top: 4px; }
+	.options { gap: 6px; }
+	.app { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
 }
 /* A phone on its side, and a desktop: the panel moves beside the board. */
 @media (orientation: landscape) and (max-height: 540px) {
