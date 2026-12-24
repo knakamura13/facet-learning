@@ -91,6 +91,11 @@ test.describe('at the Interview level', () => {
 		expect([...seen].sort()).toEqual([...ids].sort());
 	});
 
+	test('a lesson with only deep questions sends the learner back to the tree', async ({ page }) => {
+		await page.goto('/play/bit-manipulation');
+		await expect(page).toHaveURL(/\/$/);
+	});
+
 	test('a checkpoint on a deep path sends the learner back to the tree', async ({ page }) => {
 		await seed(page, rightOn(teaching.filter((drill) => drill.pathId === 'bit-manipulation'), 5));
 		await page.goto(`/exam/${BITS}`);
