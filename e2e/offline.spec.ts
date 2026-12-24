@@ -237,6 +237,25 @@ test.describe('full storage', () => {
 		await expect.poll(saved).toBe(before + 1);
 	});
 
+	test('the quit sheet and the Offline card in Settings do not say that answers are saved', async ({ page }) => {
+		await openLesson(page);
+		await fill(page);
+		await answerRight(page, await onScreen(page));
+		await expect(notice(page)).toHaveText(FULL);
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Quit this lesson?' });
+		await expect(sheet.locator('p')).toHaveText("The lesson won't count as finished.");
+		await sheet.getByRole('button', { name: 'Quit', exact: true }).click();
+
+		await page.getByRole('link', { name: 'Settings', exact: true }).click();
+		const card = page.getByRole('region', { name: 'Offline', exact: true });
+		await expect(async () => {
+			await goOffline(page);
+			await expect(card).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await expect(card.locator('p')).toHaveText(`${FULL} Keep the app open until you reconnect, so they can sync.`);
+	});
+
 	test('what is already stored can still be read', async ({ page }) => {
 		await page.addInitScript(() => {
 			localStorage.setItem(

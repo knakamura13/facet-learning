@@ -16,11 +16,13 @@
 	import { DEPTH_LEVELS, depthTitle } from '#lib/settings/depthLevels.ts';
 	import { flagEntries, type FlagEntry } from '#lib/settings/flagEntries.ts';
 	import { setShortcuts, shortcuts } from '#lib/settings/shortcuts.svelte.ts';
+	import { storage } from '#lib/storage/full.svelte.ts';
 	import { getRepository, type Flag } from '#lib/storage/index.ts';
 	import { account, signOut, syncSoon } from '#lib/sync/store.svelte.ts';
 	import Button from './Button.svelte';
 	import { effects } from './effects.svelte';
 	import Icon from './Icon.svelte';
+	import { NOTICE_TEXT } from './noticeState.svelte';
 	import Sheet from './Sheet.svelte';
 	import Switch from './Switch.svelte';
 	import ViewDrawer from './ViewDrawer.svelte';
@@ -181,7 +183,11 @@
 				<!-- The first row while offline (#222). It goes away on reconnect. -->
 				<section class="offline" aria-labelledby="offline-heading">
 					<h3 id="offline-heading">Offline</h3>
-					<p>Answers are saved on this device and sync when you reconnect.</p>
+					<p>
+						{storage.full
+							? `${NOTICE_TEXT.full} Keep the app open until you reconnect, so they can sync.`
+							: 'Answers are saved on this device and sync when you reconnect.'}
+					</p>
 				</section>
 			{/if}
 
