@@ -28,7 +28,7 @@
 		"check:e2e": "tsc -p tsconfig.e2e.json",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"test:e2e": "playwright test",
+		"test:e2e": "node scripts/e2e.mjs",
 		"tokens": "node --experimental-strip-types scripts/build-tokens.mjs",
 		"pilot:report": "node scripts/pilot-report.mjs"
 	},
