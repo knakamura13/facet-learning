@@ -57,12 +57,18 @@ async function options(page) {
 	const shown = await page.locator('button.tile > span').allInnerTexts();
 	return shown.map((text) => ({ text, right: known.find((one) => one.text === text.replace(/\s+/g, ' ')).right }));
 }
+/** A click counts only once its target has been on screen for 350ms, so a double tap cannot answer twice. */
+async function ready(page, selector) {
+	await page.waitForSelector(selector);
+	await page.waitForTimeout(370);
+	return page.locator(selector).first();
+}
 /** Answers by number key, or by tapping the tile. */
 async function answer(page, right, how = 'key') {
 	const list = await options(page);
 	const at = list.findIndex((one) => one.right === right);
 	if (how === 'key') await page.keyboard.press(String(at + 1));
-	else await page.locator('button.tile').nth(at)[how]();
+	else { await page.waitForTimeout(370); await page.locator('button.tile').nth(at)[how](); }
 	await page.waitForFunction(() => !document.querySelector('button.tile') || document.querySelector('#ask .fact')?.textContent.startsWith('!You picked') || document.querySelector('#ask .fact')?.textContent.startsWith('You picked'));
 }
 const log = (page) => page.evaluate(() => window.lesson.log());
@@ -72,7 +78,7 @@ const made = (page) => page.evaluate(() => window.lesson.made());
 const forgive = (page) => page.evaluate(() => { run.misses = 0; });
 const target = (page) => page.locator('#goal').innerText();
 const waitWindow = (page) => page.waitForSelector('#edge');
-const onBoard = (page, text) => page.waitForFunction((want) => document.getElementById('goal')?.textContent.includes(want), text);
+const onBoard = async (page, text) => { await page.waitForFunction((want) => document.getElementById('goal')?.textContent.includes(want), text); await page.waitForTimeout(370); };
 const box = (page, selector) => page.locator(selector).first().boundingBox();
 
 /** Focus is on a control or the open question, and its ring is drawn. */
@@ -122,7 +128,7 @@ async function wrongChoices() {
 					copy.querySelectorAll('.tile, .hidden-text, .keys, .cells').forEach((node) => node.remove());
 					return copy.textContent;
 				}, wrong === 'move-both' ? '#panel' : '.app');
-				check('G1', `${label}: after ${wrong}, the answer "${known}" is not on screen outside the options`, wrong === 'move-both' ? !elsewhere.includes(`+ ${known}`) && !elsewhere.includes(`${known} +`) : !elsewhere.includes(known), elsewhere);
+				check('G1', `${label}: after ${wrong}, the answer "${known}" is not on screen outside the options`, !elsewhere.includes(known) && !(wrong === 'move-both' && elsewhere.includes(known.match(/\d+ \+ \d+/)[0])), elsewhere);
 				if (/-[lr]$/.test(wrong)) check('G1', `${label}: after ${wrong}, the new sum is held back`, (await page.locator('.sum').innerText()).endsWith('?'), await page.locator('.sum').innerText());
 				check('G1', `${label}: after ${wrong}, no explanation shows before the answer`, (await page.locator('.explain').count()) === 0);
 				await answer(page, stems.length % 2 === 1);
@@ -136,28 +142,28 @@ async function wrongChoices() {
 		}
 	};
 	await play(['move-r', 'move-l'], 'first touch');
-	await page.click('.go');
+	await ready(page, '.go').then((go) => go.click());
 	await play(['move-l', 'move-r', 'move-r'], 'main');
 	await answer(page, true);
-	await page.click('.go');
+	await ready(page, '.go').then((go) => go.click());
 	await waitWindow(page);
 	const stems = [];
 	for (const [keys, far] of [[['Home'], false], [['ArrowRight'], false], [['ArrowRight'], false], [['End'], true]]) {
 		for (const key of keys) await page.keyboard.press(key);
 		await forgive(page);
-		await page.keyboard.press('Enter');
+		await page.keyboard.press('s');
 		const known = (await options(page)).find((one) => one.right).text;
 		stems.push(await stem(page));
 		const elsewhere = await page.evaluate(() => { const copy = document.querySelector('.app').cloneNode(true); copy.querySelectorAll('.tile, .hidden-text, .keys').forEach((node) => node.remove()); return copy.textContent; });
 		check('G1', `window, ${far ? 'too many drops' : 'stopped early'}: the answer "${known}" is not on screen outside the options`, !elsewhere.includes(known), elsewhere);
-		if (far) check('G1', 'window, too many drops: the board shows what they cost, 4 letters against 5', /grows to 4 letters\. A window of 5/.test(await page.locator('#ask .fact').innerText()), await page.locator('#ask .fact').innerText());
+		if (far) check('G1', 'window, too many drops: the board shows what they cost, 4 letters against 5', /grows to 4 letters\. The longest possible is 5/.test(await page.locator('#ask .fact').innerText()), await page.locator('#ask .fact').innerText());
 		await answer(page, stems.length % 2 === 0);
 		check('G1', `window, ${far ? 'too many drops: the edge goes back to the start' : 'stopped early: the drops stand'}`, (await made(page)).left === (far ? 0 : stems.length - 1), JSON.stringify(await made(page)));
 	}
 	check('G1', 'window: each belief opens its own question', new Set(stems).size === 3, stems.join(' | '));
 	for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-	await page.keyboard.press('Enter');
-	await page.click('.go');
+	await page.keyboard.press('s');
+	await ready(page, '.go').then((go) => go.click());
 	await play(['move-r', 'move-l', 'move-l'], 'transfer');
 	check('G1', 'no script errors', page.errors.length === 0, page.errors);
 	await page.context().close();
@@ -179,11 +185,11 @@ async function secondMiss() {
 	check('G1', 'and a move does nothing until the learner goes on', (await made(page)).phase === 'wait');
 	await page.keyboard.press('Enter');
 	const guided = await made(page);
-	check('G1', 'then a guided board opens with moves already made', guided.board === 'guided-over' && guided.l === 1 && guided.r === 4, JSON.stringify(guided));
-	check('G1', 'and it says why each one was safe', (await page.locator('.made li').count()) === 2);
+	check('G1', 'then a guided board opens with moves already made', guided.board === 'guided-over' && guided.l === 0 && guided.r === 4, JSON.stringify(guided));
+	check('G1', 'and it says why each one was safe', (await page.locator('.made li').count()) === 1);
 	for (let i = 0; i < 3; i++) { await page.keyboard.press('ArrowRight'); await answer(page, true); await settled(); }
 	check('G1', 'a guided board never opens another guided board', (await made(page)).board === 'guided-over' && (await made(page)).phase === 'move');
-	await page.keyboard.press('ArrowLeft');
+	await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowRight');
 	await page.waitForSelector('.go'); await page.keyboard.press('Enter');
 	const back = await made(page);
 	check('G1', 'after it the first board returns from its start', back.board === 'main' && back.l === 0 && back.r === 5 && back.misses === 0, JSON.stringify(back));
@@ -196,14 +202,16 @@ async function secondMiss() {
 	await page.keyboard.press('Enter');
 	// The window: too early, then too far.
 	await waitWindow(page);
-	await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await answer(page, true); await settled();
-	await page.keyboard.press('End'); await page.keyboard.press('Enter'); await answer(page, true); await settled();
+	await page.keyboard.press('ArrowRight'); await page.keyboard.press('s'); await answer(page, true); await settled();
+	await page.keyboard.press('End'); await page.keyboard.press('s'); await answer(page, true); await settled();
 	await page.keyboard.press('Enter');
-	check('G1', 'a second miss on the window opens the guided window', (await made(page)).board === 'guided-window' && (await made(page)).left === 2, JSON.stringify(await made(page)));
-	await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await page.waitForSelector('.go'); await page.keyboard.press('Enter');
+	check('G1', 'dropping too many as the second miss opens the guided window that shows where to stop', (await made(page)).board === 'guided-late' && (await made(page)).left === 2, JSON.stringify(await made(page)));
+	await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Home');
+	check('G1', 'drops made for the learner stay made', (await made(page)).left === 2);
+	await page.keyboard.press('s'); await page.waitForSelector('.go'); await page.keyboard.press('Enter');
 	check('G1', 'and then the first window returns', (await made(page)).board === 'window' && (await made(page)).left === 0);
 	for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-	await page.keyboard.press('Enter'); await page.waitForSelector('.go'); await page.keyboard.press('Enter');
+	await page.keyboard.press('s'); await page.waitForSelector('.go'); await page.keyboard.press('Enter');
 	for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowRight']) await page.keyboard.press(key);
 	const at = (await options(page)).findIndex((one) => !one.right);
 	await page.keyboard.press(String(at + 1));
@@ -221,11 +229,32 @@ async function secondMiss() {
 		const { board } = await made(page);
 		seen.push(board);
 		await page.evaluate(() => { byKey = true; });
-		if (board.includes('window')) { const stop = await page.evaluate(() => loopStop(board)); for (let k = 0; k < stop; k++) await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await page.waitForSelector('.go'); await page.keyboard.press('Enter'); }
-		else for (const move of await page.evaluate(() => scan(board).map((one) => one.move))) if (move !== 'found') await page.keyboard.press(move === 'move-l' ? 'ArrowRight' : 'ArrowLeft');
+		if (board.includes('window')) { const stop = await page.evaluate(() => loopStop(board)); for (let k = 0; k < stop; k++) await page.keyboard.press('ArrowRight'); await page.keyboard.press('s'); await page.waitForSelector('.go'); await page.keyboard.press('Enter'); }
+		else { for (const move of await page.evaluate(() => scan(board).map((one) => one.move))) if (move !== 'found') await page.keyboard.press(move === 'move-l' ? 'ArrowRight' : 'ArrowLeft'); if (board !== 'longer') { await answer(page, true); await page.keyboard.press('Enter'); } }
 		await page.waitForSelector('.end');
 	}
-	check('G1', 'practice covers each kind of slip once, then the longer list', seen.length === 3 && seen.at(-1) === 'longer' && new Set(seen).size === 3, JSON.stringify(seen));
+	check('G1', 'practice covers each kind of slip, then the longer list', seen.length === 3 && seen.at(-1) === 'longer' && new Set(seen).size === 3, JSON.stringify(seen));
+	// Straight from the log: every idea has a practice board that can raise it, and only a right attempt there repairs it.
+	const repairs = await page.evaluate(() => {
+		const entry = (questionId, pickedId, correct) => ({ questionId, pickedId, correct, ...(correct ? {} : { followUp: { pickedId: 'x', correct: true } }) });
+		const slips = { direction: ['main', 'r'], 'one-end': ['main', 'both'], 'whole-list': ['main', 'none'], why: ['main-why', 'later'], while: ['window', 'left=1'], 'last-letter': ['window', 'left=2'], 'first-fit': ['window', 'left=4'] };
+		const bad = [];
+		for (const [idea, [id, picked]] of Object.entries(slips)) {
+			const miss = entry(id, picked, false);
+			if (readLog([miss]).open.join() !== idea) bad.push(`${idea} is not read from ${id} ${picked}`);
+			const boards = DATA.practice.filter((one) => one.id !== 'longer' && ideasOn(one).has(idea));
+			if (!boards.length) bad.push(`no practice board can raise ${idea}`);
+			for (const one of boards) {
+				const id = idea === 'why' ? one.id + '-why' : one.id;
+				if (readLog([miss, entry(id, 'x', true)]).closed.join() !== idea) bad.push(`${id} does not repair ${idea}`);
+				const other = one.kind === 'window' ? 'left=0' : 'none';
+				if (idea !== 'why' && !readLog([miss, entry(one.id, other, false)]).open.includes(idea)) bad.push(`a different miss on ${one.id} repairs ${idea}`);
+			}
+			if (idea === 'why' && readLog([miss, entry('practice-pointers-1', 'l,r,l', true)]).closed.length) bad.push('moves alone repair why');
+		}
+		return bad;
+	});
+	check('G1', 'each idea is repaired only by a right attempt on a board that can raise it', repairs.length === 0, repairs);
 	check('G1', 'no script errors', page.errors.length === 0, page.errors);
 	await page.context().close();
 }
@@ -259,11 +288,11 @@ async function keyboard() {
 	await answer(page, true);
 	await press('Enter', 'next board');
 	await press('ArrowRight', 'window');
-	await press('Enter', 'window, stopped too early on purpose');
+	await press('s', 'window, stopped too early on purpose');
 	await answer(page, true);
 	await press('ArrowRight', 'window');
 	await press('ArrowRight', 'window');
-	await press('Enter', 'window, stop');
+	await press('s', 'window, stop');
 	await page.waitForSelector('.go');
 	await press('Enter', 'next board');
 	for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowRight']) await press(key, 'transfer');
@@ -274,7 +303,7 @@ async function keyboard() {
 	const slip = await page.locator('.end h2').innerText();
 	check('G6', 'and it is one of the ideas missed in this run', /One miss|Why a dropped|Which way|When a type|A while loop/.test(slip), slip);
 	await press('Enter', 'practice board');
-	check('G3', 'Enter starts the practice board', /Make 35|types of letter/.test(await target(page)), await target(page));
+	check('G3', 'Enter starts the practice board', /make 27|types of letter/.test(await target(page)), await target(page));
 	check('G3', 'no script errors', page.errors.length === 0, page.errors);
 	await page.context().close();
 
@@ -298,8 +327,8 @@ async function keyboard() {
 	await tap('#no-pair'); await right(); await tap('.go');
 	await tap('#tab-l'); await tap('#tab-r'); await second.waitForSelector('.go'); await tap('.go');
 	await tap('#tab-l'); await tap('#tab-r'); await tap('#tab-r'); await right(); await tap('.go');
-	await reach('#edge');
-	for (let i = 0; i < 3; i++) await second.keyboard.press('ArrowRight');
+	for (let i = 0; i < 3; i++) await tap('#drop');
+	check('G3', 'Tab and Enter alone drop letters on the window board', (await made(second)).left === 3);
 	await tap('#stop'); await second.waitForSelector('.go'); await tap('.go');
 	await tap('#tab-r'); await tap('#tab-l'); await tap('#tab-l'); await right(); await tap('.go');
 	check('G3', 'Tab and Enter alone reach the end screen', (await second.locator('.end').count()) === 1);
@@ -358,6 +387,8 @@ async function touch() {
 	const step = await pitch();
 	await same('a drag let go too early', () => drag('#tab-r', -step * 0.3));
 	check('G4', 'the gesture hint is gone after the first touch', (await page.locator('.hint').count()) === 0);
+	await same('a small touch drag, let go 10px away', () => drag('#tab-r', -10));
+	await page.waitForTimeout(360);
 	check('G4', 'a cancelled drag says so', (await page.locator('#note').innerText()).startsWith('Put back'));
 	await same('a drag outward', () => drag('#tab-r', step));
 	await same('a drag let go far below the board', () => drag('#tab-r', -step, 180));
@@ -382,11 +413,15 @@ async function touch() {
 	check('G4', 'a long swipe still moves one cell', (await log(page)).at(-1)?.pickedId === 'r,l', JSON.stringify(await log(page)));
 
 	await onBoard(page, '34');
+	await page.waitForTimeout(370);
 	// Again, but with a tap during the short hand-over to the next board.
+	// The clock is stopped there, so that a slow machine cannot move on before the tap.
+	const spot = await center('#tab-r');
 	await page.evaluate(() => { restart(); act('move-r'); act('move-l'); });
-	await page.waitForFunction(() => phase === 'leaving');
-	await send('touchStart', [await center('#tab-r')]); await send('touchEnd', []);
-	await page.waitForTimeout(80);
+	await page.waitForFunction(() => { if (phase !== 'leaving') return false; clearTimeout(timer); return true; });
+	await page.waitForTimeout(370);
+	await send('touchStart', [spot]); await send('touchEnd', []);
+	await page.waitForTimeout(400);
 	check('G4', 'a tap during the hand-over skips it and moves nothing', (await made(page)).board === 'main' && (await made(page)).picks.length === 0, JSON.stringify(await made(page)));
 	await fits('main board');
 	const twice = await center('#tab-l');
@@ -395,6 +430,7 @@ async function touch() {
 	await page.waitForTimeout(300);
 	for (const [name, tap] of [['l in', '#tab-l'], ['both in', 'button.both'], ['no pair', '#no-pair']]) {
 		await forgive(page);
+		await page.waitForTimeout(370);
 		await page.locator(tap).tap();
 		await waitAsk(page);
 		await fits(`question after a wrong ${name}`);
@@ -411,10 +447,10 @@ async function touch() {
 	await waitAsk(page);
 	await fits('follow-up to the closing question');
 	await answer(page, true, 'tap');
-	await page.locator('.go').tap();
+	await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await answer(page, true, 'tap');
 	await fits('closing answer');
-	await page.locator('.go').tap();
+	await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 
 	await fits('window board');
 	const cell = await pitch();
@@ -440,14 +476,80 @@ async function touch() {
 	await page.waitForSelector('.go');
 	check('G4', 'a drag to the right place ends the board, and its one attempt keeps the first miss', (await log(page)).at(-1).pickedId === 'left=4' && !(await log(page)).at(-1).correct && (await log(page)).at(-1).followUp.correct, JSON.stringify((await log(page)).at(-1)));
 	await fits('window solved');
-	await page.locator('.go').tap();
+	await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await fits('transfer');
 	check('G4', 'the transfer board has no scale and no over or under', (await page.locator('.scale').count()) === 0 && !/\bover\b|\bunder\b/.test(await page.locator('#stage').innerText()));
 	for (const tap of ['#tab-r', '#tab-l', '#tab-l']) { await page.locator(tap).tap(); await page.waitForTimeout(270); }
 	await answer(page, true, 'tap');
-	await page.locator('.go').tap();
+	await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	const end = await page.evaluate(() => { const go = document.querySelector('.end .go').getBoundingClientRect(); return go.bottom <= innerHeight && scrollY === 0; });
 	check('G4', 'the end screen shows its idea and its button without scrolling', end);
+	check('G4', 'no script errors', page.errors.length === 0, page.errors);
+	await page.context().close();
+}
+
+/* ---- One press is one action, and nothing from one screen answers on the next. Found by review, kept as checks. */
+async function onePress() {
+	const page = await start(DESK);
+	const reset = async (code) => { await page.mouse.up(); await page.evaluate(code); await page.waitForTimeout(400); };
+	const at = async (selector) => { const b = await box(page, selector); return [b.x + b.width / 2, b.y + b.height / 2]; };
+	const none = async (what) => check('G4', what, (await made(page)).picks.length === 0 && (await log(page)).length === 0, JSON.stringify([await made(page), await log(page)]));
+
+	for (const [phase, code] of [['a question', () => { restart(); act('move-l'); }], ['the closing question', () => { restart(); index = 1; open(DATA.lesson[1]); act('move-l'); act('move-r'); act('move-r'); }], ['a second miss', () => { restart(); act('move-l'); flush(); current.choose(current.options[0]); act('move-l'); flush(); current.choose(current.options[0]); }], ['the end', () => { index = 4; end(); }], ['an animation', () => { restart(); act('move-r'); }]]) {
+		await reset(code);
+		await page.click('#restart');
+		await page.waitForTimeout(500);
+		await page.keyboard.press('1');
+		await none(`Start over during ${phase} leaves nothing live`);
+		await page.keyboard.press('ArrowLeft');
+		check('G3', `and the first board plays after Start over during ${phase}`, (await made(page)).board === 'first-touch' && (await made(page)).picks.join() === 'r', JSON.stringify(await made(page)));
+	}
+	for (const [what, stop] of [['Escape', () => page.keyboard.press('Escape')], ['the window losing focus', () => page.evaluate(() => window.dispatchEvent(new Event('blur')))]]) {
+		await reset(() => restart());
+		const [x, y] = await at('#tab-l');
+		await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 12, y, { steps: 4 });
+		await stop();
+		await page.waitForTimeout(500);
+		await page.mouse.up();
+		await page.waitForTimeout(60);
+		await none(`a drag stopped by ${what} counts for nothing, also when the button is let go over the pointer later`);
+	}
+	await page.keyboard.press('ArrowLeft');
+	check('G4', 'and its note goes away with the next move', !(await page.locator('#note').innerText()));
+
+	await reset(() => { restart(); act('move-r'); act('move-l'); });
+	await reset(() => { restart(); act('move-r'); act('move-l'); });
+	await page.evaluate(() => { restart(); act('move-r'); act('move-l'); });
+	await page.waitForFunction(() => phase === 'leaving');
+	const [x, y] = await at('#tab-r');
+	await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+	await page.waitForTimeout(60);
+	check('G4', 'a press that began on the last board does nothing on the next', (await made(page)).board === 'main' && (await made(page)).picks.length === 0, JSON.stringify(await made(page)));
+
+	const why = () => { restart(); index = 1; open(DATA.lesson[1]); act('move-l'); act('move-r'); act('move-r'); flush(); };
+	const entries = async () => (await log(page)).filter((one) => one.questionId === 'main-why').length;
+	await reset(why);
+	const wrong = (await options(page)).findIndex((one) => !one.right);
+	await page.keyboard.down(String(wrong + 1)); await page.keyboard.down(String(wrong + 1)); await page.keyboard.down(String(wrong + 1)); await page.keyboard.up(String(wrong + 1));
+	check('G3', 'a number key held down answers one question', (await page.locator('button.tile').count()) === 3 && (await entries()) === 0);
+	for (const right of [false, true]) {
+		await reset(why);
+		const index = (await options(page)).findIndex((one) => one.right === right);
+		const b = await page.locator('button.tile').nth(index).boundingBox();
+		await page.mouse.dblclick(b.x + 40, b.y + b.height / 2, { delay: 20 });
+		await page.waitForTimeout(80);
+		check('G4', `a double click on a ${right ? 'right' : 'wrong'} answer is one answer`, right ? (await page.locator('.explain').count()) > 0 && (await made(page)).board === 'main' : (await page.locator('button.tile').count()) === 3, JSON.stringify(await made(page)));
+	}
+	await reset(() => { restart(); index = 1; open(DATA.lesson[1]); });
+	await page.keyboard.press('ArrowLeft');
+	await answer(page, true);
+	const label = await page.locator('#tab-r').getAttribute('aria-label');
+	check('G6', 'labels are true at once, while the picture still plays the move back', label.startsWith('r, on 26') && (await page.locator('.cell').nth(5).innerText()).includes('r is here'), label);
+	await page.setViewportSize(SIDE.viewport);
+	check('G5', 'the header buttons are whole at 844x390', await page.evaluate(() => { const b = document.getElementById('restart').getBoundingClientRect(); return b.top >= 0 && b.height >= 44; }));
+	await page.setViewportSize(DESK.viewport);
+	await page.emulateMedia({ forcedColors: 'active' });
+	check('G6', 'forced colors: a dropped value differs by its border', await page.evaluate(() => { open(DATA.lesson[1]); act('move-l'); flush(); const [out, plain] = [getComputedStyle(ui.cells[0]), getComputedStyle(ui.cells[2])]; return out.borderTopStyle === 'dashed' && plain.borderTopStyle === 'solid'; }));
 	check('G4', 'no script errors', page.errors.length === 0, page.errors);
 	await page.context().close();
 }
@@ -522,26 +624,26 @@ async function turning() {
 	await turn('both in question', all);
 	await answer(page, false, 'tap'); await page.waitForTimeout(100);
 	await turn('second miss, before the guided board', all);
-	await page.locator('.go').tap(); await page.waitForTimeout(200);
+	await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await turn('guided board', all);
-	await page.locator('#tab-r').tap(); await page.waitForSelector('.go'); await page.locator('.go').tap();
+	await page.locator('#tab-r').tap(); await page.waitForTimeout(300); await page.locator('#tab-l').tap(); await page.waitForSelector('.go'); await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await page.locator('#tab-l').tap(); await page.waitForTimeout(300); await page.locator('#tab-r').tap(); await page.waitForTimeout(300);
-	await page.locator('#no-pair').tap(); await waitAsk(page);
+	await page.waitForTimeout(370); await page.locator('#no-pair').tap(); await waitAsk(page);
 	await turn('no pair question', all);
 	await answer(page, true, 'tap');
 	await page.locator('#tab-r').tap(); await waitAsk(page);
 	await turn('closing question', all);
-	await answer(page, true, 'tap'); await page.locator('.go').tap();
+	await answer(page, true, 'tap'); await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await page.locator('#edge').tap(); await page.locator('#edge').tap();
 	await turn('window edge half way', all);
-	await page.locator('#stop').tap(); await waitAsk(page);
+	await page.waitForTimeout(370); await page.locator('#stop').tap(); await waitAsk(page);
 	await turn('window question', all);
 	await answer(page, false, 'tap'); await page.waitForTimeout(1200);
 	await turn('window explanation', all);
-	await page.locator('#edge').tap(); await page.locator('#stop').tap(); await page.waitForSelector('.go'); await page.locator('.go').tap();
+	await page.locator('#edge').tap(); await page.waitForTimeout(370); await page.locator('#stop').tap(); await page.waitForSelector('.go'); await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await page.locator('#tab-r').tap(); await page.waitForTimeout(1200);
 	await turn('transfer, one move in', all);
-	await page.locator('#tab-l').tap(); await page.waitForTimeout(300); await page.locator('#tab-l').tap(); await answer(page, true, 'tap'); await page.locator('.go').tap();
+	await page.locator('#tab-l').tap(); await page.waitForTimeout(300); await page.locator('#tab-l').tap(); await answer(page, true, 'tap'); await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await page.setViewportSize(SIDE.viewport); await page.waitForTimeout(200);
 	check('G5', 'the end screen shows its button at 844x390', await page.evaluate(() => document.querySelector('.end .go').getBoundingClientRect().bottom <= innerHeight));
 	check('G5', 'no script errors', page.errors.length === 0, page.errors);
@@ -575,7 +677,7 @@ async function reading() {
 	await page.locator('#tab-l').tap();
 	await heard('finding the pair', 'l moved to 6', '6 plus 7 is 13', 'Pair found');
 	await onBoard(page, '34'); await page.waitForTimeout(60);
-	await heard('the next board', 'Make 34', "Drop a value only when it can't be in the pair", '2 plus 26 is 28', '6 under 34');
+	await heard('the next board', 'Can two values make 34?', 'Drop only what a sum rules out', '2 plus 26 is 28', '6 under 34');
 	await scan('the main board');
 	await page.locator('#tab-r').tap(); await waitAsk(page); await still('a wrong move');
 	const asked = (await page.locator('#ask').innerText()).replace(/\s+/g, ' ');
@@ -589,29 +691,29 @@ async function reading() {
 	await page.locator('button.both').tap(); await waitAsk(page); await scan('the both in question');
 	await answer(page, true, 'tap'); await scan('the both in explanation');
 	await page.evaluate(() => (window.said.length = 0));
-	await page.locator('.go').tap();
-	await heard('the guided board', 'Make 38', 'The first move is made for you', "the 3 can't be in the pair", '6 plus 29 is 35');
+	await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
+	await heard('the guided board', 'Can two values make 38?', 'The first move is made for you', "the 3 can't be in the pair", '6 plus 29 is 35');
 	await scan('the guided board');
-	await page.locator('#tab-l').tap(); await page.waitForTimeout(270); await page.locator('#tab-r').tap(); await page.waitForSelector('.go'); await page.locator('.go').tap();
+	await page.locator('#tab-l').tap(); await page.waitForTimeout(270); await page.locator('#tab-r').tap(); await page.waitForSelector('.go'); await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await page.locator('#tab-l').tap(); await page.waitForTimeout(270); await page.locator('#tab-r').tap(); await page.waitForTimeout(270); await page.locator('#tab-r').tap();
 	await waitAsk(page); await scan('the closing question');
-	await answer(page, true, 'tap'); await page.locator('.go').tap(); await page.waitForTimeout(60);
+	await answer(page, true, 'tap'); await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await heard('the window board', 'Keep at most 2 types of letter', 'Window a b a b c. Counts a 2, b 2, c 1');
 	await scan('the window board');
 	await page.locator('#edge').tap();
 	await heard('dropping a letter', 'Dropped a', 'Window b a b c. Counts b 2, a 1, c 1');
 	check('G6', 'the edge reads its window as a slider value', (await page.locator('#edge').getAttribute('aria-valuetext')) === 'Window b a b c. Counts b 2, a 1, c 1');
-	await page.locator('#stop').tap(); await waitAsk(page); await scan('the window question');
+	await page.waitForTimeout(370); await page.locator('#stop').tap(); await waitAsk(page); await scan('the window question');
 	await answer(page, true, 'tap');
-	await page.locator('#edge').tap(); await page.locator('#edge').tap(); await page.locator('#stop').tap(); await page.waitForSelector('.go');
+	await page.locator('#edge').tap(); await page.locator('#edge').tap(); await page.waitForTimeout(370); await page.locator('#stop').tap(); await page.waitForSelector('.go');
 	await heard('the window solved', 'so the loop stops here', 'b, c is 2 types');
-	await page.locator('.go').tap(); await page.waitForTimeout(60);
-	await heard('the transfer board', 'Make 23', '2 plus 28 is 30', 'Target 23');
+	await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
+	await heard('the transfer board', 'Can two values make 23?', '2 plus 28 is 30', 'Target 23');
 	await scan('the transfer board');
 	await page.locator('#tab-r').tap();
 	await heard('a move on the transfer board', '2 plus 15 is 17. Target 23.');
 	await page.waitForTimeout(270); await page.locator('#tab-l').tap(); await page.waitForTimeout(270); await page.locator('#tab-l').tap();
-	await answer(page, true, 'tap'); await page.locator('.go').tap(); await page.waitForTimeout(60);
+	await answer(page, true, 'tap'); await ready(page, '.go').then((go) => go.tap()); await page.waitForTimeout(370);
 	await heard('the end', 'The idea that slipped');
 	await scan('the end screen');
 	check('G6', 'no script errors', page.errors.length === 0, page.errors);
@@ -656,7 +758,7 @@ async function perfectRun() {
 	await answer(page, true);
 	await page.keyboard.press('Enter');
 	for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-	await until('window solved to its reason', 'Enter', '.go');
+	await until('window solved to its reason', 's', '.go');
 	await page.keyboard.press('Enter');
 	for (const key of ['ArrowLeft', 'ArrowRight']) await page.keyboard.press(key);
 	await until('transfer solved to the closing question', 'ArrowRight', 'button.tile');
@@ -692,7 +794,7 @@ async function perfectRun() {
 }
 
 const only = arg('--only');
-const suites = { wrongChoices, secondMiss, keyboard, touch, everyState, turning, reading, perfectRun };
+const suites = { wrongChoices, secondMiss, keyboard, onePress, touch, everyState, turning, reading, perfectRun };
 await Promise.all(Object.entries(suites).filter(([name]) => !only || only === name).map(async ([name, run]) => {
 	try { await run(); } catch (error) { check('RUN', `${name} ran to its end`, false, error.stack.split('\n').slice(0, 6).join('\n')); }
 }));

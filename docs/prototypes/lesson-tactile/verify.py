@@ -106,16 +106,48 @@ for board in boards + list(data['small'].values()):
     if 'letters' in board:
         s = board['letters'][:board['right'] + 1]
         ok(len(set(s[:-1])) <= board['limit'] < len(set(s)), f'{s}: the last letter is the one that breaks the limit')
-        ok(shrink(s, board['limit'])[0] > board.get('made', 0), f'{s}: something is left to do')
+        ok(shrink(s, board['limit'])[0] >= board.get('made', 0), f'{s}: no drop too many is made for the learner')
         continue
     nums = board['list']
     ok(nums == sorted(set(nums)), f'{nums} is sorted with no repeats')
     ok(len(pairs(nums, board['target'])) == 1, f'{nums} has one pair for {board["target"]}')
 
+# A learner who copies the moves of one board on the next one fails: a guided board never has the answer
+# of the board it leads back to, and practice never repeats a lesson board or the next-day order.
+def order(nums, goal):
+    return ''.join('l' if total < goal else 'r' for *_, total in scan(nums, goal)[:-1])
+
+
+def stops(b):
+    return shrink(b['letters'][:b['right'] + 1], b['limit'])[0]
+
+
+kinds_of = lambda name, kind: [b for b in data[name] if b['kind'] == kind]
+used = [order(b['list'], b['target']) for b in kinds_of('lesson', 'pointers') + kinds_of('guided', 'pointers') + kinds_of('practice', 'pointers')]
+ok(len(set(used)) == len(used) and 'rlr' not in used, f'no order of moves repeats: {used}')
+ok(stops(window) not in [stops(b) for b in kinds_of('guided', 'window') + kinds_of('practice', 'window')], 'no other window stops where the main one does')
+
 seen = set()
 for path in paths:
     board = path['board']
     nums, target = board.get('list'), board.get('target')
+    if 'success' in path or 'dropped' in path:
+        s = board['letters'][:board['right'] + 1]
+        stop, history = shrink(s, board['limit'])
+        if 'success' in path:
+            inside, text = s[stop:], path['success']
+            gone = s[stop - 1]
+            ok(gone not in inside, f'{s}: the last drop took the last {gone}')
+            ok(text.startswith('`' + ', '.join(inside) + f'` is {len(set(inside))} types.'), text)
+            ok(('was not enough' in text) == (s.count(gone) > 1) and ('The only' in text) == (s.count(gone) == 1) and f'`{gone}`' in text, f'{s}: {text}')
+            seen.add((board['id'], 'success'))
+        else:
+            k, text = path['dropped'], path['reason']
+            letter, now = s[k], history[k + 1]
+            ok((f'Another `{letter}` is inside' in text) == (letter in now) and (f'the last `{letter}`' in text) == (letter not in now), f'{s} drop {k}: {text}')
+            ok(f'{len(now)} keys' in text, f'{s} drop {k}: {text}')
+            seen.add((board['id'], 'dropped', k))
+        continue
     if 'reason' in path:
         l, r, total = path['l'], path['r'], path['sum']
         ok((l, r, total) in scan(nums, target)[:board['made']], 'a move made for the learner is a move of the scan')
@@ -141,7 +173,13 @@ for path in paths:
             ok(len(set(before)) <= limit, f'{s}: the window before the last drop fits the limit')
             ok('`' + ', '.join(before) + '`' in q['stem'] and f'`{s[k - 1]}` stay' in q['stem'], q['stem'])
             mine, best = (longest_from(board['letters'], edge, board['right'], limit) for edge in (k, stop))
-            ok(mine < best and f'{mine} letter' in q['fact'] and f'window of {best} fits' in q['fact'], f'{q["fact"]} Python says {mine} and {best}')
+            ok(mine < best and f'{mine} letter' in q['fact'], f'{q["fact"]} Python says {mine}')
+            if len(board['letters']) > len(s):
+                whole = max(longest_from(board['letters'], 0, 0, limit), best)
+                ok(best == whole and f'longest possible is {best}.' in q['fact'], f'{q["fact"]} Python says {best} and {whole}')
+            else:
+                ok('The loop keeps a longer one' in q['fact'], q['fact'])
+            ok('limit' not in q['fact'], 'the fact does not give the reason away')
             kinds = len(set(before))
             only_right(q, f"The window held {kinds} type{'s' if kinds > 1 else ''}, which is within the limit")
             ok(limit == 2 and len(s[stop + 1:]) >= 1, 'a window of 1 letter is valid too, so "at least 2 letters" is false')
@@ -201,8 +239,9 @@ for path in paths:
         ok((a[0] + a[-1] > t) == over, f'{a}: the first sum misses the same way')
         ok(not [1 for x, y in combinations(a[1:-1], 2) if x + y == t], f'{a}: both in loses the pair')
         kept = a[0] if over else a[-1]
-        only_right(q, str(t - kept))
-        ok([o['text'] for o in q['options'] if o['text'].isdigit() and kept + int(o['text']) == t] == [str(t - kept)], 'one value works')
+        one, two = pairs(a, t)[0]
+        ok(kept in (one, two), f'{a}: the one pair uses {kept}')
+        only_right(q, f'Yes, {one} + {two} is {t}')
         lands = l + 1 < r - 1 and nums[l + 1] + nums[r - 1] == target
         ok(lands == (len(q['explain']) == 2), f'{nums} at {l}, {r}: the page says so when both in lands on the pair by luck')
         ok(not lands or f'the {still_open} was never ruled out' in q['explain'][1], 'and names the value that was never ruled out')
@@ -223,7 +262,8 @@ expected = set()
 for board in boards:
     made = board.get('made', 0)
     if 'letters' in board:
-        stop = shrink(board['letters'][:board['right'] + 1], board['limit'])[0]
+        stop = stops(board)
+        expected |= {(board['id'], 'success')} | {(board['id'], 'dropped', k) for k in range(made)}
         expected |= {(board['id'], k) for k in range(made, board['right'] + 1) if k != stop}
         continue
     steps = scan(board['list'], board['target'])
