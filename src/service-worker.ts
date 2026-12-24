@@ -30,7 +30,7 @@ const CACHE = `facet-${version}`;
 const CLIENT_ROUTES = ['/review', '/practice'];
 const NETWORK_TIMEOUT_MS = 4000;
 // Font subsets for scripts the app does not use are left out; the browser only fetches the subsets a page needs.
-const UNUSED_FONT_SUBSETS = /nunito-(cyrillic|cyrillic-ext|greek|greek-ext|vietnamese)-/;
+const UNUSED_FONT_SUBSETS = /geist-(mono-)?(cyrillic|cyrillic-ext|vietnamese)-/;
 /** Manifest paths have no leading slash. Cache keys use the request pathname, which does. */
 function rooted(path: string): string {
 	return path.startsWith('/') ? path : `/${path}`;

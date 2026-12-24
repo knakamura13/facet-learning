@@ -130,6 +130,21 @@ test.describe('installable and offline', () => {
 		}
 		await context.setOffline(false);
 	});
+
+	test('the cache leaves out the font files the app never uses', async ({ page }) => {
+		await page.goto('/');
+		await waitForOfflineReady(page, DECK_URL);
+		const fonts = await page.evaluate(async () => {
+			const paths: string[] = [];
+			for (const key of await caches.keys()) {
+				for (const request of await (await caches.open(key)).keys()) paths.push(new URL(request.url).pathname);
+			}
+			return paths.filter((path) => path.endsWith('.woff2')).map((path) => path.split('/').at(-1)!);
+		});
+		expect(fonts.some((name) => name.startsWith('geist-latin-wght'))).toBe(true);
+		expect(fonts.some((name) => name.startsWith('geist-mono-latin-wght'))).toBe(true);
+		expect(fonts.filter((name) => /cyrillic|vietnamese|greek/.test(name))).toEqual([]);
+	});
 });
 
 test.describe('behind a server that changes', () => {
