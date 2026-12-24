@@ -17,24 +17,26 @@
 	color-scheme: dark;
 	--void: #040405; --page: #08080A; --card: #141517; --hover: #1E1F21; --pressed: #2A2B2E;
 	--line: #2A2B2E; --line-strong: #424244; --muted: #68696B; --quiet: #8A8B8F; --text-2: #A4A4A7; --frost: #D7D7D9; --text: #F1F2F4;
-	--accent: #F3B957; --accent-tint: #2F291F; --accent-border: #624E2D; --accent-ambient: #110F0D;
+	/* Amber is for what is won: the pair, the finished steps, the card. Nothing else is amber before that. */
+	--accent: #F3B957; --accent-hover: #FFCB74; --accent-down: #D79C3B; --accent-edge: #9A6C22; --accent-tint: #2F291F; --accent-border: #624E2D; --accent-ambient: #110F0D;
 	--rose: #F87584; --rose-tint: #2A1B1E; --rose-border: #7B4048;
 	/* One colour for each marker, wherever it shows up: marker, tile, block, number, variable, code. */
-	--a: #54DDCE; --a-tint: #15302F; --a-hover: #7FE8DC; --a-down: #3DB5A8;
-	--b: #BAABFE; --b-tint: #28263B; --b-hover: #D0C5FF; --b-down: #9586D8;
-	--c: #7BBFFF; --c-tint: #20303F; --c-hover: #A3D3FF; --c-down: #5C9BD6;
+	--a: #54DDCE; --a-tint: #15302F; --a-hover: #7FE8DC; --a-down: #3DB5A8; --a-edge: #267A71;
+	--b: #BAABFE; --b-tint: #28263B; --b-hover: #D0C5FF; --b-down: #9586D8; --b-edge: #6557A6;
+	--c: #A4D76C; --c-tint: #26301C; --c-hover: #BFE596; --c-down: #83B34F; --c-edge: #587C31;
+	--kw: #7BBFFF; --nr: #F6A6DF;
 	--sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 	--ease: cubic-bezier(.2, 0, 0, 1);
 	--state: 150ms; --slide: 260ms; --shift: 1;
-	--side: 1rem; --gap: .25rem;
-	--tile-h: 3.5rem; --tile-size: 1.1875rem; --mark: 2.125rem; --road-h: 3rem; --eq: 1.5rem; --title: 1.375rem; --person: 4rem;
-	--code-size: .875rem; --code-line: 2.25rem;
+	--side: 1rem; --gap: .25rem; --goal: var(--frost);
+	--tile-h: 3.5rem; --tile-size: 1.1875rem; --mark: 2.125rem; --road-h: 3rem; --eq: 1.5rem; --title: 1.375rem;
+	--code-size: .875rem; --code-line: 1.75rem; --code-big: 2.75rem;
 }
 @media (prefers-reduced-motion: reduce) { :root { --slide: 1ms; --shift: 0; } }
-.tone-a { --tone: var(--a); --tone-tint: var(--a-tint); --tone-hover: var(--a-hover); --tone-down: var(--a-down); }
-.tone-b { --tone: var(--b); --tone-tint: var(--b-tint); --tone-hover: var(--b-hover); --tone-down: var(--b-down); }
-.tone-c { --tone: var(--c); --tone-tint: var(--c-tint); --tone-hover: var(--c-hover); --tone-down: var(--c-down); }
+.tone-a { --tone: var(--a); --tone-tint: var(--a-tint); --tone-hover: var(--a-hover); --tone-down: var(--a-down); --edge: var(--a-edge); }
+.tone-b { --tone: var(--b); --tone-tint: var(--b-tint); --tone-hover: var(--b-hover); --tone-down: var(--b-down); --edge: var(--b-edge); }
+.tone-c { --tone: var(--c); --tone-tint: var(--c-tint); --tone-hover: var(--c-hover); --tone-down: var(--c-down); --edge: var(--c-edge); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -45,303 +47,308 @@ body {
 }
 button, select { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-button:disabled, button[aria-disabled='true'] { cursor: default; }
+button:disabled, [aria-disabled='true'] { cursor: default; }
 ol, ul { list-style: none; }
 code { font: 500 .9375em var(--mono); font-variant-ligatures: none; white-space: nowrap; }
-p code, li code, h1 code, h2 code, .opt code { padding: .0625rem .3125rem; border-radius: .25rem; background: var(--pressed); }
-code[class*='tone-'], .code [class*='tone-'] { color: var(--tone); }
+p code, li code, h1 code, h2 code, .opt code, .growth code { padding: .0625rem .3125rem; border-radius: .25rem; background: var(--pressed); }
+code[class*='tone-'], code [class*='tone-'], .code [class*='tone-'] { color: var(--tone); }
+.kw { color: var(--kw); } .nr { color: var(--nr); }
 p, h1, h2, h3 { text-wrap: pretty; }
 h1 { text-wrap: balance; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 svg { display: block; flex: none; }
 
 /* ---- Prototype strip. It is not part of the lesson. */
-.proto { flex: none; display: flex; align-items: center; justify-content: center; gap: .25rem; height: 2.875rem; padding: 0 .5rem; border-bottom: 1px solid var(--line); background: var(--void); color: var(--text-2); font-size: .8125rem; line-height: 1.25rem; }
+.proto { flex: none; display: flex; align-items: center; justify-content: center; gap: .25rem; min-height: 2.875rem; padding: 0 .5rem; border-bottom: 1px solid var(--line); background: var(--void); color: var(--text-2); font-size: .8125rem; line-height: 1.25rem; }
 .proto .pick { position: relative; min-width: 0; }
 .proto select { appearance: none; -webkit-appearance: none; width: 17rem; max-width: 100%; height: 2.75rem; padding: 0 2.25rem 0 1rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; text-overflow: ellipsis; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
 .proto option { background: var(--card); color: var(--text); }
 .proto .pick svg { position: absolute; right: .875rem; top: .875rem; width: 1rem; height: 1rem; pointer-events: none; }
 
 /* ---- Frame: header, a part that scrolls, and a dock for the thumb. */
-.app { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 44rem; max-height: 50rem; margin: 0 auto; }
-header { flex: none; display: flex; align-items: center; gap: .5rem; height: 3.25rem; padding: 0 max(.625rem, env(safe-area-inset-right)) 0 max(.625rem, env(safe-area-inset-left)); }
+.app { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 44rem; max-height: 60rem; margin: 0 auto; }
+header { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 3.25rem; padding: 0 max(.625rem, env(safe-area-inset-right)) 0 max(.625rem, env(safe-area-inset-left)); }
 .icon { flex: none; position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; color: var(--text-2); transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
 .icon svg { width: 1.375rem; height: 1.375rem; }
 .icon:focus-visible, .proto select:focus-visible { outline-offset: -.25rem; }
-.icon:disabled { color: var(--line-strong); }
-.icon.call { color: var(--accent); }
-.icon.call::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--accent); border-radius: .5rem; animation: call 900ms var(--ease) 2 both; }
+.icon:disabled, .icon[aria-disabled='true'] { color: var(--line-strong); }
+.icon.call { color: var(--text); }
+.icon.call svg { fill: rgba(241, 242, 244, .25); }
+.icon.call::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--text); border-radius: .5rem; animation: call 900ms var(--ease) 2 both; }
 @keyframes call { from { opacity: 1; scale: .8; } to { opacity: 0; scale: calc(.8 + .45 * var(--shift)); } }
-.segments { flex: 1; display: flex; gap: .1875rem; }
-.segments span { flex: 1; height: .25rem; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size var(--slide) var(--ease); }
-.segments .now { background-size: 34% 100%; }
+.segments { flex: 1; min-width: 0; display: flex; gap: .1875rem; }
+.segments span { flex: 1; height: .5rem; border-radius: .1875rem; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size 400ms var(--ease), background-color var(--state) var(--ease); }
+.segments .now { background-color: var(--muted); }
 .segments .done { background-size: 100% 100%; }
 main { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 1.1875rem max(var(--side), env(safe-area-inset-right)) 1rem max(var(--side), env(safe-area-inset-left)); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 main > * { animation: enter 200ms var(--ease); }
 @keyframes enter { from { opacity: 0; translate: 0 calc(.375rem * var(--shift)); } }
-.dock { flex: none; display: flex; flex-direction: column; gap: .75rem; padding: .75rem max(var(--side), env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); }
+.dock { flex: 0 1 auto; max-height: 56%; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; display: flex; flex-direction: column; gap: .75rem; padding: .75rem max(var(--side), env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); transition: background-color var(--slide) var(--ease); }
+.dock > * { flex: none; }
 .dock:empty { display: none; }
 .dock.over { border-top: 1px solid var(--line); }
+/* Won: the dock lights up with the pair. */
+.dock.win { border-top: 1px solid var(--accent-border); background: var(--accent-tint); }
+.dock .beside { display: none; }
 
 .head { position: relative; }
-h1 { font-size: var(--title); line-height: 1.75rem; font-weight: 600; letter-spacing: -.01em; }
-h1:focus-visible { outline: none; }
-.lead { margin-top: .25rem; color: var(--text-2); text-wrap: balance; }
+h1 { font-size: var(--title); line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+h1:focus-visible, [role='heading']:focus-visible { outline: none; }
+.lead { margin-top: .25rem; color: var(--text-2); }
 .tally { position: absolute; top: -1.1875rem; right: 0; display: flex; gap: .75rem; color: var(--text-2); font-size: .875rem; line-height: 1.25rem; }
 .tally .slips { color: var(--rose); }
 
-/* ---- Buttons in the dock. */
-.acts { display: flex; gap: .625rem; }
-.acts > * { flex: 1 1 0; min-width: 0; }
-.go, .move, .quiet { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.25rem; padding: 0 .75rem; border-radius: .625rem; font-weight: 600; line-height: 1.25rem; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), scale var(--state) var(--ease), opacity var(--state) var(--ease); }
-.go { background: var(--text); color: var(--page); }
-.go:disabled { background: var(--hover); color: var(--quiet); }
-.quiet { flex: 0 1 auto; padding: 0 1.125rem; border: 1px solid var(--line-strong); background: var(--card); }
-.move { min-height: 3.5rem; border: 1px solid var(--line-strong); background: var(--hover); }
-
-.move, .move span { white-space: nowrap; }
+/* ---- Buttons are keys: a darker lower edge, and they go down when pressed. */
+.acts { display: flex; flex-wrap: wrap; gap: .75rem .625rem; padding-bottom: 4px; }
+.acts > * { flex: 1 1 0; min-width: min-content; }
+.go, .move, .quiet, .piece, .opt { --edge: #2A2B2E; box-shadow: 0 4px 0 var(--edge); transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), box-shadow 80ms var(--ease), translate 80ms var(--ease), opacity var(--state) var(--ease); }
+.go:not(:disabled):active, .move:active, .quiet:active, .piece:active, .opt:not(.on, .right, .wrong, .gone-out, .shut):active { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); }
+.go, .move, .quiet { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.25rem; padding: .375rem .75rem; border-radius: .75rem; font-weight: 600; line-height: 1.25rem; }
+.go { --edge: #8E8F93; background: var(--text); color: var(--page); }
+.go:disabled { --edge: var(--card); background: var(--hover); color: var(--quiet); }
+.go.won { --edge: var(--accent-edge); background: var(--accent); }
+.quiet { flex: 0 1 auto; padding: 0 1.125rem; border: 1px solid var(--line-strong); background: var(--hover); }
+.win .quiet { --edge: #1C1812; border-color: var(--accent-border); background: var(--page); }
+.move { min-height: 3.5rem; padding: .25rem .375rem; }
 .move svg { width: 1.125rem; height: 1.125rem; }
-.move code { padding: 0; background: none; font-weight: 700; font-size: 1.25rem; line-height: 1.25rem; }
-.move[class*='tone-'] { border-color: transparent; background: var(--tone); color: var(--page); }
-.move .chips { display: flex; gap: .1875rem; }
-.chip { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: .375rem; background: var(--tone); color: var(--page); font: 700 1.0625rem/1 var(--mono); }
-.ring { outline: 3px solid var(--accent) !important; outline-offset: 3px !important; animation: ring 500ms var(--ease); }
+.move code { padding: 0; background: none; color: inherit; font-weight: 700; font-size: 1.1875rem; line-height: 1.25rem; }
+.move[class*='tone-'] { --edge: var(--edge-tone); background: var(--tone); color: var(--page); }
+.move.tone-a { --edge-tone: var(--a-edge); } .move.tone-b { --edge-tone: var(--b-edge); } .move.tone-c { --edge-tone: var(--c-edge); }
+.move.stop { --edge: #6F7074; border: 2px solid var(--frost); background: var(--card); color: var(--text); }
+.ring { outline: 3px solid var(--text) !important; outline-offset: 3px !important; animation: ring 500ms var(--ease); }
 @keyframes ring { from { outline-offset: calc(3px + 9px * var(--shift)); outline-color: transparent; } }
 kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem; padding: 0 .3125rem; border: 1px solid currentColor; border-radius: .25rem; font: 500 .75rem/1rem var(--mono); opacity: .65; }
 
 /* ---- What the dock says: the question, then why the last move was right. Or why it was not. */
-.say { display: grid; gap: .5rem; padding: .75rem .875rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); animation: enter var(--state) var(--ease); }
+.say { display: grid; gap: .5rem; padding: .625rem .875rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); animation: enter var(--state) var(--ease); }
 .say p { display: flex; gap: .625rem; }
 .say p > svg { width: 1.25rem; height: 1.25rem; margin-top: .125rem; }
 .say p > span { min-width: 0; }
+.say strong { display: block; color: var(--rose); font-size: .875rem; line-height: 1.25rem; font-weight: 600; }
 .say .ask { font-weight: 500; }
 .say .did { color: var(--text-2); font-size: .9375rem; line-height: 1.375rem; }
 .say .ask + .did { padding-top: .5rem; border-top: 1px solid var(--line); }
-.say .did svg { color: var(--accent); }
-.say .hint svg { color: var(--accent); }
+.say .did svg { color: var(--frost); }
 .say.slip { border-color: var(--rose-border); background: var(--rose-tint); }
 .say.slip svg { color: var(--rose); }
+.after { text-align: center; color: var(--frost); }
 .end { display: flex; gap: .625rem; animation: enter 200ms var(--ease); }
 .end > svg { width: 1.5rem; height: 1.5rem; color: var(--accent); }
-.end.bad > svg { color: var(--rose); }
-.end strong { display: block; font-weight: 600; }
+.end strong { display: block; color: var(--accent); font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
+.end strong code { background: none; padding: 0; } .end strong code * { color: inherit; }
 .end p { color: var(--frost); }
+.end p code { background: rgba(255, 255, 255, .08); }
+.end.bad > svg { color: var(--rose); }
 .end ul { display: grid; gap: .375rem; }
 .end .bit { padding: .0625rem .3125rem; border-radius: .25rem; background: var(--rose-tint); color: var(--rose); }
 
-/* ---- Board parts shared by every kind of board. */
-.board { position: relative; margin-top: 1.125rem; }
+/* ---- Board: one panel, wider than the text by its own padding, so the tiles keep the full width. */
+.board { position: relative; margin: 1rem -.5rem 0; padding: .625rem .5rem .5rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); transition: border-color var(--state) var(--ease), box-shadow var(--state) var(--ease), background-color var(--slide) var(--ease); }
+.board.bad { border-color: var(--rose); box-shadow: 0 0 0 1px var(--rose); }
+.board.pair { --goal: var(--accent); border-color: var(--accent-border); }
 .cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
 .tile {
-	position: relative; display: grid; place-items: center; width: 100%; height: var(--tile-h); border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--card);
-	font: 500 var(--tile-size)/1.5rem var(--mono); transition: background-color var(--slide) var(--ease), border-color var(--slide) var(--ease), color var(--slide) var(--ease), translate var(--state) var(--ease), box-shadow var(--state) var(--ease);
+	position: relative; display: grid; place-items: center; width: 100%; height: var(--tile-h); border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--hover);
+	font: 500 min(var(--tile-size), calc(88vw / var(--n) / 1.4))/1.5rem var(--mono); transition: background-color var(--slide) var(--ease), border-color var(--slide) var(--ease), color var(--slide) var(--ease), translate var(--state) var(--ease), box-shadow var(--state) var(--ease);
 }
 .tile[class*='tone-'] { border-color: var(--tone); background: var(--tone); color: var(--page); font-weight: 600; }
 .tile.up { border-color: var(--frost); background: var(--frost); color: var(--page); font-weight: 600; translate: 0 calc(-.25rem * var(--shift)); }
 .tile.out { border-color: transparent; background: transparent; color: var(--quiet); text-decoration: line-through; text-decoration-thickness: 2px; }
 .tile.pair { border-color: var(--accent); background: var(--accent); color: var(--page); font-weight: 600; }
 .tile.miss { border-color: var(--rose); background: var(--rose-tint); color: var(--rose); box-shadow: 0 0 0 1px var(--rose); font-weight: 600; }
-.tile .at { position: absolute; top: .125rem; font: 500 .6875rem/1rem var(--mono); opacity: .8; }
+.tile.pair::after, .slab.lit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: bloom 900ms var(--ease) both; }
+@keyframes bloom { from { box-shadow: 0 0 0 0 rgba(243, 185, 87, calc(.7 * var(--shift))); } to { box-shadow: 0 0 1.5rem 1.5rem rgba(243, 185, 87, 0); } }
+.tile .at { position: absolute; top: .125rem; font: 500 .6875rem/1rem var(--mono); opacity: .85; }
 .tile .at + b { translate: 0 .375rem; }
-.tile b, .ep b, .rider b, .chip, .trips .fill b { font-weight: inherit; }
+.tile b, .ep b { font-weight: inherit; }
 .badge { position: absolute; z-index: 2; top: -.5rem; right: -.25rem; display: grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--rose); color: var(--page); animation: enter var(--state) var(--ease); }
 .badge svg { width: .75rem; height: .75rem; }
 .rail { position: relative; height: calc(var(--mark) + .625rem); }
 .mark { position: absolute; top: .5rem; left: 0; width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); display: grid; justify-items: center; transform: translateX(calc(var(--at) * (100% + var(--gap)))); transition: transform var(--slide) var(--ease), opacity var(--state) var(--ease); }
-.mark span { position: relative; display: grid; place-items: center; width: var(--mark); height: var(--mark); border-radius: .5rem; background: var(--tone); color: var(--page); font: 700 1.125rem/1 var(--mono); transition: translate var(--slide) var(--ease); }
+.mark span { position: relative; display: grid; place-items: center; min-width: min(var(--mark), 11vw); height: var(--mark); padding: 0 .25rem; border-radius: .5rem; background: var(--tone); color: var(--page); font: 700 1.125rem/1 var(--mono); translate: calc(var(--beside, 0) * 106%) 0; transition: translate var(--slide) var(--ease); }
 .mark span::before { content: ''; position: absolute; top: -.375rem; left: 50%; width: .875rem; height: .4375rem; translate: -50% 0; background: var(--tone); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.met .mark.tone-a span { translate: -54% 0; } .met .mark.tone-b span { translate: 54% 0; }
-.over-end .mark { opacity: 0; }
 
-/* The line under the picture: both numbers in their colours, the sum, and how far off it is. */
-.sum { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; margin-top: .75rem; min-height: 2rem; border-radius: .25rem; }
-.eq { font: 600 var(--eq)/2rem var(--mono); white-space: pre; }
+/* The line under the picture: both numbers in their colours, the sum, and the comparison that the code makes later. */
+.sum { margin-top: .625rem; border-radius: .25rem; }
+.eq { display: block; font: 600 min(var(--eq), 6.4vw)/2rem var(--mono); white-space: pre-wrap; word-spacing: -.22em; }
 .eq i { font-style: normal; font-weight: 400; color: var(--text-2); }
 .eq [class*='tone-'] { color: var(--tone); }
-.eq small { font: 500 1rem/1 var(--sans); color: var(--text-2); }
-.gap { font-weight: 500; }
-.eq .goal, .gap.goal { color: var(--accent); }
-.bad .total, .bad .gap { color: var(--rose); }
-.count { min-height: 1.5rem; color: var(--text-2); font-size: .875rem; }
+.eq small { font: 500 1rem/1 var(--sans); word-spacing: 0; color: var(--text-2); }
+.eq .goal { color: var(--goal); font-weight: 500; }
+.eq .slot { display: inline-block; width: 1.1ch; height: 1em; vertical-align: -.12em; border: 2px dashed var(--muted); border-radius: .25rem; }
+.notes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; min-height: 1.375rem; color: var(--text-2); font-size: .875rem; line-height: 1.375rem; }
+.gap { margin-left: auto; color: var(--frost); font-weight: 500; }
+:is(.bad, .miss) :is(.total, .gap) { color: var(--rose); }
+.pair :is(.total, .gap) { color: var(--accent); }
 
 /* ---- Board: the drive. The road is as long as the drive, and the two episodes lie on it end to end. */
-.road { position: relative; height: calc(var(--road-h) + 1.625rem); margin-top: .875rem; --unit: calc(100% / var(--max)); }
+.road { position: relative; height: calc(var(--road-h) + 1.5rem); margin-top: .625rem; --unit: calc(100% / var(--max)); }
 .road > * { position: absolute; }
-.lane svg { position: absolute; left: .75rem; top: 50%; translate: 0 -50%; box-sizing: content-box; padding: 0 .375rem; background: var(--void); }
 .lane { bottom: 0; left: 0; height: var(--road-h); width: calc(var(--t) * var(--unit)); border: 1px solid var(--line-strong); border-right: 0; border-radius: .5rem 0 0 .5rem; background: repeating-linear-gradient(90deg, var(--line-strong) 0 .75rem, transparent .75rem 1.5rem) .5rem 50% / 100% 2px no-repeat, var(--void); }
-.ep { bottom: 0; height: var(--road-h); display: grid; place-items: center; background: var(--tone, var(--frost)); color: var(--page); font: 600 1.25rem/1 var(--mono); overflow: hidden; transition: left var(--slide) var(--ease), width var(--slide) var(--ease), background-color var(--slide) var(--ease), opacity var(--state) var(--ease); }
+.lane svg { position: absolute; left: .75rem; top: 50%; translate: 0 -50%; box-sizing: content-box; padding: 0 .375rem; background: var(--void); }
+.ep { bottom: 0; height: var(--road-h); background: var(--tone, var(--frost)); color: var(--page); font: 600 1.25rem/1 var(--mono); overflow: hidden; transition: left var(--slide) var(--ease), width var(--slide) var(--ease), background-color var(--slide) var(--ease), opacity var(--state) var(--ease); }
+.ep b { position: absolute; left: var(--mid, 50%); top: 50%; translate: -50% -50%; }
 .ep.one { left: 0; width: calc(var(--x) * var(--unit)); border-radius: .5rem 0 0 .5rem; }
-.ep.two { left: calc(var(--x) * var(--unit)); width: calc(var(--y) * var(--unit)); border-radius: 0 .5rem .5rem 0; box-shadow: inset 2px 0 0 var(--page); }
+.ep.two { left: calc(var(--x) * var(--unit)); width: calc(var(--y) * var(--unit)); border-radius: 0 .5rem .5rem 0; box-shadow: inset 2px 0 0 var(--card); }
 .ep.none { opacity: 0; }
-.past { bottom: 2px; height: calc(var(--road-h) - 4px); left: calc(var(--t) * var(--unit)); width: calc(max(0px, (var(--x) + var(--y) - var(--t)) * var(--unit) - 2px)); border-radius: 0 .375rem .375rem 0; background: repeating-linear-gradient(135deg, transparent 0 .25rem, var(--page) .25rem .5rem); transition: width var(--slide) var(--ease); }
-.goal-line { bottom: -.25rem; height: calc(var(--road-h) + .5rem); left: calc(var(--t) * var(--unit)); width: 3px; translate: -50% 0; border-radius: 1.5px; background: var(--accent); box-shadow: 0 0 0 2px var(--page); }
-.goal-name { top: 0; left: calc(var(--t) * var(--unit)); translate: -50% 0; color: var(--accent); font-size: .9375rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; }
-.pair .ep { background: var(--accent); }
-.bad .ep.two { box-shadow: inset 2px 0 0 var(--page); }
+.past { bottom: 2px; height: calc(var(--road-h) - 4px); left: calc(var(--t) * var(--unit)); width: calc(max(0px, (var(--x) + var(--y) - var(--t)) * var(--unit) - 2px)); border-radius: 0 .375rem .375rem 0; background: repeating-linear-gradient(135deg, transparent 0 .25rem, var(--card) .25rem .5rem); transition: width var(--slide) var(--ease); }
+.goal-line { bottom: -.1875rem; height: calc(var(--road-h) + .375rem); left: calc(var(--t) * var(--unit)); width: 3px; translate: -50% 0; border-radius: 1.5px; background: var(--goal); box-shadow: 0 0 0 2px var(--card); transition: background-color var(--slide) var(--ease); }
+.goal-name { top: 0; left: calc(var(--t) * var(--unit)); translate: -50% 0; color: var(--goal); font-size: .9375rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; transition: color var(--slide) var(--ease); }
+.pair:not(:has(.fan)) .ep { background: var(--accent); }
+/* The best partner on top, and every other one under it: all of them past the line, or all of them short of it. */
+.fan { position: relative; display: grid; gap: 3px; margin-top: .25rem; --unit: calc(100% / var(--max)); }
+.fan:empty { display: none; }
+.ray { display: flex; height: 1.125rem; font: 600 .75rem/1.125rem var(--mono); color: var(--page); animation: enter 260ms var(--ease) both; }
+.ray i { background: var(--tone); border-radius: .1875rem 0 0 .1875rem; opacity: .55; } .ray b { margin-left: 1px; border-radius: 0 .1875rem .1875rem 0; background: var(--quiet); padding-left: .375rem; }
+.ray.first i { opacity: 1; } .ray.first b { background: var(--accent); }
+.fan .goal-line { position: absolute; top: -.125rem; bottom: -.125rem; height: auto; background: var(--frost); }
+.board:has(.fan:not(:empty)) { --goal: var(--frost); } .board:has(.fan:not(:empty)) :is(.total, .gap) { color: var(--text); }
 
-/* ---- Board: cabins. A cabin is as long as its limit, and people take up room by weight. */
-.cabins .cells { align-items: end; }
-.person { display: grid; justify-items: center; align-content: end; height: calc(var(--person) + 1.5rem); color: var(--frost); font: 500 1rem/1.5rem var(--mono); transition: color var(--slide) var(--ease); }
-.person i { display: block; background: var(--fill, var(--muted)); transition: background-color var(--slide) var(--ease), opacity var(--slide) var(--ease); }
-.person .hd { width: .75rem; height: .75rem; margin-bottom: .125rem; border-radius: 50%; }
-.person .bd { width: min(38% + var(--w) * .35%, .9rem + var(--w) * .017rem); height: calc(.75rem + var(--w) * .0225rem); border-radius: .5rem .5rem .1875rem .1875rem; }
-.person[class*='tone-'] { --fill: var(--tone); color: var(--tone); font-weight: 600; }
-.person.out { color: var(--quiet); } .person.out b { text-decoration: line-through; text-decoration-thickness: 2px; } .person.out i { opacity: .3; }
-.person b { font-weight: inherit; }
-.ropeway { position: relative; height: 6.875rem; margin-top: .5rem; }
-.rope { position: absolute; top: .875rem; left: calc(-1 * var(--side)); right: calc(-1 * var(--side)); height: 2px; background: var(--line-strong); }
-.cabin { position: absolute; top: .8125rem; left: 0; width: 88%; height: 6rem; }
-.hang { position: absolute; top: 0; left: 50%; width: 3px; height: 1.625rem; translate: -50% 0; background: var(--muted); }
-.hang::before { content: ''; position: absolute; top: -.25rem; left: 50%; width: 1.5rem; height: .5rem; translate: -50% 0; border-radius: .25rem; background: var(--muted); }
-.hold { position: absolute; left: 0; right: 0; bottom: 0; height: 4.375rem; border: 2px solid var(--muted); border-right: 3px solid var(--accent); border-bottom-width: 4px; border-radius: .75rem .25rem .25rem .75rem; background: var(--void); transition: border-color var(--state) var(--ease); }
-.rider { position: absolute; bottom: 0; height: 2.375rem; min-width: 1.5rem; display: grid; place-items: center; border-radius: .5rem .5rem .1875rem .1875rem; background: var(--tone); color: var(--page); font: 600 1.25rem/1 var(--mono); transition: left var(--slide) var(--ease), width var(--slide) var(--ease), background-color var(--slide) var(--ease); }
-.rider::before { content: ''; position: absolute; top: -1.125rem; left: 50%; width: 1rem; height: 1rem; translate: -50% 0; border-radius: 50%; background: inherit; }
-.rider + .rider { margin-left: 2px; }
-.rider.ghost { border: 2px dashed var(--rose); background: none; color: var(--rose); }
-.rider.ghost::before { background: none; border: 2px dashed var(--rose); }
-.limit { position: absolute; top: 1.25rem; left: 88%; translate: -100% 0; padding-left: .25rem; color: var(--accent); font-size: .9375rem; line-height: 1.25rem; font-weight: 500; white-space: nowrap; }
-.cabin.in { animation: arrive var(--slide) var(--ease); }
-.cabin.leaving { z-index: 1; animation: leave 320ms var(--ease) both; }
-.cabin.stuck { animation: stuck 420ms var(--ease) both; }
-.cabin.stuck .hold { border-color: var(--rose); }
-@keyframes arrive { from { opacity: 0; translate: calc(-3rem * var(--shift)) 0; } }
-@keyframes leave { to { opacity: 0; translate: calc(9rem * var(--shift)) calc(-1rem * var(--shift)); } }
-@keyframes stuck { 30% { translate: calc(1rem * var(--shift)) 0; } 100% { translate: 0 calc(.25rem * var(--shift)); } }
-.gone { display: flex; align-items: center; gap: .3125rem; min-height: 1.75rem; margin-top: .25rem; color: var(--text-2); font-size: .875rem; }
-.gone > span { margin-right: .375rem; }
-.mini { position: relative; display: flex; gap: 1px; width: 2.25rem; height: 1.25rem; border: 1px solid var(--muted); border-radius: .3125rem .125rem .125rem .3125rem; overflow: hidden; animation: enter 200ms var(--ease); }
-.mini i { height: 100%; background: var(--tone); }
-.mini.bad { border-color: var(--rose); }
-.over-end :is(.ropeway, .rail) { display: none; }
-.over-end .person { --fill: var(--accent); color: var(--accent); } .over-end .person b { text-decoration: none; } .over-end .person i { opacity: 1; }
-.over-end .gone { gap: .5rem; margin-top: .5rem; }
-.over-end .mini { flex: 0 1 4rem; height: 2.25rem; border: 2px solid var(--accent); border-radius: .5rem .1875rem .1875rem .5rem; }
+/* The best pair so far: a flag on the road that slides when a closer pair is kept. */
+.keeps .road { height: calc(var(--road-h) + 3rem); } .keeps :is(.lane, .ep) { bottom: 1.5rem; } .keeps .past { bottom: calc(1.5rem + 2px); } .keeps .goal-line { bottom: 1.3125rem; }
+.best { z-index: 1; bottom: 0; left: calc(var(--best) * var(--unit)); height: calc(var(--road-h) + 1.5rem); width: 0; transition: left 400ms var(--ease); animation: enter 260ms var(--ease); }
+.best::before { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; width: 4px; border-left: 2px dashed var(--void); border-right: 2px solid var(--void); background: var(--text); }
+.best::before { border: 0; width: 2px; left: -1px; box-shadow: 0 0 0 1.5px var(--card); }
+.best span { position: absolute; right: 0; bottom: 0; padding: 0 .5rem 0 .375rem; border-radius: .25rem 0 0 .25rem; background: var(--text); color: var(--page); font-size: .8125rem; line-height: 1.25rem; font-weight: 600; white-space: nowrap; }
+.pair .best::before, .pair .best span { background: var(--accent); }
+.board.near { --goal: var(--frost); }
 
-/* ---- Growth chart after a solved board. */
-.growth { margin-top: 1rem; padding-top: .875rem; border-top: 1px solid var(--line); }
-.growth figcaption { color: var(--text-2); }
-.plot { display: grid; grid-template-columns: minmax(0, 1fr) max-content; justify-content: space-between; gap: 0 1rem; margin-top: .375rem; line-height: 1.375rem; }
-.plot svg { grid-row: 1 / 3; width: 100%; height: 6.5rem; overflow: visible; border-bottom: 1px solid var(--line-strong); }
-.plot path { fill: none; vector-effect: non-scaling-stroke; stroke-width: 3px; stroke-linecap: round; }
-.plot .slow { stroke: var(--text-2); stroke-width: 2px; stroke-dasharray: 5 6; } .plot path.fast { stroke: var(--accent); }
-.plot p { color: var(--text-2); } .plot p.fast { align-self: end; color: var(--accent); }
-.plot b { display: block; font: 600 1.125rem/1.375rem var(--mono); }
+/* ---- How the work grows: two bars on one scale. */
+.growth { margin-top: .875rem; }
+.growth figcaption { color: var(--text-2); font-size: .9375rem; }
+.growth li { display: grid; grid-template-columns: 1fr max-content; gap: 0 .75rem; margin-top: .25rem; }
+.growth b { font: 600 1rem/1.5rem var(--mono); }
+.growth i { grid-column: 1 / -1; height: .75rem; border-radius: .1875rem; background: var(--muted); }
+.growth .fast i { background: var(--accent); } .growth .fast b { color: var(--accent); }
 
 /* ---- Story card. */
 .story { min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding-bottom: 1rem; }
-.story .board { margin: 0 0 2rem; }
-.story h1 { font-size: 1.75rem; line-height: 2.125rem; letter-spacing: -.02em; }
+.story .board { margin-block: 0 1.75rem; }
+.story h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.02em; }
 .story .lead { margin-top: .625rem; font-size: 1.0625rem; line-height: 1.625rem; }
 .only-wide { display: none; }
-.names:not(.only-wide) { display: grid; }
 .names { grid-template-columns: max-content 1fr; gap: .5rem 1.25rem; margin-top: 1rem; }
+.names:not(.only-wide) { display: grid; }
 .names dt code { font-size: 1.0625rem; }
 .names dd { color: var(--text-2); }
 .names dd b { color: var(--text); font: 600 1.0625rem var(--mono); }
 
-/* ---- Question. */
-.asking { --tile-h: 3.25rem; --road-h: 2.75rem; --person: 3.75rem; --eq: 1.375rem; }
-.asking .board { margin-top: .75rem; } .asking .ropeway { height: 6.25rem; } .asking .hold { height: 3.75rem; } .asking .cabin { height: 5.375rem; } .asking .rider { height: 2rem; } .asking .rider::before { top: -1rem; width: .875rem; height: .875rem; }
-.stem { margin: .75rem 0 .5rem; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
-.opts { display: grid; gap: .5rem; border: 0; }
-.opt { position: relative; display: block; cursor: pointer; border: 1px solid var(--line-strong); border-radius: .625rem; background: var(--card); transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), box-shadow var(--state) var(--ease); }
+/* ---- Question. The board is a little smaller, so that every answer is in view. */
+.asking { --tile-h: 3rem; --road-h: 2.5rem; --mark: 1.75rem; --eq: 1.375rem; }
+.asking .board { margin-top: .625rem; } .asking .count { display: none; }
+.stem { margin: 1rem 0 .625rem; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.opts { display: grid; gap: .75rem; padding-bottom: 4px; }
+.opt { position: relative; display: block; cursor: pointer; border: 1px solid var(--line-strong); border-radius: .75rem; background: var(--card); }
 .opt input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
 .opt > span { display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .5rem .875rem .5rem .625rem; line-height: 1.375rem; }
-.opt .key { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: .375rem; background: var(--pressed); color: var(--text-2); font: 600 .875rem/1 var(--mono); transition: inherit; }
-.opt.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); background: var(--hover); } .opt.on .key { background: var(--text); color: var(--page); }
-.opt.right { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-tint); } .opt.right .key { background: var(--accent); color: var(--page); }
-.opt.wrong { border-color: var(--rose); box-shadow: 0 0 0 1px var(--rose); background: var(--rose-tint); } .opt.wrong .key { background: var(--rose); color: var(--page); }
-.opt.gone-out { cursor: default; border-color: var(--line); background: none; color: var(--quiet); } .opt.gone-out .txt { text-decoration: line-through; } .opt.gone-out .key { background: none; color: var(--quiet); }
-.opt:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.opt .key { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: .375rem; background: var(--pressed); color: var(--text-2); font: 600 .875rem/1 var(--mono); }
+.opt.on { --edge: #8E8F93; border-color: var(--text); background: var(--hover); } .opt.on .key { background: var(--text); color: var(--page); }
+.opt.right { --edge: var(--accent-edge); border-color: var(--accent); background: var(--accent-tint); } .opt.right .key { background: var(--accent); color: var(--page); }
+.opt.wrong { --edge: var(--rose-border); border-color: var(--rose); background: var(--rose-tint); } .opt.wrong .key { background: var(--rose); color: var(--page); }
+.opt.gone-out { --edge: transparent; cursor: default; border-color: var(--line); background: none; color: var(--quiet); } .opt.gone-out .txt { text-decoration: line-through; } .opt.gone-out .key { background: none; color: var(--quiet); }
+.opt.shut { cursor: default; }
+.opt:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
 .opt .key svg { width: 1rem; height: 1rem; }
-.why-not { margin: .125rem .875rem .25rem 3.125rem; animation: enter var(--state) var(--ease); }
-.why-not.bad { color: var(--rose); }
+.why-not { margin: -.25rem .75rem 0; color: var(--rose); animation: enter var(--state) var(--ease); }
 
 /* ---- Code. */
-.vars { display: flex; flex-wrap: wrap; gap: .125rem 1.375rem; margin-top: .25rem; padding: .125rem 0; border-radius: .25rem; font: 500 .9375rem/1.625rem var(--mono); color: var(--text-2); }
+.vars { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: .375rem; border-radius: .25rem; font: 500 .9375rem/1.625rem var(--mono); color: var(--text-2); }
 .vars b { display: inline-block; font-weight: 600; color: var(--text); }
-.vars [class*='tone-'] { color: var(--tone); } .vars .goal b { color: var(--accent); }
+.vars [class*='tone-'] { color: var(--tone); } .vars.hit span:nth-child(n + 3) b { color: var(--accent); }
 .vars .fresh b { animation: fresh 500ms var(--ease); }
 @keyframes fresh { 0% { translate: 0 calc(-.375rem * var(--shift)); opacity: 0; } }
-.code { margin-top: .75rem; padding: .375rem 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--void); overflow: hidden; font: 400 var(--code-size)/var(--code-line) var(--mono); font-variant-ligatures: none; color: var(--frost); }
-.code li { position: relative; }
-.ln { display: flex; width: 100%; min-height: var(--code-line); padding-right: .5rem; text-align: left; white-space: pre; transition: background-color var(--state) var(--ease), box-shadow var(--state) var(--ease); }
+.code { margin-top: .5rem; padding: .25rem 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--void); overflow: auto hidden; scrollbar-width: thin; font: 400 var(--code-size)/var(--code-line) var(--mono); font-variant-ligatures: none; color: var(--frost); }
+.code ol, .code { list-style: none; }
+.code li { position: relative; min-width: max-content; }
+.ln { display: flex; align-items: center; width: 100%; min-height: var(--code-line); padding-right: .5rem; text-align: left; white-space: pre; transition: background-color var(--state) var(--ease), box-shadow var(--state) var(--ease); }
+.ln.big { min-height: var(--code-big); }
 .ln .no { flex: none; width: 2.125rem; padding-right: .75rem; color: var(--quiet); font-size: .75rem; text-align: right; user-select: none; -webkit-user-select: none; }
-.ln .kw { font-weight: 600; color: var(--text); }
+.ln .kw { font-weight: 500; }
 .ln.ran { background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent); }
-.ln.by { background: var(--card); box-shadow: inset 3px 0 0 var(--line-strong); }
+.ln.by { background: var(--hover); box-shadow: inset 3px 0 0 var(--muted); }
 .ln.no-run { background: var(--rose-tint); box-shadow: inset 3px 0 0 var(--rose); }
+.ln:is(.ran, .by, .no-run) .no { color: var(--text-2); }
 .code .ring { outline-offset: -3px !important; animation: none; }
 .ln:focus-visible { outline-offset: -2px; }
+.gapbox { position: relative; align-self: center; display: inline-grid; place-items: center; min-width: 4.5rem; height: 1.875rem; margin: .25rem .125rem; padding: 0 .5rem; border: 2px dashed var(--muted); border-radius: .375rem; background: var(--card); font: 500 var(--code-size)/1 var(--mono); white-space: pre; transition: border-color var(--state) var(--ease), background-color var(--state) var(--ease), color var(--state) var(--ease); }
 .gapbox::after { content: ''; position: absolute; inset: -.4375rem 0; }
-.gapbox { position: relative; align-self: center; display: inline-grid; place-items: center; min-width: 4.5rem; height: 1.875rem; margin: 0 .125rem; padding: 0 .5rem; border: 2px dashed var(--muted); border-radius: .375rem; background: var(--card); font: 500 var(--code-size)/1 var(--mono); white-space: pre; transition: border-color var(--state) var(--ease), background-color var(--state) var(--ease), color var(--state) var(--ease); }
 .gapbox.next { border-color: var(--text); }
 .gapbox.full { border-style: solid; border-color: var(--line-strong); background: var(--pressed); }
 .gapbox.right { border-style: solid; border-color: var(--accent); background: var(--accent-tint); }
 .gapbox.wrong { border-style: solid; border-color: var(--rose); background: var(--rose-tint); color: var(--rose); }
-.gapbox.wrong [class*='tone-'] { color: inherit; }
-.tray { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
-.piece { display: grid; place-items: center; min-height: 2.75rem; padding: 0 .875rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--hover); font: 500 .9375rem/1 var(--mono); font-variant-ligatures: none; white-space: pre; touch-action: none; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.gapbox.wrong [class] { color: inherit; }
+.end.bad ~ .beside { display: none !important; }
+.tray { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem .375rem; padding-bottom: 4px; }
+.piece { display: grid; place-items: center; min-height: 2.75rem; padding: 0 .5rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--hover); font: 500 .875rem/1 var(--mono); font-variant-ligatures: none; white-space: pre; touch-action: none; }
 .piece [class*='tone-'] { color: var(--tone); }
 .piece.used { visibility: hidden; }
 .flying { position: fixed; z-index: 20; margin: 0; pointer-events: none; box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .5); }
 
-/* ---- Clue hunt. */
-.text { margin-top: 1.25rem; font-size: 1.1875rem; line-height: 2.25rem; text-wrap: wrap; }
-.bitt { padding: .25rem .125rem; border-radius: .25rem; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color var(--state) var(--ease), color var(--state) var(--ease), box-shadow var(--state) var(--ease); }
-.bitt.found { background: var(--accent-tint); box-shadow: inset 0 -2px 0 var(--accent); cursor: default; }
-.bitt.wrong { background: var(--rose-tint); color: var(--rose); }
-.bitt.look { box-shadow: inset 0 0 0 2px var(--accent); }
-.found-row { display: flex; align-items: center; gap: .375rem; margin-top: 1rem; color: var(--text-2); }
-.found-row i { width: 1.5rem; height: .25rem; border-radius: 2px; background: var(--line-strong); transition: background-color var(--state) var(--ease); }
-.found-row i.on { background: var(--accent); }
+/* ---- Clue hunt. Every part that can be tapped has a dotted line. */
+.text { padding: 0 .375rem; font-size: 1.125rem; line-height: 2.75rem; text-wrap: wrap; }
+.bitt { padding: .5rem .1875rem; border-radius: .375rem; cursor: pointer; text-decoration: underline dotted var(--quiet) 2px; text-underline-offset: .3125rem; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color var(--state) var(--ease), color var(--state) var(--ease), box-shadow var(--state) var(--ease); }
+.bitt.found { background: var(--pressed); text-decoration: underline solid var(--frost) 2px; cursor: default; }
+.pair .bitt.found { background: var(--accent-tint); color: var(--accent); text-decoration-color: var(--accent); }
+.bitt.wrong { background: var(--rose-tint); color: var(--rose); text-decoration-color: var(--rose); }
+.bitt.look { box-shadow: inset 0 0 0 2px var(--text); text-decoration: none; }
+.found-row { display: flex; align-items: center; gap: .375rem; margin: .5rem .375rem .25rem; color: var(--text-2); }
+.found-row i { width: 1.5rem; height: .375rem; border-radius: 2px; background: var(--line-strong); transition: background-color var(--state) var(--ease); }
+.found-row i.on { background: var(--frost); } .pair .found-row i.on { background: var(--accent); }
 .found-row span { margin-left: .5rem; }
 
-/* ---- Pattern card. */
-.card h1 { font-size: 1.75rem; line-height: 2.125rem; letter-spacing: -.02em; }
+/* ---- The pattern card as an object. The same tile sits on the last screen. */
+.keepsake { display: grid; gap: .75rem; width: 100%; padding: 1.25rem 1.125rem 1.125rem; border: 1px solid var(--accent-border); border-radius: 1rem; background: var(--accent-tint); box-shadow: 0 5px 0 var(--accent-edge); text-align: left; }
+.tile-name { font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--accent); }
+.tile-rule { color: var(--frost); font-size: 1.0625rem; line-height: 1.5rem; }
+.pict, .pict .rail { display: block; }
+.slab { position: relative; height: 2.25rem; border-radius: .375rem; background: #5B4A2C; }
+.slab.off { background: none; box-shadow: inset 0 0 0 1px var(--accent-border); }
+.slab[class*='tone-'], .slab.lit { background: var(--accent); }
+.keepsake.small { margin-top: 1rem; cursor: pointer; transition: background-color var(--state) var(--ease), translate 80ms var(--ease), box-shadow 80ms var(--ease); }
+.keepsake.small .tile-rule { color: var(--text-2); font-size: .9375rem; }
+.arriving .slab[class*='tone-'] { animation: light 500ms var(--ease) 420ms both; }
+.arriving .slab[class*='tone-']::after { content: ''; position: absolute; inset: 0; border-radius: inherit; animation: bloom 900ms var(--ease) 480ms both; }
+.arriving .mark { transition-duration: 480ms; }
+@keyframes light { from { background: #5B4A2C; } }
+
 .card h2 { margin: 1.75rem 0 .5rem; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
-.card .lead { color: var(--frost); }
-.pict { display: grid; gap: .25rem; margin: .875rem 0 0; }
-.pict .cells { --gap: .25rem; }
-.pict .slab { height: 1.75rem; border-radius: .3125rem; background: var(--pressed); }
-.pict .slab.off { background: none; box-shadow: inset 0 0 0 1px var(--line); }
-.pict .slab[class*='tone-'] { background: var(--tone); }
-.rules { width: 100%; margin-top: 1rem; border-collapse: collapse; }
+.rules { width: 100%; margin-top: 1.25rem; border-collapse: collapse; }
 .rules caption { padding-bottom: .125rem; text-align: left; font-weight: 600; }
 .rules th, .rules td { padding: .4375rem 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
-.rules th { width: 52%; color: var(--frost); }
+.rules { table-layout: fixed; } .rules tr > :first-child { width: 27%; } .rules tr > :nth-child(2) { width: 30%; }
+.rules thead th { border-top: 0; color: var(--text-2); font-size: .9375rem; } .rules tbody th { color: var(--frost); } .rules :is(th, td) + :is(th, td) { padding-left: .5rem; }
 .rules td { font-weight: 500; }
-.rules + .rules { margin-top: 1.125rem; }
 .signs li { position: relative; padding: .4375rem 0 .4375rem 1.125rem; border-top: 1px solid var(--line); }
 .signs li:first-child { border-top: 0; }
 .signs li::before { content: ''; position: absolute; left: 0; top: 1.0625rem; width: .5rem; height: 2px; background: var(--accent); }
-.steps3 { display: grid; gap: .25rem; margin-top: .5rem; }
-.steps3 li { display: grid; grid-template-columns: 9.5rem 1fr; align-items: baseline; gap: .75rem; }
-.steps3 .eq { font-size: 1.0625rem; line-height: 1.75rem; }
-.steps3 span:last-child { color: var(--text-2); }
-.pline { font: 500 1rem/1.75rem var(--mono); color: var(--text-2); }
+.prompt { padding: .75rem .875rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); line-height: 1.75rem; }
+.prompt mark { padding: .125rem .25rem; border-radius: .25rem; background: var(--accent-tint); color: var(--accent); }
+.prompt-why { margin-top: .5rem; color: var(--text-2); }
 .true { padding-left: .875rem; border-left: 3px solid var(--accent); font-size: 1.0625rem; line-height: 1.625rem; }
-.bar { display: flex; align-items: center; justify-content: space-between; margin: 1.75rem 0 0; }
-.bar h2 { margin: 0; }
+.bar { display: flex; align-items: center; justify-content: space-between; margin: 1.5rem 0 0; }
+.card .bar h2 { margin: 0; }
 .copy { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .75rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; color: var(--text-2); font-size: .9375rem; font-weight: 500; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
 .copy svg { width: 1.125rem; height: 1.125rem; }
-.card .code { margin-top: .25rem; --code-line: 1.75rem; }
-.cost { display: grid; grid-template-columns: max-content 1fr; gap: .375rem 1.25rem; }
+.card .code { margin-top: .25rem; }
+.cost dd + dt { margin-top: .5rem; }
 .cost dt { font: 600 1.0625rem/1.5rem var(--mono); } .cost dd { color: var(--text-2); }
 
-/* ---- The end, and the way back in. */
+/* ---- The end, and the door. */
 .done h2 { margin: 1.5rem 0 .25rem; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
-.done h1, .home h1 { font-size: 1.75rem; line-height: 2.125rem; letter-spacing: -.02em; }
-.did-list li { display: flex; gap: .625rem; padding: .375rem 0; color: var(--frost); }
-.did-list svg { width: 1.25rem; height: 1.25rem; margin-top: .125rem; color: var(--accent); }
+.done h1, .home h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -.02em; }
+.verdict { margin-top: 1.25rem; color: var(--text-2); }
 .slip-list > li { display: flex; align-items: center; gap: 1rem; padding: .75rem 0; border-top: 1px solid var(--line); }
 .slip-list > li > div { flex: 1; min-width: 0; }
 .slip-list p { color: var(--text-2); font-size: .9375rem; line-height: 1.375rem; }
 .slip-list .quiet { min-height: 2.75rem; font-weight: 500; }
 .slip-list .ok { color: var(--accent); }
-.home { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: .5rem; }
+.home { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; justify-content: safe center; gap: 1.25rem; width: 100%; max-width: 44rem; margin: 0 auto; padding: 1.5rem var(--side); }
+.lessons li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.lessons li:last-child { border-bottom: 1px solid var(--line); }
+.lessons strong { font-size: 1.125rem; font-weight: 600; } .lessons span { color: var(--text-2); }
+.lessons .later strong { color: var(--text-2); }
 
 /* ---- Sheet. */
 dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 44rem; max-height: 85dvh; margin: 0 auto; padding: 1.5rem var(--side) max(1.25rem, env(safe-area-inset-bottom)); border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 1rem 1rem 0 0; background: var(--card); color: var(--text); overflow: auto; }
@@ -351,92 +358,107 @@ dialog[open]::backdrop { animation: fade 200ms var(--ease); }
 @keyframes sheet { from { translate: 0 calc(3rem * var(--shift)); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 dialog h2 { font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; }
-dialog p { margin-top: .5rem; color: var(--frost); }
-dialog .go { width: 100%; margin-top: 1.25rem; }
-.pairs { display: grid; grid-template-columns: 2rem repeat(var(--n), minmax(0, 1fr)); gap: 3px; max-width: 22rem; margin: 1rem auto 0; font: 500 .8125rem/1 var(--mono); color: var(--text-2); }
+dialog > p { margin-top: .5rem; color: var(--frost); }
+dialog > .go { position: sticky; bottom: 0; width: 100%; margin-top: 1.25rem; }
+.pairs { display: grid; grid-template-columns: 2rem repeat(var(--n), minmax(0, 1fr)); gap: 3px; max-width: 22rem; margin: .75rem auto 0; font: 500 .8125rem/1 var(--mono); color: var(--text-2); }
 .pairs > * { display: grid; place-items: center; aspect-ratio: 1; border-radius: .25rem; }
-.pairs .cut { background: var(--tone-tint); }
+.cut { background: var(--tone-tint); }
+.spare { border: 1px dashed var(--muted); }
 .pairs .look { background: var(--tone); color: var(--page); font-weight: 600; }
 .pairs .hit { background: var(--accent); color: var(--page); font-weight: 600; }
 .pairs .h { aspect-ratio: auto; min-height: 1.5rem; }
-.trips { display: grid; gap: .375rem; margin-top: 1rem; }
-.trips li { display: grid; grid-template-columns: minmax(0, 1fr) 7.25rem; align-items: center; gap: .75rem; color: var(--text-2); font-size: .9375rem; }
-.trips .fill { display: flex; gap: 2px; height: 1.75rem; border: 1px solid var(--muted); border-right: 3px solid var(--accent); border-radius: .375rem .125rem .125rem .375rem; overflow: hidden; }
-.trips .fill b { display: grid; place-items: center; background: var(--tone); color: var(--page); font: 600 .9375rem/1 var(--mono); }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.25rem; margin-top: .875rem; color: var(--text-2); font-size: .875rem; }
+.legend li { display: flex; align-items: center; gap: .5rem; } .legend i { width: 1.125rem; height: 1.125rem; border-radius: .25rem; }
 
 /* ---- Hover, then pressed. The order matters: a mouse that presses a control also hovers it. */
 @media (hover: hover) {
-	.icon:not(:disabled):hover, .copy:hover, .proto select:hover { background-color: var(--hover); color: var(--text); }
-	.go:not(:disabled):hover { background: var(--frost); }
-	.quiet:hover, .move:not([class*='tone-']):hover, .piece:hover { background: var(--pressed); border-color: var(--text-2); }
+	.icon:not(:disabled, [aria-disabled='true']):hover, .copy:hover, .proto select:hover { background-color: var(--hover); color: var(--text); }
+	.go:not(:disabled):hover { background: #FFF; } .go.won:hover { background: var(--accent-hover); }
+	.quiet:hover, .piece:hover, .move.stop:hover { background: var(--pressed); border-color: var(--text-2); }
 	.move[class*='tone-']:hover { background: var(--tone-hover); }
-	button.tile:not(.up, .miss, .pair):hover { background: var(--pressed); border-color: var(--text-2); }
+	button.tile:not([class*='tone-'], .up, .miss, .pair, [aria-disabled='true']):hover { background: var(--line-strong); border-color: var(--text-2); }
 	button.tile.up:hover { background: var(--text); } button.tile.miss:hover { color: var(--text); }
 	.opt:not(.on, .right, .wrong, .gone-out, .shut):hover { background: var(--hover); border-color: var(--text-2); }
-	button.ln:not(.ran, .no-run):hover { background: var(--hover); }
+	button.ln:not(.ran, .no-run):hover { background: var(--pressed); }
 	button.ln:is(.no-run, .ran):hover { filter: brightness(1.2); }
 	.gapbox:not(.right, .wrong):hover { background: var(--pressed); border-color: var(--text); }
 	.bitt:not(.found, .wrong):hover { background: var(--pressed); }
+	.keepsake.small:hover { background: #3B3223; }
 }
-.icon:not(:disabled):active, .copy:active, .proto select:active { background-color: var(--line-strong); color: var(--text); }
-.go:not(:disabled):active { background: var(--text-2); scale: calc(1 - .02 * var(--shift)); }
-.quiet:active, .move:not([class*='tone-']):active, .piece:active { background: var(--line-strong); border-color: var(--text); scale: calc(1 - .03 * var(--shift)); }
-.move[class*='tone-']:active { background: var(--tone-down); scale: calc(1 - .03 * var(--shift)); }
-button.tile:not(.pair):active { background: var(--line-strong); color: var(--text); }
+.icon:not(:disabled, [aria-disabled='true']):active, .copy:active, .proto select:active { background-color: var(--line-strong); color: var(--text); }
+.go:not(:disabled):active { background: var(--frost); } .go.won:active { background: var(--accent-down); }
+.quiet:active, .piece:active, .move.stop:active { background: var(--line-strong); }
+.move[class*='tone-']:active { background: var(--tone-down); }
+button.tile:not([class*='tone-'], .pair, [aria-disabled='true']):active { background: var(--muted); color: var(--text); }
 .opt:not(.on, .right, .wrong, .gone-out, .shut):active { background: var(--pressed); border-color: var(--text); }
 button.ln:not(.ran, .no-run):active { background: var(--line-strong); }
 .gapbox:not(.right, .wrong):active { background: var(--line-strong); }
 .bitt:not(.found):active { background: var(--line-strong); }
+.keepsake.small:active { translate: 0 4px; box-shadow: 0 1px 0 var(--accent-edge); }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 43.75em) { kbd { display: inline-grid; } }
 
 /* ---- A tall phone: bigger pieces, so the board fills its part of the screen. */
 @media (min-height: 48em) {
-	:root { --tile-h: 4.25rem; --tile-size: 1.25rem; --mark: 2.25rem; --road-h: 3.75rem; --eq: 1.625rem; --person: 4.75rem; }
+	:root { --tile-h: 4rem; --tile-size: 1.25rem; --mark: 2.25rem; --road-h: 3.5rem; --eq: 1.5625rem; }
 }
 /* ---- Room to spare: a tablet or a desktop window. */
 @media (min-width: 43.75em) {
-	:root { --side: 2rem; --gap: .5rem; --tile-h: 4rem; --tile-size: 1.375rem; --mark: 2.375rem; --road-h: 3.5rem; --eq: 1.75rem; --title: 1.625rem; --person: 4.75rem; }
-	h1 { line-height: 2rem; }
+	:root { --side: 2rem; --gap: .5rem; --tile-h: 4rem; --tile-size: 1.375rem; --mark: 2.375rem; --road-h: 3.5rem; --eq: 1.75rem; --title: 1.625rem; }
+	.app { max-height: 50rem; }
 	header { padding: 0 1.625rem; }
-	.board { margin-top: 1.5rem; }
-	.story { padding-bottom: 3rem; } .story h1, .card h1, .done h1, .home h1 { font-size: 2.25rem; line-height: 2.625rem; }
-	.mini { width: 3rem; height: 1.5rem; } .over-end .mini { flex-basis: 5rem; height: 2.75rem; }
-	dialog { bottom: 0; }
+	.board { margin: 1.125rem -.75rem 0; padding: .75rem .75rem .625rem; }
+	.story { padding-bottom: 2.5rem; } .story h1, .done h1, .home h1, .tile-name { font-size: 2.125rem; }
+	.growth ul { display: grid; gap: .125rem; }
+	.eq { font-size: var(--eq); }
+	.text { font-size: 1.1875rem; }
 }
-/* Code beside its board on a wide window. */
+/* Code beside its board on a wide window, and the dock under the board. */
 @media (min-width: 60em) {
-	:root { --code-size: .9375rem; --code-line: 2.375rem; }
-	.app.wide { position: relative; max-width: 68rem; }
+	:root { --code-size: .9375rem; --code-line: 2rem; }
+	.app.wide { max-width: 68rem; }
 	.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 3rem; align-items: start; }
 	.split .code { margin-top: .375rem; }
-	.app.wide .only-wide { display: grid; }
-	/* The dock stays under the board, on the left, and its last button ends level with the code. */
-	.app.wide .dock { position: absolute; left: 0; top: 29.5rem; translate: 0 -100%; width: 50%; padding: 0 1.5rem 0 var(--side); border: 0; }
+	.wide .only-wide { display: grid; }
+	.split .dock { max-height: none; margin: 1.25rem -.75rem 0; padding: .75rem; border-radius: .75rem; } .split .dock.win { border: 1px solid var(--accent-border); }
 }
+@media (max-width: 23.4375em) { :root { --side: .75rem; --code-size: .8125rem; } .lead { text-wrap: pretty; } .vars { column-gap: .875rem; font-size: .875rem; } .move { font-size: .9375rem; } .go, .move { padding-inline: .25rem; } .board { margin-inline: -.375rem; padding-inline: .375rem; } }
 /* A short window: everything a little closer together. */
 @media (max-height: 43.75em) {
-	:root { --tile-h: 3rem; --road-h: 2.5rem; --code-line: 1.875rem; --person: 3.5rem; }
+	:root { --tile-h: 2.875rem; --road-h: 2.5rem; --mark: 1.875rem; --code-line: 1.5rem; --eq: 1.375rem; }
 	.app { max-height: none; }
-	header { height: 2.875rem; }
-	main { padding-top: .75rem; } .tally { top: -.875rem; font-size: .8125rem; line-height: 1rem; }
-	.board { margin-top: .75rem; } .ropeway { height: 6.25rem; margin-top: .25rem; } .hold { height: 3.75rem; } .cabin { height: 5.375rem; } .rider { height: 2rem; } .rider::before { top: -1rem; width: .875rem; height: .875rem; }
+	header { min-height: 2.75rem; }
+	main { padding-block: 1rem .5rem; } .tally { top: -1rem; font-size: .8125rem; line-height: 1rem; }
+	.board { margin-top: .625rem; padding-block: .5rem .375rem; }
 	.dock { padding-block: .5rem .625rem; gap: .5rem; }
-	.move, .go, .quiet { min-height: 2.875rem; }
-	.say { padding: .5rem .75rem; }
+	.move, .go, .quiet { min-height: 2.75rem; }
+	.say { padding: .4375rem .75rem; gap: .25rem; } .say .ask + .did { padding-top: .25rem; }
+	.growth { margin-top: .5rem; }
 }
-/* A phone on its side: the dock goes to the right of the board. */
+/* A phone on its side: the lead and the buttons go to the right of the board, and the board fits the height. */
 @media (max-height: 30em) and (min-width: 40em) {
-	.app { max-width: none; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
-	header { grid-column: 1 / -1; }
-	.dock { width: 18rem; align-self: end; border: 0; padding-left: 0; }
-	kbd { display: none !important; } .move { padding: 0 .375rem; font-size: .9375rem; } .move .chip { width: 1.5rem; height: 1.5rem; }
+	:root { --side: 1rem; --gap: .375rem; --title: 1.125rem; --tile-h: 2.25rem; --tile-size: 1.125rem; --mark: 1.5rem; --road-h: 2rem; --eq: 1.375rem; --code-line: 1.25rem; --code-big: 2.75rem; --code-size: .8125rem; }
+	.app { max-width: none; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 19rem; }
+	header { grid-column: 1 / -1; padding: 0 .625rem; }
+	main { padding-block: .125rem .5rem; } .tally { top: .125rem; }
+	.head .lead { display: none; } .dock .beside { display: block; font-size: .9375rem; line-height: 1.375rem; text-wrap: pretty; }
+	.dock { align-self: stretch; justify-content: flex-end; max-height: none; border: 0; padding: .25rem 1rem .75rem .5rem; } .dock.win { border: 1px solid var(--accent-border); border-radius: .75rem 0 0 0; border-right: 0; border-bottom: 0; padding: .75rem; }
+	.dock:empty { display: flex; } .dock .beside { margin-bottom: auto; }
+	kbd { display: none !important; } .acts { gap: .5rem .375rem; } .move { gap: .25rem; padding: .25rem .125rem; font-size: .9375rem; min-height: 3rem; } .move svg { width: .875rem; height: .875rem; } .move.stop svg { display: none; } .move span { white-space: nowrap; }
+	.board { margin: .375rem 0 0; padding: .375rem .5rem .25rem; }
+	.rail { height: calc(var(--mark) + .4375rem); } .mark { top: .375rem; } .mark span { font-size: 1rem; }
+	.road { margin-top: .25rem; height: calc(var(--road-h) + 1.25rem); } .sum { margin-top: .375rem; } .eq { line-height: 1.625rem; }
+	.app.wide { grid-template-columns: minmax(0, 1fr); }
+	.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
+	.split > div:last-child { position: sticky; top: 0; } .split .code { margin-top: 0; }
+	.split .dock { margin-top: .375rem; padding: 0 0 .25rem; } .split .dock.win { padding: .5rem .625rem; border: 1px solid var(--accent-border); border-radius: .75rem; } .split .dock .beside { margin: 0; }
+	.piece { min-height: 2.75rem; padding: 0 .5rem; font-size: .8125rem; }
+	.story h1 { font-size: 1.375rem; } .story .lead { font-size: 1rem; line-height: 1.375rem; margin-top: .25rem; } .story .board { margin-bottom: .75rem; } .story { padding-bottom: 0; }
+	.home { justify-content: safe center; gap: .75rem; } .lessons li { padding: .625rem 0; }
 }
-@media (min-width: 43.75em) and (max-height: 53em) { .plot svg { height: 5rem; } .growth { margin-top: .625rem; padding-top: .625rem; } .board { margin-top: 1.125rem; } }
-@media (max-width: 23.4375em) { :root { --side: .75rem; --code-size: .8125rem; } .lead { text-wrap: pretty; } .vars { column-gap: .875rem; font-size: .875rem; } }
 @media (forced-colors: active) {
 	.tile[class*='tone-'], .tile.pair, .opt.on, .opt.right { border: 3px solid Highlight; }
-	.ep, .rider, .person i, .mini i, .goal-line, .past, .chip, .segments span { forced-color-adjust: none; }
+	.ep, .goal-line, .past, .segments span, .ray, .growth i, .slab { forced-color-adjust: none; }
 }
 </style>
 </head>
@@ -456,6 +478,7 @@ button.ln:not(.ran, .no-run):active { background: var(--line-strong); }
 	<main id="main"></main>
 	<footer class="dock" id="dock"></footer>
 </div>
+<section class="home" id="home" hidden></section>
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <script>
 /* ==================================================================================================
@@ -465,9 +488,12 @@ button.ln:not(.ran, .no-run):active { background: var(--line-strong); }
  *   BOARDS[name] = (data, options) => ({ el, draw(view) })                  drawings, in the middle
  *   STEPS[type]  = (step, ui) => ({ hint?, keys?, stop? })                  the kinds of step, just below
  *
+ * A lesson can have any number of markers. `markers` gives each one a colour: a, b or c.
+ *
  * A puzzle holds the rules and the words of one problem. The engine only calls these:
- *   board, start(d), moves(d), right(s, d), apply(s, id, d), done(s, d), auto?(s, d), prompt(s, d), did(before, id, s, d, mode),
- *   wrong(s, id, after, d), slip(s, id, d), hint(s, d, level), solved(d, looks), why(d, past)
+ *   board, start(d), moves(d), right(s, d), apply(s, id, d), done(s, d), prompt(s, d), did(before, id, s, d, mode),
+ *   wrong(s, id, d), slip(s, id, d), hint(s, d, level), solved(s, d, past), why(d, past), and accepts?(s, id, d) for a second good move
+ * A sentence from wrong() stays on screen after the move is undone, so it must be true both before and after.
  * A lesson with lo, mid and hi adds its puzzles, its steps and, if it needs one, its own entry in BOARDS.
  * ================================================================================================== */
 const BOARDS = {}, STEPS = {}, LESSONS = {};
@@ -486,91 +512,116 @@ const ICON = {
 };
 const make = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const safe = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const tone = (name) => (lesson.markers[name] ? `tone-${lesson.markers[name]}` : '');
-/** Words with `code` in them. A marker's name takes the marker's colour. */
-const rich = (s) => safe(s).replace(/(\d) (kg|km|min)\b/g, '$1\u00a0$2').replace(/`([^`]+)`/g, (_, c) => `<code class="${tone(c)}">${paintNames(c, tone(c))}</code>`);
-const paintNames = (code, whole) => (whole ? code : code.replace(/\b[a-z]+\b/g, (w) => (tone(w) ? `<span class="${tone(w)}">${w}</span>` : w)));
-const plain = (s) => s.replace(/`/g, '');
+const tone = (name) => (Object.hasOwn(lesson.markers, name) ? `tone-${lesson.markers[name]}` : '');
 const KEYWORDS = new Set('def while if elif else return for in not and or None True False'.split(' '));
-/** One line of Python, already escaped or not, with marker names in their colours. */
-const python = (code) => safe(code).replace(/&\w+;|\b[A-Za-z_]\w*\b/g, (w) => (w[0] === '&' ? w : KEYWORDS.has(w) ? `<span class="kw">${w}</span>` : tone(w) ? `<span class="${tone(w)}">${w}</span>` : w));
+/** One piece of Python. Marker names keep their own colours; keywords and numbers get theirs. */
+const python = (code) => safe(code).replace(/&\w+;|\b\w+\b/g, (w) => (w[0] === '&' ? w : KEYWORDS.has(w) ? `<span class="kw">${w}</span>` : tone(w) ? `<span class="${tone(w)}">${w}</span>` : /^\d/.test(w) ? `<span class="nr">${w}</span>` : w));
+/** Words with `code` in them. */
+const rich = (s) => safe(s).replace(/(\d) (kg|min)\b/g, '$1\u00a0$2').replace(/`([^`]+)`/g, (_, c) => `<code class="${tone(c)}">${tone(c) ? c : python(c.replace(/&lt;/g, '<').replace(/&gt;/g, '>'))}</code>`);
+const plain = (s) => s.replace(/`/g, '');
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const off = (button, yes) => button.setAttribute('aria-disabled', !!yes);
 
-let lesson, steps, at = 0, live = null, back = null;
-/** What went wrong, by step: { id: { title, lines: [], clean: false } }. The last screen reads it. */
-let slips = {};
+let lesson, steps, at = 0, live = null, back = null, hintAt = 0;
+/** What happened at each step: { id: { name, done, lines: [], misses, hints, tries, deal, clean } }. The last screen reads it. */
+let log = {};
 const returning = new Set();
+const keep = () => { try { sessionStorage.setItem('facet-lesson', JSON.stringify({ id: lesson.id, log, returning: [...returning] })); } catch {} };
+const entry = (step = steps[at]) => (log[step.id] ??= { name: plain(step.name), done: false, lines: [], misses: 0, hints: 0, clean: false });
+
+/* ---- A button that has only just appeared does not take the second half of a double tap, and a held key counts once. */
+const SETTLE = 400;
+const born = (el) => { el.dataset.born = performance.now(); return el; };
+addEventListener('click', (e) => { const el = e.target.closest?.('[data-born]'); if (el && performance.now() - el.dataset.born < SETTLE) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
 /* ---- The frame around a step. */
 const ui = {
 	main: $('main'), dock: $('dock'), timers: new Set(), slips: 0, hints: 0,
 	later(fn, ms) { const t = setTimeout(() => { ui.timers.delete(t); fn(); }, ms); ui.timers.add(t); return t; },
 	cancel(t) { clearTimeout(t); ui.timers.delete(t); },
-	head(title, lead, tally) {
-		const el = make(`<div class="head">${tally ? '<div class="tally" role="status"></div>' : ''}<h1 tabindex="-1">${rich(title)}</h1>${lead ? `<p class="lead">${rich(lead)}</p>` : ''}</div>`);
-		ui.main.append(el); return el;
+	head(title, lead) {
+		const el = make(`<div class="head"><div class="tally" role="status"></div><h1 tabindex="-1">${rich(title)}</h1>${lead ? `<p class="lead">${rich(lead)}</p>` : ''}</div>`);
+		if (lead) ui.dock.prepend(make(`<p class="lead beside">${rich(lead)}</p>`));
+		ui.main.append(el); ui.tally(); return el;
 	},
 	tally() {
 		const el = ui.main.querySelector('.tally');
-		if (el) el.innerHTML = `${ui.hints ? `<span>${count(ui.hints, 'hint')}</span>` : ''}${ui.slips ? `<span class="slips">${count(ui.slips, 'slip')}</span>` : ''}`;
+		if (el) el.innerHTML = `${ui.hints ? `<span>${count(ui.hints, 'hint')} used</span>` : ''}${ui.slips ? `<span class="slips">${count(ui.slips, 'slip')}</span>` : ''}`;
 	},
 	/** Counts a mistake, and lets the hint button ask for attention. */
 	slip(line) {
 		ui.slips++; ui.tally();
-		const step = steps[at], log = (slips[step.id] ??= { title: plain(step.name), lines: [] });
-		log.clean = false; if (!log.lines.includes(line)) log.lines.push(line);
-		if (live?.hint && !$('hint').disabled) { $('hint').classList.remove('call'); void $('hint').offsetWidth; $('hint').classList.add('call'); }
+		const e = entry(); e.misses++; e.clean = false; if (!e.lines.includes(line)) e.lines.push(line); keep();
+		if (live?.hint && $('hint').ariaDisabled !== 'true') { $('hint').classList.remove('call'); void $('hint').offsetWidth; $('hint').classList.add('call'); }
 	},
-	/** The panel over the buttons. `slip` stands alone; `ask` can carry the reason for the last move. */
-	say({ ask, did, slip, hint } = {}) {
+	/** The state changed: rings go, and the next hint starts from the first one again. */
+	fresh() { ui.ring(null); hintAt = 0; off($('hint'), false); $('hint').classList.remove('call'); },
+	/** The panel over the buttons. `slip` stands alone, with a heading that can change; `ask` can carry the reason for the last move. */
+	say({ ask, did, slip, hint, title } = {}) {
 		ui.dock.querySelector('.say')?.remove();
 		const line = (kind, icon, text) => (text ? `<p class="${kind}">${icon}<span>${rich(text)}</span></p>` : '');
-		const body = slip ? line('', ICON.cross, slip) : line('hint', ICON.bulb, hint) + line('ask', '', ask) + line('did', ICON.check, did);
-		if (body) ui.dock.prepend(make(`<div class="say ${slip ? 'slip' : ''}" role="status">${body}</div>`));
+		const body = slip ? `<p>${ICON.cross}<span>${title ? `<strong>${title}</strong>` : ''}${rich(slip)}</span></p>` : line('hint', ICON.bulb, hint) + line('ask', '', ask) + line('did', ICON.check, did);
+		if (body) { const el = make(`<div class="say ${slip ? 'slip' : ''}" role="status">${body}</div>`), lead = ui.dock.querySelector('.beside'); lead ? lead.after(el) : ui.dock.prepend(el); }
 	},
-	/** The buttons at the bottom. */
-	acts(list) {
-		const old = ui.dock.querySelector('.acts'), held = !!old?.contains(document.activeElement); old?.remove();
-		const row = make('<div class="acts"></div>');
+	/** The buttons at the bottom. A new row settles first, unless it only updates the one that was there. */
+	acts(list, { same } = {}) {
+		const old = ui.dock.querySelector('.acts'), held = !!old?.contains(document.activeElement), row = make('<div class="acts"></div>');
+		if (same && old) { if (old.dataset.born) row.dataset.born = old.dataset.born; } else born(row);
 		for (const a of list) {
-			const b = make(`<button type="button" class="${a.kind ?? 'go'}" title="${safe(a.tip ?? a.label)}" ${a.id ? `data-move="${a.id}"` : ''} ${a.off ? 'disabled' : ''}>${a.html ?? safe(a.label)}${a.key ? `<kbd>${a.key}</kbd>` : ''}</button>`);
+			const b = make(`<button type="button" class="${a.kind ?? 'go'}" title="${safe(a.tip ?? a.label)}" ${a.id ? `data-move="${a.id}"` : ''} ${a.off ? 'disabled' : ''}>${a.html ?? `<span>${safe(a.label)}</span>`}${a.key ? `<kbd>${a.key}</kbd>` : ''}</button>`);
 			b.addEventListener('click', a.run); row.append(b);
 		}
-		ui.dock.append(row); if (held) row.querySelector('.go:not(:disabled)')?.focus({ preventScroll: true });
+		old ? old.replaceWith(row) : ui.dock.append(row);
+		if (held) row.querySelector('.go:not(:disabled)')?.focus({ preventScroll: true });
 		return row;
 	},
-	/** A finished board: what happened, and the way on. */
-	finish({ title, text, why, more }) {
+	/** A finished step: everything that was won lights up, the dock with it, and the button goes on. */
+	finish({ title, text, why }) {
+		const step = steps[at], e = entry(); e.done = true; if (!ui.slips && !ui.hints) e.clean = e.lines.length || e.hints ? 'again' : true; keep();
 		ui.dock.replaceChildren(make(`<div class="end" role="status">${ICON.check}<div><strong>${rich(title)}</strong>${text ? `<p>${rich(text)}</p>` : ''}</div></div>`));
-		ui.dock.classList.add('over'); $('hint').disabled = true; $('hint').classList.remove('call');
-		const step = steps[at];
-		if (slips[step.id] && back && !ui.slips) slips[step.id].clean = true;
-		const row = ui.acts([...(why ? [{ label: 'Why?', kind: 'quiet', tip: 'See why this works', run: () => sheet(why) }] : []), { label: more ?? (back ? 'Back to the end' : 'Continue'), tip: 'Go to the next step', run: forward, key: 'Enter' }]);
+		ui.dock.classList.add('win'); off($('hint'), true); $('hint').classList.remove('call'); ui.ring(null);
+		const row = ui.acts([...(why ? [{ label: 'Why?', kind: 'quiet', tip: 'See why this works', run: () => sheet(why) }] : []), { label: back ? 'Back to the end' : 'Continue', kind: 'go won', tip: back ? 'Go back to the last screen' : 'Go to the next step', run: forward, key: 'Enter' }]);
 		$('bar').children[at]?.classList.add('done');
-		row.lastElementChild.focus({ preventScroll: true });
+		row.lastElementChild.focus({ preventScroll: true }); reach();
 	},
+	verdict: () => (ui.slips || ui.hints ? `Solved with ${[ui.slips && count(ui.slips, 'slip'), ui.hints && count(ui.hints, 'hint')].filter(Boolean).join(' and ')}` : 'Solved, no slips'),
 	ring(el) { document.querySelectorAll('.ring').forEach((x) => x.classList.remove('ring')); el?.classList.add('ring'); }
 };
 
-function forward() { if (back) { const to = back; back = null; go(to); } else go(steps[Math.min(at + 1, steps.length - 1)].id); }
+/** Two hints for each state: where to look, then the move. A hint that is already on screen is not counted again. */
+function hint() {
+	if (!live?.hint || $('hint').ariaDisabled === 'true') return;
+	const h = live.hint(hintAt + 1); if (!h) return;
+	hintAt++; ui.hints++; const e = entry(); e.hints++; e.clean = false; keep(); ui.tally(); $('hint').classList.remove('call');
+	ui.say({ hint: h.text }); ui.ring(h.ring); off($('hint'), hintAt >= 2);
+}
 
-function go(id, from = null) {
-	live?.stop?.(); ui.timers.forEach(clearTimeout); ui.timers.clear();
+function forward() { if (back) go(back); else if (at < steps.length - 1) go(steps[at + 1].id); }
+
+const beside = matchMedia('(min-width: 60em), (max-height: 30em) and (min-width: 40em)');
+/** On a wide window the dock of a code step sits under its board, beside the code. */
+function place() { const side = steps?.[at]?.wide && beside.matches && ui.main.querySelector('.split > div'); (side || document.querySelector('.app')).append(ui.dock); }
+
+function go(id, { from = null, push = true } = {}) {
+	if ($('sheet').open) $('sheet').close();
+	live?.stop?.(); ui.timers.forEach(clearTimeout); ui.timers.clear(); document.querySelectorAll('.flying').forEach((x) => x.remove());
+	document.querySelector('.app').append(ui.dock); $('home').hidden = true; document.querySelector('.app').hidden = false;
 	at = Math.max(0, steps.findIndex((s) => s.id === id)); back = from;
 	const step = steps[at];
 	ui.main.replaceChildren(); ui.main.className = ''; ui.dock.replaceChildren(); ui.dock.className = 'dock'; ui.slips = 0; ui.hints = 0;
 	document.querySelector('.app').classList.toggle('wide', !!step.wide);
-	live = null; live = STEPS[step.type](step, ui) ?? {};
-	$('hint').hidden = !live.hint; $('hint').disabled = false; $('hint').classList.remove('call');
-	$('again').disabled = step.type === 'story' || step.type === 'card' || step.type === 'done';
-	progress(); ui.main.scrollTop = 0;
-	history.replaceState(null, '', '#' + step.id);
+	ui.fresh(); live = null; live = STEPS[step.type](step, ui) ?? {};
+	born(ui.main); $('hint').hidden = !live.hint;
+	$('again').disabled = !live.again;
+	progress(); place(); ui.main.scrollTop = 0;
+	if (location.hash !== '#' + step.id) history[push ? 'pushState' : 'replaceState'](null, '', '#' + step.id);
 	ui.main.querySelector('h1')?.focus({ preventScroll: true });
 	reach();
 }
 /** A part that scrolls must be reachable by keyboard. */
-const reach = () => { const m = ui.main; if (m.scrollHeight > m.clientHeight + 1) m.tabIndex = 0; else m.removeAttribute('tabindex'); };
+const reach = () => { for (const m of [ui.main, ui.dock]) { if (m.scrollHeight > m.clientHeight + 1) m.tabIndex = 0; else m.removeAttribute('tabindex'); } };
 
 function progress() {
 	const parts = steps.filter((s) => s.type !== 'done').length, bar = $('bar');
@@ -578,33 +629,31 @@ function progress() {
 	while (bar.children.length > parts) bar.lastChild.remove();
 	[...bar.children].forEach((el, i) => { el.classList.toggle('done', i < at); el.classList.toggle('now', i === at); });
 	bar.setAttribute('aria-valuemax', parts); bar.setAttribute('aria-valuenow', Math.min(at, parts)); bar.setAttribute('aria-valuetext', `Step ${Math.min(at + 1, parts)} of ${parts}`);
-	const pick = $('pick');
-	pick.replaceChildren(...steps.map((s, i) => new Option(`${i + 1}. ${plain(s.name)}`, s.id, false, i === at)));
+	$('pick').replaceChildren(...steps.map((s, i) => new Option(`${i + 1}. ${plain(s.name)}`, s.id, false, i === at)));
 	$('prev').disabled = at === 0; $('next').disabled = at === steps.length - 1;
 }
 
 /** A question missed twice returns, on new numbers, just before the pattern card. */
-function comeBack(step) {
-	if (!step.again || returning.has(step.id)) return;
-	returning.add(step.id);
-	steps.splice(steps.findIndex((s) => s.type === 'card'), 0, { ...step, ...step.again, id: step.id + '-again', again: null });
+function comeBack(id) {
+	const step = steps.find((s) => s.id === id); if (!step?.again || returning.has(id)) return;
+	returning.add(id); keep();
+	steps.splice(steps.findIndex((s) => s.type === 'card'), 0, { ...step, ...step.again, id: id + '-again', again: null });
 	progress();
 }
+/** Counts wrong answers to a question over restarts too, so that Restart is not a way around it. */
+const missed = (step) => { if (!back && entry(step).misses >= 2) comeBack(step.id); };
+const promise = (step) => (!back && steps.findIndex((s) => s.id === step.id + '-again') > at ? 'One like it comes back before the end.' : '');
 
-function sheet({ title, text, el, acts }) {
-	const d = $('sheet'); d.replaceChildren(make(`<h2 id="sheet-title">${rich(title)}</h2>`), ...(text ? [make(`<p>${rich(text)}</p>`)] : []), ...(el ? [el] : []));
-	const close = make('<button type="button" class="go" title="Close this and go back">Got it</button>'); close.addEventListener('click', () => d.close());
-	d.append(...(acts ?? [close])); d.showModal();
+function sheet({ title, text, el, close = 'Got it' }) {
+	const d = $('sheet'); d.replaceChildren(...(title ? [make(`<h2 id="sheet-title">${rich(title)}</h2>`)] : []), ...(text ? [make(`<p>${rich(text)}</p>`)] : []), ...(el ? [el] : []));
+	const b = make(`<button type="button" class="go" title="Close this and go back">${close}</button>`); b.addEventListener('click', () => d.close());
+	d.append(b); born(d); d.showModal(); d.scrollTop = 0; b.focus({ preventScroll: true });
 }
 
-/** How the work grows: trying every pair against this method, for 100 items. */
-function growth({ items, slow, fast, slowAt, fastAt, n = 100 }) {
-	const W = 400, H = 112, top = slowAt(n), y = (v) => (H - 4 - (H - 10) * v / top).toFixed(1), say = (v) => v.toLocaleString('en-US');
-	const line = (f) => Array.from({ length: 41 }, (_, i) => { const k = 2 + (n - 2) * i / 40; return `${i ? 'L' : 'M'}${(W * k / n).toFixed(1)} ${y(f(k))}`; }).join('');
-	return make(`<figure class="growth"><figcaption>Looks for ${n} ${items}</figcaption><div class="plot">
-		<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${line(slowAt)}" class="slow"/><path d="${line(fastAt)}" class="fast"/></svg>
-		<p><b>${say(slowAt(n))}</b> ${slow}</p><p class="fast"><b>${say(fastAt(n))}</b> ${fast}</p>
-	</div></figure>`);
+/** How the work grows: two bars on one scale, for 100 items. */
+function growth({ title, slow, fast }) {
+	const say = (v) => v.toLocaleString('en-US'), bar = ([name, v], kind) => `<li class="${kind}"><span>${rich(name)}</span><b>${say(v)}</b><i style="width:${Math.max(.6, v / slow[1] * 100)}%"></i></li>`;
+	return make(`<figure class="growth"><figcaption>${title}</figcaption><ul>${bar(slow, 'slow')}${bar(fast, 'fast')}</ul></figure>`);
 }
 
 /* ---- Step: a story. The board is in view, and one button starts. */
@@ -612,199 +661,208 @@ STEPS.story = (step) => {
 	const box = make('<section class="story"></section>'), P = lesson.puzzles[step.puzzle];
 	const b = BOARDS[P.board](step.data, step.show); b.draw(step.view ?? {});
 	box.append(b.el, make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make(`<p class="lead">${rich(step.lead)}</p>`));
-	if (step.names) box.append(make(`<dl class="names">${step.names.map(([k, v]) => `<dt>${rich('`' + k + '`')}</dt><dd>${rich(v).replace(/\*(\S+)\*/g, '<b>$1</b>')}</dd>`).join('')}</dl>`));
+	if (step.names) box.append(names(step.names));
 	ui.main.append(box); ui.acts([{ label: step.button, tip: 'Go to the next step', run: forward, key: 'Enter' }]);
 	return {};
 };
+const names = (list, kind = '') => make(`<dl class="names ${kind}">${list.map(([k, v]) => `<dt>${rich('`' + k + '`')}</dt><dd>${rich(v).replace(/\*(\S+)\*/g, '<b>$1</b>')}</dd>`).join('')}</dl>`);
 
 /* ---- Step: by hand. Any two values, and a count of the pairs tried. */
 STEPS.pick = (step) => {
 	const P = lesson.puzzles[step.puzzle], d = step.data, all = d.list.length * (d.list.length - 1) / 2;
-	let one = null, two = null, tries = 0, over = false, level = 0;
-	ui.head(step.title, step.lead, true);
+	let one = null, two = null, tries = 0, over = false;
+	ui.head(step.title, step.lead);
 	const b = BOARDS[P.board](d, { tap }); ui.main.append(b.el);
 	const draw = () => b.draw({ picked: [one, two], tries, over });
 	draw();
 	function tap(i) {
 		if (over) return;
-		ui.ring(null); level = 0; ui.say();
+		ui.fresh(); ui.say();
 		if (one === null || two !== null) { one = i; two = null; }
 		else if (i === one) one = null;
 		else {
-			two = i; tries++;
-			if (P.fits(d, one, two)) { over = true; draw(); return ui.finish({ title: P.byHand(d, one, two), text: `That took ${count(tries, 'try', 'tries')}. There are ${all} pairs to choose from.` }); }
+			two = i; tries++; entry().tries = tries;
+			if (P.fits(d, one, two)) { over = true; draw(); return ui.finish({ title: P.byHand(d, one, two), text: `That took ${count(tries, 'try', 'tries')}${ui.hints ? ` and ${count(ui.hints, 'hint')}` : ''}. There are ${all} pairs to choose from.` }); }
 		}
 		draw();
 	}
-	return { hint() {
-		if (over) return;
-		ui.hints++; ui.tally(); level = Math.min(level + 1, 2);
-		const free = d.list.findIndex((_, i) => d.list.some((_, j) => i !== j && P.fits(d, i, j))), h = P.handHint(d, one !== null && two === null ? one : null, free, level);
-		ui.say({ hint: h.text }); ui.ring(h.tile === undefined ? null : b.el.querySelectorAll('.tile')[h.tile]);
+	return { again: true, hint(level) {
+		if (two !== null) { one = two = null; draw(); }
+		const free = d.list.findIndex((_, i) => d.list.some((_, j) => i !== j && P.fits(d, i, j))), h = P.handHint(d, one, free, level);
+		return { text: h.text, ring: h.tile === undefined ? null : b.el.querySelectorAll('.tile')[h.tile] };
 	} };
 };
 
-/* ---- Step: move the markers. `mode` is guided (asks first), turn (explains after) or solo (does not state the rule). */
+/* ---- Step: move the markers. `mode` is guided (asks first), turn (explains after) or solo (does not state the rule).
+ * With `deals` the step has more than one list: `slipsAllowed` on one list, then the next list is dealt. */
 STEPS.walk = (step) => {
-	const P = lesson.puzzles[step.puzzle], d = step.data;
-	let s = P.start(d), past = [], last = null, level = 0, replay = null, wait = null, over = false;
-	ui.head(step.title, step.lead, true);
-	const b = BOARDS[P.board](d, { mode: step.mode }); ui.main.append(b.el); b.draw({ ...s });
-	const ask = () => ui.say({ ask: step.mode === 'guided' ? P.prompt(s, d) : null, did: last });
-	const settle = () => { if (replay) { ui.cancel(replay); replay = null; b.draw({ ...s }); } };
-	const row = ui.acts(P.moves(d).map((m) => ({ ...m, kind: `move ${m.tone ?? ''}`, run: () => choose(m.id) })));
-	ask();
-	function choose(id) {
-		if (over || wait) return;
-		settle(); ui.ring(null); level = 0;
-		const after = P.apply(s, id, d);
-		if (id !== P.right(s, d)) {
-			// The board plays the move, shows what it did, and goes back. A new tap ends the replay at once.
-			b.draw({ ...after, from: s, move: id, bad: true }); ui.slip(P.slip(s, id, d)); ui.say({ slip: P.wrong(s, id, after, d) });
-			replay = ui.later(() => { replay = null; b.draw({ ...s }); }, 1300); return;
-		}
-		$('hint').classList.remove('call');
-		const before = s; s = after; past.push({ ...before, move: id }); last = P.did(before, id, s, d, step.mode);
-		b.draw({ ...s, from: before, move: id });
-		const next = P.auto?.(s, d);
-		if (next) { ui.say({ did: last }); wait = ui.later(() => { const was = s; s = next; b.draw({ ...s, from: was, move: 'auto' }); finish(); }, 520); }
-		else if (P.done(s, d)) finish(); else ask();
+	const P = lesson.puzzles[step.puzzle], e = entry(), limit = step.slipsAllowed ?? Infinity;
+	let d, s, past, last, replay = null, over, b, row;
+	const pick = () => { if (!step.deals) return step.data; e.deal = (e.deal ?? -1) + 1; keep(); return step.deals[e.deal % step.deals.length]; };
+	function deal() {
+		d = pick(); s = P.start(d); past = []; last = null; over = false; ui.slips = 0; ui.hints = 0; ui.fresh();
+		ui.main.replaceChildren(); ui.dock.replaceChildren(); ui.head(step.title, typeof step.lead === 'function' ? step.lead(d) : step.lead);
+		b = BOARDS[P.board](d, { ...P.show, mode: step.mode }); ui.main.append(b.el); b.draw({ ...s });
+		row = ui.acts(P.moves(d).map((m) => ({ ...m, kind: `move ${m.tone ?? ''}`, run: () => choose(m.id) }))); ask();
 	}
+	const ask = () => ui.say({ ask: step.mode === 'guided' ? P.prompt(s, d) : null, did: last });
+	/** The frame and the heading go when the move is undone. The reason stays, and is still true. */
+	const settle = () => { if (!replay) return; ui.cancel(replay); replay = null; b.draw({ ...s }); const t = ui.dock.querySelector('.say.slip strong'); if (t) t.textContent = 'Your move, undone'; };
+	function choose(id) {
+		if (over) return;
+		settle(); ui.fresh();
+		if (id !== P.right(s, d) && !P.accepts?.(s, id, d)) {
+			// The board plays the move, shows what it did, and goes back. A new tap ends the replay at once.
+			b.draw({ ...P.apply(s, id, d), from: s, move: id, bad: true }); ui.slip(P.slip(s, id, d));
+			ui.say({ slip: P.wrong(s, id, d), title: 'Your move, played out' });
+			replay = ui.later(settle, 1200);
+			if (ui.slips > limit) redeal();
+			return;
+		}
+		const before = s; s = P.apply(s, id, d); past.push({ ...before, move: id }); last = P.did(before, id, s, d, step.mode);
+		b.draw({ ...s, from: before, move: id });
+		if (P.done(s, d)) finish(); else ask();
+	}
+	function redeal() { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${count(ui.slips, 'slip')} on one list, so this one goes back.</p>`)); ui.acts([{ label: 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); }
 	function finish() {
 		over = true;
-		const w = P.solved(d, past);
-		if (w.growth) ui.main.append(growth(w.growth));
-		ui.finish({ title: ui.slips ? `Solved, with ${count(ui.slips, 'slip')}` : 'Solved, no slips', text: w.text, why: P.why(d, past) }); reach();
+		const w = P.solved(s, d, past);
+		if (step.growth) ui.main.append(growth(step.growth));
+		ui.finish({ title: ui.verdict(), text: w.text, why: P.why(d, past) });
 	}
+	deal();
 	return {
-		stop() {},
-		keys(e) { const m = P.moves(d).find((x) => x.keys.includes(e.key)); if (m && !over) { choose(m.id); return true; } },
-		hint() {
-			if (over || wait) return;
-			settle(); ui.hints++; ui.tally(); $('hint').classList.remove('call'); level = Math.min(level + 1, 2);
-			ui.say({ hint: P.hint(s, d, level) });
-			ui.ring(level === 1 ? b.el.querySelector('.sum') : row.querySelector(`[data-move="${P.right(s, d)}"]`));
+		again: true,
+		keys(ev) { const m = P.moves(d).find((x) => x.keys.includes(ev.key.length === 1 ? ev.key.toLowerCase() : ev.key)); if (m && !over) { if (!ev.repeat) row.querySelector(`[data-move="${m.id}"]`).click(); return true; } },
+		hint(level) {
+			if (over) return null;
+			settle();
+			return { text: P.hint(s, d, level), ring: level === 1 ? b.el.querySelector('.sum') : row.querySelector(`[data-move="${P.right(s, d)}"]`) };
 		}
 	};
 };
 
+/* ---- Step: one tap on the board answers a question about it. Each wrong tap shows what it would give. */
+STEPS.chance = (step) => {
+	const P = lesson.puzzles[step.puzzle], d = step.data; let over = false, tapped = null; const tried = new Set();
+	ui.head(step.title, step.lead); ui.slips = back ? 0 : entry().misses; ui.tally();
+	const b = BOARDS[P.board](d, { tap, anchor: step.anchor }); ui.main.append(b.el);
+	const draw = () => b.draw({ picked: [step.anchor.at, tapped], tried, over, fan: over });
+	draw();
+	function tap(i) {
+		if (over || i === step.anchor.at) return;
+		ui.fresh(); tapped = i;
+		if (i === step.answer) { over = true; draw(); return ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); }
+		tried.add(i); draw(); ui.slip(step.slip(d, i)); ui.say({ slip: step.wrong(d, i) }); missed(step);
+	}
+	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.road') : b.el.querySelectorAll('.tile')[step.answer] }) };
+};
+
 /* ---- Step: a question about the board as it stood at one moment. */
 STEPS.ask = (step) => {
-	const P = lesson.puzzles[step.puzzle], out = new Set(); let sel = null, bad = null, over = false;
-	ui.head(step.title); ui.main.className = 'asking';
+	const P = lesson.puzzles[step.puzzle], out = new Set(); let choice = null, bad = null, over = false;
+	ui.head(step.title); ui.main.className = 'asking'; ui.slips = back ? 0 : entry().misses; ui.tally();
 	const b = BOARDS[P.board](step.data, { mode: 'still' }); b.draw(step.view); ui.main.append(b.el, make(`<p class="stem" id="stem">${rich(step.stem)}</p>`));
 	const box = make(`<div class="opts" role="radiogroup" aria-labelledby="stem">${step.options.map((o, i) => `<label class="opt" title="Choose answer ${'ABCD'[i]}"><input type="radio" name="opt" value="${i}"><span><span class="key">${'ABCD'[i]}</span><span class="txt">${rich(o.text)}</span></span></label>`).join('')}</div>`);
 	ui.main.append(box);
 	const opt = [...box.children], input = (i) => opt[i].querySelector('input');
-	const note = (i, text, kind) => { const n = make(`<p class="why-not ${kind}" role="status">${rich(text)}</p>`); opt[i].after(n); n.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); };
-	const face = () => ui.acts([bad === null ? { label: 'Check', off: sel === null, run: check, tip: 'Check this answer', key: 'Enter' } : { label: 'Try again', run: clear, tip: 'Strike this answer out and choose again', key: 'Enter' }]);
-	box.addEventListener('change', (e) => { if (over) return; const i = +e.target.value; if (bad !== null) clear(); sel = i; input(i).checked = true; opt.forEach((o, k) => o.classList.toggle('on', k === i)); face(); });
+	const face = (same) => ui.acts([bad === null ? { label: 'Check', off: choice === null, run: check, tip: 'Check this answer', key: 'Enter' } : { label: 'Try again', run: clear, tip: 'Strike this answer out and choose again', key: 'Enter' }], { same });
+	// Choosing is a tap somewhere else, so Check is ready at once.
+	box.addEventListener('change', (e) => { if (over) return; const i = +e.target.value; if (bad !== null) clear(); choice = i; input(i).checked = true; opt.forEach((o, k) => o.classList.toggle('on', k === i)); face(true); delete ui.dock.querySelector('.acts').dataset.born; });
 	function clear() {
-		opt[bad].className = 'opt gone-out'; opt[bad].title = 'Already ruled out'; input(bad).disabled = true; input(bad).checked = false; out.add(bad); bad = null; sel = null;
-		box.querySelector('.why-not')?.remove(); face();
+		opt[bad].className = 'opt gone-out'; opt[bad].title = 'Already ruled out'; input(bad).disabled = true; input(bad).checked = false; out.add(bad); bad = null; choice = null;
+		box.querySelector('.why-not')?.remove(); face(); ui.fresh(); input(step.options.findIndex((_, i) => !out.has(i))).focus({ preventScroll: true });
 	}
 	function check() {
-		if (sel === null || over) return;
-		const o = step.options[sel]; opt[sel].classList.remove('on');
+		if (choice === null || over) return;
+		const o = step.options[choice]; opt[choice].classList.remove('on'); ui.say(); ui.fresh();
 		if (!o.right) {
-			bad = sel; opt[sel].classList.add('wrong'); opt[sel].querySelector('.key').innerHTML = ICON.cross; ui.slip(`Chose \u201c${o.text}\u201d`);
-			if (ui.slips === 2 && !back) comeBack(step);
-			face(); note(sel, o.note, 'bad'); return;
+			bad = choice; opt[choice].classList.add('wrong'); opt[choice].querySelector('.key').innerHTML = ICON.cross; ui.slip(`Chose \u201c${o.text}\u201d`); missed(step); face(); off($('hint'), true);
+			const n = make(`<p class="why-not" role="status">${rich(o.note)}</p>`); opt[choice].after(n); reach(); return n.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
 		}
-		over = true; opt[sel].classList.add('right'); opt[sel].querySelector('.key').innerHTML = ICON.check; opt.forEach((x, k) => { if (k !== sel) { x.classList.add('shut'); input(k).disabled = true; } });
-		ui.finish({ title: step.reason, text: ui.slips > 1 && returning.has(step.id) ? 'One like it comes back before the end.' : '' });
+		over = true; opt[choice].classList.add('right'); opt[choice].querySelector('.key').innerHTML = ICON.check; opt.forEach((x, k) => { if (k !== choice) { x.classList.add('shut'); input(k).disabled = true; } });
+		ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); opt[choice].scrollIntoView({ block: 'nearest' });
 	}
 	face();
-	return { keys(e) {
+	return { again: true, hint: (level) => (bad !== null ? null : { text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.sum') : null }), keys(e) {
 		const i = 'abcd'.indexOf(e.key.toLowerCase()), k = i < 0 ? +e.key - 1 : i;
 		if (!over && opt[k] && !out.has(k)) { input(k).click(); input(k).focus(); return true; }
-		if (e.key === 'Enter' && !over) { if (bad !== null) clear(); else check(); return true; }
 	} };
 };
 
-/** A listing. `slot(line)` can replace the text of a line; `tap` makes each line a button. */
-function listing(code, { tap, slot } = {}) {
+/** A listing. `slot(line)` can replace the text of a line; `tap` makes each line a button, and `big` lines get a full target. */
+function listing(code, { tap, slot, big = [] } = {}) {
 	const ol = make('<ol class="code"></ol>');
 	code.split('\n').forEach((raw, i) => {
-		const pad = raw.match(/^ */)[0].length / 4, text = raw.trim(), body = slot?.(text) ?? `<span>${python(text)}</span>`;
-		const li = make(`<li>${tap ? `<button type="button" class="ln" title="Run line ${i + 1}">` : '<div class="ln">'}<span class="no" aria-hidden="true">${i + 1}</span><span>${'  '.repeat(pad)}</span>${body}${tap ? '</button>' : '</div>'}</li>`);
+		const pad = raw.match(/^ */)[0].length / 4, text = raw.trim(), body = slot?.(text) ?? `<span>${python(text)}</span>`, kind = `ln ${big.includes(i) ? 'big' : ''}`;
+		const li = make(`<li>${tap ? `<button type="button" class="${kind}" title="Choose line ${i + 1}">` : `<div class="${kind}">`}<span class="no" aria-hidden="true">${i + 1}</span><span>${'  '.repeat(pad)}</span>${body}${tap ? '</button>' : '</div>'}</li>`);
 		if (tap) li.firstElementChild.addEventListener('click', () => tap(i));
 		ol.append(li);
 	});
 	return { el: ol, line: (i) => ol.children[i].firstElementChild, mark(marks) { [...ol.children].forEach((li, i) => { li.firstElementChild.classList.remove('ran', 'by', 'no-run'); if (marks[i]) li.firstElementChild.classList.add(marks[i]); }); } };
 }
+const halves = () => { const split = make('<div class="split"><div></div><div></div></div>'); ui.main.append(split); return split.children; };
 
-/* ---- Step: run the code. The learner taps the line that runs next, and the board and the variables follow it. */
+/* ---- Step: run the code. The learner taps the line that acts next, and the board and the variables follow it. */
 STEPS.run = (step) => {
-	const P = lesson.puzzles[step.puzzle], d = step.data, C = step.code; let s = P.start(d), over = false, level = 0, calc = null;
-	const split = make('<div class="split"><div></div><div></div></div>'), [left, right] = split.children;
-	const b = BOARDS[P.board](d, { mode: 'code' }), vars = make('<div class="vars" role="group" aria-label="Variables"></div>'), code = listing(C.text, { tap });
-	const old = {}, head = ui.head(step.title, step.lead, true);
-	const show = (v) => { vars.innerHTML = C.vars(v, d).map(([name, value, goal]) => { const fresh = old[name] !== undefined && old[name] !== value; old[name] = value; return `<span class="${tone(name)} ${goal ? 'goal' : ''} ${fresh ? 'fresh' : ''}">${name} = <b>${value}</b></span>`; }).join(''); };
-	left.append(head, b.el, vars); right.append(code.el); ui.main.append(split);
-	const idOf = (i) => Object.keys(C.lines).find((id) => C.lines[id] === i);
-	b.draw({ ...s }); show({ ...s }); code.mark({ [C.calc]: 'by' });
+	const P = lesson.puzzles[step.puzzle], d = step.data, C = step.code; let s = P.start(d), over = false, calc = null;
+	const [left, right] = halves(), b = BOARDS[P.board](d, { mode: 'code' }), vars = make('<div class="vars" role="group" aria-label="Variables"></div>'), code = listing(C.text, { tap, big: Object.values(C.lines) });
+	const old = {}, show = (now, calcFrom) => { vars.innerHTML = C.vars(now, calcFrom ?? now, d).map(([name, value]) => { const fresh = old[name] !== undefined && old[name] !== value; old[name] = value; return `<span class="${tone(name)} ${fresh ? 'fresh' : ''}">${name} = <b>${value}</b></span>`; }).join(''); };
+	left.append(ui.head(step.title, step.lead), b.el, vars); right.append(code.el);
+	b.draw({ ...s }); show(s); code.mark({ [C.calc]: 'by' });
 	function tap(i) {
 		if (over) return;
-		if (calc) { ui.cancel(calc); calc = null; show({ ...s }); }
-		ui.ring(null); level = 0;
-		const id = idOf(i), want = P.right(s, d);
-		if (!id) { code.mark({ [C.calc]: 'by' }); return ui.say({ ask: C.itself }); }
-		if (id !== want) { code.mark({ [C.calc]: 'by', [i]: 'no-run' }); ui.slip(`Ran \`${C.text.split('\n')[i].trim()}\`: ${P.when(s, d)}`); return ui.say({ slip: C.wrong(id, s, d) }); }
-		$('hint').classList.remove('call');
-		const before = s; s = P.apply(s, id, d);
-		b.draw({ ...s, from: before, move: id });
-		if (P.done(s, d)) { over = true; code.mark({ [i]: 'ran' }); show({ ...s }); ui.finish({ title: C.returns(s, d), text: C.meaning(s, d) }); reach(); return code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
+		if (calc) { ui.cancel(calc); calc = null; show(s); }
+		ui.fresh();
+		const id = Object.keys(C.lines).find((k) => C.lines[k] === i), want = P.right(s, d);
+		if (!id) { code.mark({ [C.calc]: 'by' }); return ui.say({ ask: C.others[i] }); }
+		if (id !== want) { code.mark({ [C.calc]: 'by', [i]: 'no-run' }); ui.slip(C.slip(id, s, d)); return ui.say({ slip: C.wrong(id, s, d) }); }
+		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id });
+		if (P.done(s, d)) { over = true; vars.classList.add('hit'); code.mark({ [i]: 'ran' }); show(s); ui.finish({ title: C.returns(s, d), text: C.meaning(s, d) }); return code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
 		// The marker, its variable and the line move together. The sum is the next line's work, a moment later.
-		code.mark({ [i]: 'ran' }); show({ ...s, stale: P.sum(before, d) }); ui.say({ did: C.did(before, id, s, d) });
-		calc = ui.later(() => { calc = null; show({ ...s }); code.mark({ [i]: 'ran', [C.calc]: 'by' }); }, 300);
+		code.mark({ [i]: 'ran' }); show(s, before); ui.say({ did: C.did(before, id, s, d) });
+		calc = ui.later(() => { calc = null; show(s); code.mark({ [i]: 'ran', [C.calc]: 'by' }); }, 300);
 	}
-	return { hint() {
-		if (over) return;
-		ui.hints++; ui.tally(); $('hint').classList.remove('call'); level = Math.min(level + 1, 2);
-		ui.say({ hint: C.hint(s, d, level) }); ui.ring(level === 1 ? vars : code.line(C.lines[P.right(s, d)]));
-	} };
+	return { again: true, hint: (level) => ({ text: C.hint(s, d, level), ring: level === 1 ? vars : code.line(C.lines[P.right(s, d)]) }) };
 };
 
 /* ---- Step: fill in the code. A tap or a drag puts a piece in a gap. Each wrong piece gets its own reason and flies back. */
 STEPS.fill = (step) => {
-	const F = step.fill, names = Object.keys(F.gaps), put = {}, sure = new Set(); let bad = [], over = false, dragged = false, pickGap = null, level = 0;
-	const split = make('<div class="split"><div></div><div></div></div>'), [left, right] = split.children;
-	left.append(ui.head(step.title, step.lead, true));
-	if (step.names) left.append(make(`<dl class="names only-wide">${step.names.map(([k, v]) => `<dt>${rich('`' + k + '`')}</dt><dd>${rich(v)}</dd>`).join('')}</dl>`));
+	const F = step.fill, gaps = Object.keys(F.gaps), put = {}, sure = new Set(); let bad = [], over = false, dragged = false, pickGap = null;
+	const [left, right] = halves();
+	left.append(ui.head(step.title, step.lead)); if (step.names) left.append(names(step.names, 'only-wide'));
 	const code = listing(F.text, { slot: (t) => { const m = t.match(/^(.*)\{(\w+)\}(.*)$/); return m && `<span>${python(m[1])}</span><button type="button" class="gapbox" data-gap="${m[2]}"></button><span>${python(m[3])}</span>`; } });
-	right.append(code.el); ui.main.append(split);
+	right.append(code.el);
 	const gap = (g) => code.el.querySelector(`[data-gap="${g}"]`), tray = make('<div class="tray" role="group" aria-label="Pieces"></div>');
 	F.pieces.forEach((p, i) => { const el = make(`<button type="button" class="piece" title="Put this piece in a gap"><span>${python(p)}</span></button>`); el.addEventListener('click', () => { if (dragged) { dragged = false; return; } toGap(i); }); drag(el, i); tray.append(el); });
-	names.forEach((g) => gap(g).addEventListener('click', () => { if (over || sure.has(g)) return; if (bad.length) return clear(); if (put[g] !== undefined) { fly(gap(g), tray.children[put[g]]); delete put[g]; } pickGap = g; paint(); }));
+	gaps.forEach((g) => gap(g).addEventListener('click', () => { if (over || sure.has(g)) return; if (bad.length) return clear(); ui.fresh(); if (put[g] !== undefined) { fly(gap(g), tray.children[put[g]]); delete put[g]; } pickGap = g; paint(); }));
 	ui.dock.append(tray);
-	const free = () => (pickGap && put[pickGap] === undefined ? pickGap : names.find((g) => put[g] === undefined));
+	const free = () => (pickGap && put[pickGap] === undefined ? pickGap : gaps.find((g) => put[g] === undefined));
 	function paint() {
 		const next = free();
-		names.forEach((g) => {
+		gaps.forEach((g) => {
 			const el = gap(g), i = put[g], wrong = bad.includes(g);
-			el.className = `gapbox ${i === undefined ? '' : 'full'} ${sure.has(g) ? 'right' : ''} ${wrong ? 'wrong' : ''} ${g === next && !bad.length ? 'next' : ''}`;
+			el.classList.remove('full', 'right', 'wrong', 'next'); if (i !== undefined) el.classList.add('full'); if (sure.has(g)) el.classList.add('right'); if (wrong) el.classList.add('wrong'); if (g === next && !bad.length) el.classList.add('next');
 			el.innerHTML = i === undefined ? '' : `<span>${python(F.pieces[i])}</span>`;
-			el.title = sure.has(g) ? 'This piece is right' : i === undefined ? 'Choose this gap' : 'Send this piece back'; el.setAttribute('aria-label', `${F.gaps[g].name}: ${i === undefined ? 'empty' : F.pieces[i]}${wrong ? ', wrong' : sure.has(g) ? ', right' : ''}`);
+			el.title = sure.has(g) ? 'This piece is right' : i === undefined ? 'Choose this gap' : 'Send this piece back'; el.setAttribute('aria-label', `${plain(F.gaps[g].name)}: ${i === undefined ? 'empty' : F.pieces[i]}${wrong ? ', wrong' : sure.has(g) ? ', right' : ''}`);
 			el.setAttribute('aria-disabled', sure.has(g));
 		});
 		[...tray.children].forEach((el, i) => el.classList.toggle('used', Object.values(put).includes(i)));
-		if (over) return;
-		ui.acts([bad.length ? { label: 'Try again', tip: 'Send the wrong pieces back', run: clear, key: 'Enter' } : { label: 'Check', tip: 'Check both pieces', off: !!next, run: check, key: 'Enter' }]);
+		if (!over && !bad.length) ui.acts([{ label: 'Check', tip: 'Check both pieces', off: !!next, run: check, key: 'Enter' }], { same: true });
 	}
 	/** Moves a copy of a piece from one place to the other, and hides the real one until it lands. */
 	function fly(from, to, start) {
-		const a = start ?? from.getBoundingClientRect(), z = to.getBoundingClientRect(), i = [...tray.children].indexOf(from.classList.contains('piece') ? from : to);
 		if (calm()) return;
-		const el = tray.children[i].cloneNode(true); el.className = 'piece flying'; el.style.cssText = `left:${a.left}px;top:${a.top}px;width:${tray.children[i].offsetWidth}px`; document.body.append(el);
+		const a = start ?? from.getBoundingClientRect(), z = to.getBoundingClientRect(), i = [...tray.children].indexOf(from.classList.contains('piece') ? from : to), w = tray.children[i].offsetWidth;
+		const el = tray.children[i].cloneNode(true); el.className = 'piece flying'; el.style.cssText = `left:${a.left}px;top:${a.top}px;width:${w}px`; document.body.append(el);
 		to.style.opacity = 0;
-		el.animate([{}, { transform: `translate(${z.left + z.width / 2 - a.left - tray.children[i].offsetWidth / 2}px, ${z.top + z.height / 2 - a.top - 22}px) scale(.94)` }], { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' }).finished.finally(() => { el.remove(); to.style.opacity = ''; });
+		el.animate([{}, { transform: `translate(${z.left + z.width / 2 - a.left - w / 2}px, ${z.top + z.height / 2 - a.top - 22}px) scale(.94)` }], { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' }).finished.catch(() => {}).finally(() => { el.remove(); to.style.opacity = ''; });
 	}
 	function toGap(i, g, start) {
 		if (over) return;
 		if (bad.length) clear();
 		g ??= free(); if (!g || sure.has(g)) return;
-		ui.ring(null); ui.say(); level = 0;
+		ui.fresh(); ui.say();
 		if (put[g] !== undefined) fly(gap(g), tray.children[put[g]]);
 		put[g] = i; pickGap = null; const el = tray.children[i], box = start ?? el.getBoundingClientRect(); paint(); fly(el, gap(g), box);
 		// The piece that had the focus is gone from the tray: go on to the next one, or to Check.
@@ -816,128 +874,162 @@ STEPS.fill = (step) => {
 		el.addEventListener('pointermove', (e) => {
 			if (!from) return; const x = e.clientX - from.x, y = e.clientY - from.y;
 			if (!ghost) { if (Math.hypot(x, y) < 8) return; if (bad.length) clear(); ghost = el.cloneNode(true); ghost.classList.add('flying'); ghost.style.cssText = `left:${from.r.left}px;top:${from.r.top}px;width:${from.r.width}px`; document.body.append(ghost); el.style.opacity = .25; dragged = true; }
-			ghost.style.transform = `translate(${x}px, ${y}px)`; const g = under(e); names.forEach((n) => gap(n).classList.toggle('next', g ? n === g : n === free()));
+			ghost.style.transform = `translate(${x}px, ${y}px)`; const g = under(e); gaps.forEach((n) => gap(n).classList.toggle('next', g ? n === g : n === free()));
 		});
 		const end = (e) => {
 			if (!ghost) { from = null; return; }
-			const r = ghost.getBoundingClientRect(), g = e.type === 'pointerup' ? under(e) : null; ghost.remove(); ghost = null; from = null; el.style.opacity = '';
-			if (g) toGap(i, g, r); else { paint(); fly(gap(names[0]), el, r); }
+			const r = ghost.getBoundingClientRect(), alive = ghost.isConnected && el.isConnected, g = alive && e.type === 'pointerup' ? under(e) : null; ghost.remove(); ghost = null; from = null; el.style.opacity = '';
+			if (alive) { if (g) toGap(i, g, r); else { paint(); fly(gap(gaps[0]), el, r); } }
 			setTimeout(() => { dragged = false; }, 0);
 		};
 		el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 	}
-	const under = (e) => names.filter((g) => !sure.has(g)).map((g) => { const r = gap(g).getBoundingClientRect(); return [g, Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom))]; }).filter(([, far]) => far < 28).sort((a, b) => a[1] - b[1])[0]?.[0];
+	const under = (e) => gaps.filter((g) => !sure.has(g)).map((g) => { const r = gap(g).getBoundingClientRect(); return [g, Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom))]; }).filter(([, far]) => far < 28).sort((a, b) => a[1] - b[1])[0]?.[0];
 	function clear() {
-		const back = bad; bad = []; ui.dock.querySelector('.end')?.remove(); tray.hidden = false;
-		const boxes = back.map((g) => [put[g], gap(g).getBoundingClientRect()]); back.forEach((g) => delete put[g]); paint();
-		boxes.forEach(([i, r]) => fly(gap(names[0]), tray.children[i], r));
+		const sent = bad; bad = []; ui.dock.querySelector('.end')?.remove(); tray.hidden = false; ui.fresh();
+		const boxes = sent.map((g) => [put[g], gap(g).getBoundingClientRect()]); sent.forEach((g) => delete put[g]); ui.dock.querySelector('.acts')?.remove(); paint();
+		boxes.forEach(([i, r]) => fly(gap(gaps[0]), tray.children[i], r)); reach();
 	}
 	function check() {
-		if (names.some((g) => put[g] === undefined)) return;
-		bad = names.filter((g) => F.pieces[put[g]] !== F.gaps[g].right); names.forEach((g) => { if (!bad.includes(g)) sure.add(g); });
-		ui.say(); ui.ring(null);
+		if (over || bad.length || gaps.some((g) => put[g] === undefined)) return;
+		bad = gaps.filter((g) => F.pieces[put[g]] !== F.gaps[g].right); gaps.forEach((g) => { if (!bad.includes(g)) sure.add(g); });
+		ui.say(); ui.fresh();
 		if (!bad.length) { over = true; paint(); return ui.finish({ title: F.good, text: F.because }); }
 		bad.forEach((g) => ui.slip(`Put \`${F.pieces[put[g]]}\` in ${F.gaps[g].name}`));
-		tray.hidden = true;
+		tray.hidden = true; off($('hint'), true);
 		ui.dock.prepend(make(`<div class="end bad" role="status">${ICON.cross}<ul>${bad.map((g) => `<li><p><code class="bit">${safe(F.pieces[put[g]])}</code> ${rich(F.gaps[g].wrong[F.pieces[put[g]]])}</p></li>`).join('')}</ul></div>`));
-		paint();
+		paint(); ui.acts([{ label: 'Try again', tip: 'Send the wrong pieces back', run: clear, key: 'Enter' }]); reach();
 	}
 	paint();
-	return { keys(e) { if (e.key === 'Enter' && !over) { if (bad.length) clear(); else check(); return true; } }, hint() {
-		if (over) return; if (bad.length) clear();
-		const g = names.find((n) => !sure.has(n) && F.pieces[put[n]] !== F.gaps[n].right); if (!g) return ui.say({ hint: 'Both gaps look full. Check them.' });
-		ui.hints++; ui.tally(); $('hint').classList.remove('call'); level = Math.min(level + 1, 2);
-		ui.say({ hint: F.gaps[g].hint[level - 1] }); ui.ring(level === 1 ? gap(g) : tray.children[F.pieces.indexOf(F.gaps[g].right)]);
+	return { again: true, hint(level) {
+		const g = gaps.find((n) => !sure.has(n) && F.pieces[put[n]] !== F.gaps[n].right); if (!g) return null;
+		const want = F.pieces.indexOf(F.gaps[g].right), other = gaps.find((n) => put[n] === want);
+		if (level === 2 && other) return { text: `${F.gaps[g].hint[1]} That piece is in the other gap: tap it to send it back.`, ring: gap(other) };
+		return { text: F.gaps[g].hint[level - 1], ring: level === 1 ? gap(g) : tray.children[want] };
 	} };
 };
 
 /* ---- Step: spot the pattern. Tap the parts of a problem that say this method fits. */
 STEPS.clues = (step) => {
-	const total = step.parts.filter((p) => p.clue).length, found = new Set(); let missed = 0;
-	ui.head(step.title, step.lead, true);
+	const total = step.parts.filter((p) => p.clue).length, found = new Set(); let missedHere = 0;
+	ui.head(step.title, step.lead);
 	const text = make('<p class="text"></p>'), row = make(`<div class="found-row" role="status">${'<i></i>'.repeat(total)}<span></span></div>`);
-	const bits = step.parts.map((p) => { if (typeof p === 'string') { text.append(p); return null; } const el = make(`<span class="bitt" role="button" tabindex="0" title="Is this a clue?">${safe(p.text)}</span>`); el.addEventListener('click', () => tap(p, el)); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); tap(p, el); } }); text.append(el); return [p, el]; }).filter(Boolean);
-	ui.main.append(text, row);
+	const bits = step.parts.map((p) => { if (typeof p === 'string') { text.append(p); return null; } const el = make(`<span class="bitt" role="button" tabindex="0" title="Is this a clue?">${safe(p.text)}</span>`); el.addEventListener('click', () => tap(p, el)); el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap(p, el); } }); text.append(el); return [p, el]; }).filter(Boolean);
+	const box = make('<div class="board"></div>'); box.append(text, row); ui.main.append(box);
 	const paint = () => { [...row.querySelectorAll('i')].forEach((x, i) => x.classList.toggle('on', i < found.size)); row.querySelector('span').textContent = `${found.size} of ${count(total, 'clue')}`; };
-	const look = () => { const next = bits.find(([p]) => p.clue && !found.has(p)); if (missed >= 2 && next) next[1].classList.add('look'); return next?.[0]; };
+	const next = () => bits.find(([p]) => p.clue && !found.has(p));
 	function tap(p, el) {
 		if (found.has(p) || found.size === total) return;
-		bits.forEach(([, x]) => x.classList.remove('wrong', 'look'));
-		if (!p.clue) { missed++; el.classList.add('wrong'); ui.slip(`Took \u201c${p.text}\u201d for a clue`); const next = look(); return ui.say({ slip: p.note, ...(missed >= 2 ? { slip: `${p.note} Look at the marked part. ${next.ask}` } : {}) }); }
+		ui.fresh(); bits.forEach(([, x]) => x.classList.remove('wrong', 'look'));
+		if (!p.clue) {
+			missedHere++; el.classList.add('wrong'); ui.slip(`Took \u201c${p.text}\u201d for a clue`);
+			// From the second miss on, the next clue is marked and asked about.
+			if (missedHere >= 2) next()[1].classList.add('look');
+			return ui.say({ slip: p.note + (missedHere >= 2 ? ` Look at the marked part. ${next()[0].ask}` : '') });
+		}
 		found.add(p); el.classList.add('found'); el.title = 'A clue you found'; paint();
-		if (found.size === total) { ui.say(); return ui.finish({ title: step.good, text: step.because }); }
-		look(); ui.say({ did: p.note });
+		if (found.size === total) { ui.say(); box.classList.add('pair'); return ui.finish({ title: step.good, text: step.because }); }
+		if (missedHere >= 2) next()[1].classList.add('look');
+		ui.say({ did: p.note });
 	}
 	paint();
-	return { hint() { if (found.size === total) return; ui.hints++; ui.tally(); $('hint').classList.remove('call'); const next = bits.find(([p]) => p.clue && !found.has(p)); if (ui.hints > 1) next[1].classList.add('look'); ui.say({ hint: next[0].ask }); } };
+	return { again: true, hint(level) { const [p, el] = next(); if (level === 2) el.classList.add('look'); return { text: level === 1 ? p.ask : `${p.ask} It is the marked part.` }; } };
 };
 
-/* ---- Step: the pattern card, to keep. */
-STEPS.card = (step) => {
-	const c = step.card, box = make('<article class="card"></article>');
-	const eq = (x) => x.replace(/(\d+) \+ (\d+)/, (_, p, q) => `<span class="tone-a">${p}</span><i> + </i><span class="tone-b">${q}</span>`);
-	box.append(make(`<h1 tabindex="-1">${rich(c.title)}</h1>`), make(`<p class="lead">${rich(c.rule)}</p>`), c.picture(),
-		...c.tables.map((t) => make(`<table class="rules"><caption>${rich(t.title)}</caption><tbody>${t.rows.map(([k, v]) => `<tr><th scope="row">${rich(k)}</th><td>${rich(v)}</td></tr>`).join('')}</tbody></table>`)),
+/* ---- The pattern card: one object, seen on its own step, on the last screen and on the door. */
+const cardTile = (c, small) => {
+	const slab = c.picture.map((x) => `<div class="slab ${tone(x) || x}"></div>`).join(''), marks = c.picture.map((x, i) => (tone(x) ? mark(x, i) : '')).join('');
+	return `<span class="tile-name">${rich(c.title)}</span><span class="pict" aria-hidden="true" style="--n:${c.picture.length}"><span class="cells">${slab}</span><span class="rail">${marks}</span></span>${small ? '' : `<span class="tile-rule">${rich(c.rule)}</span>`}`;
+};
+function cardBody(c) {
+	const box = document.createElement('div'); box.className = 'card';
+	box.append(make(`<div class="keepsake">${cardTile(c).replace('<span class="tile-name">', '<span class="tile-name" role="heading" aria-level="1" tabindex="-1">')}</div>`),
+		make(`<table class="rules"><thead><tr>${c.table[0].map((x) => `<th scope="col">${rich(x)}</th>`).join('')}</tr></thead><tbody>${c.table.slice(1).map(([k, ...v]) => `<tr><th scope="row">${rich(k)}</th>${v.map((x) => `<td>${rich(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`),
 		make('<h2>Signs to look for</h2>'), make(`<ul class="signs">${c.signs.map((x) => `<li>${rich(x)}</li>`).join('')}</ul>`),
-		make(`<h2>${rich(c.example.title)}</h2>`), make(`<p class="pline">${safe(c.example.list)}</p>`), make(`<ol class="steps3">${c.example.rows.map(([a, b]) => `<li><span class="eq">${eq(a)}</span><span>${rich(b)}</span></li>`).join('')}</ol>`),
-		make('<h2>Always true</h2>'), make(`<p class="true">${rich(c.always)}</p>`));
+		make('<h2>How it sounds in an interview</h2>'), make(`<p class="prompt">${rich(c.prompt.text).replace(/\[([^\]]+)\]/g, '<mark>$1</mark>')}</p>`), make(`<p class="prompt-why">${rich(c.prompt.why)}</p>`),
+		make('<h2>What you can rely on</h2>'), make(`<p class="true">${rich(c.always)}</p>`));
 	const bar = make(`<div class="bar"><h2>The code</h2><button type="button" class="copy" title="Copy the code">${ICON.copy}<span>Copy</span></button></div>`);
 	bar.querySelector('button').addEventListener('click', async (e) => {
 		const say = e.currentTarget.querySelector('span'); let ok = true;
 		try { await navigator.clipboard.writeText(c.code); } catch { const t = make('<textarea class="sr" aria-hidden="true"></textarea>'); t.value = c.code; box.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
 		say.textContent = ok ? 'Copied' : 'Not copied'; ui.later(() => { say.textContent = 'Copy'; }, 1600);
 	});
-	box.append(bar, listing(c.code).el, make('<h2>What it costs</h2>'), make(`<dl class="cost">${c.cost.map(([k, v]) => `<dt>${safe(k)}</dt><dd>${rich(v)}</dd>`).join('')}</dl>`), make('<h2>When not to use it</h2>'), make(`<p>${rich(c.not)}</p>`));
-	ui.main.append(box); ui.dock.classList.add('over'); ui.acts([{ label: 'Finish', tip: 'Go to the end of the lesson', run: forward, key: 'Enter' }]);
+	box.append(bar, listing(c.code).el, make('<h2>What it costs</h2>'), make(`<dl class="cost">${c.cost.map(([k, v]) => `<dt>${safe(k)}</dt><dd>${rich(v)}</dd>`).join('')}</dl>`), make('<h2>Where it breaks</h2>'), make(`<p>${rich(c.breaks)}</p>`));
+	return box;
+}
+STEPS.card = () => {
+	ui.main.append(cardBody(lesson.card)); ui.dock.classList.add('over'); ui.acts([{ label: 'Keep it', tip: 'Go to the end of the lesson', run: () => { entry().done = true; forward(); }, key: 'Enter' }]);
 	return {};
 };
 
-/* ---- The end: what was practised, and each slip with a way to play that board again. */
+/* ---- The end: the card in hand, what slipped or took a hint, and the way on. Only what was really played counts. */
 STEPS.done = (step) => {
-	const box = make('<section class="done"></section>'), log = Object.entries(slips);
-	box.append(make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make('<h2>You practised</h2>'), make(`<ul class="did-list">${step.practised.map((x) => `<li>${ICON.check}<span>${rich(x)}</span></li>`).join('')}</ul>`));
-	if (log.length) {
+	const box = make('<section class="done"></section>'), graded = steps.filter((s) => !['story', 'card', 'done'].includes(s.type)), played = graded.filter((s) => log[s.id]?.done), left = graded.filter((s) => !log[s.id]?.done);
+	const rough = graded.filter((s) => { const e = log[s.id]; return e && (e.lines.length || e.hints || e.clean === 'again'); });
+	const c = lesson.card, tile = make(`<button type="button" class="keepsake small arriving" title="Open your pattern card">${cardTile(c, true)}<span class="tile-rule">Your card, to keep. Tap to open it.</span></button>`);
+	tile.addEventListener('click', () => sheet({ el: cardBody(c), close: 'Close the card' }));
+	const marks = [...tile.querySelectorAll('.mark')], homeAt = marks.map((m) => m.style.getPropertyValue('--at'));
+	// The markers start at the ends and walk in, and the pair lights up once.
+	if (!calm()) { marks.forEach((m, i) => m.style.setProperty('--at', Math.round(i * (c.picture.length - 1) / Math.max(1, marks.length - 1)))); ui.later(() => marks.forEach((m, i) => m.style.setProperty('--at', homeAt[i])), 120); }
+	const names = (list) => list.slice(0, 3).map((s) => `\u201c${plain(s.name)}\u201d`).join(', ') + (list.length > 3 ? ` and ${count(list.length - 3, 'more step')}` : '');
+	const hand = log[graded.find((s) => s.type === 'pick')?.id];
+	const verdict = !played.length ? 'You jumped here, so there is nothing to look back on yet.'
+		: `${rough.length ? '' : `No slips and no hints ${left.length ? `on the ${count(played.length, 'step')} you played` : `on all ${played.length} steps`}. `}${hand?.done ? `By hand it took ${count(hand.tries, 'try', 'tries')}.` : ''}${left.length ? ` Not played: ${names(left)}.` : ''}`;
+	box.append(make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make(`<p class="lead">${rich(step.lead)}</p>`), tile);
+	if (rough.length) {
 		const ul = make('<ul class="slip-list"></ul>');
-		for (const [id, s] of log) {
-			const li = make(`<li><div><strong>${safe(s.title)}</strong>${s.clean ? '<p class="ok">Played again with no slips.</p>' : s.lines.slice(0, 3).map((x) => `<p>${rich(x)}</p>`).join('')}</div><button type="button" class="quiet" title="Play this step again: ${safe(s.title)}" aria-label="Replay ${safe(s.title)}">Replay</button></li>`);
-			li.querySelector('button').addEventListener('click', () => go(id, step.id)); ul.append(li);
+		for (const s of rough) {
+			const e = log[s.id], li = make(`<li><div><strong>${safe(e.name)}</strong>${e.clean === 'again' ? '<p class="ok">Played again with no slips and no hints.</p>' : e.lines.map((x) => `<p>${rich(x)}</p>`).join('') + (e.hints ? `<p>Took ${count(e.hints, 'hint')}</p>` : '')}</div><button type="button" class="quiet" title="Play this step again: ${safe(e.name)}" aria-label="Replay ${safe(e.name)}">Replay</button></li>`);
+			li.querySelector('button').addEventListener('click', () => go(s.id, { from: step.id })); ul.append(li);
 		}
-		box.append(make('<h2>What slipped</h2>'), ul);
-	} else box.append(make('<h2>Nothing slipped</h2>'), make('<p class="lead">Every move, line and piece was right the first time.</p>'));
-	ui.main.append(box); ui.dock.classList.add('over'); ui.acts([{ label: 'Start over', tip: 'Go back to the first step and clear the slips', run: () => open(lesson.id) }]);
+		box.append(make('<h2>Worth another go</h2>'), ul);
+	}
+	if (verdict.trim()) box.append(make(`<p class="verdict">${rich(verdict.trim())}</p>`));
+	ui.main.append(box); ui.dock.classList.add('win');
+	ui.acts([{ label: 'Play again', kind: 'quiet', tip: 'Start the lesson over and clear the record', run: () => open(lesson.id) }, { label: 'Continue', kind: 'go won', tip: 'Go to the list of lessons', run: door, key: 'Enter' }]);
 	return {};
 };
 
-/* ---- Closing the lesson leads to a small door, so the close button really closes. */
-function home() {
-	const id = steps[at].id, left = steps.length - 1 - at;
-	live?.stop?.(); ui.timers.forEach(clearTimeout); ui.timers.clear(); live = {};
-	ui.main.replaceChildren(make(`<section class="home"><h1 tabindex="-1">${safe(lesson.name)}</h1><p class="lead">${left ? `You stopped at step ${at + 1} of ${steps.length - 1}.` : 'You reached the end.'}</p></section>`));
-	ui.dock.replaceChildren(); ui.dock.className = 'dock'; $('hint').hidden = true; $('again').disabled = true; document.querySelector('.app').classList.remove('wide');
-	const from = back; ui.acts([{ label: 'Start over', kind: 'quiet', tip: 'Go back to the first step', run: () => open(lesson.id) }, { label: 'Resume', tip: 'Go back to where you stopped', run: () => go(id, from), key: 'Enter' }]);
-	ui.main.querySelector('h1').focus({ preventScroll: true });
+/* ---- The door: the list of lessons. Close leads here, and so does the end. The board waits as it was left. */
+function door() {
+	const end = at === steps.length - 1, all = Object.entries(LESSONS), solo = steps.find((s) => s.deals), home = $('home'); $('sheet').close();
+	home.replaceChildren(make(`<h1 tabindex="-1">${end ? 'What next?' : 'Your place is kept'}</h1>`));
+	const ul = make('<ul class="lessons"></ul>');
+	for (const [id, l] of all) ul.append(make(`<li><strong>${safe(l.name)}</strong><span>${id !== lesson.id ? 'Not started' : end ? 'Finished' : `Step ${at + 1} of ${steps.length - 1}`}</span></li>`));
+	if (lesson.next) ul.append(make(`<li class="later"><strong>${safe(lesson.next)}</strong><span>Next lesson, not built yet</span></li>`));
+	const row = make('<div class="acts"></div>'), add = (label, kind, tip, run) => { const b = make(`<button type="button" class="${kind}" title="${tip}"><span>${label}</span></button>`); b.addEventListener('click', run); row.append(b); };
+	add('Play again', 'quiet', 'Start the lesson over and clear the record', () => open(lesson.id));
+	if (end && solo) add(solo.more, 'go', 'Play the solo board with a new list', () => go(solo.id, { from: steps.at(-1).id }));
+	else add('Resume', 'go', 'Go back to the board as you left it', () => { home.hidden = true; document.querySelector('.app').hidden = false; ui.main.querySelector('h1')?.focus({ preventScroll: true }); });
+	home.append(ul, born(row)); document.querySelector('.app').hidden = true; home.hidden = false; home.querySelector('h1').focus({ preventScroll: true });
 }
 
-function open(id, step) {
-	lesson = { id, ...LESSONS[id] }; steps = lesson.steps.slice(); slips = {}; returning.clear(); back = null; document.title = `${lesson.name} | Facet Learning prototype`;
-	go(steps.some((s) => s.id === step) ? step : steps[0].id);
+function open(id, { step, saved } = {}) {
+	lesson = { id, ...LESSONS[id] }; steps = lesson.steps.slice(); log = saved?.log ?? {}; returning.clear(); back = null; at = 0; document.title = `${lesson.name} | Facet Learning prototype`;
+	for (const x of saved?.returning ?? []) comeBack(x);
+	keep(); go(steps.some((s) => s.id === step) ? step : steps[0].id, { push: false });
 }
 
 function boot() {
 	for (const [id, icon] of [['close', 'close'], ['again', 'again'], ['hint', 'bulb'], ['prev', 'prev'], ['next', 'next']]) $(id).innerHTML = ICON[icon];
 	$('pick').after(make(ICON.down));
-	$('close').onclick = home; $('again').onclick = () => go(steps[at].id, back); $('hint').onclick = () => live?.hint?.();
+	$('close').onclick = door; $('again').onclick = () => go(steps[at].id, { from: back }); $('hint').onclick = hint;
 	$('pick').onchange = (e) => go(e.target.value); $('prev').onclick = () => go(steps[at - 1].id); $('next').onclick = () => go(steps[at + 1].id);
-	$('sheet').addEventListener('click', (e) => { if (e.target === $('sheet')) $('sheet').close(); });
-	addEventListener('resize', reach);
+	// A click outside the sheet closes it. Its own padding counts as inside.
+	$('sheet').addEventListener('click', (e) => { const r = $('sheet').getBoundingClientRect(); if (e.target === $('sheet') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $('sheet').close(); });
+	addEventListener('resize', reach); beside.addEventListener('change', () => { if (steps) place(); });
+	addEventListener('popstate', () => { const id = location.hash.slice(1); if (steps.some((s) => s.id === id) && id !== steps[at].id) go(id, { push: false }); });
 	addEventListener('keydown', (e) => {
-		if (e.metaKey || e.ctrlKey || e.altKey || $('sheet').open || e.target.closest?.('select, .proto')) return;
+		if (e.metaKey || e.ctrlKey || e.altKey || $('sheet').open || !$('home').hidden || e.target.closest?.('select, .proto')) return;
 		const control = e.target.closest?.('button, [role="button"]');
 		if (live?.keys && !(control && (e.key === 'Enter' || e.key === ' ')) && live.keys(e)) return e.preventDefault();
-		if (e.key.toLowerCase() === 'h' && live?.hint && !$('hint').disabled) return live.hint();
+		if (e.repeat) return;
+		if (e.key.toLowerCase() === 'h') return hint();
 		if (e.key === 'Enter' && !control) { const b = ui.dock.querySelector('.go:not(:disabled)'); if (b) { e.preventDefault(); b.click(); } }
 	});
-	open(Object.keys(LESSONS)[0], location.hash.slice(1));
+	const hash = location.hash.slice(1); let saved = null;
+	try { saved = hash && JSON.parse(sessionStorage.getItem('facet-lesson')); } catch {}
+	open(saved && LESSONS[saved.id] ? saved.id : Object.keys(LESSONS)[0], { step: hash, saved });
 }
 
 /* ==================================================================================================
@@ -945,89 +1037,79 @@ function boot() {
  * draw(view) gets the state of the puzzle, plus: from and move (what just happened), bad (a wrong move being shown).
  * ================================================================================================== */
 const mark = (name, at = 0) => `<div class="mark ${tone(name)}" data-mark="${name}" style="--at:${at}"><span>${name}</span></div>`;
-const setMarks = (el, v) => { for (const m of el.querySelectorAll('.mark')) m.style.setProperty('--at', v[m.dataset.mark]); el.classList.toggle('met', v.l === v.r); };
+/** Every marker of the lesson on one rail. Markers on the same place stand side by side. */
+const rail = () => `<div class="rail" aria-hidden="true">${Object.keys(lesson.markers).map((m) => mark(m)).join('')}</div>`;
+const setMarks = (el, v) => {
+	const all = [...el.querySelectorAll('.mark')], on = (m) => v[m.dataset.mark];
+	for (const m of all) { const same = all.filter((x) => on(x) === on(m)); m.style.setProperty('--at', on(m)); m.style.setProperty('--beside', same.indexOf(m) - (same.length - 1) / 2); }
+};
+const markAt = (v, k) => Object.keys(lesson.markers).find((m) => v[m] === k);
 
-/** Two values laid end to end along a road that is as long as the target. */
+/** Two values laid end to end along a road that is as long as the target. With `best` the road also keeps the best pair so far. */
 BOARDS.road = (d, o = {}) => {
-	const n = d.list.length, t = d.target, max = d.list[n - 1] + d.list[n - 2], tap = o.tap, code = o.mode === 'code' || o.marksOnly, markers = !tap && !o.bare;
-	const el = make(`<div class="board road-board" role="group" aria-label="${safe(d.label)}" style="--n:${n};--max:${max * 1.01};--t:${t}">
+	const n = d.list.length, t = d.target, max = (d.list[n - 1] + d.list[n - 2]) * 1.01, { tap, anchor } = o, code = o.mode === 'code' || o.marksOnly;
+	const el = make(`<div class="board mode-${o.mode ?? 'none'} ${o.best ? 'keeps' : ''}" role="group" aria-label="${safe(d.label)}" style="--n:${n};--max:${max};--t:${t}">
 		<div class="cells">${d.list.map((v, i) => `<${tap ? `button type="button" title="Add ${v} ${safe(d.unit)}"` : 'div'} class="tile">${code ? `<span class="at" aria-hidden="true">${i}</span>` : ''}<b>${v}</b></${tap ? 'button' : 'div'}>`).join('')}</div>
-		${markers ? `<div class="rail" aria-hidden="true">${mark('l')}${mark('r')}</div>` : ''}
-		${code ? '' : `<div class="road" aria-hidden="true"><div class="lane"><svg viewBox="0 0 32 20" width="32" height="20" aria-hidden="true"><path d="M3 14V9.5Q3 8 4.5 7.7L8 7l3.2-3.9Q12 2 13.4 2h6.2q1.3 0 2.1 1L24.5 7l3.2.8Q29.5 8.3 29.5 10v4Z" fill="var(--text-2)"/><path d="M11.3 6.8 13.5 4H16v2.8zM17.7 4H19.8l2.2 2.8H17.7z" fill="var(--void)"/><circle cx="9" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/><circle cx="23.5" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/></svg></div><div class="ep one none"></div><div class="ep two none"></div><div class="past"></div><div class="goal-line"></div><div class="goal-name">${safe(d.goal)}</div></div>
-		${o.bare ? '' : '<div class="sum"><span class="eq"></span><span class="gap"></span></div><p class="count"></p>'}`}
+		${!tap && !o.bare ? rail() : ''}
+		${anchor ? `<div class="rail" aria-hidden="true">${mark(anchor.name, anchor.at)}</div>` : ''}
+		${code ? '' : `<div class="road" aria-hidden="true"><div class="lane"><svg viewBox="0 0 32 20" width="32" height="20"><path d="M3 14V9.5Q3 8 4.5 7.7L8 7l3.2-3.9Q12 2 13.4 2h6.2q1.3 0 2.1 1L24.5 7l3.2.8Q29.5 8.3 29.5 10v4Z" fill="var(--text-2)"/><path d="M11.3 6.8 13.5 4H16v2.8zM17.7 4H19.8l2.2 2.8H17.7z" fill="var(--void)"/><circle cx="9" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/><circle cx="23.5" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/></svg></div><div class="ep one none"></div><div class="ep two none"></div><div class="past"></div><div class="goal-line"></div><div class="goal-name">${safe(d.goal)}</div>${o.best ? '<div class="best" hidden><span></span></div>' : ''}</div>
+		${o.bare || o.marks ? '' : `<div class="sum"><span class="eq"></span></div><div class="notes"><span class="count"></span><span class="gap"></span></div>${anchor ? '<div class="fan" aria-hidden="true"></div>' : ''}`}`}
 	</div>`);
 	const $$ = (q) => el.querySelector(q), tiles = [...$$('.cells').children];
 	if (tap) tiles.forEach((b, i) => b.addEventListener('click', () => tap(i)));
 	const lay = (x, y, tones) => {
 		const one = $$('.ep.one'), two = $$('.ep.two'), road = $$('.road');
-		if (x !== null) { road.style.setProperty('--x', x); one.innerHTML = `<b>${x}</b>`; } if (y !== null) { road.style.setProperty('--y', y); two.innerHTML = `<b>${y}</b>`; }
+		if (x !== null) { road.style.setProperty('--x', x); one.innerHTML = `<b>${x}</b>`; }
+		if (y !== null) {
+			road.style.setProperty('--y', y); two.innerHTML = `<b>${y}</b>`;
+			// The number keeps clear of the line that marks the end of the road.
+			two.style.setProperty('--mid', Math.abs(x + y / 2 - t) < max * .065 ? `${(t - x) / 2 / y * 100}%` : '50%');
+		}
 		one.className = `ep one ${x === null ? 'none' : tones[0]}`; two.className = `ep two ${y === null ? 'none' : tones[1]}`; $$('.past').hidden = x === null || y === null || x + y <= t;
 	};
+	const sign = (sum) => (sum > t ? '&gt;' : sum < t ? '&lt;' : '='), off = (sum) => (sum === t ? `exactly ${t}` : `${Math.abs(sum - t)} ${sum > t ? 'over' : 'short'}`);
+	const line = (a, b, rel) => `<span class="${a[1]}">${a[0]}</span><i> + </i><span class="${b[1]}">${b[0]}</span>${rel}`;
 	return { el, draw(v) {
 		if (o.bare) return;
+		if (o.marks) return setMarks(el, v);
+		const goal = `<span class="goal">${t}</span>`;
 		if (tap) {
-			const [i, j] = v.picked, x = i === null ? null : d.list[i], y = j === null ? null : d.list[j], sum = x + y, hit = y !== null && sum === t;
-			el.classList.toggle('bad', y !== null && !hit); el.classList.toggle('pair', hit);
-			tiles.forEach((b, k) => { const on = k === i || k === j; b.className = `tile ${on ? (hit ? 'pair' : y !== null ? 'miss' : 'up') : ''}`; b.setAttribute('aria-pressed', on); b.querySelector('.badge')?.remove(); if (on && y !== null && !hit) b.append(make(`<span class="badge">${ICON.cross}</span>`)); if (v.over) b.setAttribute('aria-disabled', 'true'); });
-			lay(x, y, ['', '']);
-			$$('.eq').innerHTML = x === null ? '<i>? + ? = </i>' + `<span class="goal">${t}</span>` : y === null ? `<span>${x}</span><i> + ? = </i><span class="goal">${t}</span>` : `<span>${x}</span><i> + </i><span>${y}</span><i> = </i><span class="total ${hit ? 'goal' : ''}">${sum}</span>`;
-			$$('.gap').textContent = y === null ? '' : hit ? d.exact : `${Math.abs(sum - t)} ${sum > t ? 'over' : 'short of'} ${t}`; $$('.gap').classList.toggle('goal', hit);
-			$$('.count').textContent = `Pairs tried: ${v.tries}`; return;
+			const [i, j] = v.picked, x = i === null ? null : d.list[i], y = j === null || j === undefined ? null : d.list[j], sum = x + y, hit = y !== null && sum === t, own = anchor ? tone(anchor.name) : '', win = hit || v.fan;
+			el.classList.toggle('miss', y !== null && !win); el.classList.toggle('pair', !!win);
+			tiles.forEach((b, k) => {
+				const on = k === i || k === j, was = v.tried?.has(k) && k !== j;
+				b.className = `tile ${anchor && k === i ? own : win && on ? 'pair' : on && y !== null ? 'miss' : on ? 'up' : was ? 'out' : ''}`; b.setAttribute('aria-pressed', on); b.querySelector('.badge')?.remove();
+				if (on && y !== null && !win && !(anchor && k === i)) b.append(make(`<span class="badge">${ICON.cross}</span>`));
+				b.setAttribute('aria-disabled', !!v.over || !!(anchor && k === i));
+			});
+			lay(x, y, [own, '']);
+			$$('.eq').innerHTML = x === null ? `<i>? + ? = </i>${goal}` : y === null ? line([x, own], ['?', ''], `<i> = </i>${goal}`) : line([x, own], [y, ''], `<i> = </i><span class="total">${sum}</span>${sum === t ? '' : `<i> ${sign(sum)} </i>${goal}`}`);
+			$$('.gap').textContent = y === null ? '' : hit ? d.exact : off(sum);
+			$$('.count').textContent = anchor ? '' : `Pairs tried: ${v.tries}`;
+			// Every other partner under the best one, all on the same road.
+			if (anchor && v.fan) $$('.fan').innerHTML = d.list.map((p, k) => (k === i ? '' : `<div class="ray ${k === j ? 'first' : ''}"><i class="${own}" style="width:${x / max * 100}%"></i><b style="width:${p / max * 100}%">${p}</b></div>`)).join('') + '<span class="goal-line"></span>';
+			return;
 		}
-		const x = d.list[v.l], y = d.list[v.r], sum = x + y, hit = !!v.found && sum === t;
-		el.classList.toggle('bad', !!v.bad); el.classList.toggle('pair', !!hit); setMarks(el, v);
-		tiles.forEach((b, k) => { b.className = `tile ${hit && (k === v.l || k === v.r) ? 'pair' : k === v.l ? tone('l') : k === v.r ? tone('r') : k < v.l || k > v.r ? 'out' : ''}`; });
+		// `met`: the search is over, and the best pair takes the road.
+		const met = !!v.met && !v.bad, [i, j] = met ? v.best.pair : [v.l, v.r], x = d.list[i], y = d.list[j], sum = x + y, hit = met || (!!v.found && sum === t), held = v.bad ? v.from : v;
+		el.classList.toggle('bad', !!v.bad); el.classList.toggle('pair', hit); el.classList.toggle('near', met); setMarks(el, v);
+		// While a wrong move is shown nothing is ruled out by it, so its old place stays open.
+		tiles.forEach((b, k) => { const m = markAt(v, k); b.className = `tile ${hit && (k === i || k === j) ? 'pair' : m && !met ? tone(m) : met || k < held.l || k > held.r ? 'out' : ''}`; });
 		if (code) return;
 		lay(x, y, hit ? ['', ''] : [tone('l'), tone('r')]);
-		$$('.eq').innerHTML = `<span class="${tone('l')}">${x}</span><i> + </i><span class="${tone('r')}">${y}</span><i> = </i><span class="total ${hit ? 'goal' : ''}">${sum}</span>`;
-		// The first boards name the gap. Later the learner makes the comparison.
-		const gap = hit ? d.exact : o.mode === 'turn' && !v.bad ? '' : sum === t ? `exactly ${t}` : `${Math.abs(sum - t)} ${sum > t ? 'over' : 'short of'} ${t}`;
-		$$('.gap').textContent = gap; $$('.gap').classList.toggle('goal', hit);
-		$$('.count').textContent = o.mode === 'still' ? '' : `Pairs looked at: ${v.looks}`; $$('.count').hidden = o.mode === 'still';
+		if (o.best) {
+			const flag = $$('.best'); flag.hidden = !v.best;
+			if (v.best) { flag.style.setProperty('--best', v.best.sum); flag.firstElementChild.textContent = `${met ? 'closest' : 'best so far'}: ${v.best.pair.map((k) => d.list[k]).join(' + ')}`; }
+		}
+		// The first boards write the comparison. Later its place stays open, and the learner makes it.
+		const hide = ['turn', 'solo'].includes(o.mode) && !v.bad && !hit, tones = hit ? ['', ''] : [tone('l'), tone('r')];
+		$$('.eq').innerHTML = line([x, tones[0]], [y, tones[1]], `<i> = </i><span class="total">${sum}</span>${sum === t && !hide ? '' : `<i> </i>${hide ? '<span class="slot"></span>' : `<i>${sign(sum)}</i>`}<i> </i>${goal}`}`);
+		const was = v.from && !v.bad && !hit ? d.list[v.from.l] + d.list[v.from.r] : null;
+		$$('.gap').innerHTML = met ? `${t - sum} short` : hit ? d.exact : hide ? (was === null ? '' : `Before: ${was} ${sign(was)} ${t}`) : o.best && sum < t ? `fits, ${off(sum)}` : off(sum);
+		$$('.count').textContent = o.mode === 'still' ? '' : `Pairs looked at: ${v.looks}`;
 	} };
 };
 
-/** People in a line by weight, and cabins on a rope that are as long as their limit. */
-BOARDS.cabins = (d, o = {}) => {
-	const n = d.list.length, L = d.target, pct = (w) => `${(w / L) * 100}%`;
-	const el = make(`<div class="board cabins" role="group" aria-label="${safe(d.label)}" style="--n:${n}">
-		<div class="cells">${d.list.map((w) => `<div class="person" style="--w:${w}"><i class="hd"></i><i class="bd"></i><b>${w}</b></div>`).join('')}</div>
-		${o.bare ? '' : `<div class="rail" aria-hidden="true">${mark('l')}${mark('r')}</div>`}
-		<div class="ropeway" aria-hidden="true"><div class="rope"></div><div class="limit">${safe(d.goal)}</div></div>
-		${o.bare ? '' : '<div class="sum"><span class="eq"></span><span class="gap"></span></div><div class="gone"></div>'}
-	</div>`);
-	const $$ = (q) => el.querySelector(q), people = [...$$('.cells').children], way = $$('.ropeway');
-	const rider = (i, at, name, ghost) => `<div class="rider ${tone(name)} ${ghost ? 'ghost' : ''}" style="left:${pct(at)};width:calc(${pct(d.list[i])} - ${at ? 2 : 0}px)"><b>${d.list[i]}</b></div>`;
-	const cabin = (inside, kind = '') => make(`<div class="cabin ${kind}"><div class="hang"></div><div class="hold">${inside}</div></div>`);
-	const seats = ([i, j]) => (j === undefined ? rider(i, 0, 'r') : rider(i, 0, 'l') + rider(j, d.list[i], 'r'));
-	const mini = ([i, j], bad) => `<div class="mini ${bad ? 'bad' : ''}">${j === undefined ? `<i class="${tone('r')}" style="width:${pct(d.list[i])}"></i>` : `<i class="${tone('l')}" style="width:${pct(d.list[i])}"></i><i class="${tone('r')}" style="width:${pct(d.list[j])}"></i>`}</div>`;
-	way.append(cabin(''));
-	return { el, draw(v) {
-		if (o.bare) return;
-		const end = v.l > v.r && !v.bad, rides = v.rides ?? [], sent = rides.flat(), solo = o.mode === 'solo';
-		el.classList.toggle('bad', !!v.bad); el.classList.toggle('over-end', end); setMarks(el, v);
-		people.forEach((p, k) => { p.className = `person ${sent.includes(k) ? 'out' : k === v.l && v.l <= v.r ? tone(v.l === v.r ? 'r' : 'l') : k === v.r && v.l <= v.r ? tone('r') : ''}`; });
-		way.querySelectorAll('.cabin').forEach((c) => c.remove());
-		// A right move sends the cabin up the rope while the next one arrives. A wrong one stays, to be looked at.
-		if (v.move && !v.bad) { const away = cabin(seats(rides.at(-1)), 'leaving'); way.append(away); setTimeout(() => away.remove(), 340); }
-		if (v.bad) {
-			const { l, r } = v.from, both = v.move === 'both', spare = d.list[l];
-			way.append(cabin(both ? seats([l, r]) : rider(r, 0, 'r') + rider(l, d.list[r], 'l', true), both ? 'stuck' : ''));
-			const sum = d.list[l] + d.list[r];
-			$$('.eq').innerHTML = both ? `<span class="${tone('l')}">${d.list[l]}</span><i> + </i><span class="${tone('r')}">${d.list[r]}</span><i> = </i><span class="total">${sum}</span> <small>kg</small>` : `<span class="${tone('r')}">${d.list[r]}</span> <small>kg</small>`;
-			$$('.gap').textContent = both ? `${sum - L} over ${L}` : `room for ${spare}`;
-		} else if (!end) {
-			const one = v.l === v.r, sum = one ? d.list[v.l] : d.list[v.l] + d.list[v.r];
-			way.append(cabin(solo ? '' : seats(one ? [v.l] : [v.l, v.r]), v.move ? 'in' : ''));
-			$$('.eq').innerHTML = `${one ? '' : `<span class="${tone('l')}">${d.list[v.l]}</span><i> + </i>`}<span class="${tone('r')}">${d.list[v.r]}</span>${one ? '' : `<i> = </i><span class="total">${sum}</span>`} <small>kg</small>`;
-			$$('.gap').textContent = solo || one ? '' : sum > L ? `${sum - L} over ${L}` : sum === L ? `exactly ${L}` : `${L - sum} under ${L}`;
-		} else { $$('.eq').innerHTML = `<span class="goal">${rides.length}</span> <small>${d.done}</small>`; $$('.gap').textContent = ''; }
-		$$('.gone').hidden = o.mode === 'still';
-		const key = JSON.stringify([rides, !!v.bad]); if ($$('.gone').dataset.key === key) return; $$('.gone').dataset.key = key;
-		const had = $$('.gone').querySelectorAll('.mini').length; $$('.gone').innerHTML = `${end ? '' : `<span>Cabins sent: ${rides.length}</span>`}${rides.map((x, i) => mini(x, v.bad && i === rides.length - 1)).join('')}`;
-		$$('.gone').querySelectorAll('.mini').forEach((m, i) => { if (i < had) m.style.animation = 'none'; });
-	} };
-};
 
 /* ==================================================================================================
  * LESSON: two pointers. Only content from here on: rules and words of the two puzzles, then the steps.
@@ -1041,17 +1123,33 @@ const DRIVE_CODE = `def fill_drive(minutes, target):
         elif total < target:
             l += 1
         else:
-            return l, r`;
-const CABIN_CODE = `def fewest_cabins(w, limit):
-    l, r = 0, len(w) - 1
-    cabins = 0
-    while {loop}:
-        pair = w[l] + w[r]
-        if {fit}:
+            return l, r
+    return None`;
+const CLOSE_CODE = `def best_fit(minutes, target):
+    l, r = 0, len(minutes) - 1
+    best = 0
+    while l < r:
+        total = minutes[l] + minutes[r]
+        if {over}:
+            r -= 1
+        else:
+            best = {keep}
             l += 1
-        r -= 1
-        cabins += 1
-    return cabins`;
+    return best`;
+
+/** All pairs of a list in a square. Each move of a marker crosses out the rest of a row or a column. */
+function pairGrid(d, past, hit) {
+	const v = d.list, n = v.length, cell = {}; let spare = 0;
+	for (const p of past) {
+		if (p.move === 'r') for (let i = p.l; i < p.r; i++) cell[`${i},${p.r}`] = `cut ${tone('r')}`;
+		if (p.move === 'l') for (let j = p.l + 1; j <= p.r; j++) cell[`${p.l},${j}`] = `cut ${tone('l')}`;
+	}
+	for (const p of past) cell[`${p.l},${p.r}`] = `look ${tone(p.move)}`;
+	cell[hit.join()] = 'hit';
+	const sq = v.flatMap((a, i) => [`<div class="h">${i < n - 1 ? a : ''}</div>`, ...v.map((b, j) => { if (j <= i) return '<div></div>'; const c = cell[`${i},${j}`]; if (!c) spare++; return `<div class="${c ?? 'spare'}">${/look|hit/.test(c) ? a + b : ''}</div>`; })]).slice(0, (n - 1) * (n + 1));
+	return { spare, el: make(`<div class="pairs" style="--n:${n}" role="img" aria-label="${past.length} pairs were added up, ${n * (n - 1) / 2 - past.length - spare} were ruled out without a look${spare ? `, and ${spare} were never needed` : ''}."><div class="h"></div>${v.map((x, j) => `<div class="h">${j ? x : ''}</div>`).join('')}${sq.join('')}</div>`) };
+}
+const legend = (rows) => make(`<ul class="legend">${rows.map(([kind, text]) => `<li><i class="${kind}"></i>${rich(text)}</li>`).join('')}</ul>`);
 
 /** Two values that add up to a target exactly. */
 const drive = {
@@ -1059,206 +1157,203 @@ const drive = {
 	sum: (s, d) => d.list[s.l] + d.list[s.r],
 	start: (d) => ({ l: 0, r: d.list.length - 1, looks: 1, found: false }),
 	moves: () => [
-		{ id: 'l', tone: tone('l'), keys: ['ArrowRight', 'l'], key: '\u2192', tip: 'Move l to the next longer episode', label: 'Move l', html: `<code>l</code>${ICON.right}` },
-		{ id: 'found', keys: ['f', ' '], key: 'F', tip: 'Stop here: this pair fits', label: 'Found it', html: '<span>Found it</span>' },
-		{ id: 'r', tone: tone('r'), keys: ['ArrowLeft', 'r'], key: '\u2190', tip: 'Move r to the next shorter episode', label: 'Move r', html: `${ICON.left}<code>r</code>` }
+		{ id: 'l', tone: tone('l'), keys: ['ArrowRight', 'l'], key: '\u2192', tip: 'Move l to the next longer episode', label: 'Move l', html: `<span>Move <code>l</code></span>${ICON.right}` },
+		{ id: 'found', keys: ['f', ' '], key: 'F', tone: 'stop', tip: 'Stop here: this pair fits', label: 'Found it', html: `${ICON.check}<span>Found it</span>` },
+		{ id: 'r', tone: tone('r'), keys: ['ArrowLeft', 'r'], key: '\u2190', tip: 'Move r to the next shorter episode', label: 'Move r', html: `${ICON.left}<span>Move <code>r</code></span>` }
 	],
 	right(s, d) { const x = drive.sum(s, d); return x === d.target ? 'found' : x < d.target ? 'l' : 'r'; },
 	apply: (s, id) => (id === 'found' ? { ...s, found: true } : { ...s, [id]: s[id] + (id === 'l' ? 1 : -1), looks: s.looks + 1 }),
 	done: (s) => s.found,
 	prompt(s, d) {
-		const x = drive.sum(s, d), off = Math.abs(x - d.target);
-		return x === d.target ? `Exactly ${x}. What now?` : x > d.target ? `${count(off, 'minute')} too long. Which marker can shorten it?` : `${count(off, 'minute')} too short. Which marker can add time?`;
+		const x = drive.sum(s, d), n = Math.abs(x - d.target);
+		return x === d.target ? 'It ends just as you park. What now?' : x > d.target ? `You park with ${count(n, 'minute')} still playing. Which marker fixes that?` : `The last ${n === 1 ? 'minute is' : `${n} minutes are`} silent. Which marker fixes that?`;
 	},
 	did(b, id, s, d, mode) {
-		const x = drive.sum(b, d), v = d.list[b[id]];
+		const x = drive.sum(b, d), v = d.list[b[id]], n = Math.abs(x - d.target);
 		if (id === 'found') return null;
-		if (mode === 'guided') return id === 'r' ? `${x} ran over, so \`r\` went to a shorter episode. ${v} is out.` : `${x} fell short, so \`l\` went to a longer episode. ${v} is out.`;
-		return id === 'r' ? `${v} is out. Even with ${d.list[b.l]}, the shortest left, it runs over.` : `${v} is out. Even with ${d.list[b.r]}, the longest left, it falls short.`;
+		if (mode === 'guided') return id === 'r' ? `${v} is out. With ${d.list[b.l]} it ran ${count(n, 'minute')} past the drive.` : `${v} is out. With ${d.list[b.r]} it left ${count(n, 'minute')} of silence.`;
+		return id === 'r' ? `${v} is out: ${d.list[b.l]} is the shortest left, and even that was too much beside it.` : `${v} is out: ${d.list[b.r]} is the longest left, and even that was not enough beside it.`;
 	},
-	/** Each reason is true for every wrong move of its kind, and false for every right one. */
-	wrong(s, id, after, d) {
-		const x = drive.sum(s, d), y = drive.sum(after, d), T = d.target;
-		if (id === 'found') return `That pair lasts ${x} minutes, ${Math.abs(x - T)} ${x > T ? 'more' : 'less'} than the drive.`;
-		if (x === T) return `${x} was exactly right. Moving \`${id}\` broke the pair.`;
-		return id === 'l' ? `${x} was already over ${T}. \`l\` went to a longer episode, so now it is ${y}.` : `${x} was already short of ${T}. \`r\` went to a shorter episode, so now it is ${y}.`;
+	/** Each reason is true for every wrong move of its kind and false for every right one, before and after it is undone. */
+	wrong(s, id, d) {
+		const x = drive.sum(s, d), T = d.target, n = Math.abs(x - T);
+		if (id === 'found') return x > T ? `${x} is not ${T}. ${count(n, 'minute')} would still be playing when you park.` : `${x} is not ${T}. The drive would end in ${count(n, 'minute')} of silence.`;
+		const y = drive.sum(drive.apply(s, id), d);
+		if (x === T) return `${x} was exactly right. One step of \`${id}\` made it ${y}.`;
+		return id === 'l' ? `${x} was already over ${T}. A longer episode made it ${y}.` : `${x} was already short of ${T}. A shorter episode made it ${y}.`;
 	},
 	when(s, d) { const x = drive.sum(s, d); return x === d.target ? 'the sum was exact' : x > d.target ? 'the sum was too big' : 'the sum was too small'; },
 	slip: (s, id, d) => (id === 'found' ? `Stopped when ${drive.when(s, d)}` : `Moved \`${id}\` when ${drive.when(s, d)}`),
 	hint(s, d, level) {
 		const x = drive.sum(s, d), T = d.target;
-		if (level === 1) return `Look at the sum. Is ${x} more or less than ${T}, or just right?`;
-		return x === T ? `${x} is the whole drive. Tap Found it.` : x > T ? `${x} is too much. Only \`r\` can make it smaller.` : `${x} is too little. Only \`l\` can make it bigger.`;
+		if (level === 1) return `The sum is ${x} and the drive ${T}. \`l\` can only raise the sum, \`r\` can only lower it.`;
+		return x === T ? `${x} is the whole drive. Tap Found it.` : x > T ? `${x} must come down to ${T}. Move \`r\`.` : `${x} must go up to ${T}. Move \`l\`.`;
 	},
-	solved(d, past) {
-		const n = d.list.length;
-		return { text: `${past.length} looks. There are ${n * (n - 1) / 2} pairs.`, growth: { items: 'episodes', slow: 'every pair', fast: 'two markers', slowAt: (k) => k * (k - 1) / 2, fastAt: (k) => k - 1 } };
-	},
+	solved: (s, d, past) => ({ text: `${past.length} looks were enough. There are ${d.list.length * (d.list.length - 1) / 2} pairs.` }),
 	why(d, past) {
-		const v = d.list, n = v.length, cell = {};
-		for (const p of past) {
-			if (p.move === 'r') for (let i = p.l; i < p.r; i++) cell[`${i},${p.r}`] = `cut ${tone('r')}`;
-			if (p.move === 'l') for (let j = p.l + 1; j <= p.r; j++) cell[`${p.l},${j}`] = `cut ${tone('l')}`;
-		}
-		for (const p of past) cell[`${p.l},${p.r}`] = p.move === 'found' ? 'hit' : `look ${tone(p.move)}`;
-		const sq = v.flatMap((a, i) => [`<div class="h">${i < n - 1 ? a : ''}</div>`, ...v.map((b, j) => (j > i ? `<div class="${cell[`${i},${j}`] ?? ''}">${/look|hit/.test(cell[`${i},${j}`]) ? a + b : ''}</div>` : '<div></div>'))]).slice(0, (n - 1) * (n + 1));
-		return { title: 'Why so few looks are enough', text: 'Each square is one pair, and a number marks a look. One move rules out a whole row or column, because the best partner left has already failed.', el: make(`<div class="pairs" style="--n:${n}" role="img" aria-label="${past.length} looks rule out every other pair."><div class="h"></div>${v.map((x, j) => `<div class="h">${j ? x : ''}</div>`).join('')}${sq.join('')}</div>`) };
+		const last = past.at(-1), grid = pairGrid(d, past, [last.l, last.r]), el = document.createElement('div');
+		el.append(grid.el, legend([[`cut ${tone('l')}`, 'out when `l` moved'], [`cut ${tone('r')}`, 'out when `r` moved'], ...(grid.spare ? [['spare', 'never needed, the pair came first']] : [])]));
+		return { title: 'Why so few looks are enough', text: 'Each square is one pair, and the numbers are the sums you looked at. One move rules out the rest of a row or a column.', el };
 	},
 	fits: (d, i, j) => d.list[i] + d.list[j] === d.target,
 	byHand: (d, i, j) => `${d.list[Math.min(i, j)]} + ${d.list[Math.max(i, j)]} fills the drive`,
 	handHint(d, one, free, level) {
 		const T = d.target;
-		if (one !== null) return level === 1 ? { text: `You have ${d.list[one]}. How many of the ${T} minutes are left?` } : { text: `${T} - ${d.list[one]} = ${T - d.list[one]}. ${d.list.some((v, i) => i !== one && v === T - d.list[one]) ? 'That episode is in the list.' : 'No episode has that length, so start with another.'}` };
-		return level === 1 ? { text: `Start with one episode. How many of the ${T} minutes are left?` } : { text: `Try ${d.list[free]} first.`, tile: free };
+		if (one === null) return level === 1 ? { text: `Start with one episode. How many of the ${T} minutes are left for the other?` } : { text: `Start with ${d.list[free]}.`, tile: free };
+		const v = d.list[one], need = T - v;
+		if (level === 1) return { text: `You have ${v}. How many of the ${T} minutes are left?` };
+		return { text: `${T} - ${v} = ${need}. ${need === v ? `There is only one ${v}, so start with another.` : d.list.includes(need) ? 'That episode is in the list.' : 'No episode is that long, so start with another.'}` };
 	}
 };
 
-/** The lightest and the heaviest share a cabin when they can. */
-const cabins = {
-	board: 'cabins',
-	sum: (s, d) => d.list[s.l] + d.list[s.r],
-	start: (d) => ({ l: 0, r: d.list.length - 1, rides: [] }),
-	moves: () => [
-		{ id: 'both', keys: ['b', '1'], key: 'B', tip: 'l and r ride in one cabin', label: 'Both ride', html: `<span class="chips"><span class="chip ${tone('l')}">l</span><span class="chip ${tone('r')}">r</span></span><span>together</span>` },
-		{ id: 'r', keys: ['r', '2'], key: 'R', tip: 'Only r rides, and l waits', label: 'r rides alone', html: `<span class="chip ${tone('r')}">r</span><span>alone</span>` }
-	],
-	right: (s, d) => (cabins.sum(s, d) <= d.target ? 'both' : 'r'),
-	apply: (s, id) => (id === 'both' ? { l: s.l + 1, r: s.r - 1, rides: [...s.rides, [s.l, s.r]] } : { l: s.l, r: s.r - 1, rides: [...s.rides, [s.r]] }),
-	/** One person left has nobody to share with, so that cabin goes without a question. */
-	auto: (s) => (s.l === s.r ? { l: s.l, r: s.r - 1, rides: [...s.rides, [s.r]] } : null),
-	done: (s) => s.l > s.r,
-	prompt: (s, d) => `${cabins.sum(s, d)} kg, and a cabin takes ${d.target}. Who gets in?`,
+/** No pair is exact, so the road keeps the closest one that fits, and the search goes on until the markers meet. */
+const closest = {
+	board: 'road', show: { best: true }, sum: drive.sum,
+	start: (d) => ({ l: 0, r: d.list.length - 1, looks: 1, best: null, met: false }),
+	moves: () => drive.moves().filter((m) => m.id !== 'found'),
+	right: (s, d) => (drive.sum(s, d) > d.target ? 'r' : 'l'),
+	/** On the last look either marker ends the search, and nothing is skipped. */
+	accepts: (s) => s.r - s.l === 1,
+	apply(s, id, d) {
+		const x = drive.sum(s, d), best = x <= d.target && (id === 'l' || s.r - s.l === 1) && x > (s.best?.sum ?? 0) ? { sum: x, pair: [s.l, s.r] } : s.best, n = { ...s, [id]: s[id] + (id === 'l' ? 1 : -1), best };
+		return n.l < n.r ? { ...n, looks: s.looks + 1 } : { ...n, met: true };
+	},
+	done: (s) => s.met,
+	prompt(s, d) {
+		const x = drive.sum(s, d), n = Math.abs(x - d.target);
+		return x > d.target ? drive.prompt(s, d) : `It fits, with ${count(n, 'silent minute')}. Which marker moves on?`;
+	},
 	did(b, id, s, d) {
-		const x = d.list[b.l], y = d.list[b.r];
-		return (id === 'both' ? `${x} + ${y} is ${x + y}, ${x + y === d.target ? 'exactly the limit' : 'under the limit'}. Both rode.` : `${x} + ${y} was ${x + y - d.target} over the limit. ${y} rode alone.`) + (s.l === s.r ? ` ${d.list[s.l]} is the last one.` : '');
+		const x = drive.sum(b, d), v = d.list[b.l], w = d.list[b.r];
+		if (x > d.target) return `${w} is out: even ${v} was too much beside it.`;
+		return s.best.pair[0] === b.l ? `${x} is the best so far. ${v} is out: no partner longer than ${w} is left.` : `${x} fits, but ${s.best.sum} stays the best. ${v} is out.`;
 	},
-	wrong: (s, id, after, d) => (id === 'both' ? `${d.list[s.l]} + ${d.list[s.r]} is ${cabins.sum(s, d)} kg. The cabin cannot leave with more than ${d.target}.` : `That cabin left with an empty seat, and ${d.list[s.l]} would have fit: ${cabins.sum(s, d)} of ${d.target} kg.`),
-	slip: (s, id) => (id === 'both' ? 'Sent two people who were too heavy together' : 'Sent `r` alone when both would fit'),
+	/** A wrong move always drops pairs that could still be closer. A right one never does. */
+	wrong(s, id, d) {
+		const x = drive.sum(s, d), y = drive.sum({ ...s, [id]: s[id] + (id === 'l' ? 1 : -1) }, d), v = d.list[s.l], w = d.list[s.r];
+		return id === 'l' ? `${x} ran over, so ${v} may still fit with a shorter partner. This move skipped those and made it ${y}.` : `${x} fits, so ${w} may come closer with a longer partner. This move skipped those and made it ${y}.`;
+	},
+	slip: (s, id) => (id === 'l' ? 'Moved `l` when the sum ran over' : 'Moved `r` when the sum still fitted'),
 	hint(s, d, level) {
-		const x = cabins.sum(s, d);
-		return level === 1 ? `Look at the weight. Can one cabin take ${x} kg?` : x > d.target ? `${x} is over ${d.target}. Send \`r\` alone.` : `${x} is within ${d.target}. Send both.`;
+		const x = drive.sum(s, d);
+		if (level === 1) return drive.hint(s, d, 1);
+		return x > d.target ? `${x} runs over. Only \`r\` can bring it down.` : `${x} fits. Keep it, and move \`l\` to try for more.`;
 	},
-	solved(d, past) { return { text: `${d.fewest} cabins for ${d.list.length} people. Fewer is not possible.`, growth: { items: 'people', slow: 'every pair', fast: 'two markers', slowAt: (k) => k * (k - 1) / 2, fastAt: (k) => k } }; },
+	solved: (s, d) => ({ text: `${s.best.pair.map((k) => d.list[k]).join(' + ')} is ${s.best.sum}, the closest that fits. \`l\` and \`r\` met after ${s.looks} looks.` }),
 	why(d, past) {
-		const rows = past.map((p) => (p.move === 'both' ? [[p.l, p.r], `takes ${d.list[p.l]} along`] : [[p.r], 'fits with nobody']));
-		const last = past.at(-1), left = last.move === 'both' ? [last.l + 1, last.r - 1] : [last.l, last.r - 1]; if (left[0] === left[1]) rows.push([[left[0]], 'the last one']);
-		return { title: `Why ${d.fewest} is the fewest`, text: 'The heaviest person needs a cabin anyway. If the lightest fits, the empty seat is used. If even the lightest does not fit, nobody does.', el: make(`<ul class="trips">${rows.map(([who, say]) => `<li><div class="fill">${who.map((i, k) => `<b class="${tone(who.length === 2 && !k ? 'l' : 'r')}" style="width:${d.list[i] / d.target * 100}%">${d.list[i]}</b>`).join('')}</div><span>${say}</span></li>`).join('')}</ul>`) };
+		const fits = past.map((p) => [drive.sum(p, d), [p.l, p.r]]).filter(([x]) => x <= d.target).sort((a, b) => b[0] - a[0]), grid = pairGrid(d, past, fits[0][1]), el = document.createElement('div');
+		el.append(grid.el, legend([[`cut ${tone('l')}`, '`l` moved: all of these are shorter still'], [`cut ${tone('r')}`, '`r` moved: all of these run over']]));
+		return { title: 'Why no closer pair was missed', text: 'Each square is one pair, and the numbers are the sums you looked at. Every other square was ruled out by a move.', el };
 	}
 };
 
-const TO_WORK = { list: [24, 27, 30, 32, 34, 36, 41, 46], target: 64, goal: '64 min drive', unit: 'minutes', exact: 'fills the drive', label: 'Episodes from 24 to 46 minutes, and a drive of 64 minutes' };
-const TO_HOME = { list: [19, 24, 27, 34, 39, 42, 50, 53, 56], target: 76, goal: '76 min drive', unit: 'minutes', exact: 'fills the drive', label: 'Episodes from 19 to 56 minutes, and a drive of 76 minutes' };
-const SEVEN = { list: [43, 51, 67, 79, 86, 97, 103], target: 140, goal: '140 kg limit', done: 'cabins, everyone is up', fewest: 5, label: 'Seven people from 43 to 103 kg, and cabins that take 140 kg' };
-const TEN = { list: [36, 42, 45, 61, 70, 75, 79, 85, 95, 98], target: 135, goal: '135 kg limit', done: 'cabins, everyone is up', fewest: 6, label: 'Ten people from 36 to 98 kg, and cabins that take 135 kg' };
+const TO_WORK = { list: [23, 25, 27, 29, 33, 35, 38, 43], target: 64, goal: '64 min drive', unit: 'minutes', exact: 'fills the drive', label: 'Episodes from 23 to 43 minutes, and a drive of 64 minutes' };
+const TO_HOME = { list: [20, 27, 31, 34, 36, 40, 44, 46, 48], target: 78, goal: '78 min drive', unit: 'minutes', exact: 'fills the drive', label: 'Episodes from 20 to 48 minutes, and a drive of 78 minutes' };
+const road = (list, target) => ({ list, target, goal: `${target} min drive`, unit: 'minutes', exact: 'fills the drive', label: `Episodes from ${list[0]} to ${list.at(-1)} minutes, and a drive of ${target} minutes` });
+const NO_EXACT = road([23, 25, 27, 33, 35, 38, 43, 45], 64);
+/** On every one of these lists a player who alternates, repeats or just tries the other button slips twice or more. */
+const ALONE = [road([20, 24, 26, 30, 38, 44, 49, 53, 58], 71), road([16, 22, 24, 27, 30, 36, 49, 53, 57], 82), road([23, 28, 30, 35, 40, 42, 45, 52, 54], 74), road([19, 21, 23, 25, 30, 34, 39, 43, 45], 61), road([17, 19, 25, 29, 35, 42, 47, 50, 54], 74), road([19, 21, 23, 26, 32, 35, 40, 43, 45], 57)];
 
 LESSONS['two-pointers'] = {
-	name: 'Two pointers', markers: { l: 'a', r: 'b' }, puzzles: { drive, cabins },
+	name: 'Two pointers', next: 'Binary search', markers: { l: 'a', r: 'b' }, puzzles: { drive, closest },
+	card: {
+		title: 'Two pointers', rule: 'Start at both ends of a sorted list. Every look settles one end for good.', picture: ['off', 'off', 'l', '', '', 'r', 'off', 'off'],
+		table: [['The sum is', 'Exact target', 'Closest that fits'], ['too small', 'move `l`', 'keep the best, move `l`'], ['too big', 'move `r`', 'move `r`'], ['a match', 'stop', 'stop']],
+		signs: ['Sorted, or free for you to sort', 'You need two things out of many', 'Together they have a target or a limit', 'Trying every pair takes too long'],
+		prompt: { text: '`times` holds the running times of up to [1,000,000 jobs], [shortest first]. Pick [two different jobs] and return the [largest total that is not over] `budget`.', why: 'Too long: move `r`. It fits: keep the best, move `l`.' },
+		always: 'Everything outside `l` and `r` is settled. No pair you skipped can be the answer.',
+		code: DRIVE_CODE,
+		cost: [['O(n) time', 'Every look settles one value, so 100 values need 99 looks at most.'], ['O(1) memory', 'Two positions and one sum. A longer list adds nothing.']],
+		breaks: 'Shuffle the list and a sum of 66 tells you nothing: the next value could be longer or shorter. If you may not sort, keep the values you have seen in a set.'
+	},
 	steps: [
 		{ id: 'drive-story', type: 'story', name: 'Two episodes, one drive', puzzle: 'drive', data: TO_WORK, show: { bare: true }, title: 'Two episodes, one drive', lead: 'Your drive takes 64 minutes. Which two podcast episodes fill it exactly?', button: 'Start' },
 		{ id: 'drive-hand', type: 'pick', name: 'Try it by hand', puzzle: 'drive', data: TO_WORK, title: 'Try it by hand', lead: 'Tap two episodes. Together they must last 64 minutes.' },
-		{ id: 'drive-guided', type: 'walk', mode: 'guided', name: 'Let two markers search', puzzle: 'drive', data: TO_WORK, title: 'Let two markers search', lead: '`l` is on the shortest episode, `r` on the longest. Move one at a time until the sum is 64.' },
+		{ id: 'drive-guided', type: 'walk', mode: 'guided', growth: { title: 'Sums checked with 100 episodes', slow: ['every pair', 4950], fast: ['two markers, at most', 99] }, name: 'Let two markers search', puzzle: 'drive', data: TO_WORK, title: 'Let two markers search', lead: '`l` is on the shortest episode, `r` on the longest. Move one at a time until the sum is 64.' },
 		{
-			id: 'drive-why', type: 'ask', name: 'Why is 46 out?', puzzle: 'drive', data: TO_WORK, view: { l: 0, r: 7 }, title: 'Why is 46 out?', stem: '24 + 46 runs over 64. Why can we skip every other pair with 46?',
-			options: [
-				{ text: '46 is the longest episode.', note: 'Say the list also had an 18. Would 46 still be out?' },
-				{ text: '24 is the shortest, and even that is too much with 46.', right: true },
-				{ text: '70 is too far away from 64.', note: 'Say the sum was 65, only 1 over. Could 46 stay in?' },
-				{ text: '`l` and `r` take turns, and `r` goes first.', note: 'Say the next sum runs over again. Which marker would move then?' }
-			],
-			reason: 'Every other partner is longer than 24, so 46 runs over with all of them.',
+			id: 'drive-why', type: 'chance', name: 'Was it fair to drop 43?', puzzle: 'drive', data: TO_WORK, anchor: { name: 'r', at: 7 }, answer: 0, title: 'Was it fair to drop 43?', lead: '`r` left 43 after a single sum. Tap the partner that gives 43 its best chance of 64.',
+			wrong: (d, i) => `${d.list[i]} + 43 is ${d.list[i] + 43}, ${d.list[i] + 43 - d.target} over. Would a shorter partner come closer?`, slip: (d, i) => `Gave 43 the partner ${d.list[i]} as its best chance`,
+			hints: ['43 is already on the road. How much room is left for a partner?', 'Only 21 minutes are left, so the shortest partner comes closest.'],
+			good: 'Yes. 23 was its best chance', because: 'Even that ran over, and every other partner runs over by more. One sum settles 43.',
 			again: {
-				name: 'Once more: why is 19 out?', data: TO_HOME, view: { l: 0, r: 8 }, title: 'Once more: why is 19 out?', stem: '19 + 56 falls short of 76. Why can we skip every other pair with 19?',
-				options: [
-					{ text: '`l` always moves first.', note: 'Say the first sum had run over. Which marker would move then?' },
-					{ text: '75 is only 1 short of 76.', note: 'Say it was 20 short. Would 19 be any better off?' },
-					{ text: '19 is the shortest episode.', note: 'Say the list also had a 57. Would 19 still be out?' },
-					{ text: '56 is the longest, and even that is not enough with 19.', right: true }
-				],
-				reason: 'Every other partner is shorter than 56, so 19 falls short with all of them.'
+				name: 'Was it fair to drop 20?', data: TO_HOME, anchor: { name: 'l', at: 0 }, answer: 8, title: 'Was it fair to drop 20?', lead: '`l` left 20 after a single sum. Tap the partner that gives 20 its best chance of 78.',
+				wrong: (d, i) => `20 + ${d.list[i]} is ${20 + d.list[i]}, ${d.target - 20 - d.list[i]} short. Would a longer partner come closer?`, slip: (d, i) => `Gave 20 the partner ${d.list[i]} as its best chance`,
+				hints: ['20 is already on the road. How much is still missing?', '58 minutes are missing, so the longest partner comes closest.'],
+				good: 'Yes. 48 was its best chance', because: 'Even that fell short, and every other partner falls short by more. One sum settles 20.'
 			}
 		},
-		{ id: 'drive-turn', type: 'walk', mode: 'turn', name: 'The way home: 76 minutes', puzzle: 'drive', data: TO_HOME, title: 'The way home: 76 minutes', lead: 'New episodes, same two markers. This time you do the comparing.' },
-		{ id: 'cabins-story', type: 'story', name: 'Seven people, few cabins', puzzle: 'cabins', data: SEVEN, show: { bare: true }, title: 'Seven people, few cabins', lead: 'A cable car cabin takes one or two people, and 140 kg at most. How few cabins can bring everyone up?', button: 'Continue' },
-		{ id: 'cabins-guided', type: 'walk', mode: 'guided', name: 'Fill the cabins', puzzle: 'cabins', data: SEVEN, title: 'Fill the cabins', lead: '`l` is the lightest person waiting, `r` the heaviest. If both fit, they share. If not, `r` rides alone.' },
+		{ id: 'drive-turn', type: 'walk', mode: 'turn', name: 'The way home: 78 minutes', puzzle: 'drive', data: TO_HOME, title: 'The way home: 78 minutes', lead: 'New episodes, same two markers. This time you do the comparing.' },
+		{ id: 'close-story', type: 'story', name: 'No exact pair today', puzzle: 'closest', data: NO_EXACT, show: { marks: true }, view: { l: 0, r: 7 }, title: 'No exact pair today', lead: '29 is gone, 45 is new, and no two episodes fill the 64 minutes. Get as close as you can without running over.', button: 'Continue' },
+		{ id: 'close-guided', type: 'walk', mode: 'guided', name: 'Keep the best pair', puzzle: 'closest', data: NO_EXACT, title: 'Keep the best pair', lead: 'Too long: move `r`, as before. If it fits, the road keeps the best pair and `l` moves on.' },
 		{
-			id: 'cabins-why', type: 'ask', name: 'Why does 103 ride alone?', puzzle: 'cabins', data: SEVEN, view: { l: 0, r: 6, rides: [] }, title: 'Why does 103 ride alone?', stem: '43 + 103 is over 140. Why not look for another partner for 103?',
+			id: 'close-why', type: 'ask', name: 'It fits. Why go on?', puzzle: 'closest', data: NO_EXACT, view: { l: 0, r: 5 }, title: 'It fits. Why go on?', stem: '23 + 38 leaves 3 silent minutes. What is the safe move?',
 			options: [
-				{ text: 'The heaviest person always rides alone.', note: 'Next, 97 was the heaviest. Did 97 ride alone?' },
-				{ text: '43 is needed for someone else.', note: 'True later on. But if 43 was not needed, would 103 fit with 43?' },
-				{ text: '43 is the lightest, and even 43 is too much.', right: true },
-				{ text: 'Both of them are too heavy to share.', note: '43 shared a cabin right after this. So who is the problem here?' }
+				{ text: 'Stop. 61 fits, and that was the goal.', note: 'The goal is the closest pair. Could another pair leave fewer than 3 silent minutes?' },
+				{ text: 'Move `r`, because 38 is the longer one.', note: 'Then 38 is gone for good. Could a longer partner than 23 still bring it closer?' },
+				{ text: 'Either one. They will meet anyway.', note: 'Each move drops an episode for good. Which of the two can still do better?' },
+				{ text: 'Move `l`. 23 cannot do better now.', right: true }
 			],
-			reason: 'Everyone else weighs more than 43, so nobody fits with 103.',
+			hints: ['One of these two episodes has already met its best partner. Which one?', 'No partner longer than 38 is left. So what is the most that 23 can reach?'],
+			good: 'Right. 38 was the longest partner left', because: 'With any other one, 23 only leaves more silence. 38 can still find a longer partner than 23.',
 			again: {
-				name: 'Once more: why does 95 ride alone?', data: TEN, view: { l: 1, r: 8, rides: [[0, 9]] }, title: 'Once more: why does 95 ride alone?', stem: '42 + 95 is over 135. Why not look for another partner for 95?',
+				name: 'Once more: it fits', data: road([15, 17, 21, 26, 29, 33, 39, 44, 46], 57), view: { l: 0, r: 6 }, title: 'Once more: it fits', stem: '15 + 39 fits. `l` moves on and `r` stays. What is 39 waiting for?',
 				options: [
-					{ text: '42 is the lightest left, and even 42 is too much.', right: true },
-					{ text: 'Two people just shared, so now one rides alone.', note: 'Do the cabins take turns, or does the weight decide?' },
-					{ text: '95 is over the limit.', note: 'The limit is 135. Could 95 ride with nobody else?' },
-					{ text: '137 is close, so 45 may fit instead.', note: '45 weighs more than 42. Is 45 + 95 more or less than 137?' }
+					{ text: 'A partner longer than 15, which could come closer.', right: true },
+					{ text: 'An exact pair. Only that ends the search.', note: 'No two episodes here last exactly 57 minutes. What else is worth finding?' },
+					{ text: 'Nothing. 39 could go just as well as 15.', note: '15 has met its longest partner. Has 39?' },
+					{ text: 'A partner shorter than 15.', note: '54 already fits. Would a shorter one bring it closer to 57?' }
 				],
-				reason: 'Everyone else left weighs more than 42, so nobody fits with 95.'
+				hints: ['54 fits, with 3 silent minutes. What kind of partner would leave fewer?', '17 is next in line. Is 17 + 39 closer to 57 than 54 is?'],
+				good: 'Right. 17 + 39 is 56, and closer', because: 'The marker that can still do better stays. The one that cannot moves on.'
 			}
 		},
-		{ id: 'cabins-solo', type: 'walk', mode: 'solo', name: 'Ten people, on your own', puzzle: 'cabins', data: TEN, title: 'Ten people, on your own', lead: 'These cabins take 135 kg. Use as few as you can.' },
-		{ id: 'code-story', type: 'story', name: 'The drive, in Python', puzzle: 'drive', data: TO_WORK, show: { marksOnly: true }, view: { l: 0, r: 7 }, title: 'The drive, in Python', lead: 'The list is called `minutes`, and Python counts its positions from 0. A marker holds a position, not a length.', names: [['l', 'position 0'], ['minutes[l]', 'the episode there, *24*'], ['r', 'position 7'], ['minutes[r]', 'the episode there, *46*'], ['target', 'the drive, *64*']], button: 'Continue' },
+		{ id: 'close-solo', type: 'walk', mode: 'solo', name: 'The closest pair, alone', puzzle: 'closest', deals: ALONE, slipsAllowed: 1, more: 'Play a new list', title: 'The closest pair, alone', lead: (d) => `The drive takes ${d.target} minutes. Find the closest pair that fits, and skip none that could be closer.` },
+		{ id: 'code-story', type: 'story', name: 'What Python sees', puzzle: 'drive', data: TO_WORK, show: { marksOnly: true }, view: { l: 0, r: 7 }, title: 'What Python sees', lead: 'The list is called `minutes`, and Python counts its positions from 0. A marker holds a position, not a length.', names: [['l', 'position 0'], ['minutes[l]', 'the episode there, *23*'], ['r', 'position 7'], ['minutes[r]', 'the episode there, *43*']], button: 'Continue' },
 		{
-			id: 'code-run', type: 'run', wide: true, name: 'Run it line by line', puzzle: 'drive', data: TO_WORK, title: 'Run it line by line', lead: 'Which line runs next: one that moves a marker, or `return`? The other lines run by themselves.',
+			id: 'code-run', type: 'run', wide: true, name: 'Decide for the loop', puzzle: 'drive', data: TO_WORK, title: 'Decide for the loop', lead: 'Tap the line that acts next. You make three kinds of decision, and Python does the rest.',
 			code: {
 				text: DRIVE_CODE, lines: { r: 5, l: 7, found: 9 }, calc: 3,
-				vars: (s, d) => [['l', s.l], ['r', s.r], ['total', s.stale ?? drive.sum(s, d)], ['target', d.target, true]],
-				itself: 'That line runs by itself. Pick `r -= 1`, `l += 1` or `return`.',
+				vars: (now, from, d) => [['l', now.l], ['r', now.r], ['total', drive.sum(from, d)], ['target', d.target]],
+				others: { 0: 'This line names the function and the two things it needs.', 1: 'That ran once, at the start. It put `l` and `r` on the two ends.', 2: 'Python asks this before every round. `l` is still left of `r`, so the loop goes on.', 3: 'Python adds them up without you. You choose what happens to `l` and `r`.', 4: 'This line only asks. Which line acts on the answer?', 6: 'This line only asks. Which line acts on the answer?', 8: 'This line only sorts the cases. Which line acts?', 10: 'This one waits until `l` and `r` meet. Here they are still apart.' },
 				did: (b, id, s, d) => { const x = drive.sum(b, d); return id === 'r' ? `${x} > ${d.target}, so \`r -= 1\` ran. ${d.list[b.r]} is out.` : `${x} < ${d.target}, so \`l += 1\` ran. ${d.list[b.l]} is out.`; },
-				wrong: (id, s, d) => { const x = drive.sum(s, d); return id === 'found' ? `\`return\` runs only when \`total\` equals \`target\`. ${x} is not ${d.target}.` : id === 'l' ? `\`l += 1\` runs only if \`total < target\`. ${x} < ${d.target} is false.` : `\`r -= 1\` runs only if \`total > target\`. ${x} > ${d.target} is false.`; },
-				hint: (s, d, level) => { const x = drive.sum(s, d); return level === 1 ? 'Compare `total` with `target`.' : x > d.target ? `${x} > ${d.target} is true, so the line under that \`if\` runs.` : x < d.target ? `${x} < ${d.target} is true, so the line under that \`elif\` runs.` : 'Neither test is true, so `else` runs.'; },
-				returns: (s) => `It returns \`(${s.l}, ${s.r})\``, meaning: (s, d) => `Those are positions. The episodes there last ${d.list[s.l]} and ${d.list[s.r]} minutes.`
+				wrong: (id, s, d) => { const x = drive.sum(s, d); return id === 'found' ? `\`return l, r\` runs only when \`total\` equals \`target\`. ${x} is not ${d.target}.` : id === 'l' ? `\`l += 1\` runs only if \`total < target\`. ${x} < ${d.target} is false.` : `\`r -= 1\` runs only if \`total > target\`. ${x} > ${d.target} is false.`; },
+				slip: (id, s, d) => `Ran \`${{ l: 'l += 1', r: 'r -= 1', found: 'return l, r' }[id]}\` when ${drive.when(s, d)}`,
+				hint: (s, d, level) => { const x = drive.sum(s, d); return level === 1 ? 'Compare `total` with `target`. The first test that is true decides.' : x > d.target ? `${x} > ${d.target} is true, so the line under that \`if\` acts.` : x < d.target ? `${x} < ${d.target} is true, so the line under that \`elif\` acts.` : 'Neither test is true, so the line under `else` acts.'; },
+				returns: (s) => `The answer is \`${s.l}, ${s.r}\``, meaning: (s, d) => `Positions ${s.l} and ${s.r} hold ${d.list[s.l]} and ${d.list[s.r]} minutes. Had \`l\` and \`r\` met first, no pair would match, and line 11 would return \`None\`.`
 			}
 		},
 		{
-			id: 'code-fill', type: 'fill', wide: true, name: 'Finish the cabin code', title: 'Finish the cabin code', lead: '`w` holds the weights, lightest first. Put a piece in each gap.',
-			names: [['l', 'position of the lightest person waiting'], ['r', 'position of the heaviest'], ['pair', 'their two weights together'], ['cabins', 'cabins sent so far']],
+			id: 'code-fill', type: 'fill', wide: true, name: 'Now keep the best', title: 'Now keep the best', lead: 'Same loop, no exact pair. Fill both gaps.',
+			names: [['total', 'the two episodes together'], ['target', 'the length of the drive'], ['best', 'the closest total that fits, so far']],
 			fill: {
-				text: CABIN_CODE, pieces: ['pair < limit', 'l < r', 'pair <= limit', 'l <= r', 'pair > limit'],
+				text: CLOSE_CODE, pieces: ['total < target', 'total', 'total > target', 'min(best, total)', 'max(best, total)'],
 				gaps: {
-					loop: {
-						name: 'the `while` line', right: 'l <= r', hint: ['When has everyone left? Think of the last person.', 'One person left means `l` and `r` are equal. The loop must still run.'],
-						wrong: { 'l < r': 'stops when one person is left. Who takes that person up?', 'pair < limit': 'needs `pair`, which has no value yet. What tells you that people are still waiting?', 'pair <= limit': 'needs `pair`, which has no value yet. What tells you that people are still waiting?', 'pair > limit': 'needs `pair`, which has no value yet. What tells you that people are still waiting?' }
+					over: {
+						name: 'the `if` line', right: 'total > target', hint: ['The line under it moves `r`. When does `r` move?', '`r` moves when the pair runs over the drive.'],
+						wrong: { 'total < target': 'moves `r` while the pair still fits. When must `r` move?', total: 'is a number, not a test. When must `r` move?', 'max(best, total)': 'is a number, not a test. When must `r` move?', 'min(best, total)': 'is a number, not a test. When must `r` move?' }
 					},
-					fit: {
-						name: 'the `if` line', right: 'pair <= limit', hint: ['When does the lighter person get in too?', 'Both may ride when `pair` is the limit or less.'],
-						wrong: { 'pair < limit': 'turns away 43 + 97, which is exactly 140. Is that allowed?', 'pair > limit': 'lets two people share only when they are too heavy. Which way round should it be?', 'l < r': 'is true for any two people. What about their weight?', 'l <= r': 'is always true in this loop. What about their weight?' }
+					keep: {
+						name: 'the `best` line', right: 'max(best, total)', hint: ['A new pair fits. When is it better than the one you kept?', 'Keep whichever is longer: the old best or this total.'],
+						wrong: { total: 'forgets a closer pair from earlier. On your list it ends with 62, not 63. What should survive?', 'min(best, total)': 'stays 0, because `best` starts at 0. Which of the two should survive?', 'total < target': 'is only true or false. Which number should `best` hold?', 'total > target': 'is only true or false. Which number should `best` hold?' }
 					}
 				},
-				good: 'It returns 5 for the seven people', because: '`l <= r` still runs for the last person. `pair <= limit` lets two people use the whole 140 kg.'
+				good: 'It returns 63, the closest total', because: 'Over the drive, `r` moves. If it fits, `max(best, total)` keeps the longer one and `l` moves.'
 			}
 		},
 		{
 			id: 'clues', type: 'clues', name: 'Do two markers fit here?', title: 'Do two markers fit here?', lead: 'Tap each detail that says yes.',
 			parts: [
-				{ text: 'A running club', note: 'Who is asking does not change the method.' }, ' ', { text: 'with 40 members', note: '40 counts people, not kilometres. No sum needs it.' }, ' ', { text: 'lists its routes', note: 'Any problem can have a list. What is special about this one?' }, ' ',
-				{ text: 'from shortest to longest', clue: true, ask: 'What does that order tell you when a marker moves?', note: 'In order, so you know which way each move changes the sum.' }, '. ', { text: 'For Sunday', note: 'The day does not change any sum.' }, ' it wants ',
-				{ text: 'two different routes', clue: true, ask: 'How many markers would that need?', note: 'A pair, so one marker for each route.' }, ' that ', { text: 'add up to exactly 42 km', clue: true, ask: 'What would you compare each sum with?', note: 'A target, so every sum is over, short or right.' }, '. ',
-				{ text: 'Checking every pair would take all day', clue: true, ask: 'What must each look do, then?', note: 'Too slow, so each look has to rule something out.' }, '.'
+				{ text: 'The kitchen wall', note: 'Which room it is changes nothing.' }, ' is 240 cm wide. ',
+				{ text: 'Two boards side by side', clue: true, ask: 'How many markers would that need?', note: 'Two at a time, so one marker for each.' }, ' should ',
+				{ text: 'cover as much of it as they can', clue: true, ask: 'Would you stop at the first pair that fits?', note: 'As close as possible, so a pair that fits is not the end.' }, ' but ',
+				{ text: 'not stick out past the end', clue: true, ask: 'What would you compare each pair with?', note: 'A limit, so every pair either fits or runs over.' }, '. ',
+				{ text: 'All boards are 2 cm thick', note: 'The thickness is in no sum. Which size is?' }, ', and the workshop list goes ',
+				{ text: 'from narrow to wide', clue: true, ask: 'What does that order tell you when a marker moves?', note: 'In order, so you know which way each move changes the width.' }, '. ', { text: 'Most of them are painted white', note: 'The colour is in no sum.' }, '.'
 			],
-			good: 'Two markers fit', because: 'Start with the shortest and the longest route. A sum under 42 rules out the shortest, a sum over 42 the longest. One pass is enough.'
+			good: 'Two markers fit', because: 'Start with the narrowest and the widest board. Too wide: move `r`. It fits: keep the best and move `l`.'
 		},
-		{
-			id: 'card', type: 'card', name: 'Pattern card', card: {
-				title: 'Two pointers', rule: 'Start at both ends of a sorted list. Every look rules out one end for good.',
-				picture: () => make(`<div class="pict" aria-hidden="true" style="--n:8"><div class="cells">${['off', '', '', '', '', '', 'off', 'off'].map((x, i) => `<div class="slab ${i === 1 ? tone('l') : i === 5 ? tone('r') : x}"></div>`).join('')}</div><div class="rail">${mark('l', 1)}${mark('r', 5)}</div></div>`),
-				tables: [
-					{ title: 'Two values that reach a target', rows: [['The sum is too small', 'Move `l`'], ['The sum is too big', 'Move `r`']] },
-					{ title: 'Two values that share a limit', rows: [['Both fit', 'Move `l` and `r`'], ['Too much together', 'Move `r`']] }
-				],
-				signs: ['The list is sorted, or you may sort it', 'You need two values from it', 'Their sum has a target or a limit', 'Trying every pair is too slow'],
-				example: { title: 'Which two make 27?', list: '3  8  12  19  25', rows: [['3 + 25 = 28', '1 over, so 25 is out'], ['3 + 19 = 22', '5 short, so 3 is out'], ['8 + 19 = 27', 'found in three looks']] },
-				always: 'What lies outside `l` and `r` is settled. No pair that you skipped can be the answer.',
-				code: DRIVE_CODE,
-				cost: [['O(n) time', 'Each look drops a value, so n values need at most n - 1 looks.'], ['O(1) memory', 'Two positions and a sum, however long the list is.']],
-				not: 'In a list that is not sorted, the sum does not tell you which marker to move. Sort it first, or use a hash map.'
-			}
-		},
-		{ id: 'done', type: 'done', name: 'The end', title: 'That was two pointers', practised: ['Move the marker that can fix the sum', 'Share a cabin only when both fit', 'Follow and finish the loop in Python', 'Tell when two markers fit a problem'] }
+		{ id: 'card', type: 'card', name: 'Your pattern card' },
+		{ id: 'done', type: 'done', name: 'The end', title: 'Two pointers, and you moved both', lead: 'You found it by hand, by rule and in Python.' }
 	]
 };
 
