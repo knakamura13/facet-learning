@@ -20,8 +20,8 @@ import { VERSION_QUERY } from '#lib/pwa/protocol.ts';
  *   to /api are never touched: answers are saved on the device first and the
  *   sync engine retries them online.
  * - A new version takes over at once (skipWaiting and claim). An open page asks
- *   the worker that took over for its build and reloads when it is not its own
- *   (`src/lib/pwa/register.ts`).
+ *   the worker that took over for its build and reloads when it is not its own,
+ *   or once the learner leaves it if it is an exam (`src/lib/pwa/register.ts`).
  */
 
 const sw = self as unknown as ServiceWorkerGlobalScope;

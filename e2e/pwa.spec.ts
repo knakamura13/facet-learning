@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
+import { addDays, localDay } from '../src/lib/domain/days.ts';
 import { deck, firstWrongId } from './helpers';
 import { answerRight, current, decks, next, onScreen, optionLabel, pick, playThrough, primary } from './learn-helpers';
 import { appProxy } from './proxy.ts';
@@ -162,5 +164,47 @@ test.describe('behind a server that changes', () => {
 		server.takeDown();
 		await page.reload();
 		await expect(homeTree(page)).toBeVisible();
+	});
+
+	proxied('a deploy during an exam leaves the sitting alone, and the new build loads on leaving it', async ({ page, server }) => {
+		const curriculum = loadCurriculum('content/curriculum', 'content/decks');
+		const path = curriculum.branches.flatMap((branch) => branch.paths).find((one) => one.id === 'arrays-and-strings')!;
+		const day = addDays(localDay(new Date()), -5);
+		const mastered = curriculum.drills
+			.filter((drill) => drill.pathId === path.id && (drill.disposition === 'keep' || drill.disposition === 'rewrite'))
+			.map((drill) => ({
+				id: `seed-${drill.questionId}`,
+				at: `${day}T12:00:00.000Z`,
+				day,
+				deckId: drill.deckId,
+				questionId: drill.questionId,
+				pickedId: 'seeded',
+				correct: true
+			}));
+		await seed(page, mastered);
+		const exam = `${server.url}/exam/${path.checkpoints[0]!.id}`;
+		await page.goto(exam);
+		await waitForOfflineReady(page, '/');
+		const questions = decks.flatMap((candidate) => candidate.questions);
+		await answerRight(page, await onScreen(page, questions));
+
+		let loads = 0;
+		page.on('load', () => loads++);
+		const cache = server.deploy();
+		// Returning to the tab checks for a new worker. It installs, takes over and deletes the old cache.
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		await expect.poll(() => page.evaluate(() => caches.keys()), { timeout: 30_000 }).toEqual([cache]);
+		// Long enough for a reload to have started.
+		await page.waitForTimeout(1000);
+		expect(loads).toBe(0);
+		await expect(page).toHaveURL(exam);
+		await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toHaveAttribute('aria-valuenow', '1');
+		await answerRight(page, await onScreen(page, questions));
+
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		await page.getByRole('dialog', { name: 'Quit this exam?' }).getByRole('button', { name: 'Quit', exact: true }).click();
+		await expect(homeTree(page)).toBeVisible();
+		await expect(page).toHaveURL(`${server.url}/`);
+		expect(loads).toBe(1);
 	});
 });
