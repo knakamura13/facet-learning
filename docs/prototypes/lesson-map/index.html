@@ -1311,10 +1311,10 @@ function showEnd() {
 		slips.length
 			? h('section', { class: 'slip', 'aria-label': 'The idea that slipped' }, h('h2', {}, names[0]), h('p', { class: 'soft', html: rich(slips[0].did) }), names.length > 1 && h('p', { class: 'soft' }, `Also: ${names.slice(1).map(Core.lower).join(', ')}.`))
 			: '',
-		h('div', { class: 'stats' }, h('div', {}, h('b', {}, `${latest.length - missed.length} of ${latest.length}`), h('span', {}, 'right first try')), h('div', {}, h('b', {}, String(missed.length)), h('span', {}, 'fixed after a question'))),
+		h('div', { class: 'stats', id: 'end-stats' }, h('div', {}, h('b', {}, `${latest.length - missed.length} of ${latest.length}`), h('span', {}, 'right first try')), h('div', {}, h('b', {}, String(missed.length)), h('span', {}, 'fixed after a question'))),
 		h('section', { class: 'next go', 'aria-labelledby': 'end-next' },
 			h('p', { class: 'eyebrow' }, 'Next step'), h('h2', { id: 'end-next' }, copy.title), h('p', { id: 'end-why', class: 'soft', html: rich(copy.reason) }),
-			copy.action && h('button', { id: 'end-go', class: 'primary', title: 'Start the next step', 'aria-describedby': 'end-title end-next end-why', onclick: () => begin(next) }, copy.action),
+			copy.action && h('button', { id: 'end-go', class: 'primary', title: 'Start the next step', 'aria-describedby': 'end-title end-stats end-next end-why', onclick: () => begin(next) }, copy.action),
 			h('button', { class: 'quiet', id: 'to-map', title: 'Go back to the map', onclick: () => { tap('moveOn'); showMap(); } }, 'See what changed on the map'))
 	);
 	show('end');
