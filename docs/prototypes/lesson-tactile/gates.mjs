@@ -655,6 +655,7 @@ async function turning() {
 async function reading() {
 	const page = await start({ ...PHONE, reducedMotion: 'reduce' });
 	const scan = async (where) => {
+		await page.waitForFunction(() => document.getAnimations().every((one) => one.playState !== 'running'));
 		const { violations } = await new AxeBuilder({ page }).analyze();
 		check('G6', `axe finds nothing on ${where}`, violations.length === 0, JSON.stringify(violations.map((one) => [one.id, one.nodes.map((node) => node.html.slice(0, 120))])));
 	};

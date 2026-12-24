@@ -226,7 +226,7 @@ for path in paths:
     ok(path['right'] == ('move-r' if over else 'move-l') and move != path['right'], f'{nums} at {l}, {r}: {move} is wrong')
     seen.add((board['id'], l, r, move))
     low, high = nums[l], nums[r]
-    ruled_out, still_open = (high, low) if over else (low, high)
+    ruled_out = high if over else low
     ok(ruled_out not in pairs(nums, target)[0], f'{ruled_out} is in no pair')
     if move in ('move-l', 'move-r'):
         after = nums[l + 1] + high if move == 'move-l' else low + nums[r - 1]
@@ -244,7 +244,8 @@ for path in paths:
         only_right(q, f'Yes, {one} + {two} is {t}')
         lands = l + 1 < r - 1 and nums[l + 1] + nums[r - 1] == target
         ok(lands == (len(q['explain']) == 2), f'{nums} at {l}, {r}: the page says so when both in lands on the pair by luck')
-        ok(not lands or f'the {still_open} was never ruled out' in q['explain'][1], 'and names the value that was never ruled out')
+        ok(all(str(n) not in re.findall(r'\d+', q['explain'][-1]) for n in (low, high, target)) or not lands, 'without naming the value to keep or the pair')
+        ok(f'no pair makes {t}' in q['explain'][0], q['explain'][0])
         ok(f'{low} and {high}' in q['fact'], 'dropped values')
     else:
         small = data['small']['stop-over' if over else 'stop-under']

@@ -461,8 +461,8 @@ function pointerQuestion(board, l, r, move) {
 				option('too-far', `No, the ${kept} is too ${over ? 'small' : 'large'} to reach ${small.target}`)
 			],
 			explain: [
-				`That sum rules out only the ${lost}. Both in drops the ${kept} too, and then no pair is left.`,
-				...(lucky ? [`On your list it lands on ${board.target}, but the ${board.list[over ? l : r]} was never ruled out.`] : [])
+				`That sum rules out only the ${lost}. Moving both ends in drops the ${kept} too, and then no pair makes ${small.target}.`,
+				...(lucky ? ['On your list too, one of the two was never ruled out, whatever the new sum is.'] : [])
 			]
 		};
 	}
@@ -499,7 +499,7 @@ function whyQuestion(board) {
 			option('extreme', `It is the ${extreme} value in the list, and the ${extreme} value always goes first`),
 			option('later', 'The scan can come back to it later if it needs to')
 		],
-		explain: [`One sum with its best partner settles every pair that uses the ${gone}.`],
+		explain: [`The ${gone} ${over ? 'overshot even with the smallest' : 'fell short even with the largest'} partner left, so no pair that makes ${board.target} can use it.`],
 		followUps: {
 			extreme: {
 				stem: `Same list, target ${otherTarget}. The first sum is ${sum}. Is it safe to drop the ${gone} now?`,
@@ -539,7 +539,7 @@ function windowQuestion(board, left) {
 				option('close', left === board.right ? `\`${dropped}\` is the letter next to \`${last}\`` : `\`${dropped}\` is close to \`${last}\``),
 				option('two', 'A window needs at least 2 letters')
 			],
-			explain: ['The loop stops as soon as the window fits. Every drop after that only makes the window shorter.']
+			explain: ['The loop stops at the first window that fits. Every drop after that only makes the window shorter.']
 		};
 	}
 	const gone = board.letters[left - 1];
@@ -601,7 +601,7 @@ const IDEAS = {
 	direction: { kind: 'pointers', name: 'Which way each move pushes the sum', rule: 'Moving `l` right never lowers the sum. Moving `r` left never raises it.' },
 	'one-end': { kind: 'pointers', name: 'One miss rules out one value', rule: 'The other value in the sum may still have a partner, so it stays.' },
 	'whole-list': { kind: 'pointers', name: 'One miss does not settle the list', rule: 'A sum that misses rules out the pairs of one value. The rest are still open.' },
-	why: { kind: 'pointers', name: 'Why a dropped value is safe to skip', rule: 'It missed with its best partner left, so every other partner misses too.' },
+	why: { kind: 'pointers', name: 'Why a dropped value is safe to skip', rule: 'A sum that falls short with the largest partner left, or overshoots with the smallest, rules the value out.' },
 	while: { kind: 'window', name: 'A while loop tests again after every drop', rule: 'It ends only when its test is false, however many drops that takes.' },
 	'last-letter': { kind: 'window', name: 'When a type leaves the window', rule: 'A type leaves only when its last letter does.' },
 	'first-fit': { kind: 'window', name: 'Where the loop stops', rule: 'It stops at the first window that fits the limit, and drops nothing more.' }
@@ -978,8 +978,10 @@ function missed(move, miss, from, to) {
 		const next = name ? sumAt(board, to.l, to.r) : null;
 		const tried = name ? to[name] : undefined;
 		// The sum lands where the move sent it, then the move is taken back. The cell it reached stays marked.
-		if (name) play([0, () => paint({ ...to, sum: next, bad, far: true })], [1100, () => paint({ ...back, tried })]);
-		else paint(back);
+		if (name) {
+			paint({ ...to, sum: next, bad, far: true });
+			play([1100, () => paint({ ...back, tried })]);
+		} else paint(back);
 		if (again) refocus(name ? ui[name] : move === 'move-both' ? ui.both : $('no-pair'));
 	})]);
 }
