@@ -2,17 +2,19 @@
 	A code snippet (lesson Round 2, Code C): Void inset, Twilight border, line numbers in Mist, code
 	in Frost, keywords Starlight and SemiBold, no syntax colors. (Code C had Haze numbers and Mist code;
 	Haze fails WCAG AA for text, so both moved up a step on 2026-11-23, keeping the hierarchy.) Long lines scroll sideways instead of
-	wrapping. `current` (1-based) bands the running line in Dusk with a branch-color left edge
+	wrapping, and a fade over the edge shows where a line goes on. `current` (1-based) bands the running line in Dusk with a branch-color left edge
 	(step-trace).
 -->
 <script lang="ts">
 	import { codeLines } from './codeLines';
+	import EdgeFade from './EdgeFade.svelte';
 
 	let { code, current, label = 'Code' }: { code: string; current?: number; label?: string } = $props();
 
 	const lines = $derived(codeLines(code));
 </script>
 
+<EdgeFade over="var(--color-surface-inset)" inset="1px">
 <!-- Focusable so the snippet can be scrolled sideways from the keyboard. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <pre class="code" tabindex="0" aria-label={label}><code
@@ -22,6 +24,7 @@
 				></span
 			>{/each}</code
 	></pre>
+</EdgeFade>
 
 <style>
 	.code {

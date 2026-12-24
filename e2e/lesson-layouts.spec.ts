@@ -253,6 +253,37 @@ test.describe('320 wide', () => {
 test.describe('phone 390x844', () => {
 	test.use({ viewport: { width: 390, height: 844 } });
 
+	/** Which edges of the scroller around `content` show that it goes on. */
+	const fades = (scroller: Locator) =>
+		scroller.locator('..').evaluate((wrap) => ({
+			before: getComputedStyle(wrap.querySelector('.fade.before')!).opacity,
+			after: getComputedStyle(wrap.querySelector('.fade.after')!).opacity
+		}));
+
+	test('code wider than the screen fades at the edge it goes on past, until the end of its scroll', async ({ page }) => {
+		await reach(page, 'arrays-and-strings-checkpoint', 'checkpoint-reverse-range');
+		const code = ask(page).getByLabel('Code');
+		expect(await code.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeGreaterThan(40);
+		await expect.poll(() => fades(code)).toEqual({ before: '0', after: '1' });
+		await code.evaluate((node) => node.scrollTo({ left: 40 }));
+		await expect.poll(() => fades(code)).toEqual({ before: '1', after: '1' });
+		await code.evaluate((node) => node.scrollTo({ left: node.scrollWidth }));
+		await expect.poll(() => fades(code)).toEqual({ before: '1', after: '0' });
+	});
+
+	test('a strip whose pointers start off screen shows that it goes on, and one that fits shows nothing', async ({ page }) => {
+		test.slow();
+		await reach(page, 'one-dimensional-tables-review', 'word-break-drag-review');
+		const strip = page.locator('main .scroller');
+		await expect.poll(() => fades(strip)).toEqual({ before: '0', after: '1' });
+		// Focusing a pointer brings it out from under the fade.
+		await page.locator('[data-pointer]').first().focus();
+		await expect.poll(() => fades(strip)).toMatchObject({ before: '1' });
+		await reach(page, 'boundary-search', 'all-equal-trace');
+		await expect.poll(() => strip.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+		await expect.poll(() => fades(strip)).toEqual({ before: '0', after: '0' });
+	});
+
 	// Check stays pinned over the bottom of the screen, and the browser's focus scrolling does not count
 	// it, so a pointer tab reached by Tab sat hidden under it (WCAG 2.4.11 Focus Not Obscured).
 	test('a pointer tab reached by Tab is in sight above the footer', async ({ page, browserName }) => {
