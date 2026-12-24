@@ -348,9 +348,9 @@ These examples show how a pattern behaves on its own topic. The prototypes thems
 | --- | --- | --- |
 | It overshot with the smallest partner left, so every other partner overshoots too | Yes | |
 | It is the largest value in the list | No | "Same list, target 18. The first sum is 12. Is it safe to drop the 11 now?" (No: `7 + 11` is 18) |
-| The scan can come back to it later | No | "The pointers only move inward. After `r` leaves index 4, can the scan read index 4 again?" (No, so a value must be ruled out for good) |
+| The scan can come back to it later | No | "Suppose a pair did need the 11. After `r` leaves index 4, what would the scan do?" (Miss that pair, because no move brings `r` back) |
 
-**When the first move is wrong.** On this list, a wrong first move still finds the pair. So the board does not play on. The marker moves, the new sum shows as `?`, and the question opens.
+**When the first move is wrong.** On this list, a wrong first move still finds the pair. So the board does not play on. The marker moves, the new sum shows as `?`, and the question opens. "No pair" moves nothing, so its question opens at once.
 
 | First move | The belief behind it | Follow-up (deck) |
 | --- | --- | --- |
@@ -372,11 +372,11 @@ The sum appears after the learner answers. Then the board returns to the state b
 **Rebuilt.** The string becomes `ababcbcb`, with the letters after index 4 dimmed as "not read yet". The state at index 4 is the same as today. The longer string lets the last mistake show a cost.
 
 1. The board shows the window `a b a b c` shaded, and a small count table: `a 2`, `b 2`, `c 1`.
-2. Two buttons: "Drop the left letter" and "Stop here".
+2. Two buttons: "Drop the left letter" and "Stop here". Of the code, only the `while` line is shown, because the lines under it give an answer away.
 3. Each drop moves `left` one cell and updates the table. After three drops the window is `b, c`, and the `a` row disappears.
 4. The learner presses "Stop here" when they believe the window is valid.
 
-**When the learner stops in the wrong place.** The app does not say "wrong" first. It runs the loop test on the board as the learner left it, and the line `len(counts) > 2` lights up as true. Then the question opens.
+**When the learner stops in the wrong place.** The app does not say "wrong" first. It runs the loop test on the board as the learner left it. At `left = 1` or `left = 2`, the line `len(counts) > 2` lights up as true, and the question opens. At `left = 4` the test is false, and the board plays on first, as described under the table.
 
 | Learner stops at | The belief behind it | Question | Right answer | Wrong answers |
 | --- | --- | --- | --- | --- |
@@ -400,7 +400,7 @@ A new input then checks the repair: `s = "abaac"`, with `right` on index 4. The 
 **Rebuilt.**
 
 1. Three things stay in view: the loop, the array, and the stack drawn as a column. The stack holds indices 0, 1 and 3, with their values 5, 3 and 2 beside them. An output row sits under the array.
-2. The 6 at index 4 arrives above the stack. The prompt is: "Tap the block that runs next."
+2. The 6 at index 4 arrives above the stack. The prompt is: "What does the loop do now? Choose a block."
 3. Two blocks in the code can be tapped:
    - **Pop and record:** `j = stack.pop()` and `out[j] = x`
    - **Push:** `stack.append(i)`
@@ -410,13 +410,13 @@ A new input then checks the repair: `s = "abaac"`, with `right` on index 4. The 
 
 The learner produces the number of pops by choosing when to stop. They do not pick it from a list.
 
-**When the learner taps "Push" after one pop.** The belief is that a `while` tests once for each arrival. The board carries out the push, so index 4 lands on top of indices 0 and 1. No later value is larger than 6, so `out[0]` and `out[1]` would stay at -1 to the end. The question opens: "One pop has run, and the 6 is still waiting. What does the `while` line do next?"
+**When the learner taps "Push" after one pop.** The belief is that a `while` tests once for each arrival. The board carries out the push, so index 4 lands on top of indices 0 and 1. No later value is larger than 6, so `out[0]` and `out[1]` would stay at -1 to the end. The question opens: "What must the `while` line find before the push may run?" It also works if the learner pushes before any pop, or after two.
 
 | Answer | Right? |
 | --- | --- |
-| It tests the new top against the 6 | Yes |
-| Nothing, it tests once for each arrival | No |
-| It tests the bottom of the stack against the 6 | No |
+| An empty stack, or a top that is not smaller than the 6 | Yes |
+| One pop, whatever is on top now | No |
+| A bottom value that is larger than the 6 | No |
 
 Then the board goes back to the moment before the push.
 
@@ -431,7 +431,7 @@ Then the board goes back to the moment before the push.
 
 **Today.** A worked example opens above the question as text. The learner then picks "Indices 0 to 2" from four options. The next card moves to another idea.
 
-**Rebuilt as three short boards that share one layout.** Every cell is blank until the search reads it (P8). With all the values in view, the learner could find the target by eye.
+**Rebuilt as three short boards that share one layout.** The names below are for this study. "Guided" and "Your turn" are also Beatcode's labels, so use other words on screen. Every cell is blank until the search reads it (P8). With all the values in view, the learner could find the target by eye.
 
 | Board | Input | What the app does | What the learner does |
 | --- | --- | --- | --- |
@@ -454,19 +454,19 @@ Board 2 changes the side that survives, so copying board 1 fails. Board 3 remove
 
 **Today.** One question asks what a heap of size 10 saves. Its four options mix three ideas: how much of the log is read, what order a heap keeps, and what each step costs. A wrong pick opens the right follow-up, but the learner never uses the heap.
 
-**Rebuilt as three stages on one small case.** The readings are `[5, 9, 6, 2, 8]`. The task states its limit: "Find the 2 largest. You can store only 2 readings at a time."
+**Rebuilt as three stages.** Stages 1 and 2 use one small case, `[5, 9, 6, 2, 8]`. The task states its limit: "Find the 2 largest. You can store only 2 readings at a time." Stage 3 opens with: "Now the full log: 10 million readings, keep 10."
 
 | Stage | Question | Right answer | Wrong answers, and what each one leads to |
 | --- | --- | --- | --- |
-| 1. Plan | How will you keep the 2 largest? | Hold 2, and compare each new reading with the smaller one | "Stop once 2 are held" leads to the deck's question: "The log ends with its largest reading. When does a top-10 heap first see it?" "Sort all the readings" leads to: "How many readings must be stored before the sort can start?" |
+| 1. Plan | How will you keep the 2 largest? | Hold 2, and compare each new reading with the smaller one | "Stop once 2 are held" leads to: "Suppose the largest reading comes last. When does a heap of 2 first see it?" "Sort all the readings" leads to: "How many readings must be stored before the sort can start?" |
 | 2. Code | Which test decides whether the 6 gets in? | `if x > heap[0]` | `if x > heap[-1]` and `if x < heap[0]`, described below |
-| 3. Cost | What sets the cost of one replace? | The 10 readings the heap holds | "The 10 million readings in the log" leads to the deck's question: "Each push or replace costs O(log m) on a heap of m values. What is m here?" "The size of the reading" leads to: "Two readings, 7 and 7,000, both get in. Which one takes more steps?" |
+| 3. Cost | What sets the cost of one replace? | The 10 readings the heap holds | "The 10 million readings in the log" leads to the deck's question: "Each push or replace costs O(log m) on a heap of m values. What is m here?" "The size of the reading" leads to: "Every reading is multiplied by 1,000. What happens to the number of steps in each replace?" (Nothing, because every comparison comes out the same) |
 
 1. After stage 1, the chosen plan folds to one line and stays at the top.
 2. After stage 2, the chosen test runs on the small case. The right test lets in 6 and then 8, and ends with 8 and 9.
 3. After stage 3, the end card shows the three decisions together, with the numbers for the full log.
 
-**When the learner picks `heap[-1]`.** The belief is that a heap is a sorted list. The code runs as chosen: the 6 and the 8 are both turned away, and the run ends with 5 and 9. The question is: "A min-heap holds some readings that you cannot see. Which position is certain to hold the smallest?" The right answer is `heap[0]`. The wrong answers are `heap[-1]` and "Either, it depends on the order they arrived".
+**When the learner picks `heap[-1]`.** The belief is that the last slot holds the smallest reading kept. The code runs as chosen: the 6 and the 8 are both turned away, and the run ends with 5 and 9. The question is: "A min-heap holds some readings that you cannot see. Which position is certain to hold the smallest?" The right answer is `heap[0]`. The wrong answers are `heap[-1]` and "Either, it depends on the order they arrived".
 
 **When the learner picks `x < heap[0]`.** The run turns away the 6, lets in the 2, and ends with 2 and 9. The question is: "Of 5, 9, 6 and 2, which reading belongs beside the 9?" The right answer is 6.
 
@@ -525,8 +525,16 @@ Score what a learner does and says on screen. Score only what is built.
 ### Keep the comparison fair
 
 - Every prototype teaches the same skill: move two pointers inward on a sorted list to find a pair that adds up to a target.
-- Every prototype starts from the wrong answers and follow-ups in `content/decks/pointer-scans.yaml` for `too-large-sum`. New wording is allowed where the interaction needs it.
-- Each prototype has its own lists. The order of the moves differs between prototypes, and between the lists of one prototype. A learner cannot repeat a remembered sequence.
+- Every prototype starts from the wrong answers and follow-ups in `content/decks/pointer-scans.yaml` for `too-large-sum`. They cover a sum that is too large. The table below covers a sum that is too small, which every main board also reaches. New wording is allowed where the interaction needs it.
+- Each prototype has its own lists. Within one prototype, no order of moves repeats. Across prototypes, each next-day order matches an earlier board, so always ask for the reason behind each move.
+
+**Questions for a wrong move when the sum is too small**
+
+| Wrong move | Question | Right answer |
+| --- | --- | --- |
+| `r` in | "`nums` is sorted. When `r` moves left, what happens to `nums[l] + nums[r]`?" | It stays the same or goes down |
+| Both in | "On `[1, 4, 9, 11]` with target 15, the first sum is 12. Can the 11 still be part of a pair?" | Yes, `4 + 11` is 15 |
+| No pair | "The first sum is below the target. Which pairs does that rule out?" | Only the pairs that use the value at `l` |
 
 In these tables, `l+` means that `l` moves in and `r-` means that `r` moves in. Every list has 6 values, one pair and 4 sums.
 
@@ -554,12 +562,21 @@ In these tables, `l+` means that `l` moves in and `r-` means that `r` moves in. 
 | Quick and tactile | `[7, 12, 14, 15, 17, 27]` | 27 | 34, 24, 29, 27 | `r-`, `l+`, `r-` | 1 and 3 |
 | Mastery map | `[5, 12, 14, 17, 22, 28]` | 36 | 33, 40, 34, 36 | `l+`, `r-`, `l+` | 2 and 4 |
 
+**Spare lists**, for a guided board or a second miss. Never use a transfer or next-day list for this.
+
+| List | Target | Sums, in order | Moves |
+| --- | --- | --- | --- |
+| `[14, 15, 17, 20, 22, 23]` | 35 | 37, 36, 34, 35 | `r-`, `r-`, `l+` |
+| `[6, 11, 16, 25, 27, 28]` | 36 | 34, 39, 38, 36 | `l+`, `r-`, `r-` |
+| `[3, 6, 13, 18, 25, 29]` | 38 | 32, 35, 42, 38 | `l+`, `l+`, `r-` |
+
 ### What one board logs
 
 - One board is one question and writes one attempt. The prototype keeps its log in memory.
 - The attempt is right only if every move was right first time, and no hint named the move.
 - The first wrong move is the one that is logged. Every wrong move still opens a question.
-- After a miss, the same board returns. A second miss on that board goes back one level, on a new input.
+- After a miss, the same board returns. A second miss on that board goes back one level, on a spare list. In a prototype without levels, it opens a guided board.
+- A wrong move can land on the pair. On the guided and map boards, moving both pointers in at the second sum does that. Do not mark a match. After the question, say that the skipped value was never ruled out, then return the board.
 
 ### Gates: pass or fail
 
