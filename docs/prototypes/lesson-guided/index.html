@@ -652,7 +652,12 @@ function nextStage(focus = true) {
   setHint(0);
   swapped();
   window.scrollTo(0, 0);
-  if (focus) $('goal').focus({ preventScroll: true });
+  if (focus) greet();
+}
+/** A new step starts at its goal, and a screen reader also hears the starting board. */
+function greet() {
+  $('goal').focus({ preventScroll: true });
+  say(`${$('sub').textContent} ${$('board-text').textContent}${stage.view === 'why' ? '' : ` The sum is ${sum()}.`}`);
 }
 function drawSegments() {
   const main = LESSON.includes(stage);
@@ -797,6 +802,7 @@ function playMove(move) {
     return openQuestion(question, { reveal: () => drawTiles({ shown }), back: rewind, backLabel: 'Take that move again' });
   }
   answer(move, true);
+  swapped();
   record.push({ l, r, sum: sum() });
   const out = move === 'move-l' ? stage.list[l] : stage.list[r];
   [l, r] = stepped(move, l, r);
@@ -903,6 +909,7 @@ function playBlock(pick) {
     return openQuestion(question, { back: rewind, backLabel: 'Take that pass again' });
   }
   answer(pick, true);
+  swapped();
   misses = 0;
   const { target } = stage;
   if (pick === 'return-pair') {
@@ -1035,7 +1042,7 @@ function openWhy(focus) {
   setHint(0);
   if (misses > 1) setHint(1);
   swapped();
-  if (focus) { window.scrollTo(0, 0); $('goal').focus({ preventScroll: true }); }
+  if (focus) { window.scrollTo(0, 0); greet(); }
 }
 
 /* ---------- hints: where to look, then the move ---------- */
@@ -1162,7 +1169,7 @@ document.addEventListener('keydown', (event) => {
   choices[Math.max(0, Math.min(choices.length - 1, next))]?.focus();
 });
 
-$('restart').addEventListener('click', () => { log.length = 0; start(LESSON); $('goal').focus({ preventScroll: true }); });
+$('restart').addEventListener('click', () => { log.length = 0; start(LESSON); greet(); });
 
 /* Keep a focused control clear of the board when the page scrolls under it. */
 new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = matchMedia('(min-width: 700px)').matches ? '0px' : `${$('read').offsetHeight - 104}px`; }).observe($('read'));
