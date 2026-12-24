@@ -251,6 +251,26 @@
 		if (!first) void tick().then(() => (sameQuestion ? stepAsk : heading)?.focus({ preventScroll: !sameQuestion && landscape() }));
 	});
 
+	// The screen can change under a finger: Continue comes up where Check was, and the next step's
+	// answers where Next step was. The second tap of a double tap would press what arrived, so for a
+	// moment after each change the controls take no pointer. The keyboard is never held up.
+	const DOUBLE_TAP_MS = 400;
+	let settling = $state(false);
+	// Derived, so a pick, which changes the lesson but not the screen, never starts the pause.
+	const screenKey = $derived(`${lesson.stepKey}:${Boolean(view?.verdict)}`);
+	let opening = true;
+	$effect(() => {
+		void screenKey;
+		if (opening) return void (opening = false);
+		settling = true;
+		const timer = setTimeout(() => (settling = false), DOUBLE_TAP_MS);
+		return () => clearTimeout(timer);
+	});
+	/** That second tap lands beside the control, which must not take the focus from Continue. */
+	function holdFocus(event: MouseEvent) {
+		if (settling) event.preventDefault();
+	}
+
 	// Sound and haptics, as the settings ask, once per checked answer, whichever way it was answered.
 	let heard = '';
 	$effect(() => {
@@ -267,8 +287,11 @@
 	// shortcuts, so settings can switch them off (WCAG 2.1.4). After Check, focus is on Continue.
 	function onkeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-		if (!view || view.verdict || quitOpen || exampleOpen) return;
 		const target = event.target instanceof HTMLElement ? event.target : null;
+		// Enter held down repeats, and Continue takes focus as it appears: one long press would check the
+		// answer and skip its feedback.
+		if (event.repeat && event.key === 'Enter' && target?.closest('button')) return event.preventDefault();
+		if (!view || view.verdict || quitOpen || exampleOpen) return;
 		// Keys typed in the menu or in a dialog's field are not the lesson's shortcuts.
 		if (target?.closest('[role="menu"], dialog, textarea')) return;
 		if (shortcuts.enabled && /^[1-9]$/.test(event.key)) {
@@ -293,9 +316,9 @@
 
 </script>
 
-<svelte:window {onkeydown} onpagehide={() => lesson.leave()} />
+<svelte:window {onkeydown} onpagehide={() => lesson.leave()} onmousedown={holdFocus} />
 
-<div class="lesson" class:playing={view}>
+<div class="lesson" class:playing={view} class:settling>
 	{#if view}
 		<div class="top" class:noticed={noticeOpen()} bind:offsetHeight={topHeight}>
 			<div class="column">
@@ -471,6 +494,11 @@
 		background: var(--color-surface-page);
 		color: var(--color-text-primary);
 		font-family: var(--font-sans);
+	}
+
+	/* The controls only: a finger can still scroll the page or a column. */
+	.settling :global(:is(a, button, input, label, summary)) {
+		pointer-events: none;
 	}
 
 	.column {

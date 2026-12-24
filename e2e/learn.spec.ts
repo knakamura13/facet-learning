@@ -23,6 +23,7 @@ import {
 	panel,
 	pick,
 	placePointer,
+	pointersTaken,
 	questions,
 	reach,
 	primary,
@@ -743,6 +744,7 @@ test.describe('motion (lesson Round 7)', () => {
 			// The branch node travels furthest between the curve and the flat row.
 			const nodeY = () => page.evaluate(() => document.querySelector('circle.hollow')!.getBoundingClientRect().y);
 			if (full) {
+				await pointersTaken(page);
 				const before = await nodeY();
 				const box = (await handle.boundingBox())!;
 				await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -805,6 +807,7 @@ test.describe('drag the pointers', () => {
 		// Raw mouse input only reaches what is on screen and not under the sticky footer, which can
 		// cover the board on a short phone: center the tabs first.
 		await tab(page, 'hi').evaluate((node) => node.scrollIntoView({ block: 'center' }));
+		await pointersTaken(page);
 		const from = (await tab(page, 'hi').boundingBox())!;
 		const to = (await cellButton(page, 3).boundingBox())!;
 		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
