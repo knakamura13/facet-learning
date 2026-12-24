@@ -22,7 +22,8 @@ async function open(viewport, { touch = viewport !== DESK, reduced = false } = {
 }
 const text = (page, sel) => page.locator(sel).innerText();
 const boardLabel = (page) => page.getAttribute('.board', 'aria-label');
-const settle = (page) => page.waitForTimeout(350);
+/** Waits for transitions to end. The looping pulse on a changed skill is not waited for. */
+const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}))));
 
 /** Sizes, overlap and overflow on the screen as it is now. */
 async function layout(page, where) {
@@ -45,10 +46,11 @@ const parts = [];
 const part = (run) => parts.push(run());
 for (const viewport of [PHONE, SIDE, DESK]) part(async () => {
 	const name = `${viewport.width}x${viewport.height}`;
+	const page = await open(viewport);
 	for (let step = 0; step < 3; step++) {
 		const prompts = [];
 		for (const wrong of STEPS[step][1]) {
-			const page = await open(viewport);
+			await page.goto(URL_);
 			await page.press_('#go');
 			for (let i = 0; i < step; i++) await page.press_(`[data-pick=${STEPS[i][0]}]`);
 			const before = await boardLabel(page);
@@ -74,10 +76,10 @@ for (const viewport of [PHONE, SIDE, DESK]) part(async () => {
 			for (const [right] of STEPS.slice(step)) await page.press_(`[data-pick=${right}]`);
 			check('G1', await page.evaluate(() => log.filter((a) => a.questionId === 'scan-a').length === 1), `${where}: one board wrote more than one attempt`);
 			check('G1', (await text(page, '#prompt')).includes('Why is that safe?'), `${where}: the board cannot be finished after the mistake`);
-			await page.context().close();
 		}
 		check('G1', new Set(prompts).size === 3, `${name}, move ${step + 1}: two wrong moves open the same question`);
 	}
+	await page.context().close();
 });
 
 /* G1 for every question that can be played: open each wrong option once. */
