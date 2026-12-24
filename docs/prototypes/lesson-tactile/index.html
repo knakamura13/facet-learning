@@ -396,7 +396,6 @@ function whyQuestion(board) {
 	const small = DATA.small[over ? 'why-over' : 'why-under'];
 	const [low, high] = [small.list[0], small.list.at(-1)];
 	const [edge, partner] = over ? [high, low] : [low, high];
-	const never = `both-moved`;
 	return {
 		idea: 'why',
 		stem: `${gone} left after one sum, \`${board.list[first.l]} + ${board.list[first.r]} = ${first.sum}\`. Why was it safe to skip its other pairs?`,
@@ -413,7 +412,7 @@ function whyQuestion(board) {
 				options: [
 					option('kept', say(second), true),
 					option('later', say(third)),
-					option(never, over ? `\`${board.list[1]} + ${gone}\`` : `\`${gone} + ${board.list.at(-2)}\``)
+					option('both-moved', over ? `\`${board.list[1]} + ${gone}\`` : `\`${gone} + ${board.list.at(-2)}\``)
 				],
 				explain: [`${other} was used in the first sum and stayed for the second. Having a turn in a sum rules nothing out.`]
 			},
@@ -437,7 +436,7 @@ function windowQuestion(board, left) {
 		return {
 			idea: 'first-fit',
 			fact,
-			stem: `Your last drop took ${left - 1 === stop ? 'the' : 'a'} \`${board.letters[left - 1]}\` next to the new edge. How many types of letter did the window hold just before that?`,
+			stem: `Your last drop took one \`${board.letters[left - 1]}\`. How many types of letter did the window hold just before that?`,
 			options: [option('2', types(typesIn(before)), true), option('3', '3 types'), option('1', '1 type')],
 			explain: [`${spell(before)} already fits the limit of ${board.limit}, so the loop stops before that drop. It never drops more than it has to.`]
 		};
@@ -730,8 +729,8 @@ function paint(view) {
 		if (state) node.append(make('span', { class: 'badge', 'aria-hidden': 'true' }, icon(state === 'good' ? 'check' : 'bang', 12)));
 		const next = list[view[name] + (name === 'l' ? 1 : -1)];
 		node.setAttribute('aria-label', phase === 'move' ? `${name}, on ${list[view[name]]}. Move it ${name === 'l' ? 'right' : 'left'} to ${next}` : `${name}, on ${list[view[name]]}`);
-		node.toggleAttribute('aria-disabled', false);
-		if (phase !== 'move') node.setAttribute('aria-disabled', 'true');
+		if (phase === 'move') node.removeAttribute('aria-disabled');
+		else node.setAttribute('aria-disabled', 'true');
 	}
 	for (const bar of [ui.both, ui.link]) {
 		bar.style.setProperty('--l', view.l);
@@ -1003,6 +1002,7 @@ function grab(event, piece) {
 	if (event.button > 0 || drag) return;
 	if (phase !== 'move') return;
 	flush();
+	note('');
 	const { node } = piece;
 	const [x, y, id] = [event.clientX, event.clientY, event.pointerId];
 	const boxes = ui.cells.map((cell) => cell.getBoundingClientRect());
@@ -1055,10 +1055,13 @@ function grab(event, piece) {
 	window.addEventListener('resize', cancel);
 	window.addEventListener('keydown', escape);
 }
+function note(text) {
+	const line = $('note');
+	if (line) line.textContent = text;
+}
 function putBack() {
 	say('Put back. Nothing counted.');
-	const note = $('put-back');
-	if (note) note.textContent = 'Put back. Nothing counted.';
+	note('Put back. Nothing counted.');
 }
 
 /* ---- 4d. The panel: controls, a question, an explanation ---- */
@@ -1066,16 +1069,16 @@ function putBack() {
 const key = (name, text) => make('span', {}, make('kbd', {}, name), text);
 
 function controlNodes() {
-	const note = make('p', { id: 'put-back', class: 'explain', 'aria-hidden': 'true' });
+	const line = make('p', { id: 'note', class: 'explain', 'aria-hidden': 'true' });
 	if (board.kind === 'window') return [
 		make('button', { type: 'button', class: 'quiet', id: 'stop', title: 'Say that the loop stops at this edge', onclick: stopHere }, 'Stop here'),
-		note,
+		line,
 		make('p', { class: 'keys' }, key('→', 'drop a letter'), key('←', 'put it back'), key('Enter', 'stop here'))
 	];
-	if (board.firstTouch) return [note, make('p', { class: 'keys' }, key('→', 'l in'), key('←', 'r in'))];
+	if (board.firstTouch) return [line, make('p', { class: 'keys' }, key('→', 'l in'), key('←', 'r in'))];
 	return [
 		make('button', { type: 'button', class: 'quiet', id: 'no-pair', 'aria-keyshortcuts': 'N', title: 'Stop: no two values reach the target', onclick: () => act('give-up') }, 'No pair'),
-		note,
+		line,
 		make('p', { class: 'keys' }, key('→', 'l in'), key('←', 'r in'), key('B', 'both in'), key('N', 'no pair'))
 	];
 }
@@ -1144,9 +1147,8 @@ function explained(title, texts, label = index + 1 < DATA.lesson.length ? 'Next 
 	const go = make('button', { type: 'button', class: 'go', title: 'Go on', onclick: advance }, label);
 	fill('explained', [make('p', { class: 'fact fine' }, icon('check'), make('span', {}, title)), make('div', { class: 'explain' }, texts.map((text) => make('p', {}, rich(text)))), go]);
 	say(`${title} ${texts.join(' ')}`);
-	refocusOn(go);
+	focus(go);
 }
-const refocusOn = (node) => focus(node);
 
 function solved() {
 	const sums = step === 1 ? '1 sum' : `${step} sums`;
