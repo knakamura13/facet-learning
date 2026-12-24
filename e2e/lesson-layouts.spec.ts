@@ -61,6 +61,10 @@ test.describe('landscape 844x390', () => {
 		const sheet = await box(panel(page));
 		const right = await box(answer(page));
 		expect(Math.abs(sheet.x - (right.x + 4))).toBeLessThan(1);
+		// The panel is filled, so its text and Continue stand clear of its edges.
+		const button = await box(primary(page));
+		expect(button.x - sheet.x).toBeCloseTo(16, 0);
+		expect(sheet.x + sheet.width - (button.x + button.width)).toBeCloseTo(16, 0);
 		// The footer ends at the bottom edge; a panel taller than its room scrolls to Continue.
 		expect((await box(page.locator('.foot'))).y + (await box(page.locator('.foot'))).height).toBeLessThanOrEqual(390 + 0.5);
 		await primary(page).scrollIntoViewIfNeeded();
@@ -252,6 +256,23 @@ test.describe('320 wide', () => {
 
 test.describe('phone 390x844', () => {
 	test.use({ viewport: { width: 390, height: 844 } });
+
+	test('a title that fits between the controls is not cut, and gives way only to the offline button', async ({ page }) => {
+		await page.goto('/play/arrays-and-strings-checkpoint');
+		const title = page.getByRole('banner').getByText('Arrays and strings: checkpoint', { exact: true });
+		const cut = () => title.evaluate((node) => node.scrollWidth > node.clientWidth);
+		await expect(title).toBeVisible();
+		expect(await cut()).toBe(false);
+		const close = page.getByRole('button', { name: 'Close the notice' });
+		await expect(async () => {
+			await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+			await expect(close).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await close.click();
+		const ghost = await box(page.getByRole('button', { name: 'Show the offline notice' }));
+		const text = await box(title);
+		expect(text.x + text.width).toBeLessThanOrEqual(ghost.x);
+	});
 
 	/** Which edges of the scroller around `content` show that it goes on. */
 	const fades = (scroller: Locator) =>

@@ -762,9 +762,9 @@
 		padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
 	}
 
+	/* The footer lines up with the answers. The feedback panel keeps its own side padding: it is filled. */
 	:global([data-layout='landscape']) .playing .foot > :global(*),
 	:global([data-layout='landscape']) .playing .foot :global(.footer),
-	:global([data-layout='landscape']) .playing .foot :global(.panel),
 	:global([data-layout='landscape']) .playing .foot :global(.hint) {
 		padding-left: 0;
 		padding-right: 0;
