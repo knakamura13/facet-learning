@@ -47,7 +47,7 @@ code { font-family: var(--mono); font-size: .9375em; font-variant-ligatures: non
 .segments { display: flex; gap: 4px; }
 .segments span { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size var(--puck) var(--ease); }
 .segments .done { background-size: 100% 100%; }
-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; padding-top: clamp(12px, 40dvh - 268px, 72px); }
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; padding-top: clamp(12px, 40dvh - 290px, 48px); }
 #stage { min-width: 0; }
 #goal { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }
 #rule { margin-top: 4px; color: var(--text-2); min-height: 24px; }
@@ -67,6 +67,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .sum { font: 500 18px/28px var(--mono); text-align: center; min-height: 28px; }
 .plain .sum { font-size: 28px; line-height: 40px; margin: 28px 0 24px; }
 .sum .miss { color: var(--rose); }
+.sum .pending { visibility: hidden; }
 
 /* ---- Board: cells, and a rail under them where the pointers slide. */
 .board { position: relative; margin-top: 12px; }
@@ -207,6 +208,27 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 	.tile kbd { display: inline-grid; }
 }
 
+/* A phone with the browser's bars showing leaves about 660px. */
+@media (orientation: portrait) and (max-height: 780px) {
+	.app { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+	.bar { height: 44px; }
+	main { gap: 14px; padding-top: 10px; }
+	#goal { font-size: 20px; line-height: 26px; }
+	#rule { margin-top: 2px; font-size: 14px; line-height: 20px; min-height: 20px; }
+	.scale { height: 74px; margin-top: 4px; }
+	.sum { line-height: 24px; min-height: 24px; }
+	.plain .sum { margin: 18px 0 14px; }
+	.count { margin: 10px 0 16px; }
+	.board { margin-top: 6px; }
+	.cell { height: 50px; } .frame { height: 62px; }
+	.rail { height: 52px; margin-top: 11px; }
+	#panel { gap: 8px; }
+	#panel h2, .explain { font-size: 15px; line-height: 21px; }
+	.fact { margin-bottom: 4px; }
+	.tile, .go, .quiet { min-height: 46px; } .tile { padding-block: 8px; }
+	.equation b { height: 44px; }
+	.explain p + p { margin-top: 4px; }
+}
 /* A phone on its side, and a desktop: the panel moves beside the board. */
 @media (orientation: landscape) and (max-height: 540px) {
 	.app { max-width: none; }
@@ -231,6 +253,22 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 	.end dl { grid-area: 1 / 2 / 4 / 3; align-self: start; border-top: 0; padding-top: 0; }
 	.end .go { grid-area: 4 / 2; }
 	.end h2 { font-size: 24px; line-height: 30px; }
+	.explain { font-size: 15px; line-height: 21px; }
+	.go, .quiet { min-height: 46px; }
+}
+@media (orientation: landscape) and (max-height: 380px) {
+	.app { padding-bottom: 6px; }
+	main { padding-top: 6px; }
+	.scale { height: 68px; margin-top: 2px; }
+	.sum { line-height: 22px; min-height: 22px; }
+	.plain .sum { margin: 12px 0 8px; }
+	.board { margin-top: 2px; }
+	.cell { height: 44px; } .frame { height: 56px; }
+	.rail { height: 52px; margin-top: 11px; }
+	.count { margin: 6px 0 14px; }
+	#panel { gap: 6px; }
+	.equation b { height: 40px; }
+	.tile { min-height: 44px; padding-block: 6px; }
 }
 @media (min-width: 1024px) and (min-height: 541px) {
 	.app { max-width: 1040px; }
@@ -374,7 +412,7 @@ function pointerQuestion(board, l, r, move, sums) {
 			options: [...small.list.filter((value) => value !== kept).map((value) => option('with-' + value, String(value), value === partner)), option('used-up', 'No value works')],
 			explain: [
 				`\`${Math.min(kept, partner)} + ${Math.max(kept, partner)}\` makes ${small.target}, so the ${kept} was dropped too early. Only the ${lost} was ruled out.`,
-				...(lucky ? [`On your list the jump would have landed on ${board.target}. That was luck: one sum had ruled out one value, not two.`] : [])
+				...(lucky ? [`On your list this jump lands on ${board.target}, but by luck: one sum had ruled out only one value.`] : [])
 			]
 		};
 	}
@@ -714,9 +752,13 @@ function tab(name, way) {
 			ui.cells[at[name] + way].classList.toggle('landing', armed);
 			ui.cells[at[name]].classList.toggle('leaving', armed);
 		},
-		drop: () => act('move-' + name, true)
+		drop: () => act('move-' + name)
 	}));
-	node.addEventListener('click', () => { if (!drag) act('move-' + name); });
+	node.addEventListener('click', (event) => {
+		// A double tap on one pointer is one move, not two. Keys (detail 0) are never held back.
+		if (drag || (event.detail && trigger === 'move-' + name && performance.now() - lastMoveAt < 260)) return;
+		act('move-' + name);
+	});
 	return node;
 }
 
@@ -765,7 +807,7 @@ function paint(view) {
 	});
 
 	const known = view.sum !== null && view.sum !== undefined;
-	ui.sum.replaceChildren(...(view.gone ? ['no pair'] : view.l === view.r ? ['?'] : [`${list[view.l]} + ${list[view.r]} = `, known ? String(view.sum) : make('span', { class: 'miss' }, '?')]));
+	ui.sum.replaceChildren(...(view.gone ? ['no pair'] : view.l === view.r ? ['?'] : [`${list[view.l]} + ${list[view.r]} = `, view.pending ? make('span', { class: 'pending' }, String(view.sum)) : known ? String(view.sum) : make('span', { class: 'miss' }, '?')]));
 	if (ui.puck) {
 		const gap = known ? view.sum - target : 0;
 		ui.puck.classList.toggle('held', !known);
@@ -789,10 +831,8 @@ const spoken = (l, r) => {
 };
 
 /** The learner's move is the answer. */
-function act(move, dragged = false) {
+function act(move) {
 	if (phase !== 'move') return refuse();
-	// A double tap on one pointer is one move, not two.
-	if (!dragged && performance.now() - lastMoveAt < 260 && trigger === move) return;
 	flush();
 	stopHint();
 	lastMoveAt = performance.now();
@@ -813,7 +853,7 @@ function act(move, dragged = false) {
 	const sum = sumAt(board, nl, nr);
 	buzz(10);
 	if ($('panel').dataset.show !== 'controls') controls();
-	paint({ ...at, sum: before, keep });
+	paint({ ...at, sum: before, pending: true, keep });
 	refocus(ui[name]);
 	say(`${name} moved to ${board.list[at[name]]}. ${spoken(nl, nr)}${found ? ' Pair found.' : ''}`);
 	// Marker first, then the sum, then the value left behind.
@@ -830,14 +870,14 @@ function missed(move, entry, from, to) {
 	const question = pointerQuestion(board, from.l, from.r, move, step);
 	buzz([12, 40, 12]);
 	// Carry the move out. The sum stays unknown, because the question is about it.
-	paint(move === 'give-up' ? wrongMove : { ...to, sum: sumAt(board, from.l, from.r), keep: name === 'l' ? from.l : name === 'r' ? from.r : undefined });
+	paint(move === 'give-up' ? wrongMove : { ...to, sum: sumAt(board, from.l, from.r), pending: true, keep: name === 'l' ? from.l : name === 'r' ? from.r : undefined });
 	controlsOff();
 	play([170, () => paint(wrongMove)], [200, () => ask(question, (picked) => {
 		entry.followUp = { pickedId: picked.id, correct: picked.right };
 		phase = 'move';
 		const next = name ? sumAt(board, to.l, to.r) : null;
 		const tried = name ? to[name] : undefined;
-		answered(question, picked, `The board is back to ${board.list[from.l]} plus ${board.list[from.r]}. Make the move again.`);
+		answered(question, picked, `Back to ${board.list[from.l]} plus ${board.list[from.r]}. Make the move again.`);
 		// The sum lands where the move sent it, then the move is taken back. The cell it reached stays marked.
 		if (name) play([0, () => paint({ ...to, sum: next, bad, far: true })], [1100, () => paint({ ...back, tried })]);
 		else paint(back);
@@ -1159,7 +1199,7 @@ function solved() {
 	if (missedHere) return explained(title, []);
 	say(`Pair found: ${board.list[at.l]} plus ${board.list[at.r]} is ${board.target}.`);
 	phase = 'leaving';
-	play([650, advance]);
+	play([450, advance]);
 }
 /** How many sums it takes to reach the pair by trying (0,1), (0,2), ... in order. */
 function countPairs({ list, target }) {
@@ -1258,6 +1298,8 @@ document.addEventListener('keydown', (event) => {
 	byKey = true;
 	if (event.ctrlKey || event.metaKey || event.altKey || drag) return;
 	const name = event.key;
+	// A key held down is one press: it must not answer twice.
+	if (event.repeat && (name === 'Enter' || name === ' ')) return event.preventDefault();
 	const take = (run) => { event.preventDefault(); run(); };
 	if (phase === 'leaving') { if (/^(Arrow|Enter| )/.test(name)) take(flush); return; }
 	if (current) {
