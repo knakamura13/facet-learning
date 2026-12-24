@@ -1417,7 +1417,16 @@ function setShortcuts(on) {
 }
 $('shortcuts').addEventListener('click', () => setShortcuts(!shortcuts));
 
-document.addEventListener('pointerdown', () => { byKey = false; if (phase === 'leaving') flush(); }, true);
+document.addEventListener('pointerdown', () => { byKey = false; }, true);
+// While something still plays and no move can be made, a tap or a key skips to its end and does nothing else.
+// The tap is caught as a click: skipping on touch would deliver that same tap to the board that comes next.
+const skipping = () => queue.length > 0 && phase !== 'move' && phase !== 'wait' && !current;
+document.addEventListener('click', (event) => {
+	if (!skipping() || event.target.closest('#restart, #shortcuts')) return;
+	event.stopPropagation();
+	event.preventDefault();
+	flush();
+}, true);
 document.addEventListener('keydown', (event) => {
 	byKey = true;
 	document.documentElement.classList.add('keyed');
@@ -1426,7 +1435,7 @@ document.addEventListener('keydown', (event) => {
 	// A key held down is one press: it must not answer twice.
 	if (event.repeat && (name === 'Enter' || name === ' ')) return event.preventDefault();
 	const take = (act) => { event.preventDefault(); act(); };
-	if (phase === 'leaving') { if (/^(Arrow|Enter| )/.test(name)) take(flush); return; }
+	if (skipping()) { if (/^(Arrow|Enter$| $)/.test(name) && !event.repeat) take(flush); return; }
 	if (current) {
 		const { tiles, options, choose } = current;
 		const number = Number(name);

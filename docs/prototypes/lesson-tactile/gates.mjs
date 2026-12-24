@@ -382,6 +382,12 @@ async function touch() {
 	check('G4', 'a long swipe still moves one cell', (await log(page)).at(-1)?.pickedId === 'r,l', JSON.stringify(await log(page)));
 
 	await onBoard(page, '34');
+	// Again, but with a tap during the short hand-over to the next board.
+	await page.evaluate(() => { restart(); act('move-r'); act('move-l'); });
+	await page.waitForFunction(() => phase === 'leaving');
+	await send('touchStart', [await center('#tab-r')]); await send('touchEnd', []);
+	await page.waitForTimeout(80);
+	check('G4', 'a tap during the hand-over skips it and moves nothing', (await made(page)).board === 'main' && (await made(page)).picks.length === 0, JSON.stringify(await made(page)));
 	await fits('main board');
 	const twice = await center('#tab-l');
 	for (let i = 0; i < 2; i++) { await send('touchStart', [twice]); await send('touchEnd', []); await page.waitForTimeout(40); }
@@ -643,6 +649,10 @@ async function perfectRun() {
 	await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowLeft');
 	check('G1', 'moves never wait for the animation', (await made(page)).picks.join() === 'l,r', JSON.stringify(await made(page)));
 	await until('pair found to the closing question', 'ArrowLeft', 'button.tile');
+	await page.evaluate(() => { open(DATA.lesson[1]); act('move-l'); act('move-r'); act('move-r'); });
+	await page.keyboard.press('Enter');
+	check('G1', 'a key skips the wait before a question, and answers nothing', (await page.locator('button.tile').count()) === 3);
+	await page.evaluate(() => { log.pop(); });
 	await answer(page, true);
 	await page.keyboard.press('Enter');
 	for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
