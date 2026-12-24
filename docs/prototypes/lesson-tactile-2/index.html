@@ -17,7 +17,7 @@
 	--sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 	--ease: cubic-bezier(.2, 0, 0, 1);
-	--state: 150ms; --slide: 200ms; --travel: 320ms;
+	--state: 150ms; --slide: 260ms; --travel: 260ms;
 	--shift: 1;
 	/* Sizes. Every one is fixed for a viewport, so the list never moves, whatever the display shows. */
 	--side: 1rem; --gap: .5rem;
@@ -34,6 +34,8 @@
 @property --na { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --nb { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --x { syntax: '<number>'; inherits: true; initial-value: 0; }
+/* How far a handle that is sliding in takes the number line's pointer with it. */
+@property --lean { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -141,7 +143,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .blocks .try .past { top: 1px; bottom: 1px; border-radius: 0 2px 2px 0; }
 
 /* Number line: the target is the centre, and the sum moves along it, one tick for each 1. */
-.nl { --reach: calc(50% - .875rem); --at: calc(50% + var(--x) * var(--reach)); transition: --x var(--travel) var(--ease); }
+.nl { --reach: calc(50% - .875rem); --from: calc(var(--x) * var(--reach) + var(--lean)); --at: calc(50% + var(--from)); transition: --x var(--travel) var(--ease); }
 .nl .main { position: relative; height: var(--main-h); }
 .nl .goal, .nl .half { position: absolute; top: 0; translate: -50% 0; font: 500 var(--label)/var(--label-line) var(--sans); white-space: nowrap; }
 .nl .goal { left: 50%; color: var(--accent); }
@@ -150,10 +152,10 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .nl .low { left: 20%; } .nl .high { left: 80%; }
 .nl .axis { position: absolute; top: calc(var(--axis) + 1px); left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--muted); }
 .nl .axis i { position: absolute; top: -3px; height: .5rem; width: 1px; margin-left: -.5px; background: var(--muted); }
-.nl .miss { position: absolute; top: calc(var(--axis) - 2px); height: .5rem; border-radius: 2px; background: var(--live); left: calc(50% + min(0, var(--x)) * var(--reach)); width: calc(max(var(--x), 0 - var(--x)) * var(--reach)); }
+.nl .miss { position: absolute; top: calc(var(--axis) - 2px); height: .5rem; border-radius: 2px; background: var(--live); left: calc(50% + min(0px, var(--from))); width: max(var(--from), -1 * var(--from)); }
 .nl .rule { position: absolute; z-index: 1; top: calc(var(--label-line) + 2px); bottom: 0; left: 50%; width: 3px; translate: -50% 0; border-radius: 1.5px; background: var(--accent); }
 .nl .rule.brief { bottom: auto; height: calc(var(--axis) - var(--label-line) + .875rem); }
-.nl .marker, .nl .tip { translate: calc(-50% + var(--lean, 0) * .875rem) 0; background: var(--live); transition: background-color var(--state) var(--ease), translate var(--state) var(--ease); }
+.nl .marker, .nl .tip { translate: -50% 0; background: var(--live); transition: background-color var(--state) var(--ease); }
 .nl .tip { position: absolute; z-index: 2; top: calc(var(--axis) + .5625rem); left: var(--at); width: 1.25rem; height: .9375rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .nl .marker { position: absolute; z-index: 2; top: calc(var(--axis) + 1.4375rem); left: clamp(var(--half), var(--at), 100% - var(--half)); --half: calc(var(--chars) * .5ch + .75rem); width: calc(var(--chars) * 1ch + 1.5rem); height: var(--marker-h); display: grid; place-items: center; border-radius: .5rem; color: var(--page); font: 600 var(--marker-size)/1.5rem var(--mono); white-space: pre; }
 .nl .marker.open { background: var(--card); color: var(--text); box-shadow: inset 0 0 0 2px var(--line-strong); }
@@ -221,6 +223,12 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .tab.demo { animation: demo 700ms var(--ease); }
 .tab.nudge { animation: demo 260ms var(--ease); --by: .5rem; }
 @keyframes demo { 45%, 55% { translate: calc(var(--way) * var(--by, 1.875rem) * var(--shift)) 0; } }
+/* The same movement, for the pointer on the number line. */
+.show { transition: --lean var(--slide) var(--ease); }
+.show.led { transition: none; }
+.show.demo { animation: lean 700ms var(--ease); }
+.show.nudge { animation: lean 260ms var(--ease); --by: .5rem; }
+@keyframes lean { 45%, 55% { --lean: calc(var(--way) * var(--by, 1.875rem) * var(--shift)); } }
 .both { position: absolute; top: 0; height: var(--rail-h); left: calc((var(--l) + 1) * (100% + var(--gap)) / var(--n)); width: calc((var(--r) - var(--l) - 1) * (100% + var(--gap)) / var(--n) - var(--gap)); display: grid; place-items: center; color: var(--frost); font: 500 .875rem/1.25rem var(--sans); transition: left var(--slide) var(--ease), width var(--slide) var(--ease); }
 .both span { padding: .3125rem .625rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--card); white-space: nowrap; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
 .both.tight span { padding-inline: .25rem; font-size: .8125rem; }
@@ -562,7 +570,12 @@ function pulse(node, name) {
 	node.classList.remove(name);
 	void node.offsetWidth;
 	node.classList.add(name);
-	node.addEventListener('animationend', () => node.classList.remove(name), { once: true });
+	const end = (event) => {
+		if (event.target !== node) return; // an animation inside it ended
+		node.classList.remove(name);
+		node.removeEventListener('animationend', end);
+	};
+	node.addEventListener('animationend', end);
 }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function say(text) {
@@ -625,7 +638,7 @@ const fresh = (board) => ({
 	phase: 'move', // move | check | ask | done | end
 	l: 0, r: board.list.length - 1, // where the pointers are. On the check, the two values in the sum
 	pl: 0, pr: board.list.length - 1, // where they are drawn: a wrong move is drawn, then taken back
-	held: null, // the pair just tried, while its value tries its other partners. The new sum waits for that
+	playing: false, // the dropped value is still trying its other partners
 	hidden: false, // the sum is a question mark until its question is answered
 	wrong: '', // l | r | both | none | pick
 	reason: null, // { i, rows, shown, fresh }: why the value at i is out. It stays until the next move or tap
@@ -654,7 +667,7 @@ function open(next) {
 	build();
 	if (next.firstTouch) {
 		// Show what the handles do: each one slides in a little and back.
-		const show = (name) => () => pulse(ui[name], 'demo');
+		const show = (name) => () => slideIn(name, 'demo');
 		idle = [[700, show('l')], [1500, show('r')], [6400, show('l')], [7200, show('r')]].map(([wait, run]) => setTimeout(run, wait));
 	}
 	if (byKey) focus(ui.l);
@@ -681,7 +694,7 @@ function progress() {
 /** Everything a display needs for this moment. */
 function moment() {
 	const { board: { list, target } } = S;
-	const [l, r] = S.held ?? [S.pl, S.pr];
+	const { pl: l, pr: r } = S;
 	return { a: list[l], b: list[r], target, sum: S.hidden ? null : list[l] + list[r] };
 }
 
@@ -903,7 +916,7 @@ function able(node, yes, title) {
 }
 
 function draw() {
-	const { board: { list, alone }, phase, pl, pr, wrong, reason, check, held } = S;
+	const { board: { list, alone }, phase, pl, pr, wrong, reason, check } = S;
 	const m = moment();
 	const found = m.sum === m.target;
 	ui.show.classList.toggle('found', found);
@@ -917,7 +930,7 @@ function draw() {
 	}
 	ui.show.setAttribute('aria-label', m.sum === null ? `${m.a} plus ${m.b}. Target ${m.target}.` : spoken(m));
 
-	const lit = held ?? [pl, pr];
+	const lit = [pl, pr];
 	ui.claim.hidden = wrong !== 'none';
 	ui.cells.forEach((cell, i) => {
 		const live = lit.includes(i);
@@ -1005,10 +1018,9 @@ function act(move) {
 	buzz(found ? 20 : 10);
 	const reason = board.alone ? null : reasonFor(i);
 	say(`${name} moved to ${board.list[S[name]]}. ${reason ? `${spokenReason(reason)}. ` : ''}${spoken(moment())}${found ? ' Pair found.' : ''}`);
-	// The dropped value tries its partners against the sum it was in. Only then does the new sum come.
-	explain(reason, reason && [l, r], () => {
-		if (painter() === VIEWS.equation) travel(ui.cells[S[name]].querySelector('.value'), ui[name === 'l' ? 'a' : 'b'].firstChild);
-	});
+	// The new sum comes with the handle. The dropped value tries its other partners under it.
+	explain(reason);
+	if (painter() === VIEWS.equation) travel(ui.cells[S[name]].querySelector('.value'), ui[name === 'l' ? 'a' : 'b'].firstChild);
 	if (!S.over) refocus(ui[name]);
 	if (found && board.alone) play([700, advance]);
 }
@@ -1019,13 +1031,12 @@ function reasonFor(i) {
 	return { i, rows: partners(list, target, i, drops[i].l, drops[i].r), shown: 1, fresh: true };
 }
 /** Plays a reason, then settles the board. The reason stays there to be read until the next move or tap. */
-function explain(reason, held, then = () => {}) {
+function explain(reason) {
 	const arrive = () => {
-		S.held = null;
+		S.playing = false;
 		S.over = S.phase === 'done';
 		if (S.check && reason) S.check.out = reason.i;
 		draw();
-		then();
 		controls();
 		if (S.over) refocus($('go'));
 	};
@@ -1036,7 +1047,7 @@ function explain(reason, held, then = () => {}) {
 		reason.shown = reason.rows.length;
 		return arrive();
 	}
-	S.held = held;
+	S.playing = true;
 	controls();
 	draw();
 	play(...rowsIn(reason, 300, 160), [500, arrive]);
@@ -1124,7 +1135,7 @@ function pick(i) {
 		S.drops[i] = { l: 0, r: list.length - 1 };
 		const reason = reasonFor(i);
 		say(`${spokenReason(reason)}. ${spoken(moment())}`);
-		return explain(reason, [l, r]);
+		return explain(reason);
 	}
 	Object.assign(S, { phase: 'ask', wrong: i === null ? 'none' : 'pick' });
 	buzz([12, 40, 12]);
@@ -1148,8 +1159,15 @@ function poke() {
 	if (S.phase !== 'move') return refuse();
 	idle.forEach(clearTimeout);
 	flush();
-	pulse(ui.l, 'nudge');
-	pulse(ui.r, 'nudge');
+	// One after the other, because each one takes the number line's pointer its own way.
+	slideIn('l', 'nudge');
+	idle = [setTimeout(() => slideIn('r', 'nudge'), 300)];
+}
+/** Slides a handle in a little and back. The number line's pointer goes with it. */
+function slideIn(name, how) {
+	setVars(ui.show, { '--way': name === 'l' ? 1 : -1 });
+	pulse(ui[name], how);
+	pulse(ui.show, how);
 }
 /** The board is waiting for something in the panel, so point there. */
 function refuse() {
@@ -1172,7 +1190,7 @@ function grab(event, node, name, way) {
 	const [x, y, id] = [event.clientX, event.clientY, event.pointerId];
 	const pitch = ui.cells[1].getBoundingClientRect().left - ui.cells[0].getBoundingClientRect().left;
 	const now = { armed: false, moved: false };
-	const lean = (value) => setVars(ui.show, { '--lean': value });
+	const lean = (value) => setVars(ui.show, { '--lean': `${value * 1.875}rem` });
 	const arm = (armed) => {
 		if (armed === now.armed) return;
 		now.armed = armed;
@@ -1187,6 +1205,8 @@ function grab(event, node, name, way) {
 		if (!now.moved) {
 			now.moved = slid = true;
 			drag = now;
+			for (const one of [node, ui.show]) one.classList.remove('demo', 'nudge');
+			ui.show.classList.add('led');
 			node.classList.add('held');
 		}
 		const inward = dx * way;
@@ -1202,6 +1222,7 @@ function grab(event, node, name, way) {
 		const landed = dropped && now.armed;
 		arm(false);
 		node.classList.remove('held');
+		ui.show.classList.remove('led');
 		setVars(node, { '--drag': '0px' });
 		lean(0);
 		drag = null;
@@ -1415,7 +1436,7 @@ openedAt = -Infinity; // nothing was on screen before this board, so its first t
 /* For check.mjs: the log, where the board stands, and the open question. */
 window.lesson = {
 	log: () => log,
-	made: () => ({ index, view, board: S.board?.id, phase: S.phase, l: S.l, r: S.r, round: S.check?.round ?? null, wrong: S.wrong, held: Boolean(S.held), over: S.over, reason: S.reason && { i: S.reason.i, shown: S.reason.shown, of: S.reason.rows.length }, picks: run?.picks }),
+	made: () => ({ index, view, board: S.board?.id, phase: S.phase, l: S.l, r: S.r, round: S.check?.round ?? null, wrong: S.wrong, playing: Boolean(S.playing), over: S.over, reason: S.reason && { i: S.reason.i, shown: S.reason.shown, of: S.reason.rows.length }, picks: run?.picks }),
 	question: () => current && { idea: current.question.idea, stem: current.question.stem, right: current.options.findIndex((one) => one.right), ids: current.options.map((one) => one.id) }
 };
 </script>

@@ -370,6 +370,40 @@ async function tours(browser, tag) {
 const made = (page) => page.evaluate(() => window.lesson.made());
 const until = (page, test, value) => page.waitForFunction(test, value);
 
+/** On the number line, the pointer sets off with a handle, the same way, and comes back with it. */
+async function together(page, tag) {
+	await page.locator('[data-view=line]').click();
+	await until(page, () => window.lesson.made().view === 'line');
+	// Where the handle and the pointer are in every frame, from where they started.
+	const film = (ms, name, act) => page.evaluate(async ([ms, name, act]) => {
+		const x = (one) => { const box = document.querySelector(one).getBoundingClientRect(); return box.left + box.width / 2; };
+		const [tab, tip] = [x('#tab-' + name), x('.tip')];
+		const frames = [];
+		const start = performance.now();
+		if (act) document.querySelector(act).click();
+		while (performance.now() - start < ms) {
+			await new Promise(requestAnimationFrame);
+			const bar = document.querySelector('.miss').getBoundingClientRect();
+			frames.push({ t: performance.now() - start, tab: x('#tab-' + name) - tab, tip: x('.tip') - tip, loose: Math.min(Math.abs(x('.tip') - bar.left), Math.abs(x('.tip') - bar.right)) });
+		}
+		return frames;
+	}, [ms, name, act]);
+	const far = (frames, one) => Math.max(...frames.map((frame) => Math.abs(frame[one])));
+	const both = (frames) => frames.length > 5 && far(frames, 'tip') > 5 && frames.every(({ tab, tip }) => Math.abs(tab - tip) < 1.5);
+	const brief = (frames) => ({ frames: frames.length, tab: far(frames, 'tab'), tip: far(frames, 'tip'), loose: far(frames, 'loose') });
+	await page.locator('#restart').click();
+	for (const [name, ms] of [['l', 1450], ['r', 900]]) {
+		const demo = await film(ms, name);
+		check(`${tag}: the pointer moves with ${name} when the lesson opens`, both(demo) && far(demo, 'tip') > 25 && Math.abs(demo.at(-1).tip) < 1 && far(demo, 'loose') < 2, brief(demo));
+	}
+	const move = await film(700, 'r', '#tab-r');
+	const [tab, tip] = ['tab', 'tip'].map((one) => move.find((frame) => Math.abs(frame[one] - move.at(-1)[one]) < 1).t);
+	check(`${tag}: a real move takes the pointer to the new sum with the handle`, move.at(-1).tab < -50 && move.at(-1).tip < -50 && Math.abs(tab - tip) < 60 && far(move, 'loose') < 2, { tab, tip, ...brief(move) });
+	await page.locator('#restart').click();
+	await page.locator('[data-view=equation]').click();
+	await until(page, () => window.lesson.made().view === 'equation');
+}
+
 /** A mouse, with motion: dragging, how long a reason stays, the switcher, and what each control does under the pointer. */
 async function byMouse(browser, tag) {
 	const page = await start(browser, { viewport: { width: 850, height: 680 } }, tag);
@@ -389,11 +423,11 @@ async function byMouse(browser, tag) {
 	await drag('#tab-r', -1, false);
 	check(`${tag}: a drag that is let go early or cancelled counts for nothing`, (await made(page)).r === 3 && !(await made(page)).picks.length, await made(page));
 	await page.waitForTimeout(360);
+	await together(page, tag);
 	await drag('#tab-r', -1);
 	const held = [await made(page), await total()];
-	check(`${tag}: a drag moves r, and the dropped sum stays while its reason plays`, held[0].r === 2 && held[0].held && held[1] === '14', held);
-	await until(page, () => !window.lesson.made().held);
-	check(`${tag}: then the new sum comes`, await total() === '9', await total());
+	check(`${tag}: a drag moves r, and the new sum comes with it while the reason plays`, held[0].r === 2 && held[0].playing && held[1] === '9', held);
+	await until(page, () => !window.lesson.made().playing);
 	await page.waitForTimeout(2500);
 	const { reason } = await made(page);
 	check(`${tag}: the reason stays to be read`, reason?.i === 3 && reason.shown === 3 && reason.of === 3, reason);
@@ -468,7 +502,7 @@ async function byKeys(browser, tag) {
 		await ring(name);
 	};
 	const asked = () => window.lesson.question();
-	const idle = () => !window.lesson.made().held && window.lesson.made().phase !== 'ask' && queue.length === 0;
+	const idle = () => !window.lesson.made().playing && window.lesson.made().phase !== 'ask' && queue.length === 0;
 	const answer = async (right) => { const at = await page.evaluate(() => window.lesson.question().right); await key(String((right ? at : (at + 1) % 3) + 1)); };
 	const at = async (test) => check(`${tag}: keys: ${test}`, await page.evaluate(`(({ board, l, r, phase, round, picks }) => ${test})(window.lesson.made())`), await made(page));
 	await page.keyboard.press('ArrowLeft'); // before any focus: the arrow still plays
@@ -519,9 +553,9 @@ async function byTouch(browser, tag) {
 		return made(page);
 	};
 	await twice('#tab-r');
-	await until(page, () => !window.lesson.made().held);
+	await until(page, () => !window.lesson.made().playing);
 	const last = await twice('#tab-l');
-	check(`${tag}: a double tap on the last move does not skip its reason`, last.board === 'first-touch' && last.held && last.reason, last);
+	check(`${tag}: a double tap on the last move does not skip its reason`, last.board === 'first-touch' && last.playing && last.reason, last);
 	await until(page, () => window.lesson.made().over);
 	// An answer at every place in the list, right and wrong. The order is random, so ask until each has come up.
 	const left = new Set([0, 1, 2].flatMap((place) => [`${place} true`, `${place} false`]));
