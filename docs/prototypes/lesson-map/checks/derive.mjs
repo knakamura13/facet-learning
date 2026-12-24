@@ -35,6 +35,26 @@ function sameInAnyOrder(log, name) {
 
 for (const [name, history] of Object.entries(HISTORIES)) sameInAnyOrder(Core.sample(history.entries, Date.UTC(2026, 11, 20)), `sample "${name}"`);
 
+const promises = [];
+function stepsNeeded(before, skillId) {
+	const log = [...before];
+	const at = clock;
+	clock += 1000; // a real learner never answers twice in one millisecond
+	let steps = 0;
+	for (let n = 0; n < 40; n++) {
+		const { skills } = Core.derive(log);
+		const skill = skills.find((s) => s.id === skillId);
+		if (skill.state === 'solid') break;
+		steps += 1;
+		const set = SETS.find((s) => s.id === skill.next.set);
+		const count = (id) => log.filter((a) => a.questionId === id).length;
+		const top = Math.max(...set.questions.map(count));
+		for (const id of set.questions.slice(skill.next.type === 'continue' ? set.questions.findIndex((q) => count(q) < top) : 0)) { clock += 1000; log.push(answer(id)); }
+	}
+	clock = at + 40 * 5 * 91000;
+	return steps;
+}
+
 /** A learner who always takes the offered step and misses each question with the given chance. */
 function learner(chance, steps, leaves = 0) {
 	const log = [];
@@ -46,6 +66,9 @@ function learner(chance, steps, leaves = 0) {
 		const count = (id) => log.filter((a) => a.questionId === id).length;
 		const top = Math.max(...set.questions.map(count));
 		const from = next.type === 'continue' ? set.questions.findIndex((id) => count(id) < top) : 0;
+		// "Steps left" must be the number of sittings a learner with no more mistakes still needs.
+		const skill = skills.find((s) => s.id === next.skill);
+		if (skill.state === 'slipped' || skill.state === 'started') promises.push([skill.left.length, stepsNeeded(log, next.skill), `${skill.id}: ${skill.left.join(' / ')}`]);
 		if (next.type === 'guided') check(!SETS.some((s) => s.mode === 'alone' && s.questions.includes(set.questions[0])) && Q[set.questions[0]].guided, `${set.id} is not a guided board`);
 		if (next.type === 'look' || next.type === 'guided') {
 			const missed = [...log].sort((a, b) => (`${b.at} ${b.id}` < `${a.at} ${a.id}` ? -1 : 1)).find((a) => !a.correct && Q[a.questionId].followUps[a.pickedId]?.slip === next.slip);
@@ -89,6 +112,15 @@ for (let i = 0; i < 300; i++) {
 	const after = Core.derive(Core.sample([...missed, [Core.setById(step.set).questions[0]]]));
 	check(after.next.type === 'look' && after.skills.find((s) => s.id === 'choose-moving-end').state === 'slipped', 'a guided board counts as a repair');
 }
+
+{
+	// A pick made under a worked case does not repair a slip either.
+	const missed = [...HISTORIES.start.entries, ...Core.setById('lesson').questions.map((id) => (id === 'jars/plan' ? [id, 'store'] : [id])), ['clips/plan', 'store']];
+	const step = Core.derive(Core.sample(missed)).next;
+	const after = Core.derive(Core.sample([...missed, [Core.setById(step.set).questions[0]]]));
+	check(step.type === 'look' && step.again && after.next.type === 'look' && !after.next.again, 'a worked case counts as a repair, or is offered twice');
+}
+for (const [said, needed, what] of promises) check(said === needed, `the map says ${said} steps left, and it takes ${needed}: ${what}`);
 
 // The case the study found: after a lesson with no mistakes, the next step must be something new.
 const lesson = Core.derive(Core.sample([...HISTORIES.start.entries, ...SETS.find((s) => s.id === 'lesson').questions.map((id) => [id])]));

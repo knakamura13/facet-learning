@@ -11,7 +11,7 @@ const moves = own.filter((q) => q.type === 'board').flatMap((q) => q.moves.map((
 }));
 const whys = own.filter((q) => q.type === 'why').map((q) => ({ question: q.id, ...BOARDS[q.input], dropped: q.dropped, skipped: q.skipped, rightText: text(q, 'bound') }));
 const costs = own.filter((q) => q.type === 'cost').map((q) => ({
-	question: q.id, n: q.n, rightText: text(q, 'ends'), pairs: (q.n * (q.n - 1)) / 2, pairsText: text(q, 'pairs'), halvings: Number(text(q, 'halve').match(/\d+/)[0]),
+	question: q.id, n: q.n, why: q.why, rightText: text(q, 'ends'), pairs: (q.n * (q.n - 1)) / 2, pairsText: text(q, 'pairs'), halvings: Number(text(q, 'halve').match(/\d+/)[0]),
 	small: q.k, smallList: q.list, smallOptions: q.followUps.pairs.options.map((o) => o.text)
 }));
 const stories = Object.fromEntries(Object.entries(STORIES).map(([id, s]) => [id, { small: s.small, total: s.total, phrases: s.phrases.map(([t]) => t), smallPrompt: Object.values(Q).find((q) => q.type === 'plan' && q.input === id).followUps.window.prompt }]));

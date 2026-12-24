@@ -212,7 +212,8 @@ dialog .primary { margin-top: 16px; }
 	.explain p { font-size: 15px; line-height: 22px; }
 	.explain .primary { position: sticky; bottom: 0; box-shadow: 0 0 0 8px var(--page); }
 	.story { gap: 8px; margin-top: 6px; }
-	#lesson[data-type='clues'] .work:not(:has(.follow, .explain)) { grid-template-columns: 1fr 220px; }
+	#lesson[data-type='clues'] .work:not(:has(.follow, .explain)) { grid-template-columns: 1fr 120px; }
+	#lesson[data-type='clues'] .work:has(.guide):not(:has(.follow, .explain)) { grid-template-columns: 1fr 240px; }
 	#map .cols { display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
 	.trail ol { gap: 16px 8px; }
 	.node { min-height: 56px; padding: 6px 8px; }
@@ -257,11 +258,11 @@ const Core = (() => {
 	/* ---------- ideas: the name each follow-up gives to the belief behind a wrong pick ---------- */
 	const IDEAS = {
 		way: { name: 'Which way a move changes the sum', guide: 'Worked case: in `[1, 4, 9, 11]` the first sum is `1 + 11 = 12`. Stepping `l` onto the 4 gives 15. Stepping `r` onto the 9 gives 10.' },
-		out: { name: 'What a missed sum rules out', guide: 'Worked case: in `[2, 5, 8, 12]` with target 10, `2 + 12 = 14` is too large. The 12 is too large for every partner here. The 2 is not, and `2 + 8 = 10`.' },
+		out: { name: 'What a sum that misses rules out', guide: 'Worked case: in `[2, 5, 8, 12]` with target 10, `2 + 12 = 14` is too large. The 12 is too large for every partner here. The 2 is not, and `2 + 8 = 10`.' },
 		stop: { name: 'When a scan can stop', guide: 'Worked case: in `[1, 4, 9, 11]` with target 13, the sums are 12, then 15, then `4 + 9 = 13`. The scan missed twice before it found the pair.' },
 		back: { name: 'Whether a dropped value comes back', guide: 'Worked case: in `[1, 4, 9, 11]` with target 10, `r` leaves the 11 after `1 + 11 = 12`. The other pairs with 11 add up to 15 and 20.' },
-		clue: { name: 'Which details decide the method', guide: 'Worked case: ask of each detail, "If this were different, would I search another way?" A list in no order: yes. A list on blue paper: no.' },
-		room: { name: 'Whether a plan fits the memory limit', guide: 'Worked case: on a list of 4 values, count what each plan has to keep. Then count again for 4,000 values, and compare that with the room the problem gives.' },
+		clue: { name: 'Which details decide the method', guide: 'Worked case: a problem says that its list is in no order. That rules out any plan that steps in from the ends. It also says that the list is on blue paper. That rules out nothing.' },
+		room: { name: 'Whether a plan fits the memory limit', guide: 'Worked case: a plan that remembers what it has passed can end up keeping 3 values from a list of 4. From a list of 4,000 it can end up keeping 3,999.' },
 		apart: { name: 'Whether the pair must sit side by side', guide: 'Worked case: in `[1, 4, 9, 11]` the pair that makes 12 is 1 and 11. The 4 and the 9 sit between them.' },
 		count: { name: 'How many sums a scan needs', guide: 'Worked case: on 3 values, `l` and `r` start 2 steps apart. The scan can check 2 sums, and then the ends meet.' },
 		keeps: { name: 'Which match a loop keeps' },
@@ -348,7 +349,7 @@ const Core = (() => {
 		const next = list[nl] + list[nr];
 		const found = play(board, nl, nr) !== null;
 		const lost = big ? list[l] : list[r];
-		const tail = found ? `The ${lost} was never ruled out. This list forgives that, and another list may not.` : `The ${lost} was never ruled out, and from here the scan finds no pair.`;
+		const tail = found ? `The ${lost} was never ruled out. On this list the scan still finds the pair. On another list it may not.` : `The ${lost} was never ruled out, and from here the scan finds no pair.`;
 		let after;
 		if (next === target) after = `\`${list[nl]} + ${list[nr]} = ${next}\`, so this double step lands on the pair by luck. The ${lost} was never ruled out.`;
 		else if (pick === 'both') after = `The next sum is \`${list[nl]} + ${list[nr]} = ${next}\`. ${tail}`;
@@ -383,7 +384,7 @@ const Core = (() => {
 						explanation: 'Values to the left are at most as large, so moving `r` can only keep or lower the sum.'
 					},
 			both: {
-				slip: 'out', idea: 'out', did: `You moved both ends in ${when}.`, fact: `You moved both ends in, onto ${list[l + 1]} and ${list[r - 1]}.`,
+				slip: 'out:both', idea: 'out', did: `You moved both ends in ${when}.`, fact: `You moved both ends in, onto ${list[l + 1]} and ${list[r - 1]}.`,
 				...(big
 					? {
 							prompt: 'On `[1, 4, 9, 11]` with target 10, the first sum is `1 + 11 = 12`. Can the 1 still be part of a pair?',
@@ -435,12 +436,12 @@ const Core = (() => {
 		return add({
 			id, skill: 'choose-moving-end', kind: 'steps', type: 'why', input, dropped, skipped: pairs,
 			prompt: `\`${low ? 'l' : 'r'}\` left the ${dropped} after one sum, \`${a} + ${b} = ${sum}\`. The pairs ${shown.slice(0, -1).join(', ')} and ${shown.at(-1)} were not tried. Why is that safe?`,
-			options: [opt('used', `The ${dropped} has already had its turn in a sum`), opt('bound', `They all add up to something ${low ? 'smaller' : 'larger'} than ${sum}`), opt('later', `The scan gets back to the ${dropped} later`)],
+			options: [opt('used', `The ${dropped} has already had its turn in a sum`), opt('bound', `${sum} was too ${low ? 'small' : 'large'}, and they are all ${low ? 'smaller' : 'larger'} still`), opt('later', `The scan gets back to the ${dropped} later`)],
 			right: ['bound'],
 			why: low ? `The ${b} is the largest partner the ${a} has. With any other partner the sum is smaller still.` : `The ${a} is the smallest partner the ${b} has. With any other partner the sum is larger still.`,
 			followUps: {
 				used: {
-					slip: 'out', idea: 'out', did: `You said the ${dropped} had already had its turn in a sum.`, fact: `You picked "already had its turn".`,
+					slip: 'out:used', idea: 'out', did: `You said the ${dropped} had already had its turn in a sum.`, fact: `You picked "already had its turn".`,
 					prompt: 'On `[3, 5, 6, 10]` with target 8, the first sum is `3 + 10 = 13`. The 3 has had its turn. Can it still be part of a pair?',
 					options: [opt('open', 'Yes, `3 + 5` is 8'), opt('turn', 'No, each value gets one sum'), opt('small', 'No, the 3 is too small to reach 8')], correct: 'open',
 					explanation: 'Being in a sum that missed rules out nothing by itself. What counts is how the sum missed.'
@@ -461,55 +462,55 @@ const Core = (() => {
 		jars: {
 			things: 'jars', thing: 'jar', measure: 'weight', measures: 'weights', low: 'lightest', high: 'heaviest', over: 'Too heavy', under: 'Too light', unit: 'grams', total: 900, small: [200, 300, 450, 700], n: 50000, about: '1.25 billion', holder: 'scanner',
 			phrases: [
-				['A seed bank has a list of its jars,', 'Suppose the list held sacks of rice with the same weights.'],
-				['sorted from lightest to heaviest.'],
-				['The seeds come from 40 countries.', 'Suppose the seeds came from 3 countries.'],
+				['A seed bank stores its seeds in jars.', 'Suppose it stored them in tins of the same weights.'],
+				['The jars are listed from lightest to heaviest.'],
+				['The seeds come from 40 countries.', 'Suppose they came from 3 countries.'],
 				['A courier needs two jars that weigh exactly 900 grams together.'],
 				['The scanner that finds them has room for only a few numbers besides the list.'],
-				['The jars are green glass.', 'Suppose the glass were blue, with the same weights.']
+				['Each jar holds about 300 seeds.', 'Suppose each jar held about 500 seeds, at the same weights.']
 			]
 		},
 		planks: {
-			things: 'planks', thing: 'plank', measure: 'length', measures: 'lengths', low: 'shortest', high: 'longest', over: 'Too long', under: 'Too short', unit: 'cm', total: 340, small: [90, 120, 160, 250], n: 20000, about: '200 million', holder: 'saw',
+			things: 'planks', thing: 'plank', measure: 'length', measures: 'lengths', low: 'shortest', high: 'longest', over: 'Too long', under: 'Too short', unit: 'cm', total: 340, small: [90, 120, 160, 250], n: 20000, about: '200 million', holder: 'cutting machine',
 			phrases: [
-				['The next boat will be painted red.', 'Suppose the boat were painted white.'],
-				['The builder has a list of planks', 'Suppose the list held steel pipes with the same lengths.'],
-				['in order from shortest to longest.'],
-				['The wood is cedar.', 'Suppose the wood were oak, cut to the same lengths.'],
+				['The next boat takes 200 screws.', 'Suppose it took 500 screws.'],
+				['The builder has cedar planks,', 'Suppose they were oak planks of the same lengths.'],
+				['listed from shortest to longest.'],
+				['The wood dried for 2 years.', 'Suppose it had dried for 5 years, at the same lengths.'],
 				['The hull needs two planks that measure exactly 340 cm end to end.'],
-				['The saw that picks them can remember only a few numbers besides the list.']
+				['The cutting machine can remember only a few numbers besides the list.']
 			]
 		},
 		clips: {
-			things: 'clips', thing: 'clip', measure: 'length', measures: 'lengths', low: 'shortest', high: 'longest', over: 'Too long', under: 'Too short', unit: 'seconds', total: 95, small: [15, 30, 45, 80], n: 6000, about: '18 million', holder: 'studio clock',
+			things: 'clips', thing: 'clip', measure: 'length', measures: 'lengths', low: 'shortest', high: 'longest', over: 'Too long', under: 'Too short', unit: 'seconds', total: 95, small: [15, 30, 45, 80], n: 6000, about: '18 million', holder: 'editing machine',
 			phrases: [
 				['The last gap in a radio show needs two clips that run exactly 95 seconds together.'],
-				['The show airs on Sundays.', 'Suppose the show aired on Tuesdays.'],
-				['The host has a list of clips,', 'Suppose the list held songs with the same lengths.'],
-				['arranged from shortest to longest.'],
-				['The studio clock that finds the two can hold only a few numbers besides the list.'],
-				['Every clip is about birds.', 'Suppose every clip were about trains.']
+				['The show has 12 presenters.', 'Suppose it had 4 presenters.'],
+				['The clips are listed from shortest to longest.'],
+				['The editing machine can hold only a few numbers besides the list.'],
+				['Each clip was recorded in the last 30 days.', 'Suppose each was recorded in the last 10 days, at the same lengths.'],
+				['Every clip is about birds.', 'Suppose every clip were about trains, at the same lengths.']
 			]
 		},
 		cars: {
 			things: 'cars', thing: 'car', measure: 'weight', measures: 'weights', low: 'lightest', high: 'heaviest', over: 'Too heavy', under: 'Too light', unit: 'tonnes', total: 110, small: [20, 35, 50, 90], n: 8000, about: '32 million', holder: 'control box',
 			phrases: [
-				['A rail yard sits beside a river.', 'Suppose the yard sat beside a road.'],
+				['A rail yard opened in 1950.', 'Suppose it opened in 1990.'],
 				['Its control box has space for only a few numbers besides the list of cars.'],
 				['The list runs from the lightest car to the heaviest.'],
 				['The cars are painted in six colors.', 'Suppose every car were gray.'],
 				['The next train needs two cars that weigh exactly 110 tonnes together.'],
-				['It leaves for the coast.', 'Suppose the train left for the mountains.']
+				['It travels 200 km to the coast.', 'Suppose it traveled 500 km.']
 			]
 		},
 		tanks: {
-			things: 'tanks', thing: 'tank', measure: 'volume', measures: 'volumes', low: 'smallest', high: 'largest', over: 'Too much', under: 'Too little', unit: 'liters', total: 700, small: [100, 250, 300, 600], n: 3000, about: '4.5 million', holder: 'pump',
+			things: 'tanks', thing: 'tank', measure: 'volume', measures: 'volumes', low: 'smallest', high: 'largest', over: 'Too much', under: 'Too little', unit: 'liters', total: 700, small: [100, 250, 300, 600], n: 3000, about: '4.5 million', holder: 'control panel',
 			phrases: [
-				['An aquarium lists its tanks', 'Suppose the list held barrels with the same volumes.'],
-				['from smallest to largest.'],
-				['The fish come from warm rivers.', 'Suppose the fish came from cold lakes.'],
-				['The pump that picks the tanks can store only a few numbers besides the list.'],
-				['The building has a blue roof.', 'Suppose the roof were gray.'],
+				['An aquarium keeps fish from 12 rivers.', 'Suppose the fish came from 5 rivers.'],
+				['Its tanks are listed from smallest to largest.'],
+				['The water is kept at 24 degrees.', 'Suppose it were kept at 20 degrees, in the same tanks.'],
+				['The control panel can store only a few numbers besides the list.'],
+				['The building has 3 floors.', 'Suppose it had 5 floors, with the same tanks.'],
 				['Two tanks must hold exactly 700 liters together.']
 			]
 		}
@@ -528,19 +529,19 @@ const Core = (() => {
 		const things = story ? story.things : 'values';
 		return add({
 			id, skill: 'identify-decisive-constraint', kind: 'cost', type: 'cost', input, look, n, k, list,
-			prompt: story ? `The list grows to ${COMMA(n)} ${things}. At most how many sums does this plan check?` : `A scan from both ends looks for one pair in a sorted list of ${COMMA(n)} values. At most how many sums does it check?`,
-			options: [opt('pairs', `About ${about}, one for each pair`), opt('halve', `About ${Math.ceil(Math.log2(n))}, since each sum halves the list`), opt('ends', `${COMMA(n - 1)}, since each sum moves one end one step`)],
+			prompt: story ? `The list grows to ${COMMA(n)} ${things}. Roughly how many sums does this plan check at most?` : `A scan from both ends looks for one pair in a sorted list of ${COMMA(n)} values. Roughly how many sums does it check at most?`,
+			options: [opt('pairs', `About ${about}`), opt('halve', `About ${Math.ceil(Math.log2(n))}`), opt('ends', `About ${COMMA(n)}`)],
 			right: ['ends'],
 			why: `The ends start ${COMMA(n - 1)} steps apart, and each sum brings them one step closer.`,
 			followUps: {
 				pairs: {
-					slip: 'count:pairs', idea: 'count', did: 'You counted one sum for each pair.', fact: 'You picked one sum for each pair.',
+					slip: 'count:pairs', idea: 'count', did: 'You counted one sum for each pair.', fact: `You picked about ${about}, as if every pair were tried.`,
 					prompt: `\`[${list.join(', ')}]\` has ${k} items. At most how many sums does a scan from both ends check?`,
 					options: [opt('ends', `${k - 1} sums`), opt('pairs', `${(k * (k - 1)) / 2} sums`), opt('square', `${k * k} sums`)], correct: 'ends',
 					explanation: 'Every sum drops a value for good, and all the untried pairs with that value go with it.'
 				},
 				halve: {
-					slip: 'count:halve', idea: 'count', did: 'You counted as if each sum halves the list.', fact: 'You picked half the list for each sum.',
+					slip: 'count:halve', idea: 'count', did: 'You counted as if each sum halves the list.', fact: `You picked about ${Math.ceil(Math.log2(n))}, as if each sum halved the list.`,
 					prompt: 'A sum misses, and the scan takes its next step. How many values does that step drop?',
 					options: [opt('half', 'Half of the values left'), opt('one', 'One, at one end'), opt('none', 'None until the pair is found')], correct: 'one',
 					explanation: 'The step moves one end past one value. Halving belongs to a search that probes the middle.'
@@ -556,9 +557,9 @@ const Core = (() => {
 			if (!change) return;
 			followUps[`p${i}`] = {
 				slip: 'clue', idea: 'clue', did: `You marked "${text.replace(/[.,]$/, '')}" as a deciding detail.`, fact: `You marked "${text.replace(/[.,]$/, '')}".`,
-				prompt: `${change} What would change about the search?`,
-				options: [opt('order', `The ${s.things} would no longer be in order`), opt('nothing', 'Nothing. The order, the total and the limit stay the same'), opt('room', `The ${s.holder} would need more room`)], correct: 'nothing',
-				explanation: 'A detail decides the method only if changing it changes how you search.'
+				prompt: `${change} Would any plan start or stop working?`,
+				options: [opt('fail', 'Yes, a plan that works now would fail'), opt('no', 'No, every plan works or fails as before'), opt('work', 'Yes, a plan that fails now would work')], correct: 'no',
+				explanation: 'A detail decides the method when it makes a plan work or rules a plan out. This one does neither.'
 			};
 		});
 		return add({ id, skill: 'identify-decisive-constraint', kind: 'plan', type: 'clues', input, look, options: s.phrases.map(([text], i) => opt(`p${i}`, text)), right: s.phrases.flatMap(([, change], i) => (change ? [] : [`p${i}`])), followUps });
@@ -601,20 +602,16 @@ const Core = (() => {
 	const storyQuestions = (input) => [clueQuestion(`${input}/clues`, input), planQuestion(`${input}/plan`, input), costQuestion(`${input}/cost`, input)];
 
 	/* Neighbors. Their questions are real deck questions, but the prototype does not play them. */
-	const outside = (id, deckId, skill, slip) => add({ id, deckId, skill, kind: 'steps', type: 'outside', input: id, options: [], right: ['right'], followUps: slip ? { [slip[0]]: { slip: slip[1], idea: slip[1], did: slip[2] } } : {} });
-	const FIRST = ['first-match', 'keeps', 'You kept the first match, not the last.'];
-	const FOUR = ['four', 'look', 'You looked up 4, not -4.'];
-	const NONE = ['none', 'equal', 'You said two equal values cannot pair.'];
-	const TWO = ['two', 'run', 'You stopped `l` on the last copy.'];
+	const outside = (id, deckId, skill, idea) => add({ id, deckId, skill, kind: 'steps', type: 'outside', input: id, options: [], right: ['sample-right'], followUps: idea ? { 'sample-miss': { slip: idea, idea, did: 'This is a sample miss.' } } : {} });
 
-	set('trace-scan', 'lesson', 'trace-scan', [outside('repeated-letters', 'arrays-and-strings', 'trace-scan', FIRST), outside('compare-neighbors', 'arrays-and-strings', 'trace-scan')], { outside: true });
-	set('trace-scan/look-1', 'look', 'trace-scan', [outside('adjacent-repeat-review', 'arrays-and-strings-review', 'trace-scan', FIRST)], { outside: true });
-	set('trace-scan/look-2', 'look', 'trace-scan', [outside('first-repeat-review', 'arrays-and-strings-review', 'trace-scan', FIRST)], { outside: true });
+	set('trace-scan', 'lesson', 'trace-scan', [outside('repeated-letters', 'arrays-and-strings', 'trace-scan', 'keeps'), outside('compare-neighbors', 'arrays-and-strings', 'trace-scan')], { outside: true });
+	set('trace-scan/look-1', 'look', 'trace-scan', [outside('adjacent-repeat-review', 'arrays-and-strings-review', 'trace-scan', 'keeps')], { outside: true });
+	set('trace-scan/look-2', 'look', 'trace-scan', [outside('first-repeat-review', 'arrays-and-strings-review', 'trace-scan', 'keeps')], { outside: true });
 	set('trace-scan/alone', 'alone', 'trace-scan', [outside('checkpoint-reverse-range', 'arrays-and-strings-checkpoint', 'trace-scan')], { outside: true });
 	set('lesson', 'lesson', 'choose-moving-end', [...scanQuestions('scan-a'), ...storyQuestions('jars')]);
-	set('key', 'lesson', 'select-key-or-complement', [outside('missing-complement', 'hash-lookups', 'select-key-or-complement', FOUR)], { outside: true });
-	set('key/look-1', 'look', 'select-key-or-complement', [outside('complement-review', 'hash-lookups-review', 'select-key-or-complement', FOUR)], { outside: true });
-	set('key/look-2', 'look', 'select-key-or-complement', [outside('one-below-review', 'hash-lookups-review', 'select-key-or-complement', FOUR)], { outside: true });
+	set('key', 'lesson', 'select-key-or-complement', [outside('missing-complement', 'hash-lookups', 'select-key-or-complement', 'look')], { outside: true });
+	set('key/look-1', 'look', 'select-key-or-complement', [outside('complement-review', 'hash-lookups-review', 'select-key-or-complement', 'look')], { outside: true });
+	set('key/look-2', 'look', 'select-key-or-complement', [outside('one-below-review', 'hash-lookups-review', 'select-key-or-complement', 'look')], { outside: true });
 	set('key/alone', 'alone', 'select-key-or-complement', [outside('checkpoint-gap-lookup', 'hash-lookups-checkpoint', 'select-key-or-complement')], { outside: true });
 	for (const name of ['alone-a', 'alone-b', 'alone-c']) set(name, 'alone', 'choose-moving-end', scanQuestions(name));
 	set('next-day', 'alone', 'choose-moving-end', scanQuestions('next-day'), { held: true }); // the map never offers it
@@ -628,13 +625,13 @@ const Core = (() => {
 		set(`${name}/plan`, 'look', 'identify-decisive-constraint', [planQuestion(`${name}/plan`, name, true)]);
 	}
 	for (const name of ['cost-1', 'cost-2', 'cost-3']) set(name, 'look', 'identify-decisive-constraint', [costQuestion(name, name, true)]);
-	set('distinct', 'lesson', 'preserve-distinct-indices', [outside('self-pair', 'pointer-scans', 'preserve-distinct-indices'), outside('equal-copies', 'pointer-scans', 'preserve-distinct-indices', NONE)], { outside: true });
-	set('distinct/look-1', 'look', 'preserve-distinct-indices', [outside('equal-copies-review', 'pointer-scans-review', 'preserve-distinct-indices', NONE)], { outside: true });
-	set('distinct/look-2', 'look', 'preserve-distinct-indices', [outside('self-pair-review', 'pointer-scans-review', 'preserve-distinct-indices', NONE)], { outside: true });
+	set('distinct', 'lesson', 'preserve-distinct-indices', [outside('self-pair', 'pointer-scans', 'preserve-distinct-indices'), outside('equal-copies', 'pointer-scans', 'preserve-distinct-indices', 'equal')], { outside: true });
+	set('distinct/look-1', 'look', 'preserve-distinct-indices', [outside('equal-copies-review', 'pointer-scans-review', 'preserve-distinct-indices', 'equal')], { outside: true });
+	set('distinct/look-2', 'look', 'preserve-distinct-indices', [outside('self-pair-review', 'pointer-scans-review', 'preserve-distinct-indices', 'equal')], { outside: true });
 	set('distinct/alone', 'alone', 'preserve-distinct-indices', [outside('checkpoint-unique-pairs', 'pointer-scans-checkpoint', 'preserve-distinct-indices')], { outside: true });
-	set('repeats', 'lesson', 'handle-repeats', [outside('skip-run', 'pointer-scans', 'handle-repeats', TWO), outside('trace-distinct-pairs', 'pointer-scans', 'handle-repeats')], { outside: true });
-	set('repeats/look-1', 'look', 'handle-repeats', [outside('skip-right-run-review', 'pointer-scans-review', 'handle-repeats', TWO)], { outside: true });
-	set('repeats/look-2', 'look', 'handle-repeats', [outside('skip-both-runs-review', 'pointer-scans-review', 'handle-repeats', TWO)], { outside: true });
+	set('repeats', 'lesson', 'handle-repeats', [outside('skip-run', 'pointer-scans', 'handle-repeats', 'run'), outside('trace-distinct-pairs', 'pointer-scans', 'handle-repeats')], { outside: true });
+	set('repeats/look-1', 'look', 'handle-repeats', [outside('skip-right-run-review', 'pointer-scans-review', 'handle-repeats', 'run')], { outside: true });
+	set('repeats/look-2', 'look', 'handle-repeats', [outside('skip-both-runs-review', 'pointer-scans-review', 'handle-repeats', 'run')], { outside: true });
 	set('repeats/alone', 'alone', 'handle-repeats', [outside('checkpoint-three-sum', 'pointer-scans-checkpoint', 'handle-repeats')], { outside: true });
 	set('mirrored', 'lesson', 'compare-mirrored-pair', [outside('mirrored-pair-third', 'palindromes', 'compare-mirrored-pair'), outside('first-mismatch-stops', 'palindromes', 'compare-mirrored-pair')], { outside: true });
 	set('mirrored/alone', 'alone', 'compare-mirrored-pair', [outside('checkpoint-clean-digits', 'palindromes-checkpoint', 'compare-mirrored-pair')], { outside: true });
@@ -650,6 +647,7 @@ const Core = (() => {
 		return [...byId.values()].filter((a) => Q[a.questionId]).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 	}
 
+	const LOOKS = new Set(SETS.filter((s) => s.mode === 'look').flatMap((s) => s.questions));
 	const guards = (q, slip) => Object.values(q.followUps).some((f) => f.slip === slip);
 
 	function derive(log) {
@@ -657,17 +655,19 @@ const Core = (() => {
 		const tries = new Map(); // question id -> positions in the list
 		const seen = new Map(); // input -> [times, last position]
 		const slips = new Map();
+		const helped = {}; // right answers given with help, by skill
 		list.forEach((a, i) => {
 			const q = Q[a.questionId];
 			tries.set(q.id, [...(tries.get(q.id) ?? []), i]);
 			seen.set(q.input, [(seen.get(q.input)?.[0] ?? 0) + 1, i]);
 			if (a.correct) {
 				// Repaired: right on another input, where the old wrong pick was on offer and would have been wrong again.
-				// A guided board shows most of the moves, so it does not repair a slip. It earns another second look.
-				for (const s of slips.values()) {
-					if (!s.waiting || !guards(q, s.slip) || q.input === Q[s.question].input) continue;
-					Object.assign(s, q.guided ? { misses: 1 } : { waiting: false, misses: 0 });
-				}
+				// A guided board or a worked case is help, so it earns another second look and repairs nothing.
+				const alike = [...slips.values()].filter((s) => s.waiting && s.skill === q.skill && Q[s.question].type === q.type);
+				if (q.guided || (LOOKS.has(q.id) && alike.some((s) => s.misses > 1))) {
+					helped[q.skill] = (helped[q.skill] ?? 0) + 1;
+					for (const s of alike) s.misses = 1;
+				} else for (const s of alike) if (guards(q, s.slip) && q.input !== Q[s.question].input) Object.assign(s, { waiting: false, misses: 0 });
 			} else {
 				const f = q.followUps[a.pickedId];
 				if (!f) return;
@@ -682,7 +682,7 @@ const Core = (() => {
 			const top = Math.max(...counts);
 			const done = counts.filter((c) => c === top).length;
 			if (top === 0) return { state: 'new', done: 0 };
-			if (done < counts.length) return { state: 'open', done };
+			if (done < counts.length) return { state: 'open', done, at: counts.findIndex((c) => c < top), clean: s.questions.every((id, i) => counts[i] < top || list[tries.get(id).at(-1)].correct) };
 			const last = s.questions.map((id) => tries.get(id).at(-1));
 			return { state: 'done', done, clean: last.every((i) => list[i].correct), end: Math.max(...last) };
 		};
@@ -704,17 +704,24 @@ const Core = (() => {
 			const mine = list.filter((a) => Q[a.questionId].skill === k.id && !Q[a.questionId].guided);
 			const waiting = [...slips.values()].filter((s) => s.skill === k.id && s.waiting).sort((a, b) => a.at - b.at);
 			const repaired = [...slips.values()].filter((s) => s.skill === k.id && !s.waiting);
-			const open = SETS.filter((s) => !s.held && s.questions.some((id) => Q[id].skill === k.id) && run(s).state === 'open');
+			// An open set belongs to the skill of its next unanswered question.
+			const open = SETS.filter((s) => !s.held && run(s).state === 'open' && Q[s.questions[run(s).at]].skill === k.id);
 			const blockers = k.after.filter((id) => !solid.has(id));
-			const state = waiting.length ? 'slipped' : solid.has(k.id) ? 'solid' : mine.length ? 'started' : blockers.length ? 'waits' : 'ready';
-			const step = (rank, type, s, more) => ({ rank, order, type, skill: k.id, set: s.id, total: s.questions.length, done: run(s).done % s.questions.length, fresh: isNew(s), outside: Boolean(s.outside), ...more });
+			const state = waiting.length ? 'slipped' : solid.has(k.id) ? 'solid' : mine.length ? 'started' : blockers.length && !open.length ? 'waits' : 'ready';
+			const step = (rank, type, s, more) => ({ rank, order, type, skill: k.id, set: s.id, mode: s.mode, total: s.questions.length, done: run(s).done % s.questions.length, fresh: isNew(s), outside: Boolean(s.outside), ...more });
 			const alone = SETS.filter((s) => s.skill === k.id && s.mode === 'alone' && !s.held);
 			let next = null;
 			if (open.length) next = step(0, 'continue', open[0]);
 			else if (waiting.length) {
 				const w = waiting[0];
-				const offer = (mode) => freshest(SETS.filter((s) => s.skill === k.id && s.mode === mode && Q[s.questions[0]].input !== Q[w.question].input && guards(Q[s.questions[0]], w.slip) && !(Q[s.questions[0]].type === 'why' && w.slip === 'out')));
-				const again = w.misses > 1;
+				const group = waiting.filter((s) => Q[s.question].type === Q[w.question].type); // one second look can repair all of these
+				const again = group.some((s) => s.misses > 1);
+				const missed = new Set(group.map((s) => Q[s.question].input));
+				const offer = (mode) => {
+					const all = SETS.filter((s) => s.skill === k.id && s.mode === mode && Q[s.questions[0]].type === Q[w.question].type && guards(Q[s.questions[0]], w.slip) && Q[s.questions[0]].input !== Q[w.question].input);
+					const best = all.filter((s) => !missed.has(Q[s.questions[0]].input));
+					return freshest(best.length ? best : all);
+				};
 				const guided = again ? offer('guided') : undefined;
 				next = step(1 + w.at / 1e6, guided ? 'guided' : 'look', guided ?? offer('look'), { idea: w.idea, did: w.did, slip: w.slip, again });
 			} else if (state === 'started') next = step(2, 'alone', freshest(alone), { missed: mine.some((a) => !a.correct) });
@@ -725,11 +732,18 @@ const Core = (() => {
 			const left = [];
 			if (state !== 'solid') {
 				if (open.length) left.push('The rest of the questions you started');
-				for (const name of ideas(waiting)) left.push(`A second look: ${name[0].toLowerCase()}${name.slice(1)}`);
-				if (state === 'waits' || state === 'ready') left.push('The first lesson');
-				left.push('A clean run on something new, with no help');
+				for (const type of new Set(waiting.map((s) => Q[s.question].type))) {
+					const group = waiting.filter((s) => Q[s.question].type === type);
+					if (group.some((s) => s.misses > 1)) left.push(type === 'board' ? 'A guided board' : 'A worked case');
+					left.push(`A second look: ${ideas(group).map((name) => name[0].toLowerCase() + name.slice(1)).join(', ')}`);
+					// One look repairs them all, unless every input for a second look is one of the inputs just missed.
+					const looks = SETS.filter((s) => s.skill === k.id && s.mode === 'look' && Q[s.questions[0]].type === type);
+					if (looks.every((s) => group.some((w) => Q[w.question].input === Q[s.questions[0]].input))) left.push('One more second look');
+				}
+				if (!open.length && (state === 'waits' || state === 'ready')) left.push('The first lesson');
+				if (!(open[0]?.mode === 'alone' && run(open[0]).clean)) left.push('A clean run with no help');
 			}
-			return { id: k.id, state, answers: mine.length, right: mine.filter((a) => a.correct).length, waiting: ideas(waiting), repaired: ideas(repaired).filter((n) => !ideas(waiting).includes(n)), did: waiting[0]?.did ?? null, blockers, left, next };
+			return { id: k.id, state, answers: mine.length, right: mine.filter((a) => a.correct).length, waiting: ideas(waiting), repaired: ideas(repaired).filter((n) => !ideas(waiting).includes(n)), did: waiting[0]?.did ?? null, helped: helped[k.id] ?? 0, blockers, left, next };
 		});
 		steps.sort((a, b) => a.rank - b.rank || a.order - b.order);
 
@@ -738,7 +752,7 @@ const Core = (() => {
 			const right = mine.filter((a) => a.correct).length;
 			const names = (on) => [...new Set([...slips.values()].filter((s) => Q[s.question].kind === id && s.waiting === on).map((s) => IDEAS[s.idea].name))];
 			const share = right / mine.length;
-			return { id, answers: mine.map((a) => a.correct), right, waiting: names(true), repaired: names(false), verdict: mine.length < 3 ? 'Too few answers to say' : share >= 0.8 ? 'Strong' : share < 0.6 ? 'Weak' : 'Mixed' };
+			return { id, answers: mine.map((a) => a.correct), right, waiting: names(true), repaired: names(false).filter((n) => !names(true).includes(n)), verdict: mine.length < 3 ? 'Too few answers to say' : share >= 0.8 ? 'Strong' : share < 0.6 ? 'Weak' : 'Mixed' };
 		});
 		return { skills, next: steps[0] ?? null, kinds };
 	}
@@ -764,7 +778,7 @@ const Core = (() => {
 		const skill = skillById(step.skill);
 		const word = step.outside ? 'question' : inputWord(step);
 		const start = `Start, ${plural(step.total, 'question')}`;
-		if (step.type === 'continue') return { title: `Carry on: ${lower(skill.title)}`, reason: `You left after ${step.done} of ${step.total} questions. Your answers are kept.`, action: `Carry on, ${step.total - step.done} left` };
+		if (step.type === 'continue') return { title: step.mode === 'alone' ? 'Carry on without help' : 'Carry on with the lesson', reason: `You left after ${step.done} of ${step.total} questions. Your answers are kept.`, action: `Carry on, ${step.total - step.done} left` };
 		if (step.type === 'guided') return { title: `Guided board: ${lower(IDEAS[step.idea].name)}`, reason: `${brief ? '' : `${step.did} `}You have missed this more than once. The first two moves come with their reasons, and you make the last one.`, action: start };
 		if (step.type === 'look') {
 			const input = step.fresh ? `This is the same idea on a new ${word}.` : `This is the same idea on a ${word} you have seen, because the prototype has no new ones left.`;
@@ -779,18 +793,19 @@ const Core = (() => {
 	function because(s) {
 		const skill = skillById(s.id);
 		if (s.state === 'waits') return `It opens when ${and(s.blockers.map((id) => skillById(id).title))} ${s.blockers.length > 1 ? 'are' : 'is'} solid.`;
-		if (s.state === 'ready') return skill.after.length ? `${and(skill.after.map((id) => skillById(id).title))} ${skill.after.length > 1 ? 'are' : 'is'} solid, so this is open.` : 'Nothing comes before it.';
+		if (s.state === 'ready') return s.next.type === 'continue' ? 'The lesson you started goes on here.' : skill.after.length ? `${and(skill.after.map((id) => skillById(id).title))} ${skill.after.length > 1 ? 'are' : 'is'} solid, so this is open.` : 'Nothing comes before it.';
 		if (s.state === 'slipped') return s.did;
-		if (s.state === 'solid') return 'You had a clean run on something new, with no help.';
-		if (s.next?.type === 'continue') return `You answered ${plural(s.answers, 'question')} and left the rest open.`;
-		return s.repaired.length ? `You got it right on something new: ${and(s.repaired.map(lower))}.` : `Right first try on ${s.right === s.answers ? 'every question' : `${s.right} of ${s.answers}`} so far.`;
+		if (s.state === 'solid') return 'You had a clean run with no help.';
+		if (s.next?.type === 'continue') return `You left after ${s.next.done} of ${s.next.total} questions.`;
+		return s.repaired.length ? `You repaired what slipped: ${and(s.repaired.map(lower))}.` : `Right first try on ${s.right === s.answers ? 'every question' : `${s.right} of ${s.answers}`} so far.`;
 	}
 
 	function changes(before, after) {
 		return after.skills.flatMap((s, i) => {
 			const was = before.skills[i];
-			if (was.state === s.state && was.answers === s.answers) return [];
-			return [{ id: s.id, was: STATE[was.state], now: STATE[s.state], moved: was.state !== s.state, why: because(s) }];
+			const withHelp = s.helped > was.helped && s.state === 'slipped';
+			if (was.state === s.state && was.answers === s.answers && was.did === s.did && !withHelp) return [];
+			return [{ id: s.id, was: STATE[was.state], now: STATE[s.state], moved: was.state !== s.state, why: withHelp ? 'You got it right with help. The next look has none.' : because(s) }];
 		});
 	}
 
@@ -984,7 +999,7 @@ function textMap(now) {
 			h('p', { class: 'state' }, `${Core.stateLine(s)}${now.next?.skill === s.id ? '. This is the next step' : ''}.`),
 			h('p', { html: rich(Core.because(s)) }),
 			s.waiting.length > 0 && h('p', {}, `Waiting for a second look: ${s.waiting.map(Core.lower).join(', ')}.`),
-			s.repaired.length > 0 && h('p', {}, `Repaired on something new: ${s.repaired.map(Core.lower).join(', ')}.`),
+			s.repaired.length > 0 && h('p', {}, `Repaired: ${s.repaired.map(Core.lower).join(', ')}.`),
 			h('p', {}, `${canLine(s)}`),
 			h('p', {}, skill.after.length ? `Builds on ${Core.and(skill.after.map((id) => Core.skillById(id).title))}.` : 'Builds on nothing here.'));
 	}));
@@ -1001,7 +1016,7 @@ function thinking(now) {
 			k.answers.length > 0 && h('div', { class: 'strip', 'aria-hidden': 'true' }, k.answers.map((ok) => h('span', { class: ok ? 'ok' : 'no' }, ok ? '\u2713' : '!'))),
 			h('p', {}, k.answers.length ? `Right first try: ${k.right} of ${k.answers.length}.` : 'No answers yet.'),
 			k.waiting.length > 0 && h('p', {}, `Waiting for a second look: ${k.waiting.map(Core.lower).join(', ')}.`),
-			k.repaired.length > 0 && h('p', {}, `Repaired on something new: ${k.repaired.map(Core.lower).join(', ')}.`)))));
+			k.repaired.length > 0 && h('p', {}, `Repaired: ${k.repaired.map(Core.lower).join(', ')}.`)))));
 }
 
 /* Arrow keys move between skills by position. Tab works too. */
@@ -1035,7 +1050,7 @@ function openSkill(id) {
 		h('h3', {}, 'Why it reads this way'),
 		h('p', { html: rich(Core.because(s)) }),
 		s.answers > 0 && h('p', {}, `Right first try: ${s.right} of ${s.answers}.`),
-		s.repaired.length > 0 && h('p', {}, `Repaired on something new: ${s.repaired.map(Core.lower).join(', ')}.`),
+		s.repaired.length > 0 && h('p', {}, `Repaired: ${s.repaired.map(Core.lower).join(', ')}.`),
 		s.left.length > 0 && [h('h3', {}, 'What is left'), h('ol', { style: 'list-style:decimal;padding-left:20px' }, s.left.map((x) => h('li', {}, x)))],
 		copy && h('button', { class: 'primary', title: 'Start this step', onclick: () => { $('sheet').close(); begin(s.next); } }, copy.action)
 	);
@@ -1050,7 +1065,7 @@ function openOutside(step) {
 		seen = log.length;
 		for (const id of set.questions) {
 			const miss = withSlip && id === slip[0];
-			record(id, miss ? slip[1] : 'right', !miss, miss ? { pickedId: 'right', correct: true } : undefined);
+			record(id, miss ? 'sample-miss' : 'sample-right', !miss, miss ? { pickedId: 'sample-right', correct: true } : undefined);
 		}
 		$('sheet').close();
 		showMap();
@@ -1348,7 +1363,7 @@ function askClues(q) {
 	const count = () => `${sitting.found.size} of ${q.right.length} found`;
 	const draw = (off) => {
 		fill('stage', 
-			h('div', { id: 'prompt', tabindex: '-1' }, h('h2', {}, `Mark the ${q.right.length} details that decide the method.`)),
+			h('div', { id: 'prompt', tabindex: '-1' }, h('h2', {}, `Mark the ${q.right.length} details that make a plan work or rule a plan out.`)),
 			h('div', { class: 'story', role: 'group', 'aria-label': 'The problem, one detail at a time' }, q.options.map((o) => {
 				const found = sitting.found.has(o.id);
 				return h('button', { class: `phrase ${found ? 'found' : ''} ${off === o.id || sitting.tried.has(o.id) ? 'off' : ''}`, 'data-phrase': o.id, 'aria-pressed': String(found), disabled: Boolean(off) || sitting.tried.has(o.id), title: found ? 'You marked this one' : 'Mark this detail', onclick: (e) => mark(o.id, e.currentTarget) }, o.text);
@@ -1372,7 +1387,7 @@ function askClues(q) {
 		if (sitting.found.size < q.right.length) return say(`Yes. ${count()}.`);
 		finish(q);
 		if (sitting.set.mode === 'look') {
-			fill('ask', explanation(['Change any of these three, and you would search another way. The other details do not matter.'], 'Back to the map', advance, 'Right.'));
+			fill('ask', explanation(['Each of these three makes a plan work or rules a plan out. The other details do neither.'], 'Back to the map', advance, 'Right.'));
 			return focus($('on'));
 		}
 		say('All three found.');
@@ -1419,7 +1434,7 @@ function showEnd() {
 	const next = Core.derive(log).next;
 	const copy = Core.stepCopy(next, slips.some((f) => f.did === next?.did));
 	fill('end', 
-		h('h1', { id: 'end-title', tabindex: '-1' }, slips.length ? `${names.length === 1 ? 'One idea' : `${names.length} ideas`} slipped` : set.mode === 'alone' ? 'You did it with no help' : 'Nothing slipped'),
+		h('h1', { id: 'end-title', tabindex: '-1' }, slips.length ? `${names.length === 1 ? 'This idea' : 'These ideas'} slipped` : set.mode === 'alone' ? 'You did it with no help' : 'Nothing slipped'),
 		slips.length
 			? h('section', { class: 'slip', 'aria-label': 'The idea that slipped' }, h('h2', {}, names[0]), h('p', { class: 'soft', html: rich(slips[0].did) }), names.length > 1 && h('p', { class: 'soft' }, `Also: ${names.slice(1).map(Core.lower).join(', ')}.`))
 			: '',
@@ -1437,7 +1452,8 @@ function showEnd() {
 /* ---------- a double tap must not answer what the first tap brought up ---------- */
 let guard = 300; // milliseconds after a screen change in which a second press is ignored
 let changedAt = -Infinity;
-new MutationObserver(() => (changedAt = performance.now())).observe($('lesson'), { childList: true, subtree: true });
+// The count of found details is not a screen change: the next detail may be tapped at once.
+new MutationObserver((list) => { if (list.some((m) => m.target.id !== 'found')) changedAt = performance.now(); }).observe($('lesson'), { childList: true, subtree: true });
 const tooSoon = () => performance.now() - changedAt < guard;
 addEventListener('click', (e) => {
 	if (e.isTrusted && tooSoon() && !e.target.closest('dialog')) { e.preventDefault(); e.stopPropagation(); }

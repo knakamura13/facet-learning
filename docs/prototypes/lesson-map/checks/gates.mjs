@@ -204,7 +204,7 @@ part(async () => {
 	check('G1', await page.evaluate(() => { const mine = log.filter((a) => a.questionId === 'scan-a'); return mine.length === 1 && mine[0].pickedId === 'r'; }), 'the first wrong move is not the one that is logged');
 	await p('#leave');
 	const map = await text(page, '#map');
-	check('G1', map.includes('Carry on: choose which end moves') && map.includes('Slipped'), 'leaving halfway loses the miss or the place');
+	check('G1', map.includes('Carry on with the lesson') && map.includes('Slipped'), 'leaving halfway loses the miss or the place');
 	await p('#go');
 	check('G1', (await text(page, '#prompt')).includes('Why is that safe?'), 'carrying on does not open the next question');
 	await page.context().close();

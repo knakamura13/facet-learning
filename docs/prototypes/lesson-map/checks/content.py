@@ -135,7 +135,8 @@ for n in range(2, 9):
     check(worst == n - 1, f"worst case for {n} values is {worst}")
 for c in page["costs"]:
     n = c["n"]
-    check(numbers(c["rightText"])[0] == n - 1, f"{c['question']}: right option")
+    check(abs(numbers(c["rightText"])[0] - (n - 1)) / (n - 1) < 0.01, f"{c['question']}: right option")
+    check(f"{n - 1:,} steps apart" in c["why"], f"{c['question']}: the reason gives another distance")
     check(abs(c["pairs"] - n * (n - 1) // 2) == 0, f"{c['question']}: number of pairs")
     about = re.search(r"About ([\d.,]+)( billion| million)?", c["pairsText"])
     shown = float(about[1].rstrip(",").replace(",", "")) * {" billion": 1e9, " million": 1e6, None: 1}[about[2]]
@@ -176,6 +177,13 @@ check(all(x + 12 > 10 for x in (2, 5, 8)) and pairs([2, 5, 8, 12], 10) == [(0, 2
 check([s for *_, s in scan([1, 4, 9, 11], 13, 0, 3)[0]] == [12, 15, 13] and "target 13" in g["stop"], "guide: stop")
 check([4 + 11, 9 + 11] == [15, 20] and "15 and 20" in g["back"], "guide: back")
 check(pairs([1, 4, 9, 11], 12) == [(0, 3)] and "makes 12" in g["apart"], "guide: apart")
+for n in (4, 4000):  # the remembering plan, when the pair's second value comes last
+    values, kept = list(range(1, n + 1)), set()
+    for x in values:
+        if (2 * n - 1) - x in kept:
+            break
+        kept.add(x)
+    check(len(kept) == n - 1 and f"{n - 1:,}" in g["room"], f"guide: room, {n} values")
 check(max(len(scan([0, 1, 2], t, 0, 2)[0]) for t in range(-1, 6)) == 2 and "check 2 sums" in g["count"], "guide: count")
 
 # 8. Exactly one right option everywhere, every wrong option has one follow-up, none for the right one.
