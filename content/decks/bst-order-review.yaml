@@ -118,15 +118,15 @@ questions:
           Equal targets are handled first, so the move only ever sees a target that is strictly smaller
           or strictly larger. The bug is in which side each of those goes to.
       check-order:
-        prompt: If the loop moved first and tested for a match after, what would a search for 40 return?
+        prompt: If the loop moved first and checked for a match after, which node would a search for 40 check first?
         options:
-          - { id: none, text: "`None`, since it leaves 40 before testing it" }
-          - { id: root, text: "The node 40, the same as now" }
-          - { id: child, text: "The node it lands on below 40" }
-        correct: none
+          - { id: sixty, text: "60, the node to the right of 40" }
+          - { id: forty, text: "40, the same as now" }
+          - { id: twenty-five, text: "25, the node to the left of 40" }
+        correct: sixty
         explanation: >-
-          Moving first steps off the current node before comparing it with the target, so a match
-          there is skipped. Testing before moving is right; the bug is the side each move takes.
+          40 is not larger than 40, so the `else` line moves right before any match check, and 40 is
+          skipped. Testing before moving is right; the bug is the side each move takes.
       return-last:
         prompt: What does the loop visit for 25?
         options:
@@ -618,7 +618,7 @@ questions:
       - id: one-level
         text: A common ancestor must sit within one level of both values
         explanation: >-
-          Depth does not limit it. 17 is the lowest common ancestor of 8 and 35, two levels above 35. The
+          Depth does not limit it: a common ancestor can sit several levels above either value. The
           reason here is that 23 and 35 are on different sides of 29.
     correct: separate-sides
     followUps:

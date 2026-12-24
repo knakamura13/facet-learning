@@ -276,15 +276,14 @@ questions:
       - id: step-one
         text: "`ways[0] = 1` and `ways[1] = 1`, the two steps below the smallest move"
         explanation: >-
-          Step 1 cannot be reached with 2s and 3s, so its count is 0. Setting it to 1 invents an
-          order that later entries build on: `ways[3]` becomes 2 and `count(9)` returns 9
-          instead of 5.
+          The loop builds later entries on `ways[1]`, so this 1 adds to counts further up:
+          `ways[3]` becomes 2, though a single 3 is the only order that reaches step 3, and
+          `count(9)` returns 9 instead of 5.
       - id: minus-one
         text: "`ways[0] = 1`, and every other entry starts at -1 to mark it not yet known"
         explanation: >-
           The loop overwrites entries 2 and up, but `ways[1]` keeps its -1, and it is added like a
-          count: `ways[3]` is -1 + 1, which is 0. `count(9)` returns 1. In a counting table an
-          unreachable step holds 0, which adds nothing.
+          count: `ways[3]` is -1 + 1, which is 0. `count(9)` returns 1 instead of 5.
     correct: zero-is-one
     followUps:
       all-zero:
@@ -367,9 +366,8 @@ questions:
       - id: zeros
         text: "`most = [0] * (n + 1)`"
         explanation: >-
-          A 0 on an impossible length reads as "zero pieces cut it exactly". `most[4]` becomes
-          1 + `most[1]`, which is 1, though no cut makes 4. `most_pieces(13)` returns 4: four 3s
-          plus a leftover 1 counted as done.
+          A 0 on an impossible length reads as "zero pieces cut it exactly", and longer lengths
+          build on it. `most_pieces(13)` returns 4: four 3s plus a leftover 1 counted as done.
       - id: plus-inf
         text: "`most = [inf] * (n + 1)`, then `most[0] = 0`"
         explanation: >-
@@ -379,8 +377,8 @@ questions:
       - id: base-one
         text: "`most = [-inf] * (n + 1)`, then `most[0] = 1`"
         explanation: >-
-          Length 0 needs no pieces. A 1 there adds a phantom piece to every cut built on it:
-          `most[3]` becomes 2 and `most_pieces(13)` returns 4.
+          Every cut is built on `most[0]`, so its 1 is added to every count: `most[3]` becomes 2,
+          though a length of 3 is a single piece, and `most_pieces(13)` returns 4.
     correct: minus-inf
     followUps:
       zeros:

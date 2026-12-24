@@ -158,7 +158,8 @@ questions:
             text: A read-only view of `row`
         correct: new-list
         explanation: >-
-          A full slice copies every item into a new list. Later writes to `row` do not reach it.
+          A full slice builds a new list with cells of its own, so assigning to `row[2]` later does
+          not change `saved`.
       one-based:
         prompt: Which cell of `[4, 4, 4]` does `row[2] = 1` replace?
         options:
@@ -332,8 +333,7 @@ questions:
       - id: both-empty
         text: "`[] []`"
         explanation: >-
-          `log = []` moves only the local name. `a` still refers to the list it had, which nothing
-          changed.
+          That has `reset` emptying `a`'s list. Check whether its one line changes a list or a name.
       - id: neither
         text: "`[1, 2] [1, 2]`"
         explanation: >-

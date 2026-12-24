@@ -492,13 +492,12 @@ questions:
       - id: returns-list
         text: "`[1, 2, 3] [1, 2, 3]`"
         explanation: >-
-          `nums` is right, but the method does not return the list it sorted. It returns `None`,
-          so that is what `res` holds.
+          `nums` is right, but `res` is not. The sort reorders the list in place, and `res` holds
+          whatever the method handed back.
       - id: unchanged
         text: "`[3, 1, 2] None`"
         explanation: >-
-          `res` is right, but the sort still happened. `.sort()` reorders the list in place, so
-          `nums` shows the new order even though the return value is `None`.
+          `res` is right, but a return value of `None` does not mean the list stayed as it was.
     correct: right
     followUps:
       like-sorted:

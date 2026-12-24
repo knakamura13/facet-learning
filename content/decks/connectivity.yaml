@@ -875,9 +875,8 @@ questions:
       - id: four
         text: '4'
         explanation: >-
-          That adds at least one node per hang, as if the set `x` joins could always be a single
-          node. Union by size hangs `x`'s root only under a set at least as large as `x`'s, so the
-          set at least doubles each time.
+          That adds one node per hang, as if the set `x` joins could always be a single node. Check
+          which root moves when a set of 2 meets a single node.
       - id: fifteen
         text: '15'
         explanation: >-
@@ -892,7 +891,7 @@ questions:
           - id: as-many
             text: At least as many as `x`'s set
           - id: one-or-more
-            text: At least 1, whatever `x`'s set holds
+            text: Sometimes just 1, however large `x`'s set is
           - id: exactly
             text: Exactly as many as `x`'s set
         correct: as-many

@@ -226,7 +226,7 @@ questions:
         explanation: Two processed prerequisites leave the count at 1. The third one lowers it to 0, and X is queued at that moment.
       - id: already
         text: It already did, when the second one finished
-        explanation: Most of its prerequisites being done is not enough. A count of 1 still means one is unfinished.
+        explanation: Most of its prerequisites being done is not enough. X joins only after all three are processed.
       - id: label-order
         text: When the loop reaches X while scanning the nodes
         explanation: Kahn's algorithm does not scan nodes by label after the start. A node is queued only by the edge that drops its count to 0.
