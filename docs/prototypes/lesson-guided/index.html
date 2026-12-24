@@ -60,6 +60,7 @@ p code, h1 code, h2 code, li code, .option code, .move code { background: var(--
 :focus:not(:focus-visible) { outline: none; }
 [hidden] { display: none !important; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#live { top: 0; left: 0; }
 
 /* ---------- layout: one column in portrait, board beside controls when there is width ---------- */
 #lesson {
@@ -142,6 +143,7 @@ h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01e
 /* The one slot whose help fades: worked steps, then your own record, then nothing. */
 #slot { min-height: 72px; margin-top: 10px; color: var(--muted); font-size: 14px; line-height: 22px; }
 .code-view #slot, .asking #slot { min-height: 22px; }
+.asking.code-view #slot { display: none; }
 #slot ol { list-style: none; }
 #slot li { display: grid; grid-template-columns: 11.5ch 1fr; gap: 8px; }
 #slot li code { padding: 0 4px; }
@@ -176,8 +178,7 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
 #hint:disabled { color: var(--muted); cursor: default; }
 
 /* ---------- the question a wrong move opens ---------- */
-.ask .stopped { color: var(--muted); font-size: 14px; line-height: 20px; }
-.ask .stopped strong { color: var(--rose); font-weight: 600; }
+.ask .stopped { color: var(--muted); font-size: 14px; line-height: 20px; text-wrap: pretty; }
 .ask .prompt { margin-top: 6px; }
 .mini { display: flex; align-items: flex-start; gap: 12px; margin-top: 8px; }
 .mini .cells { display: flex; }
@@ -187,15 +188,13 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
 .mini p { color: var(--muted); font-size: 14px; line-height: 32px; }
 .why { margin-top: 10px; font-size: 15px; line-height: 22px; text-wrap: pretty; }
 .why + .why { margin-top: 6px; color: var(--muted); }
-.why strong { color: var(--accent); }
-.why strong.no { color: var(--rose); }
 
 /* ---------- Python ---------- */
 .python { overflow: clip; padding: 4px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); color: var(--frost); font: 14px/20px var(--mono); font-variant-ligatures: none; }
 .python .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0 12px 0 6px; border-left: 2px solid transparent; font: inherit; text-align: start; white-space: pre; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease); }
 .python .no { flex: none; width: 2ch; text-align: right; color: #8B8C8F; }
 .python .block { min-height: 44px; color: var(--text); }
-.python .block .chip { flex: none; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--hover); transition: inherit; }
+.python .block .chip { display: inline-block; margin-left: -11px; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--hover); transition: inherit; }
 .python .block kbd { margin-left: auto; }
 .python .now { border-left-color: var(--accent); background: var(--hover); }
 .python .ran { background: var(--accent-tint); }
@@ -205,7 +204,7 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
 .python .ringed .chip { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .python.compact { margin-bottom: 10px; line-height: 18px; font-size: 13px; }
 .python.compact .block { min-height: 0; }
-.python.compact .chip { padding: 0; border: 0; background: none; }
+.python.compact .block .chip { margin: 0; padding: 0; border: 0; background: none; }
 .python.compact kbd { display: none; }
 
 /* ---------- end ---------- */
@@ -260,13 +259,18 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
   .python { line-height: 18px; font-size: 13px; padding: 2px 0; }
   .python.compact .far { display: none; }
   .asking .answered .stopped { display: none; }
+  .option { min-height: 44px; margin-top: 6px; padding: 6px 14px; }
+  .mini { margin-top: 6px; }
+  #end .body { padding: 8px 0; }
   .why { margin-top: 8px; font-size: 14px; line-height: 20px; }
   .why + .why { margin-top: 4px; }
   .primary { min-height: 48px; margin-top: 8px; }
   #end { min-height: 0; max-width: 640px; }
   #end dl { margin-top: 12px; }
   #end dl div { padding: 6px 0; }
-  #end .primary { margin-top: 12px; }
+  #end .next { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  #end .next > * { min-height: 48px; margin-top: 0; }
+  #end .next > :only-child { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -439,7 +443,7 @@ function moveFollowUp({ list, target, l, r, move, nth, sums }) {
         ? `Both moved in and landed on the ${list[nl]}. The ${list[l]} and the ${list[r]} are out.`
         : `Both moved in. The ${list[l]} and the ${list[r]} are out.`,
       mini: short, showEnds: true,
-      prompt: `On this shorter list with target ${short.target}, the first sum is \`${lo} + ${hi}\`, which is ${first}. Can the ${kept} still be part of a pair?`,
+      prompt: `On this shorter list, the first sum is \`${lo} + ${hi}\`, which is ${first}. Can the ${kept} still be part of a pair?`,
       options: [
         `Yes, with a value ${large ? `smaller than ${hi}` : `larger than ${lo}`}`,
         `No, the ${kept} was already in a sum that missed`,
@@ -501,7 +505,7 @@ function codeFollowUp({ list, target, l, r, pick }) {
     explanation: `\`${total} < ${target}\` is True. An \`else\` runs only when the test above it is False.`
   };
   if (pick === 'move-r') return {
-    idea: 'branch', show: [4, 5, 6, 7, 9, 10], stopped: `Line 10 ran, so \`r\` is now ${r - 1}.`,
+    idea: 'branch', show: [5, 6, 7, 9, 10], stopped: `Line 10 ran, so \`r\` is now ${r - 1}.`,
     prompt: 'Line 4 has set `total`. Which test does Python read next?',
     options: ['Line 5, `total == target`', 'Line 7, `total < target`', 'Line 3, `l < r`'],
     explanation: 'Python reads down the page. It gets to line 7 and its `else` only when line 5 is False.'
@@ -533,11 +537,11 @@ function whyQuestion({ list, target }) {
   const inward = large ? 'left' : 'right', outward = large ? 'right' : 'left';
   return {
     gone, kept, large, first, skipped: rest.map(pair),
-    prompt: `Why could none of the skipped pairs add up to ${target}?`,
+    prompt: `Why did the scan skip the other ${['', 'one', 'two', 'three', 'four', 'five'][rest.length]} pairs with ${gone}?`,
     options: [
-      { id: 'best-partner', text: `${kept} was the ${large ? 'smallest' : 'largest'} partner for ${gone}, and even that sum is too ${large ? 'large' : 'small'}` },
-      { id: 'used-up', text: `The ${gone} had its turn, and each value gets one sum` },
-      { id: 'later', text: `They still could, so the scan adds them up later` }
+      { id: 'best-partner', text: `Even ${kept}, its ${large ? 'smallest' : 'largest'} partner, makes a sum too ${large ? 'large' : 'small'}` },
+      { id: 'used-up', text: `The ${gone} has had its turn, and each value is used once` },
+      { id: 'later', text: `They wait for later, after the ${large ? 'smaller' : 'larger'} values are done` }
     ],
     explanation: `Every other partner of ${gone} is ${large ? 'larger' : 'smaller'} than ${kept}, so those sums are ${words(rest.map((x) => x + gone))}. One miss settled all ${rest.length + 1} pairs.`,
     followUps: {
@@ -590,7 +594,7 @@ const el = (tag, className, text) => {
   if (text !== undefined) write(node, text);
   return node;
 };
-/** Text with `code` between backticks and **strong** between double stars. */
+/** Text with `code` between backticks. */
 function write(node, text) {
   node.replaceChildren(...String(text).split(/(`[^`]+`)/).filter(Boolean).map((part) => {
     if (part[0] !== '`') return document.createTextNode(part);
@@ -861,10 +865,10 @@ function drawCode({ compact = false, ran = null, picked = null, show = null } = 
     row.append(number);
     if (line.id) {
       const text = el('span', '');
-      text.textContent = indent;
       const chip = el('span', 'chip');
       chip.textContent = line.text.trim();
-      row.append(text, chip);
+      text.append(indent, chip);
+      row.append(text);
       if (line.id === ran) row.classList.add('ran');
       if (line.id === picked) row.classList.add('picked');
     } else row.append(document.createTextNode(line.text));
@@ -1001,7 +1005,7 @@ function openWhy(focus) {
   asking = false;
   document.body.classList.remove('asking');
   write($('goal'), `Was it safe to drop the ${q.gone}?`);
-  write($('sub'), `The first sum was ${q.first}, so the scan dropped the ${q.gone}. It never added up its other pairs.`);
+  write($('sub'), `The scan added up one pair with ${q.gone}, then moved on without it.`);
   drawBoard({ shown: drop });
   const tile = (className, name, value) => { const node = el('div', `tile ${className}`); node.append(el('b', '', name), el('span', '', value)); return node; };
   $('tiles').replaceChildren(tile('sum', 'First sum', `${stage.list[0]} + ${stage.list.at(-1)} = ${q.first}`), tile('target', 'Target', stage.target));
@@ -1042,7 +1046,7 @@ function setHint(level) {
   $('hint').hidden = none;
   $('hint').disabled = level === 2;
   $('hint').title = level === 0 ? 'Show where to look' : 'Show the answer to this step';
-  write($('hint').querySelector('span'), level === 0 ? 'Hint' : 'Show it');
+  write($('hint').querySelector('span'), ['Hint', 'Show it', 'Shown'][level]);
   document.querySelectorAll('.look, .ringed').forEach((node) => node.classList.remove('look', 'ringed'));
   if (none) return write($('hint-text'), 'No hints on this board.');
   if (level === 0) return write($('hint-text'), '');
@@ -1078,6 +1082,10 @@ $('hint').addEventListener('click', () => {
 });
 
 /* ---------- end ---------- */
+const CHOICES = Object.fromEntries([
+  ...MOVES.map((move) => [move.id, `“${move.label}”`]),
+  ...CODE.filter((line) => line.id).map((line) => [`run:${line.id}`, `\`${line.text.trim()}\``])
+]);
 function showEnd() {
   const extra = !LESSON.includes(queue.at(-1));
   const ids = queue.map((s) => s.id);
@@ -1090,7 +1098,7 @@ function showEnd() {
   const title = idea ? idea.name : extra ? 'It held on a new list' : 'No idea slipped';
   const lines = [];
   if (idea) {
-    if (slip.l) lines.push(`On \`${slip.l} + ${slip.r} = ${slip.l + slip.r}\` with target ${slip.target}, you chose \`${plain((MOVES.find((m) => m.id === slip.choice && stage.view !== 'code') ?? { label: slip.choice }).label)}\`.`);
+    if (slip.l) lines.push(`On \`${slip.l} + ${slip.r} = ${slip.l + slip.r}\` with target ${slip.target}, you chose ${CHOICES[slip.choice.startsWith('return') || /^(python|practice-code)-/.test(slip.questionId) ? `run:${slip.choice}` : slip.choice]}.`);
     lines.push(idea.rule);
   } else lines.push(extra ? 'Every move was right the first time.' : 'You solved the last list with no help.');
 
@@ -1117,8 +1125,11 @@ function showEnd() {
   body.append(dl);
   const button = pressable(el('button', 'primary', next[0]), null, next[1]);
   button.setAttribute('aria-describedby', 'end-title end-text');
-  body.append(button);
-  if (next[0] !== 'Start the lesson again') body.append(pressable(el('button', 'secondary', 'Start the lesson again'), null, () => { log.length = 0; start(LESSON); }));
+  const buttons = el('div', 'next');
+  buttons.append(button);
+  body.append(buttons);
+  if (next[0] !== 'Start the lesson again') buttons.append(pressable(el('button', 'secondary', 'Start the lesson again'), null, () => { log.length = 0; start(LESSON); }));
+  $('panel').replaceChildren();
   $('end').replaceChildren(body);
   document.body.classList.remove('asking', 'code-view');
   $('lesson').hidden = true;
