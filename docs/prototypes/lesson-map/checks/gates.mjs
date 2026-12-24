@@ -1,5 +1,5 @@
-// Plays the prototype in headless Chrome and checks gates G1 and G3 to G7 of the scoring guide
-// (docs/research/lesson-interaction-study.md, section 4). content.py covers G2.
+// Plays the prototype in headless Chrome and checks the gates of the scoring guide
+// (docs/research/lesson-interaction-study.md, section 4). content.py covers most of G2.
 // Run from the repo root:  node docs/prototypes/lesson-map/checks/gates.mjs [url]
 import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -66,6 +66,9 @@ for (const viewport of [PHONE, SIDE, DESK]) part(async () => {
 			await page.locator('.follow [data-option]').first().click();
 			check('G1', (await page.locator('.explain').count()) === 1, `${where}: no explanation after the answer`);
 			await layout(page, `${where}, explained`);
+			const [, sum, words] = (await text(page, '.sum')).match(/= (\d+)\s+(.+)/) ?? [];
+			check('G2', { stop: 'You stopped the scan here.' }[wrong] === words || (Number(sum) === 40 ? words === 'Equal to 40, by luck.' : words === `Too ${Number(sum) > 40 ? 'large' : 'small'} for 40.`), `${where}: the label says "${words}" for a sum of ${sum}`);
+			check('G5', viewport !== SIDE || await page.evaluate(() => { const a = document.querySelector('#ask'); return a.scrollHeight <= a.clientHeight + 1; }), `${where}: the explanation does not fit beside the board`);
 			check('G1', (await page.locator('.cells .pair').count()) === 0 && !(await text(page, '#stage')).includes('Pair found'), `${where}: a wrong move is marked as a match`);
 			const last = await page.evaluate(() => log.at(-1));
 			const picks = [...STEPS.slice(0, step).map(([right]) => right), wrong].join();
@@ -188,6 +191,9 @@ part(async () => {
 	check('G1', (await text(page, '#lesson')).includes('Guided board') && (await page.locator('.guide li').count()) === 2, 'the guided board does not show its first two moves');
 	await layout(page, 'guided board');
 	const list = await page.evaluate(() => Core.BOARDS[question().input].list.join());
+	await page.setViewportSize(SIDE);
+	check('G5', await page.evaluate(() => [...document.querySelectorAll('.board, [data-pick]')].every((e) => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; })), 'guided board: the board and its moves are not both in view sideways');
+	await page.setViewportSize(PHONE);
 	check('G1', ['14,15,17,20,22,23', '6,11,16,25,27,28', '3,6,13,18,25,29'].includes(list), `the guided board uses ${list}`);
 	await p(`[data-pick=${await page.evaluate(() => question().right[0])}]`); await p('#on');
 	check('G1', (await boardLabel(page)) === before, 'the first board does not come back after the guided board');
@@ -320,7 +326,7 @@ await Promise.all(parts);
 await browser.close();
 
 const failed = results.filter((r) => !r.ok);
-for (const gate of ['page', 'G1', 'G3', 'G4', 'G5', 'G6', 'G7']) {
+for (const gate of ['page', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7']) {
 	const mine = results.filter((r) => r.gate === gate);
 	console.log(`${gate}: ${mine.filter((r) => r.ok).length} of ${mine.length} checks pass`);
 }
