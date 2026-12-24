@@ -40,7 +40,7 @@ async function layout(page, where) {
 }
 
 /* ---------- G1: each wrong move opens its own question, and nothing shows the answer first ---------- */
-const STEPS = [['r', ['l', 'both', 'stop']], ['l', ['r', 'both', 'stop']], ['r', ['l', 'both', 'stop']]];
+const STEPS = [['l', ['r', 'both', 'stop']], ['l', ['r', 'both', 'stop']], ['r', ['l', 'both', 'stop']]];
 const parts = [];
 const part = (run) => parts.push(run());
 for (const viewport of [PHONE, SIDE, DESK]) part(async () => {
@@ -64,12 +64,16 @@ for (const viewport of [PHONE, SIDE, DESK]) part(async () => {
 			await page.locator('.follow [data-option]').first().click();
 			check('G1', (await page.locator('.explain').count()) === 1, `${where}: no explanation after the answer`);
 			await layout(page, `${where}, explained`);
+			check('G1', (await page.locator('.cells .pair').count()) === 0 && !(await text(page, '#stage')).includes('Pair found'), `${where}: a wrong move is marked as a match`);
+			const last = await page.evaluate(() => log.at(-1));
+			const picks = [...STEPS.slice(0, step).map(([right]) => right), wrong].join();
+			check('G1', last.questionId === 'scan-a' && last.correct === false && last.pickedId === picks && typeof last.followUp.correct === 'boolean', `${where}: logged as ${JSON.stringify(last)}`);
 			await page.press_('#on');
 			check('G1', (await boardLabel(page)) === before, `${where}: the board did not return to the state before the mistake`);
 			check('G1', await page.locator(`[data-pick=${wrong}]`).isDisabled(), `${where}: the same wrong move is offered again`);
-			await page.press_(`[data-pick=${STEPS[step][0]}]`);
-			const last = await page.evaluate(() => log.at(-1));
-			check('G1', last.correct === false && last.pickedId === wrong && typeof last.followUp.correct === 'boolean', `${where}: logged as ${JSON.stringify(last)}`);
+			for (const [right] of STEPS.slice(step)) await page.press_(`[data-pick=${right}]`);
+			check('G1', await page.evaluate(() => log.filter((a) => a.questionId === 'scan-a').length === 1), `${where}: one board wrote more than one attempt`);
+			check('G1', (await text(page, '#prompt')).includes('Why is that safe?'), `${where}: the board cannot be finished after the mistake`);
 			await page.context().close();
 		}
 		check('G1', new Set(prompts).size === 3, `${name}, move ${step + 1}: two wrong moves open the same question`);
@@ -81,8 +85,8 @@ for (const third of [0, 1, 2]) part(async () => {
 	const page = await open(PHONE);
 	const all = await page.evaluate(() => Core.SETS.filter((s) => !s.outside).flatMap((s) => s.questions.flatMap((id, i) => Object.entries(Q[id].followUps).map(([pick, f]) => ({ set: s.id, i, id, pick, type: Q[id].type, right: f.options.find((o) => o.id === f.correct).text, correct: f.correct })))));
 	for (const c of all.filter((_, i) => i % 3 === third)) {
-		await page.evaluate(({ set, i }) => { begin({ set, type: 'look', total: 1 }); sitting.i = i; ask(); }, c);
-		await page.locator({ move: `[data-pick="${c.pick}"]`, clues: `[data-phrase="${c.pick}"]` }[c.type] ?? `[data-option="${c.pick}"]`).click();
+		await page.evaluate(({ set, i, id, pick }) => { begin({ set, type: 'look' }); sitting.i = i; ask(); if (Q[id].type === 'board') { sitting.move = pick.split(',').length - 1; drawMove(Q[id]); } }, c);
+		await page.locator({ board: `[data-pick="${c.pick.split(',').at(-1)}"]`, clues: `[data-phrase="${c.pick}"]` }[c.type] ?? `[data-option="${c.pick}"]`).click();
 		const seen = await page.evaluate(() => document.querySelector('#lesson').innerText.replace(/\s+/g, ' '));
 		const right = c.right.replace(/`/g, '');
 		// "Only the pairs that use 2" is not inside "Only the pairs that use 26", so digits must end where the text ends.
@@ -102,7 +106,7 @@ async function loop(page, { slip = true, look = async () => {} } = {}) {
 	const at = async (name) => { await settle(page); await look(name); };
 	await at('map before');
 	await p('#go'); await at('board');
-	await p('[data-pick=r]'); await p('[data-pick=l]');
+	await p('[data-pick=l]'); await p('[data-pick=l]');
 	if (slip) { await p('[data-pick=l]'); await at('follow-up'); await p('[data-option=up]'); await at('explained'); await p('#on'); }
 	await p('[data-pick=r]'); await at('why');
 	await p('[data-option=bound]'); await at('why, explained'); await p('#on'); await at('clues');
@@ -115,7 +119,7 @@ part(async () => {
 	const page = await open(PHONE);
 	await loop(page, { look: (name) => layout(page, `loop, ${name}`) });
 	check('G4', (await text(page, '#end')).includes('Which way a move changes the sum'), 'the end screen does not name the idea');
-	check('G4', /6 of 7[\s\S]*right first try[\s\S]*1[\s\S]*fixed after a question/.test(await text(page, '#end')), 'the end screen does not separate right first try from fixed');
+	check('G4', /4 of 5[\s\S]*right first try[\s\S]*1[\s\S]*fixed after a question/.test(await text(page, '#end')), 'the end screen does not separate right first try from fixed');
 	measures.lessonWithOneMiss = await page.evaluate(() => ({ decisions: meter.decisions, tapsThatOnlyMoveOn: meter.moveOn }));
 	await page.press_('#to-map');
 	await settle(page);
@@ -123,15 +127,15 @@ part(async () => {
 	const changed = await text(page, '#map');
 	check('G4', changed.includes('What changed') && changed.includes('Was ready, now slipped') && changed.includes('Second look: which way a move changes the sum'), 'the map does not say what changed');
 	await page.press_('#go');
-	const again = await page.evaluate(() => ({ input: sitting.input, list: Core.BOARDS[sitting.input].list }));
-	check('G4', again.list.join() !== '2,7,9,12,16,22', 'the second look repeats the list');
+	const again = await page.evaluate(() => Core.BOARDS[question().input]);
+	check('G4', again.list.join() !== '6,9,16,19,24,27', 'the second look repeats the list');
 	await page.press_('[data-pick=r]');
 	await layout(page, 'second look, right');
 	await page.press_('#on');
 	check('G4', (await text(page, '#map')).includes('On your own: choose which end moves'), 'the transfer list is not the next step');
 	await page.press_('#go');
-	check('G4', (await text(page, '#lesson')).includes('27') && !/too (large|small)/i.test(await text(page, '#lesson')), 'the transfer board gives help');
-	for (const id of ['l', 'r', 'l']) await page.press_(`[data-pick=${id}]`);
+	check('G4', (await text(page, '#lesson')).includes('add up to 21') && !/too (large|small)/i.test(await text(page, '#lesson')), 'the transfer board gives help');
+	for (const id of ['r', 'r', 'l']) await page.press_(`[data-pick=${id}]`);
 	await page.press_('[data-option=bound]');
 	check('G4', (await text(page, '#end')).includes('You did it with no help'), 'the transfer did not end');
 	await page.press_('#to-map');
@@ -155,7 +159,7 @@ part(async () => {
 	const ms = await page.evaluate(() => {
 		const press = (sel) => document.querySelector(sel).click();
 		const start = performance.now();
-		for (const sel of ['#go', '[data-pick=r]', '[data-pick=l]', '[data-pick=r]', '[data-option=bound]', '#on', '[data-phrase=p1]', '[data-phrase=p3]', '[data-phrase=p4]', '[data-option=ends]', '#on', '[data-option=ends]', '#on']) press(sel);
+		for (const sel of ['#go', '[data-pick=l]', '[data-pick=l]', '[data-pick=r]', '[data-option=bound]', '#on', '[data-phrase=p1]', '[data-phrase=p3]', '[data-phrase=p4]', '[data-option=ends]', '#on', '[data-option=ends]', '#on']) press(sel);
 		return performance.now() - start;
 	});
 	check('page', (await text(page, '#end')).includes('Nothing slipped'), 'the lesson needs a pause between answers');
@@ -164,7 +168,34 @@ part(async () => {
 	measures.wholeLessonWithNoPausesMs = Math.round(ms);
 	await page.press_('#to-map');
 	const map = await text(page, '#map');
-	check('page', map.includes('On your own: choose which end moves') && !map.includes('Start, 7 questions'), 'after a perfect lesson the map reopens the same questions');
+	check('page', map.includes('On your own: choose which end moves') && !map.includes('Start, 5 questions'), 'after a perfect lesson the map reopens the same questions');
+	await page.context().close();
+});
+
+/* ---------- the scoring guide's rules for one board, and leaving halfway ---------- */
+part(async () => {
+	const page = await open(PHONE);
+	const p = page.press_;
+	const wrong = async (pick) => { await p(`[data-pick=${pick}]`); await page.locator('.follow [data-option]').first().click(); };
+	await p('#go');
+	await wrong('r'); await p('#on'); await p('[data-pick=l]');
+	const before = await boardLabel(page);
+	await wrong('stop');
+	check('G1', (await text(page, '#on')) === 'Try a guided board first', 'a second miss on one board does not open a guided board');
+	await p('#on');
+	check('G1', (await text(page, '#lesson')).includes('Guided board') && (await page.locator('.guide li').count()) === 2, 'the guided board does not show its first two moves');
+	await layout(page, 'guided board');
+	const list = await page.evaluate(() => Core.BOARDS[question().input].list.join());
+	check('G1', ['14,15,17,20,22,23', '6,11,16,25,27,28', '3,6,13,18,25,29'].includes(list), `the guided board uses ${list}`);
+	await p(`[data-pick=${await page.evaluate(() => question().right[0])}]`); await p('#on');
+	check('G1', (await boardLabel(page)) === before, 'the first board does not come back after the guided board');
+	await p('[data-pick=l]'); await p('[data-pick=r]');
+	check('G1', await page.evaluate(() => { const mine = log.filter((a) => a.questionId === 'scan-a'); return mine.length === 1 && mine[0].pickedId === 'r'; }), 'the first wrong move is not the one that is logged');
+	await p('#leave');
+	const map = await text(page, '#map');
+	check('G1', map.includes('Carry on: choose which end moves') && map.includes('Slipped'), 'leaving halfway loses the miss or the place');
+	await p('#go');
+	check('G1', (await text(page, '#prompt')).includes('Why is that safe?'), 'carrying on does not open the next question');
 	await page.context().close();
 });
 
@@ -186,7 +217,7 @@ part(async () => {
 		await settle(page);
 		check('G5', (await read()) === before, `${name}: the state changed when the phone turned back`);
 	};
-	await p('#go'); await p('[data-pick=r]');
+	await p('#go'); await p('[data-pick=l]');
 	await turn('a move', ['.board', '.sum', '[data-pick]']);
 	await p('[data-pick=both]');
 	await turn('a follow-up', ['.board', '.sum', '[data-option]']);
@@ -231,7 +262,7 @@ part(async () => {
 	await page.keyboard.press('Shift+Tab');
 	while (!(await page.evaluate(() => document.activeElement.id === 'go'))) await press('Shift+Tab');
 	await press('Enter', 'the lesson starts');
-	await press('2'); await press('1'); await press('1', 'a wrong move');
+	await press('1'); await press('1'); await press('1', 'a wrong move');
 	check('G3', await page.evaluate(() => document.activeElement.id === 'follow'), 'focus does not move to the question');
 	await press('2', 'the follow-up'); await press('Enter', 'the move again');
 	await press('1', 'a tried move'); check('G3', await page.locator('#follow').count() === 0, 'a tried move can be pressed again');
@@ -242,10 +273,16 @@ part(async () => {
 	await tabTo('#to-map'); await press('Enter', 'to the map');
 	check('G3', await page.evaluate(() => document.activeElement.id === 'go'), 'focus on the map does not land on the next step');
 	await press('Enter'); await press('2'); await press('Enter', 'back to the map');
-	await press('Enter', 'the transfer'); await press('1'); await press('2'); await press('1'); await press('2', 'why, alone');
+	await press('Enter', 'the transfer'); await press('2'); await press('2'); await press('1'); await press('2', 'why, alone');
 	check('G3', (await text(page, '#end')).includes('You did it with no help'), 'the transfer cannot be finished by keyboard');
 	measures.wordsBeforeFirstDecisionDesktop = await page.evaluate(() => meter.words);
 	await tabTo('#to-map'); await press('Enter', 'map');
+	/* Single-key shortcuts can be switched off. */
+	await page.evaluate(() => { document.querySelector('#go').focus(); });
+	await press('Enter'); await tabTo('.keys'); await press('Enter', 'keys off');
+	await page.keyboard.press('1');
+	check('G3', (await page.locator('.follow, .phrase.found').count()) === 0 && await page.evaluate(() => !keys && sitting.found.size === 0 && !sitting.first), 'a number key still answers after the switch');
+	await press('Enter', 'keys on'); await page.evaluate(() => document.querySelector('#leave').focus()); await press('Enter', 'leave');
 	for (const v of ['list', 'kinds', 'map']) { await tabTo(`[data-view=${v}]`); await press('Enter', `view ${v}`); }
 	const listText = await page.evaluate(() => { view = 'list'; renderMap(); return document.querySelector('.list').innerText; });
 	const titles = await page.evaluate(() => Core.derive(log).skills.map((s) => [Core.skillById(s.id).title, Core.stateLine(s)]));
@@ -274,7 +311,7 @@ part(async () => {
 	await page.press_('text=Developer'); await axe('developer panel'); await page.press_('#dev [aria-label=Close]');
 	heard.push(...(await page.evaluate(() => said)));
 	const all = heard.join('\n');
-	for (const part of ['r moved to index 4, value 16. 2 plus 16 is 18. Too small for 19.', 'l moved to index 1, value 7. 7 plus 16 is 23. Too large for 19.', 'You moved l right, onto 9. nums is sorted. When l moves right', '7 plus 12 is 19. Pair found.', 'What changed. Choose which end moves. Was ready, now slipped.']) check('G6', all.includes(part), `not announced: ${part}`);
+	for (const part of ['l moved to index 1, value 9. 9 plus 27 is 36. Too small for 40.', 'l moved to index 2, value 16. 16 plus 27 is 43. Too large for 40.', 'You moved l in, onto 19. nums is sorted. When l moves right', '16 plus 24 is 40. Pair found.', 'What changed. Choose which end moves. Was ready, now slipped.']) check('G6', all.includes(part), `not announced: ${part}`);
 	await page.context().close();
 });
 await Promise.all(parts);

@@ -40,13 +40,28 @@ def numbers(text):
     return [int(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", text)]
 
 
-# 1. The two inputs that the scoring guide fixes.
-fixed = {"scan-a": ([2, 7, 9, 12, 16, 22], 19, [24, 18, 23, 19], (1, 3)), "alone-a": ([5, 9, 11, 14, 16, 20], 27, [25, 29, 25, 27], (2, 4))}
-for name, (a, t, sums, pair) in fixed.items():
+# 1. The lists that the scoring guide fixes, read from the study itself.
+study = (HERE / "../../../research/lesson-interaction-study.md").resolve().read_text()
+guide = study.split("## 4. Scoring guide")[1].split("### What one board logs")[0]
+row = r"\| (?:([A-Z][a-z ]+) \| )?`\[([\d, ]+)\]` \| (\d+) \| ([\d, ]+) \| ([^|]+) \|"
+listed = [(who, [int(x) for x in a.split(",")], int(t), [int(x) for x in sums.split(",")], re.findall(r"`([lr])", moves)) for who, a, t, sums, moves in re.findall(row, guide)]
+mine = [x[1:] for x in listed if x[0] == "Mastery map"]
+spare = [x[1:] for x in listed if not x[0]]
+others = [x[1] for x in listed if x[0] not in ("", "Mastery map")]
+check(len(mine) == 3 and len(spare) == 3 and len(others) == 6, f"the study's tables did not parse: {len(mine)}, {len(spare)}, {len(others)}")
+for name, (a, t, sums, moves) in zip(["scan-a", "alone-a", "next-day"], mine):
     board = page["boards"][name]
-    states, found = scan(a, t, 0, len(a) - 1)
-    check(board["list"] == a and board["target"] == t, f"{name}: not the list and target from the scoring guide")
-    check([s for *_, s in states] == sums and found == pair, f"{name}: sums or pair differ from the scoring guide")
+    states, _ = scan(a, t, 0, len(a) - 1)
+    check(board == {"list": a, "target": t, "from": 0}, f"{name}: not the list and target from the scoring guide")
+    check([s for *_, s in states] == sums, f"{name}: sums differ from the scoring guide")
+    check([m["right"] for m in page["moves"] if m["question"] == name] == moves, f"{name}: moves differ from the scoring guide")
+guided = [page["boards"][n] for n, mode in page["sets"].items() if mode == "guided"]
+check(sorted(b["list"] for b in guided) == sorted(x[0] for x in spare), "the guided boards are not the spare lists")
+check(all(b["target"] == next(x[1] for x in spare if x[0] == b["list"]) for b in guided), "a guided board has another target")
+for name, b in page["boards"].items():
+    check(b["list"] not in others, f"{name}: this list belongs to another prototype")
+lists = [b["list"] for b in page["boards"].values()]
+check(len({tuple(a) for a in lists}) == len(lists), "two boards share a list")
 
 # 2. Every board: sorted, distinct, one pair, and the start state is one the real scan reaches.
 for name, b in page["boards"].items():
@@ -54,12 +69,13 @@ for name, b in page["boards"].items():
     check(a == sorted(set(a)), f"{name}: the list is not sorted and distinct")
     check(len(pairs(a, t)) == 1, f"{name}: pairs that reach the target: {pairs(a, t)}")
     states, _ = scan(a, t, 0, len(a) - 1)
-    check((b["l"], b["r"]) in [(l, r) for l, r, _ in states], f"{name}: the scan never reaches the start state")
+    check(0 <= b["from"] < len(states), f"{name}: the learner takes over after the scan has ended")
 
 # 3. Every move, right and wrong, on every board.
 for m in page["moves"]:
     b = page["boards"][m["board"]]
     a, t, l, r = b["list"], b["target"], m["l"], m["r"]
+    check((l, r) == scan(a, t, 0, len(a) - 1)[0][b["from"] + m["step"]][:2], f"{m['question']}, move {m['step'] + 1}: not where the right scan is")
     s = a[l] + a[r]
     where = f"{m['question']} at ({l}, {r})"
     check(s == m["sum"] and s != t, f"{where}: sum")
@@ -72,6 +88,8 @@ for m in page["moves"]:
         check((w["l"], w["r"]) == (nl, nr), f"{where}, {pick}: the board lands on the wrong cells")
         _, found = scan(a, t, nl, nr)
         still = found is not None and pick != "stop"
+        lost = {"l": a[l], "r": a[r], "both": a[l] if s > t else a[r]}.get(pick)
+        check(pick == "stop" or f"The {lost} was never ruled out" in w["after"], f"{where}, {pick}: does not say that the {lost} was never ruled out")
         check(w["found"] == still, f"{where}, {pick}: the page says found={w['found']}, Python says {still}")
         text = w["after"]
         if pick != "stop":
@@ -160,14 +178,21 @@ check(max(len(scan([0, 1, 2], t, 0, 2)[0]) for t in range(-1, 6)) == 2 and "chec
 for q in page["questions"]:
     ids = [o["id"] for o in q["options"]]
     check(len(ids) == len(set(ids)) and len({o["text"] for o in q["options"]}) == len(ids), f"{q['id']}: repeated option")
-    wrong = {i for i in ids if i not in q["right"]}
+    if q["type"] == "board":  # one attempt per board: every wrong move after a right start has its own entry
+        path = q["right"][0].split(",")
+        wrong = {",".join(path[:i] + [pick]) for i, right in enumerate(path) for pick in ids if pick != right}
+        for i in range(len(path)):
+            at_step = [f["prompt"] for key, f in q["followUps"].items() if key.count(",") == i]
+            check(len(set(at_step)) == 3, f"{q['id']}, move {i + 1}: two wrong moves open the same question")
+    else:
+        wrong = {i for i in ids if i not in q["right"]}
     check(set(q["followUps"]) == wrong, f"{q['id']}: follow-ups {set(q['followUps'])} for wrong options {wrong}")
     for pick, f in q["followUps"].items():
         fids = [o["id"] for o in f["options"]]
         check(2 <= len(fids) <= 4 and fids.count(f["correct"]) == 1, f"{q['id']}/{pick}: follow-up options")
         check(bool(f["idea"]), f"{q['id']}/{pick}: no idea name")
     prompts = [f["prompt"] for f in q["followUps"].values()]
-    check(len(prompts) == len(set(prompts)), f"{q['id']}: two wrong options open the same question")
+    check(q["type"] == "board" or len(prompts) == len(set(prompts)), f"{q['id']}: two wrong options open the same question")
 
 print(f"{checked} checks, {len(problems)} problems")
 for p in problems:

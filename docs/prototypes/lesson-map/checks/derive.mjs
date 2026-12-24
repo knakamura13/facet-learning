@@ -46,12 +46,14 @@ function learner(chance, steps, leaves = 0) {
 		const count = (id) => log.filter((a) => a.questionId === id).length;
 		const top = Math.max(...set.questions.map(count));
 		const from = next.type === 'continue' ? set.questions.findIndex((id) => count(id) < top) : 0;
-		if (next.type === 'look') {
+		if (next.type === 'guided') check(!SETS.some((s) => s.mode === 'alone' && s.questions.includes(set.questions[0])) && Q[set.questions[0]].guided, `${set.id} is not a guided board`);
+		if (next.type === 'look' || next.type === 'guided') {
 			const missed = [...log].sort((a, b) => (`${b.at} ${b.id}` < `${a.at} ${a.id}` ? -1 : 1)).find((a) => !a.correct && Q[a.questionId].followUps[a.pickedId]?.slip === next.slip);
 			check(Q[set.questions[0]].input !== Q[missed.questionId].input, `second look ${set.id} repeats the input that was missed`);
 			check(Object.values(Q[set.questions[0]].followUps).some((f) => f.slip === next.slip), `second look ${set.id}: the old wrong pick would be right, or is not on offer`);
 		}
 		if (next.fresh) check(!log.some((a) => Q[a.questionId].input === Q[set.questions[0]].input), `${set.id} is called new but was seen`);
+		check(!set.held, 'the map offers the next-day list');
 		asked.push(set.id);
 		for (const id of set.questions.slice(from)) {
 			const wrong = Object.keys(Q[id].followUps);
@@ -77,6 +79,15 @@ for (let i = 0; i < 300; i++) {
 	sameInAnyOrder(wild, `random list ${i}`);
 	const { next, skills } = Core.derive(wild);
 	check(Boolean(next) !== skills.every((s) => s.state === 'solid'), `random list ${i}: a next step is missing or not needed`);
+}
+
+// A guided board shows most of the moves, so it must not repair a slip or make a skill solid.
+{
+	const missed = [...HISTORIES.twice.entries];
+	const step = Core.derive(Core.sample(missed)).next;
+	check(step.type === 'guided', `two misses lead to ${step.type}, not to a guided board`);
+	const after = Core.derive(Core.sample([...missed, [Core.setById(step.set).questions[0]]]));
+	check(after.next.type === 'look' && after.skills.find((s) => s.id === 'choose-moving-end').state === 'slipped', 'a guided board counts as a repair');
 }
 
 // The case the study found: after a lesson with no mistakes, the next step must be something new.
