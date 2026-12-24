@@ -430,6 +430,24 @@ test.describe('account', () => {
 		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
 		await expect(dialog.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 	});
+
+	test('Sign out says when it did not finish, and keeps the account signed in', async ({ page, request, baseURL }) => {
+		const account = await createAccount(request);
+		await signIn(page.context(), account, baseURL!);
+		await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 500 }));
+		const dialog = await openSettings(page);
+		const signOut = dialog.getByRole('button', { name: 'Sign out', exact: true });
+		await signOut.click();
+		const message = dialog.getByRole('alert');
+		await expect(message).toHaveText(/^Sign-out didn't finish/);
+		await expect(dialog.getByText(account.email)).toBeVisible();
+		await expectNoViolations(page);
+
+		await page.unroute('**/api/auth/logout');
+		await signOut.click();
+		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
+		await expect(message).toHaveCount(0);
+	});
 });
 
 // The thumb of an on switch must stand out from its track (3:1 for non-text contrast).

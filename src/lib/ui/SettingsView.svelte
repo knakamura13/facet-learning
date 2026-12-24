@@ -48,8 +48,18 @@
 
 	// Closing the drawer ends whatever was open in it.
 	$effect(() => {
-		if (!open) view = 'settings';
+		if (!open) {
+			view = 'settings';
+			signOutFailed = false;
+		}
 	});
+
+	// The last Sign out did not reach the server or failed there, so the account is still signed in.
+	let signOutFailed = $state(false);
+	async function leaveAccount() {
+		signOutFailed = false;
+		signOutFailed = !(await signOut());
+	}
 
 	const title = $derived(view === 'flags' ? 'Flagged questions' : view === 'depth' && !portrait ? 'Depth' : 'Settings');
 
@@ -230,13 +240,16 @@
 					<div class="account">
 						{#if account.status === 'signedIn'}
 							<p class="who">{account.user?.email}</p>
-							<button type="button" class="link" onclick={() => void signOut()}>Sign out</button>
+							<button type="button" class="link" onclick={() => void leaveAccount()}>Sign out</button>
 						{:else}
 							<p class="who">Progress is on this device only</p>
 							<!-- A full navigation: the sign-in hop leaves the app for Google and returns. -->
 							<a class="link" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
 						{/if}
 					</div>
+					{#if signOutFailed && account.status === 'signedIn'}
+						<p class="hint" role="alert">Sign-out didn't finish, so you're still signed in. Try again when you're online.</p>
+					{/if}
 				</section>
 			{/if}
 		</div>

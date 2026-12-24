@@ -81,4 +81,28 @@ describe('the account after a failed request', { timeout: 30_000 }, () => {
 		expect(store.account.status).toBe('signedIn');
 		expect(requests).toEqual(['/api/me', '/api/me', '/api/sync']);
 	});
+
+	it('stays signed in when the server did not sign out, and signs out once it does', async () => {
+		let down = true;
+		const { store } = await page((path) =>
+			path === '/api/me' ? signedIn() : path === '/api/sync' ? synced() : new Response(null, { status: down ? 500 : 204 })
+		);
+		expect(await store.signOut()).toBe(false);
+		expect(store.account.status).toBe('signedIn');
+		expect(store.account.user?.email).toBe('me@example.com');
+		down = false;
+		expect(await store.signOut()).toBe(true);
+		expect(store.account.status).toBe('signedOut');
+		expect(store.account.user).toBeNull();
+	});
+
+	it('still syncs an answer that was waiting when a sign-out failed', async () => {
+		const { store, requests } = await page((path) =>
+			path === '/api/me' ? signedIn() : path === '/api/sync' ? synced() : new Response(null, { status: 500 })
+		);
+		store.syncSoon();
+		await store.signOut();
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(requests.filter((path) => path === '/api/sync')).toHaveLength(2);
+	});
 });

@@ -184,13 +184,21 @@ export function firstSyncOrTimeout(ms = FIRST_SYNC_WAIT_MS): Promise<void> {
 	return Promise.race([firstSync(), waited]).finally(() => clearTimeout(timer));
 }
 
-export async function signOut(): Promise<void> {
+/**
+ * Signs out on the server, then here. Returns false, and stays signed in, when the server could not
+ * be reached or failed: only it can end the session, so the next page load would be signed in again.
+ */
+export async function signOut(): Promise<boolean> {
 	clearTimeout(timer);
-	await api.signOut();
+	if (!(await api.signOut())) {
+		syncSoon();
+		return false;
+	}
 	getRepository().resetSync();
 	account.status = 'signedOut';
 	account.user = null;
 	account.failed = false;
 	account.failures = 0;
 	writeHint(null);
+	return true;
 }
