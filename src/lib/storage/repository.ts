@@ -150,13 +150,13 @@ export class Repository {
 		if (pending.length !== meta.pending.length) this.#write(KEYS.sync, { ...meta, pending });
 	}
 
-	recordAttempt(input: Omit<Attempt, 'id' | 'at' | 'day'>): Attempt {
-		const now = this.#now();
+	/** `answeredAt` sets the attempt's time and day, since an answer can be saved after it was given. */
+	recordAttempt(input: Omit<Attempt, 'id' | 'at' | 'day'>, answeredAt = this.#now()): Attempt {
 		const attempt: Attempt = {
 			...input,
 			id: this.#newId(),
-			at: now.toISOString(),
-			day: localDay(now)
+			at: answeredAt.toISOString(),
+			day: localDay(answeredAt)
 		};
 		this.#append(attempt);
 		return attempt;

@@ -157,6 +157,27 @@ describe('leaving a lesson partway', () => {
 		expect(repository.attempts().map((attempt) => attempt.questionId).sort()).toEqual(['q1', 'q1', 'q2']);
 	});
 
+	it('dates an answer by when it was marked, not when the learner left or moved on', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			for (const go of ['leave', 'advance'] as const) {
+				vi.stubGlobal('localStorage', memoryStorage());
+				vi.setSystemTime(new Date(2026, 11, 24, 21));
+				const { lesson, repository } = await open();
+				lesson.select('right', false);
+				lesson.check();
+				const markedAt = new Date().toISOString();
+				vi.setSystemTime(new Date(2026, 11, 25, 9));
+				lesson.select('wrong', true);
+				lesson.check();
+				lesson[go]();
+				expect(repository.attempts()).toMatchObject([{ correct: true, at: markedAt, day: '2026-12-24' }]);
+			}
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('clears a save in Review once the saved question has a marked answer', async () => {
 		const { createLessonController, repository } = await load();
 		repository.save(q1);

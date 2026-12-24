@@ -42,6 +42,8 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 
 	/** The place in the plan of the last answer saved, so one answer is never saved twice. */
 	let recordedAt: number | null = null;
+	/** When the answer on screen was marked. It is saved with this time, even if the learner leaves days later. */
+	let markedAt = new Date();
 
 	const screen = $derived(view(state));
 	const finished = $derived(isFinished(state));
@@ -85,11 +87,17 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		return ref !== null && getRepository().saves().some((save) => save.deckId === ref.deckId && save.questionId === ref.questionId);
 	});
 
+	/** Takes the state after a pick or a check, and notes the time when that marked the answer. */
+	function answer(next: LessonState) {
+		if (next.checked && !state.checked) markedAt = new Date();
+		state = next;
+	}
+
 	function record(answered: Completed, at: number) {
 		if (recordedAt === at) return;
 		recordedAt = at;
 		const repository = getRepository();
-		repository.recordAttempt(answered);
+		repository.recordAttempt(answered, markedAt);
 		if (source.clearsSaves && repository.unsave(answered)) saves += 1;
 		syncSoon();
 	}
@@ -158,7 +166,7 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		},
 		/** `atOnce`: whether this pick is also the answer (Check on tap, or a format that always answers on tap). */
 		select(optionId: string, atOnce: boolean) {
-			state = select(state, optionId, atOnce);
+			answer(select(state, optionId, atOnce));
 		},
 		/** Moves one pointer of a drag question. The answer is every pointer's cell, checked on Check. */
 		place(name: string, at: number) {
@@ -168,7 +176,7 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 			if (pick !== null) state = select(state, pick);
 		},
 		check() {
-			state = check(state);
+			answer(check(state));
 		},
 		advance() {
 			const { completed, cursor } = state;
