@@ -40,7 +40,7 @@ describe('the session on an API request', () => {
 			cookies: { get: (name: string) => (name === SESSION_COOKIE ? token : undefined), set }
 		};
 		await handle({ event, resolve: async () => new Response() } as unknown as Parameters<typeof handle>[0]);
-		return { user: event.locals.user, set };
+		return { user: event.locals.user, hash: event.locals.sessionTokenHash, set };
 	}
 	const daysLeft = async () => Math.round(((await repo.userForSession(hash, new Date()))!.expiresAt.getTime() - Date.now()) / DAY_MS);
 
@@ -58,9 +58,11 @@ describe('the session on an API request', () => {
 		['was on a list that is now unset', undefined]
 	])('treats an account that %s as signed out, and does not extend its session', async (_name, list) => {
 		env.ALLOWED_EMAILS = list;
-		const { user, set } = await request();
-		expect(user).toBeNull();
-		expect(set).not.toHaveBeenCalled();
+		const result = await request();
+		expect(result.user).toBeNull();
+		// Signing out still finds the session to delete.
+		expect(result.hash).toBe(hash);
+		expect(result.set).not.toHaveBeenCalled();
 		// The session stays, so a mistyped list signs nobody out for good.
 		expect(await daysLeft()).toBe(10);
 	});
