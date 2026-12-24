@@ -20,8 +20,8 @@ const LESSON = [
 const ANSWERS = {
 	'What can moving l right do to the sum?': 'Only raise it',
 	'What can moving r left do to the sum?': 'Only lower it',
-	'On [1, 4, 9, 11] with target 10, 1 + 11 is too big. Can 1 still be in a pair?': 'Yes, with 9',
-	'On [1, 4, 9, 11] with target 15, 1 + 11 is too small. Can 11 still be in a pair?': 'Yes, with 4',
+	'On [1, 5, 9, 16] with target 10, 1 + 16 is too big. Can 1 still be in a pair?': 'Yes, with 9',
+	'On [1, 5, 9, 16] with target 21, 1 + 16 is too small. Can 16 still be in a pair?': 'Yes, with 5',
 	'On [1, 4, 6, 7, 11] with target 10, 1 + 11 is too big. Which pairs does that rule out?': 'Only pairs with 11',
 	'On [1, 4, 6, 8, 11] with target 15, 1 + 11 is too small. Which pairs does that rule out?': 'Only pairs with 1',
 	'On [1, 4, 9, 11] with target 12, 4 + 11 is too big. Is 11 out?': 'No, 1 + 11 is untested',
@@ -55,6 +55,12 @@ function install([LESSON, ANSWERS]) {
 		return out;
 	};
 	const lines = (node) => { const range = document.createRange(); range.selectNodeContents(node); return [...range.getClientRects()]; };
+	/** Where the text of some nodes starts and ends, without the spaces around it. */
+	const ink = (nodes) => {
+		const range = document.createRange();
+		const parts = nodes.flatMap(texts).map((node) => { range.setStart(node, node.data.search(/\S/)); range.setEnd(node, node.data.trimEnd().length); return rect(range); });
+		return { left: Math.min(...parts.map((part) => part.left)), right: Math.max(...parts.map((part) => part.right)) };
+	};
 	const word = (gap) => (gap > 0 ? 'too big' : 'too small');
 
 	/** Everything wrong with this moment. `want` is { a, b, list, target, unknown, alone, reason: { value, with }, stays, out, bad }. */
@@ -93,7 +99,12 @@ function install([LESSON, ANSWERS]) {
 			same('the sum', read(show('.marker')), `${a} + ${b} = ${sum}`);
 			same('the difference', `${read(show('.low'))}, ${read(show('.high'))}`, `${gap < 0 ? `${-gap} ` : ''}too small, ${gap > 0 ? `${gap} ` : ''}too big`);
 			same('the ticks', show('.axis').children.length, 2 * widest + 1);
-			if (!want.unknown) near('the marker', rect(show('.tip')).left + rect(show('.tip')).width / 2 - pic.left - pic.width / 2, gap / widest * reach);
+			if (want.unknown) {
+				// The sum is what the question is about, so its marker may not stand at any one place.
+				near('the open marker starts where the line starts', rect(show('.marker')).left, pic.left);
+				near('the open marker ends where the line ends', rect(show('.marker')).right, pic.right);
+				same('nothing points at the line', $$('.show .tip, .show .miss').filter(seen).length, 0);
+			} else near('the marker', rect(show('.tip')).left + rect(show('.tip')).width / 2 - pic.left - pic.width / 2, gap / widest * reach);
 		}
 		const { reason } = want;
 		const rows = $$('.show .try').filter(seen);
@@ -103,6 +114,13 @@ function install([LESSON, ANSWERS]) {
 			if (!right.every((row) => Math.sign(row.gap) === Math.sign(right[0].gap))) bad.push(`the reason for ${reason.value} is false`);
 			same('the caption', read(show('.because')), `${reason.value} is out: ${word(right[0].gap)} even with ${right[0].other}`);
 			same('the rows', rows.length, right.length);
+			if (by === 'equation') {
+				const caption = rect(show('.because > span'));
+				const row = ink(rows);
+				// At 200% on a phone there is no room to centre it.
+				if (innerWidth < 300) near('the caption ends where its rows end', caption.right, row.right);
+				else near('the caption is centred on its rows', (caption.left + caption.right) / 2, (row.left + row.right) / 2);
+			}
 			rows.forEach((node, k) => {
 				const row = right[k];
 				const [low, high] = [reason.value, row.other].sort((x, y) => x - y);
@@ -183,6 +201,7 @@ function install([LESSON, ANSWERS]) {
 			untitled: $$('button').filter(seen).filter((node) => !node.title).map((node) => node.outerHTML.slice(0, 80)),
 			faint: words_.filter(({ node }) => contrast(node) < 4.5).map(({ node, name }) => `${name} ${contrast(node).toFixed(2)}`),
 			sideways: page.scrollWidth - innerWidth,
+			scrolls: page.scrollHeight - innerHeight,
 			below: Math.round(Math.max(...$$('.pic, .board, .tab, #panel > *').filter(seen).map((node) => rect(node).bottom + scrollY)) - innerHeight),
 			outside: $$('.show *').filter(seen).filter((node) => getComputedStyle(node).display !== 'inline').filter((node) => { const b = rect(node); return b.width && (b.left < show.left - 1 || b.right > show.right + 1 || b.top < show.top - 1 || b.bottom > show.bottom + 1); }).map((node) => node.className || node.outerHTML),
 			picture: rect(document.querySelector('.pic')).top,
@@ -211,6 +230,13 @@ function install([LESSON, ANSWERS]) {
 		};
 		/** A wrong move: the sum stays hidden, its question opens with one right answer, and then the board comes back. */
 		const slip = (name, go, asked, answered, base, explain, spoken) => {
+			// Every picture from the wrong move to the next one, also those that are on screen for a moment.
+			const paint = window.draw;
+			const { target } = base;
+			window.draw = () => {
+				paint();
+				expect(`${name}: it never looks solved`, !document.querySelector('.found, .pair, .good') && !document.getElementById('show').ariaLabel.includes(`is ${target}.`) && !said().includes(`is ${target}.`), `${document.getElementById('show').ariaLabel} ${said()}`);
+			};
 			go();
 			look(name, asked, true, false);
 			expect(`${name}: it is announced before its question`, said().endsWith('Not that move.') || said().endsWith('Not that one.'), said());
@@ -233,6 +259,7 @@ function install([LESSON, ANSWERS]) {
 			look(`${name}, answered`, answered, true, fresh);
 			flush();
 			look(`${name}, taken back`, base, true, false);
+			window.draw = paint;
 		};
 		const go = () => { expect('Continue is the one filled button', $$('.go').filter(seen).length === 1); document.getElementById('go').click(); };
 
@@ -289,8 +316,7 @@ function install([LESSON, ANSWERS]) {
 				look(name, base);
 				if (wrongs) for (const value of [null, ...list]) {
 					if (value === round.out) continue;
-					const fits = round.fits?.includes(value);
-					slip(`${name} ${value}`, () => tap(value), { ...base, bad: 1 }, fits ? { ...base, a: round.fits[0], b: round.fits[1] } : base, base);
+					slip(`${name} ${value}`, () => tap(value), { ...base, bad: 1 }, base, base);
 				}
 				tap(round.out);
 				if (round.fits) look(`${name}, right`, { ...base, a: round.fits[0], b: round.fits[1], stays: `${round.fits[1]} stays in: ${round.fits.join(' + ')} was untested` });
@@ -340,6 +366,8 @@ async function tours(browser, tag) {
 				for (const [key, what] of Object.entries({ small: 'targets are 44px', untitled: 'every control has a title', close: 'controls keep 8px clear', over: 'no text on text', cut: 'no text off screen', faint: 'text contrast is 4.5', outside: 'the picture stays in its region', orphans: 'no one-word last line' })) check(`${at}: ${what}`, !one[key].length, one[key]);
 				check(`${at}: no sideways scroll`, one.sideways <= 0, String(one.sideways));
 				check(`${at}: nothing below the fold`, one.below <= 0, `${one.below}px`);
+				// On the smallest phone a question fills the window, and only the 2px under it can scroll.
+				check(`${at}: the page does not scroll`, one.scrolls <= (width < 360 ? 2 : 0), `${one.scrolls}px`);
 				const first = trip.trail.find((other) => other.places.cells.length === one.places.cells.length);
 				check(`${at}: the list does not jump`, alike([first.places.goal, first.places.cells, first.places.panel], [one.places.goal, one.places.cells, one.places.panel]), one.places);
 				check(`${at}: the picture does not jump`, Math.abs(one.picture - trip.trail[0].picture) <= .5, `${trip.trail[0].picture} to ${one.picture}`);
@@ -374,31 +402,32 @@ const until = (page, test, value) => page.waitForFunction(test, value);
 async function together(page, tag) {
 	await page.locator('[data-view=line]').click();
 	await until(page, () => window.lesson.made().view === 'line');
-	// Where the handle and the pointer are in every frame, from where they started.
-	const film = (ms, name, act) => page.evaluate(async ([ms, name, act]) => {
+	// Where the handles and the pointer are in every frame, from where they started.
+	const film = (ms, act) => page.evaluate(async ([ms, act]) => {
 		const x = (one) => { const box = document.querySelector(one).getBoundingClientRect(); return box.left + box.width / 2; };
-		const [tab, tip] = [x('#tab-' + name), x('.tip')];
+		const [l, r, tip] = [x('#tab-l'), x('#tab-r'), x('.tip')];
 		const frames = [];
 		const start = performance.now();
 		if (act) document.querySelector(act).click();
 		while (performance.now() - start < ms) {
 			await new Promise(requestAnimationFrame);
 			const bar = document.querySelector('.miss').getBoundingClientRect();
-			frames.push({ t: performance.now() - start, tab: x('#tab-' + name) - tab, tip: x('.tip') - tip, loose: Math.min(Math.abs(x('.tip') - bar.left), Math.abs(x('.tip') - bar.right)) });
+			frames.push({ t: performance.now() - start, l: x('#tab-l') - l, r: x('#tab-r') - r, tip: x('.tip') - tip, loose: Math.min(Math.abs(x('.tip') - bar.left), Math.abs(x('.tip') - bar.right)) });
 		}
 		return frames;
-	}, [ms, name, act]);
+	}, [ms, act]);
 	const far = (frames, one) => Math.max(...frames.map((frame) => Math.abs(frame[one])));
-	const both = (frames) => frames.length > 5 && far(frames, 'tip') > 5 && frames.every(({ tab, tip }) => Math.abs(tab - tip) < 1.5);
-	const brief = (frames) => ({ frames: frames.length, tab: far(frames, 'tab'), tip: far(frames, 'tip'), loose: far(frames, 'loose') });
+	const brief = (frames) => ({ frames: frames.length, l: far(frames, 'l'), r: far(frames, 'r'), tip: far(frames, 'tip'), loose: far(frames, 'loose') });
 	await page.locator('#restart').click();
-	for (const [name, ms] of [['l', 1450], ['r', 900]]) {
-		const demo = await film(ms, name);
-		check(`${tag}: the pointer moves with ${name} when the lesson opens`, both(demo) && far(demo, 'tip') > 25 && Math.abs(demo.at(-1).tip) < 1 && far(demo, 'loose') < 2, brief(demo));
+	// One film of both, because a film that starts late would take a handle on its way for one at rest.
+	const demo = await film(2350);
+	for (const [name, other] of ['lr', 'rl']) {
+		const frames = demo.filter((frame) => Math.abs(frame[other]) < .5);
+		check(`${tag}: the pointer moves with ${name} when the lesson opens`, frames.length > 5 && far(frames, 'tip') > 25 && frames.every((frame) => Math.abs(frame[name] - frame.tip) < 1.5) && Math.abs(demo.at(-1).tip) < 1 && far(demo, 'loose') < 2, brief(frames));
 	}
-	const move = await film(700, 'r', '#tab-r');
-	const [tab, tip] = ['tab', 'tip'].map((one) => move.find((frame) => Math.abs(frame[one] - move.at(-1)[one]) < 1).t);
-	check(`${tag}: a real move takes the pointer to the new sum with the handle`, move.at(-1).tab < -50 && move.at(-1).tip < -50 && Math.abs(tab - tip) < 60 && far(move, 'loose') < 2, { tab, tip, ...brief(move) });
+	const move = await film(700, '#tab-r');
+	const [tab, tip] = ['r', 'tip'].map((one) => move.find((frame) => Math.abs(frame[one] - move.at(-1)[one]) < 1).t);
+	check(`${tag}: a real move takes the pointer to the new sum with the handle`, move.at(-1).r < -50 && move.at(-1).tip < -50 && Math.abs(tab - tip) < 60 && far(move, 'loose') < 2, { tab, tip, ...brief(move) });
 	await page.locator('#restart').click();
 	await page.locator('[data-view=equation]').click();
 	await until(page, () => window.lesson.made().view === 'equation');
@@ -615,6 +644,17 @@ check('a learner who only closes the gap fails the check', byGap.some((value, i)
 for (const { sum: [a, b], out, fits } of rounds) {
 	const ruled = a + b > target ? (list[0] === a ? b : null) : list.at(-1) === b ? a : null;
 	check(`the sum ${a} + ${b} rules out ${out}`, ruled === out && (out === null ? fits[0] + fits[1] === target : list.every((value) => value === out || value + out !== target)), String(ruled));
+}
+// The example after a wrong 'both in' is about one value: the first sum rules out its partner, and it is in the only pair.
+// It shares no number with a board, so it cannot be taken for the board above it.
+const onBoards = new Set(LESSON.flatMap((one) => [one, ...(one.check ? [one.check] : [])]).flatMap((one) => [...one.list, one.target]));
+const { small } = JSON.parse(source.match(/id="boards">([^<]*)</)[1]);
+for (const [name, way] of [['both-over', 1], ['both-under', -1]]) {
+	const { list, target } = small[name];
+	const [out, open] = way > 0 ? [list.at(-1), list[0]] : [list[0], list.at(-1)];
+	const pairs = list.flatMap((a, i) => list.slice(i + 1).map((b) => [a, b])).filter(([a, b]) => a + b === target);
+	check(`${name}: ${out} is out, and ${open} is in the only pair`, list.every((value) => value === out || (value + out - target) * way > 0) && pairs.length === 1 && pairs[0].includes(open) && !list.includes(target), small[name]);
+	check(`${name}: no number is on a board too`, ![...list, target].some((value) => onBoards.has(value)), [...list, target].filter((value) => onBoards.has(value)));
 }
 for (const [name, type, options] of [['chromium', chromium, { channel: process.env.PW_CHANNEL ?? 'chrome' }], ['webkit', webkit, {}]]) {
 	if (only && only !== name) continue;

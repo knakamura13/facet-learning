@@ -75,7 +75,8 @@ header { flex: none; display: flex; align-items: center; gap: .5rem; height: 3re
 .segments { flex: 1; display: flex; gap: .25rem; }
 .segments span { flex: 1; height: .25rem; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size var(--travel) var(--ease); }
 .segments .done { background-size: 100% 100%; }
-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: clamp(0px, 100dvh - 41.5rem, 5.5rem); }
+/* 41.625rem is the whole page at its tallest: the main board with an explanation and No pair under it. */
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: clamp(0px, 100dvh - 41.625rem, 5.5rem); }
 #goal { display: grid; align-items: center; min-height: var(--goal-h); font-size: var(--goal-size); line-height: var(--goal-line); font-weight: 600; letter-spacing: -.01em; text-align: center; }
 
 /* ---- Display: the sum now, and under it the reason that a value went out, under its own line of words.
@@ -83,8 +84,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .show { --live: var(--frost); --dim: var(--quiet); height: calc(var(--main-h) + 5 * var(--row-h) + var(--because-h) + .625rem); margin-top: .875rem; user-select: none; -webkit-user-select: none; }
 .show.found { --live: var(--accent); }
 .pic { position: relative; width: 100%; }
-.because { position: relative; z-index: 3; display: grid; align-items: end; padding-bottom: .25rem; justify-content: center; height: var(--because-h); font: 400 .9375rem/1.25rem var(--sans); }
-.because > span { padding: 0 .5rem; background: var(--page); animation: enter var(--state) var(--ease); }
+.because { position: relative; z-index: 3; display: grid; align-items: end; padding-bottom: .25rem; justify-content: center; height: var(--because-h); }
+.because > span { padding: 0 .5rem; font: 400 .9375rem/1.25rem var(--sans); background: var(--page); animation: enter var(--state) var(--ease); }
 .new { animation: enter var(--state) var(--ease); }
 .wait { visibility: hidden; }
 @keyframes enter { from { opacity: 0; translate: 0 calc(.375rem * var(--shift)); } }
@@ -109,7 +110,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .eq .off .of { display: block; color: var(--text-2); }
 .eq .off svg { display: block; width: 1.75rem; height: 1.75rem; color: var(--accent); }
 .eq .blank { visibility: hidden; }
-.eq .because { grid-column: 1 / -1; }
+/* As wide as the rows under it, from the first value to the last difference, so the caption is centred on them. */
+.eq .because { --tail: calc(1.875rem + var(--miss, 3) * 1ch); grid-column: 1 / 6; justify-self: end; width: calc(var(--say, 12) * 1ch + var(--tail)); margin-right: calc(-1 * var(--tail)); font: 500 var(--row-size)/var(--row-h) var(--mono); white-space: nowrap; }
 .eq .try { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; font: 500 var(--row-size)/var(--row-h) var(--mono); white-space: pre; }
 .eq .try.first { font-weight: 600; }
 .eq .try .say { grid-column: 1 / 6; justify-self: end; }
@@ -158,7 +160,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .nl .marker, .nl .tip { translate: -50% 0; background: var(--live); transition: background-color var(--state) var(--ease); }
 .nl .tip { position: absolute; z-index: 2; top: calc(var(--axis) + .5625rem); left: var(--at); width: 1.25rem; height: .9375rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .nl .marker { position: absolute; z-index: 2; top: calc(var(--axis) + 1.4375rem); left: clamp(var(--half), var(--at), 100% - var(--half)); --half: calc(var(--chars) * .5ch + .75rem); width: calc(var(--chars) * 1ch + 1.5rem); height: var(--marker-h); display: grid; place-items: center; border-radius: .5rem; color: var(--page); font: 600 var(--marker-size)/1.5rem var(--mono); white-space: pre; }
-.nl .marker.open { background: var(--card); color: var(--text); box-shadow: inset 0 0 0 2px var(--line-strong); }
+/* The sum is not known yet, so its marker takes the whole line and no place on it. */
+.nl .marker.open { left: 50%; width: 100%; background: var(--card); color: var(--text); box-shadow: inset 0 0 0 2px var(--line-strong); }
 .nl .try { position: relative; font: 500 var(--row-size)/var(--row-h) var(--mono); white-space: pre; }
 .nl .try.first { font-weight: 600; }
 .nl .try .bar { position: absolute; top: 20%; bottom: 20%; border-radius: 2px; background: var(--live); width: calc(var(--f) * var(--reach)); }
@@ -326,7 +329,7 @@ button.tile:active { background: var(--pressed); border-color: var(--text); scal
 	header { height: 2.75rem; }
 	main { padding-top: 0; }
 	.show { margin-top: 3px; height: calc(var(--main-h) + 5 * var(--row-h) + var(--because-h) + .375rem); }
-	.because { font-size: .875rem; line-height: 1.125rem; }
+	.because > span { font-size: .875rem; line-height: 1.125rem; }
 	#panel { margin-top: .5rem; gap: .5rem; }
 	#panel h2, .explain, #hint { font-size: .9375rem; line-height: 1.1875rem; }
 	.tile { min-height: 2.75rem; padding-block: .25rem; }
@@ -360,6 +363,9 @@ button.tile:active { background: var(--pressed); border-color: var(--text); scal
 	.eq .off { grid-area: 3 / 1 / 4 / -1; justify-self: center; width: auto; margin: 0; }
 	.eq .off .of { display: inline; }
 	.eq .off svg { width: 1.25rem; height: 1.25rem; }
+	/* No room to centre it on the rows, so it wraps and ends where they end. */
+	.eq .because { width: auto; margin-right: 0; justify-content: end; text-align: end; white-space: normal; }
+	.eq .because > span { padding-right: 0; }
 	.eq .try .say { grid-column: 1 / 5; }
 	.eq .try .miss { grid-column: 5 / 6; justify-self: end; margin: 0; }
 	.nl .big .say { right: calc(50% + .375rem); } .nl .small .say { left: calc(50% + .375rem); }
@@ -400,8 +406,8 @@ button.tile:active { background: var(--pressed); border-color: var(--text); scal
 		{ "id": "transfer", "list": [2, 4, 8, 12, 15, 28], "target": 23, "alone": true }
 	],
 	"small": {
-		"both-over": { "list": [1, 4, 9, 11], "target": 10 },
-		"both-under": { "list": [1, 4, 9, 11], "target": 15 },
+		"both-over": { "list": [1, 5, 9, 16], "target": 10 },
+		"both-under": { "list": [1, 5, 9, 16], "target": 21 },
 		"stop-over": { "list": [1, 4, 6, 7, 11], "target": 10 },
 		"stop-under": { "list": [1, 4, 6, 8, 11], "target": 15 },
 		"none-yet": { "list": [1, 4, 9, 11], "target": 12 },
@@ -752,8 +758,12 @@ const VIEWS = {
 		},
 		tries() {
 			ui.pic.querySelectorAll('.try').forEach((node) => node.remove());
-			if (S.reason) ui.pic.append(...rowsOf(({ sum, gap }, a, b) => make('div', {},
-				make('span', { class: 'say' }, `${String(a).padStart(2)} + ${String(b).padStart(2)} = ${sum}`), make('span', { class: 'miss' }, `${gap > 0 ? '+' : '\u2212'}${Math.abs(gap)}`))).slice(0, ROOM));
+			if (!S.reason) return;
+			const rows = rowsOf(({ sum, gap }, a, b) => make('div', {},
+				make('span', { class: 'say' }, `${String(a).padStart(2)} + ${String(b).padStart(2)} = ${sum}`), make('span', { class: 'miss' }, `${gap > 0 ? '+' : '\u2212'}${Math.abs(gap)}`))).slice(0, ROOM);
+			const wide = (part) => longest(...rows.map((row) => row.querySelector(part).textContent.trim()));
+			setVars(ui.because, { '--say': wide('.say'), '--miss': wide('.miss') });
+			ui.pic.append(...rows);
 		}
 	},
 
@@ -1118,15 +1128,16 @@ function pick(i) {
 	const { board: { list, target }, check: task, l, r } = S;
 	const correct = task.answer === i;
 	const miss = note(i === null ? 'none' : String(list[i]), correct);
-	// When nothing is out, this untested pair is why: the value that looked out, with a partner that fits.
-	const stays = list[l] + list[r] > target ? r : l;
-	const fits = task.answer === null ? [list.indexOf(target - list[stays]), stays].sort((a, b) => a - b) : null;
 	task.picked = i;
 	if (correct) {
 		S.phase = 'done';
 		if (task.round === DATA.lesson[index].check.sums.length - 1) finish();
 		buzz(20);
-		if (fits) {
+		if (i === null) {
+			// Nothing is out, and this untested pair is why: the value that looked out, with a partner that fits. A wrong tap
+			// never shows it, because it is the solved board.
+			const stays = list[l] + list[r] > target ? r : l;
+			const fits = [list.indexOf(target - list[stays]), stays].sort((a, b) => a - b);
 			task.stays = `\`${list[stays]}\` stays in: \`${list[fits[0]]} + ${list[fits[1]]}\` was untested`;
 			[S.pl, S.pr] = fits;
 			say(`${task.stays}. ${spoken(moment())}`);
@@ -1145,11 +1156,8 @@ function pick(i) {
 	play([320, () => ask(question, (picked) => {
 		if (miss) miss.followUp = { pickedId: picked.id, correct: picked.right };
 		Object.assign(S, { phase: 'check', wrong: '' });
-		const show = fits?.includes(i);
-		if (show) [S.pl, S.pr] = fits;
 		draw();
-		explained(question, picked, `${show ? `${spoken(moment())} ` : ''}Tap again.`);
-		if (show) play([2400, () => { Object.assign(S, { pl: S.l, pr: S.r }); draw(); }]);
+		explained(question, picked, 'Tap again.');
 		refocus(i === null ? $('none-yet') : ui.cells[i].querySelector('.pick'));
 	})]);
 }
