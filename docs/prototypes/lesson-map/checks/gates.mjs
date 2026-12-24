@@ -234,6 +234,25 @@ part(async () => {
 	await twice('[data-phrase=p4]'); check('G1', (await at()) === `3,0,${start + 3}`, 'a double tap on the last detail also picks a plan');
 	await page.context().close();
 });
+/* The same on the way to another screen, by keyboard and by mouse. */
+part(async () => {
+	const page = await open(DESK, { guarded: true });
+	const wait = () => page.waitForTimeout(320);
+	const go = async (set, type) => { await page.evaluate(([id, t]) => { log = Core.sample(HISTORIES.start.entries); seen = log.length; begin({ set: id, type: t }); }, [set, type]); await wait(); };
+	const keysFor = async (list) => { for (const key of list) { await page.keyboard.press(key); await wait(); } };
+	const twice = async () => { const k = page.keyboard; await Promise.all([k.down('Enter'), k.up('Enter'), k.down('Enter'), k.up('Enter')]); await wait(); }; // two presses, not one held key
+	const shownScreen = () => page.evaluate(() => (document.querySelector('dialog[open]') ? 'dialog' : shown.screen));
+	await go('cost-1', 'look'); await keysFor(['3']); await twice();
+	check('G3', (await shownScreen()) === 'map', 'Enter twice on "Back to the map" skips the map');
+	await go('cost-1', 'look'); await keysFor(['3']);
+	const { x, y, width, height } = await page.locator('#on').boundingBox();
+	await page.mouse.dblclick(x + width / 2, y + height / 2); await wait();
+	check('G3', (await shownScreen()) === 'map', 'a double click on "Back to the map" opens something on the map');
+	await page.evaluate(() => { log = Core.sample([...HISTORIES.start.entries, ...Core.setById('lesson').questions.slice(0, 4).map((id) => [id])]); seen = log.length; begin({ set: 'lesson', type: 'continue' }); }); await wait();
+	await keysFor(['3']); await twice();
+	check('G3', (await shownScreen()) === 'end', 'Enter twice on "See how it went" skips the end screen');
+	await page.context().close();
+});
 part(async () => {
 	const page = await open(PHONE);
 	const p = page.press_;

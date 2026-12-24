@@ -69,6 +69,9 @@ function learner(chance, steps, leaves = 0) {
 		// "Steps left" must be the number of sittings a learner with no more mistakes still needs.
 		const skill = skills.find((s) => s.id === next.skill);
 		if (skill.state === 'slipped' || skill.state === 'started') promises.push([skill.left.length, stepsNeeded(log, next.skill), `${skill.id}: ${skill.left.join(' / ')}`]);
+		if (next.again) check(log.filter((a) => !a.correct && Q[a.questionId].followUps[a.pickedId]?.slip === next.slip).length > 1, `"missed more than once" names ${next.slip}, which was missed once`);
+		if (next.type === 'look' || next.type === 'guided') check(skill.left.includes('A guided board') || next.type !== 'guided', 'a guided board is next, and "what is left" does not list it');
+		if (next.type === 'look' && next.again) check(skill.left.includes('A worked case'), 'a worked case is next, and "what is left" does not list it');
 		if (next.type === 'guided') check(!SETS.some((s) => s.mode === 'alone' && s.questions.includes(set.questions[0])) && Q[set.questions[0]].guided, `${set.id} is not a guided board`);
 		if (next.type === 'look' || next.type === 'guided') {
 			const missed = [...log].sort((a, b) => (`${b.at} ${b.id}` < `${a.at} ${a.id}` ? -1 : 1)).find((a) => !a.correct && Q[a.questionId].followUps[a.pickedId]?.slip === next.slip);

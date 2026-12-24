@@ -258,7 +258,7 @@ const Core = (() => {
 	/* ---------- ideas: the name each follow-up gives to the belief behind a wrong pick ---------- */
 	const IDEAS = {
 		way: { name: 'Which way a move changes the sum', guide: 'Worked case: in `[1, 4, 9, 11]` the first sum is `1 + 11 = 12`. Stepping `l` onto the 4 gives 15. Stepping `r` onto the 9 gives 10.' },
-		out: { name: 'What a sum that misses rules out', guide: 'Worked case: in `[2, 5, 8, 12]` with target 10, `2 + 12 = 14` is too large. The 12 is too large for every partner here. The 2 is not, and `2 + 8 = 10`.' },
+		out: { name: 'Which pairs one sum rules out', guide: 'Worked case: in `[2, 5, 8, 12]` with target 10, `2 + 12 = 14` is too large. The 12 is too large for every partner here. The 2 is not, and `2 + 8 = 10`.' },
 		stop: { name: 'When a scan can stop', guide: 'Worked case: in `[1, 4, 9, 11]` with target 13, the sums are 12, then 15, then `4 + 9 = 13`. The scan missed twice before it found the pair.' },
 		back: { name: 'Whether a dropped value comes back', guide: 'Worked case: in `[1, 4, 9, 11]` with target 10, `r` leaves the 11 after `1 + 11 = 12`. The other pairs with 11 add up to 15 and 20.' },
 		clue: { name: 'Which details decide the method', guide: 'Worked case: a problem says that its list is in no order. That rules out any plan that steps in from the ends. It also says that the list is on blue paper. That rules out nothing.' },
@@ -444,7 +444,7 @@ const Core = (() => {
 					slip: 'out:used', idea: 'out', did: `You said the ${dropped} had already had its turn in a sum.`, fact: `You picked "already had its turn".`,
 					prompt: 'On `[3, 5, 6, 10]` with target 8, the first sum is `3 + 10 = 13`. The 3 has had its turn. Can it still be part of a pair?',
 					options: [opt('open', 'Yes, `3 + 5` is 8'), opt('turn', 'No, each value gets one sum'), opt('small', 'No, the 3 is too small to reach 8')], correct: 'open',
-					explanation: 'Being in a sum that missed rules out nothing by itself. What counts is how the sum missed.'
+					explanation: 'Being in a sum that missed rules out nothing by itself. What counts is whether the sum was too large or too small.'
 				},
 				later: {
 					slip: 'back', idea: 'back', did: `You said the scan gets back to the ${dropped} later.`, fact: `You picked "gets back to the ${dropped} later".`,
@@ -535,13 +535,13 @@ const Core = (() => {
 			why: `The ends start ${COMMA(n - 1)} steps apart, and each sum brings them one step closer.`,
 			followUps: {
 				pairs: {
-					slip: 'count:pairs', idea: 'count', did: 'You counted one sum for each pair.', fact: `You picked about ${about}, as if every pair were tried.`,
+					slip: 'count:pairs', idea: 'count', did: 'You counted one sum for each pair.', fact: `You picked about ${about}.`,
 					prompt: `\`[${list.join(', ')}]\` has ${k} items. At most how many sums does a scan from both ends check?`,
 					options: [opt('ends', `${k - 1} sums`), opt('pairs', `${(k * (k - 1)) / 2} sums`), opt('square', `${k * k} sums`)], correct: 'ends',
-					explanation: 'Every sum drops a value for good, and all the untried pairs with that value go with it.'
+					explanation: 'Every sum that misses drops a value for good, and all the untried pairs with that value go with it.'
 				},
 				halve: {
-					slip: 'count:halve', idea: 'count', did: 'You counted as if each sum halves the list.', fact: `You picked about ${Math.ceil(Math.log2(n))}, as if each sum halved the list.`,
+					slip: 'count:halve', idea: 'count', did: 'You counted as if each sum halves the list.', fact: `You picked about ${Math.ceil(Math.log2(n))}.`,
 					prompt: 'A sum misses, and the scan takes its next step. How many values does that step drop?',
 					options: [opt('half', 'Half of the values left'), opt('one', 'One, at one end'), opt('none', 'None until the pair is found')], correct: 'one',
 					explanation: 'The step moves one end past one value. Halving belongs to a search that probes the middle.'
@@ -557,9 +557,9 @@ const Core = (() => {
 			if (!change) return;
 			followUps[`p${i}`] = {
 				slip: 'clue', idea: 'clue', did: `You marked "${text.replace(/[.,]$/, '')}" as a deciding detail.`, fact: `You marked "${text.replace(/[.,]$/, '')}".`,
-				prompt: `${change} Would any plan start or stop working?`,
-				options: [opt('fail', 'Yes, a plan that works now would fail'), opt('no', 'No, every plan works or fails as before'), opt('work', 'Yes, a plan that fails now would work')], correct: 'no',
-				explanation: 'A detail decides the method when it makes a plan work or rules a plan out. This one does neither.'
+				prompt: `${change} Would any way of finding the two ${s.things} start or stop working?`,
+				options: [opt('fail', 'Yes, a way that works now would fail'), opt('no', 'No, every way works or fails as before'), opt('work', 'Yes, a way that fails now would work')], correct: 'no',
+				explanation: 'A detail decides the method when it makes one way of searching work or rules one out. This one does neither.'
 			};
 		});
 		return add({ id, skill: 'identify-decisive-constraint', kind: 'plan', type: 'clues', input, look, options: s.phrases.map(([text], i) => opt(`p${i}`, text)), right: s.phrases.flatMap(([, change], i) => (change ? [] : [`p${i}`])), followUps });
@@ -710,20 +710,23 @@ const Core = (() => {
 			const state = waiting.length ? 'slipped' : solid.has(k.id) ? 'solid' : mine.length ? 'started' : blockers.length && !open.length ? 'waits' : 'ready';
 			const step = (rank, type, s, more) => ({ rank, order, type, skill: k.id, set: s.id, mode: s.mode, total: s.questions.length, done: run(s).done % s.questions.length, fresh: isNew(s), outside: Boolean(s.outside), ...more });
 			const alone = SETS.filter((s) => s.skill === k.id && s.mode === 'alone' && !s.held);
-			let next = null;
-			if (open.length) next = step(0, 'continue', open[0]);
-			else if (waiting.length) {
-				const w = waiting[0];
-				const group = waiting.filter((s) => Q[s.question].type === Q[w.question].type); // one second look can repair all of these
-				const again = group.some((s) => s.misses > 1);
+			/** How one kind of question brings its slips back. One second look can repair all of them. */
+			const plan = (group) => {
+				const w = group.find((s) => s.misses > 1) ?? group[0];
+				const again = w.misses > 1;
 				const missed = new Set(group.map((s) => Q[s.question].input));
 				const offer = (mode) => {
 					const all = SETS.filter((s) => s.skill === k.id && s.mode === mode && Q[s.questions[0]].type === Q[w.question].type && guards(Q[s.questions[0]], w.slip) && Q[s.questions[0]].input !== Q[w.question].input);
 					const best = all.filter((s) => !missed.has(Q[s.questions[0]].input));
 					return freshest(best.length ? best : all);
 				};
-				const guided = again ? offer('guided') : undefined;
-				next = step(1 + w.at / 1e6, guided ? 'guided' : 'look', guided ?? offer('look'), { idea: w.idea, did: w.did, slip: w.slip, again });
+				return { w, again, guided: again ? offer('guided') : undefined, look: offer('look') };
+			};
+			let next = null;
+			if (open.length) next = step(0, 'continue', open[0]);
+			else if (waiting.length) {
+				const { w, again, guided, look } = plan(waiting.filter((s) => Q[s.question].type === Q[waiting[0].question].type));
+				next = step(1 + w.at / 1e6, guided ? 'guided' : 'look', guided ?? look, { idea: w.idea, did: w.did, slip: w.slip, again });
 			} else if (state === 'started') next = step(2, 'alone', freshest(alone), { missed: mine.some((a) => !a.correct) });
 			else if (state === 'ready') next = step(3, 'start', SETS.find((s) => s.skill === k.id && s.mode === 'lesson') ?? freshest(alone));
 			if (next) steps.push(next);
@@ -734,7 +737,8 @@ const Core = (() => {
 				if (open.length) left.push('The rest of the questions you started');
 				for (const type of new Set(waiting.map((s) => Q[s.question].type))) {
 					const group = waiting.filter((s) => Q[s.question].type === type);
-					if (group.some((s) => s.misses > 1)) left.push(type === 'board' ? 'A guided board' : 'A worked case');
+					const { again, guided } = plan(group);
+					if (again) left.push(guided ? 'A guided board' : 'A worked case');
 					left.push(`A second look: ${ideas(group).map((name) => name[0].toLowerCase() + name.slice(1)).join(', ')}`);
 					// One look repairs them all, unless every input for a second look is one of the inputs just missed.
 					const looks = SETS.filter((s) => s.skill === k.id && s.mode === 'look' && Q[s.questions[0]].type === type);
@@ -774,7 +778,7 @@ const Core = (() => {
 
 	/** `brief` leaves out what the learner did, for a screen that already says it. */
 	function stepCopy(step, brief = false) {
-		if (!step) return { title: 'Everything here is solid', reason: 'Nothing slipped and nothing is waiting.', action: null };
+		if (!step) return { title: 'Everything here is solid', reason: 'Nothing is waiting for a second look.', action: null };
 		const skill = skillById(step.skill);
 		const word = step.outside ? 'question' : inputWord(step);
 		const start = `Start, ${plural(step.total, 'question')}`;
@@ -792,6 +796,8 @@ const Core = (() => {
 	/** Why a skill is in its state, in one or two sentences. */
 	function because(s) {
 		const skill = skillById(s.id);
+		const host = SETS.find((x) => x.mode === 'lesson' && x.skill !== s.id && x.questions.some((id) => Q[id].skill === s.id));
+		if (s.state === 'waits' && host) return `It starts inside the first lesson of ${skillById(host.skill).title}.`;
 		if (s.state === 'waits') return `It opens when ${and(s.blockers.map((id) => skillById(id).title))} ${s.blockers.length > 1 ? 'are' : 'is'} solid.`;
 		if (s.state === 'ready') return s.next.type === 'continue' ? 'The lesson you started goes on here.' : skill.after.length ? `${and(skill.after.map((id) => skillById(id).title))} ${skill.after.length > 1 ? 'are' : 'is'} solid, so this is open.` : 'Nothing comes before it.';
 		if (s.state === 'slipped') return s.did;
@@ -886,6 +892,7 @@ function record(questionId, pickedId, correct, followUp) {
 const tap = (kind) => (meter[kind] += 1);
 
 function show(id) {
+	if (shown.screen !== id) changedAt = performance.now();
 	// Time counts only while a question is on screen.
 	if (shown.screen === 'lesson') meter.playing += Date.now() - meter.since;
 	meter.since = Date.now();
@@ -1363,7 +1370,7 @@ function askClues(q) {
 	const count = () => `${sitting.found.size} of ${q.right.length} found`;
 	const draw = (off) => {
 		fill('stage', 
-			h('div', { id: 'prompt', tabindex: '-1' }, h('h2', {}, `Mark the ${q.right.length} details that make a plan work or rule a plan out.`)),
+			h('div', { id: 'prompt', tabindex: '-1' }, h('h2', {}, `Mark the ${q.right.length} details that decide how you can search the list.`)),
 			h('div', { class: 'story', role: 'group', 'aria-label': 'The problem, one detail at a time' }, q.options.map((o) => {
 				const found = sitting.found.has(o.id);
 				return h('button', { class: `phrase ${found ? 'found' : ''} ${off === o.id || sitting.tried.has(o.id) ? 'off' : ''}`, 'data-phrase': o.id, 'aria-pressed': String(found), disabled: Boolean(off) || sitting.tried.has(o.id), title: found ? 'You marked this one' : 'Mark this detail', onclick: (e) => mark(o.id, e.currentTarget) }, o.text);
@@ -1387,7 +1394,7 @@ function askClues(q) {
 		if (sitting.found.size < q.right.length) return say(`Yes. ${count()}.`);
 		finish(q);
 		if (sitting.set.mode === 'look') {
-			fill('ask', explanation(['Each of these three makes a plan work or rules a plan out. The other details do neither.'], 'Back to the map', advance, 'Right.'));
+			fill('ask', explanation(['Each of these three makes one way of searching work or rules one out. The other details do neither.'], 'Back to the map', advance, 'Right.'));
 			return focus($('on'));
 		}
 		say('All three found.');
