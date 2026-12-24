@@ -570,13 +570,14 @@ async function everyState() {
 				const tries = one.kind === 'window'
 					? [...readLetters(one)].map((_, k) => ({ k })).filter(({ k }) => k >= from && k !== loopStop(one))
 					: scan(one).slice(from).filter((s) => s.move !== 'found').flatMap((s) => ['move-l', 'move-r', 'move-both', 'give-up'].filter((m) => m !== s.move && !(one.firstTouch && !/-[lr]$/.test(m))).map((m) => ({ ...s, m })));
-				for (const t of tries) for (const right of [true, false]) for (const misses of [0, 1]) {
+				for (const t of tries) for (const pick of [0, 1, 2]) for (const misses of [0, 1]) {
 					open(one, { picks: [], miss: null, misses });
 					const name = `${one.id} ${t.m ?? 'left=' + t.k} at ${t.l ?? ''}${t.r ?? ''}`;
 					if (one.kind === 'window') { left = t.k; stopHere(); } else { at = { l: t.l, r: t.r }; act(t.m); }
 					flush(); out.push([`${name} ask`, low(), wide(), small(), covered()]);
-					current.choose(current.options.find((o) => o.right === right)); flush();
-					out.push([`${name} told ${right}, miss ${misses + 1}`, low(), wide(), small(), covered()]);
+					const picked = current.options.toSorted((a, b) => (a.id < b.id ? -1 : 1))[pick];
+					current.choose(picked); flush();
+					out.push([`${name} picked ${picked.id}, miss ${misses + 1}`, low(), wide(), small(), covered()]);
 				}
 				if (one.otherTarget) for (const id of ['best-partner', 'extreme', 'later']) {
 					open(one); const s = scan(one).at(-1); at = { l: s.l, r: s.r }; phase = 'done'; paint({ ...at, sum: s.sum, move: 'found' }); solved(); flush(); out.push([one.id + ' why ask', low(), wide(), small(), covered()]);
