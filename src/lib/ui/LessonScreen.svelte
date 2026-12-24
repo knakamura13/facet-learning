@@ -279,7 +279,8 @@
 	let heard = '';
 	$effect(() => {
 		const verdict = view?.verdict;
-		if (!verdict) return;
+		// Cleared between answers: after Retry the same question at the same place is a new answer.
+		if (!verdict) return void (heard = '');
 		const token = `${lesson.stepKey}:${verdict.correct}`;
 		if (heard === token) return;
 		heard = token;

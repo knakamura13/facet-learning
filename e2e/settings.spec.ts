@@ -18,7 +18,7 @@ import {
 	seenEveryDeck,
 	violations
 } from './learn-helpers';
-import { seed } from './seed';
+import { history, seed } from './seed';
 
 // Settings (UI build 19, #221): the view, its switches, the Depth row and sheet, the Flagged questions
 // list and sheet, and the Account row. The Offline card is #222's; it is checked here in place.
@@ -263,6 +263,28 @@ test.describe('preferences', () => {
 		await expect
 			.poll(() => page.evaluate(() => (window as unknown as Window & { __vibrations: number }).__vibrations))
 			.toBeGreaterThan(0);
+	});
+
+	test('each answer to a one-question Review has its own cue, after Retry too', async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem('facet:v1:preferences', JSON.stringify({ sound: false, haptics: true, checkOnTap: false }));
+			const target = window as unknown as Window & { __vibrations: number };
+			target.__vibrations = 0;
+			navigator.vibrate = () => {
+				target.__vibrations += 1;
+				return true;
+			};
+		});
+		await seed(page, history(3).slice(0, 1));
+		await page.goto('/review');
+		for (let round = 1; round <= 3; round++) {
+			const question = await current(page, choices);
+			await pick(page, optionLabel(question, question.correct));
+			await primary(page).click();
+			await expect.poll(() => page.evaluate(() => (window as unknown as Window & { __vibrations: number }).__vibrations)).toBe(round);
+			await primary(page).click();
+			await page.getByRole('button', { name: 'Retry' }).click();
+		}
 	});
 
 	test('check on tap checks the pick and still requires the follow-up', async ({ page }) => {
