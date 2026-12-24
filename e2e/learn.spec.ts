@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { isChoiceQuestion, type ChoiceQuestion, type TapCellQuestion } from '../src/lib/content/schema.ts';
+import { isCellStep, isChoiceQuestion, type ChoiceQuestion, type StepTraceQuestion, type TapCellQuestion } from '../src/lib/content/schema.ts';
 import { cellLabel } from '../src/lib/domain/tap.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { markdownParts } from './helpers.ts';
@@ -626,6 +626,26 @@ test.describe('tap the cell', () => {
 		expect(await slot.evaluate((node) => getComputedStyle(node).borderStyle)).toBe('dashed');
 	});
 
+	test('each step of a wide trace opens with the pointer it is about in sight', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const trace = (await reach(page, 'greedy-scheduling', 'sched-trace-earliest-finish')) as StepTraceQuestion;
+		const scroller = page.locator('main .scroller');
+		expect(await scroller.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeGreaterThan(100);
+		for (const [index, step] of trace.steps.entries()) {
+			await expect(stepCount(page)).toHaveText(`Step ${index + 1} of ${trace.steps.length}`);
+			const about = page.locator('main .layer .tab', { hasText: isCellStep(step) ? step.pointer : /^i$/ });
+			await expect.poll(async () => {
+				const box = (await about.boundingBox())!;
+				return box.x >= 0 && box.x + box.width <= 390;
+			}).toBe(true);
+			if (index === trace.steps.length - 1) break;
+			if (!isCellStep(step)) throw new Error('only the last step asks for a value');
+			await cell(page, step.correct).click();
+			await page.getByRole('button', { name: 'Next step' }).click();
+		}
+		expect(await scroller.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+	});
+
 	test('a strip wider than a phone scrolls inside itself, not the page', async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		const wide = decks.find((candidate) => candidate.id === 'dp-storage-review')!;
@@ -844,6 +864,31 @@ test.describe('drag the pointers', () => {
 		await page.mouse.up();
 		await expect(tab(page, 'hi')).toHaveAccessibleName('hi pointer, at index 3');
 		await expect(tab(page, 'hi')).toBeFocused();
+	});
+
+	test('a tab dragged to the edge stays under the finger while the strip scrolls', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await reach(page, 'greedy-scheduling', 'sched-drag-two-kept');
+		const second = tab(page, 'second');
+		await second.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+		await pointersTaken(page);
+		const scroller = page.locator('main .scroller');
+		const from = (await second.boundingBox())!;
+		const y = from.y + from.height / 2;
+		await page.mouse.move(from.x + from.width / 2, y);
+		await page.mouse.down();
+		await page.mouse.move(350, y, { steps: 6 });
+		for (let step = 0; step < 40; step++) await page.mouse.move(355 + (step % 2) * 5, y);
+		// The strip has scrolled to its end, and no further.
+		const { left, max } = await scroller.evaluate((node) => ({
+			left: node.scrollLeft,
+			max: node.firstElementChild!.clientWidth + 8 - node.clientWidth
+		}));
+		expect(max).toBeGreaterThan(100);
+		expect(Math.abs(left - max)).toBeLessThanOrEqual(1);
+		expect(Math.abs((await center(second)) - 360)).toBeLessThan(3);
+		await page.mouse.up();
+		await expect(second).toHaveAccessibleName('second pointer, at index 7');
 	});
 
 	test('a wrong pointer turns rose, explains itself by name, and a ghost shows where it belonged', async ({ page }) => {
