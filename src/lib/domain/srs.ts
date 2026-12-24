@@ -1,3 +1,4 @@
+import { compareAttempts } from '#lib/storage/guards.ts';
 import type { Attempt, QuestionRef } from '#lib/storage/types.ts';
 import { addDays } from './days';
 
@@ -127,6 +128,25 @@ export function countedAttempts(attempts: readonly Attempt[]): Attempt[] {
 		seen.add(key);
 		return true;
 	});
+}
+
+/** Each question's counted attempts in replay order, by card key. */
+export type CountedLog = Map<string, Attempt[]>;
+
+/**
+ * Groups a log, in any order, by question. A log already grouped comes back as it is, so a caller
+ * that asks about many skills and checkpoints groups the log once and passes the result to each.
+ */
+export function countedByQuestion(log: readonly Attempt[] | CountedLog): CountedLog {
+	if (log instanceof Map) return log;
+	const byQuestion: CountedLog = new Map();
+	for (const attempt of countedAttempts([...log].sort(compareAttempts))) {
+		const key = cardKey(attempt.deckId, attempt.questionId);
+		const held = byQuestion.get(key);
+		if (held) held.push(attempt);
+		else byQuestion.set(key, [attempt]);
+	}
+	return byQuestion;
 }
 
 /** Cards due on `today`, most overdue first. Ties break by key so the order is stable. */

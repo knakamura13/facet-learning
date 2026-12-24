@@ -4,7 +4,7 @@ import { compareAttempts } from '#lib/storage/guards.ts';
 import { isAnswer, isSkip, type Attempt, type LogEntry } from '#lib/storage/types.ts';
 import { checkpointPassed, curriculumAt } from './depth';
 import { failedToday, PASS_RULE, sittingSize } from './exam';
-import { cardKey, countedAttempts, dueCards, replay } from './srs';
+import { cardKey, countedByQuestion, dueCards, replay, type CountedLog } from './srs';
 
 /**
  * PLACEHOLDER mastery, until curriculum design settles a threshold.
@@ -115,24 +115,13 @@ interface DrillRef {
 	questionId: string;
 }
 
-/** For each wanted drill that has a counted attempt: whether the latest one was right. */
-function latestResults(drills: readonly DrillRef[], attempts: readonly Attempt[]): Map<string, boolean> {
-	const wanted = new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
-	const latest = new Map<string, boolean>();
-	for (const attempt of countedAttempts([...attempts].sort(compareAttempts))) {
-		const key = cardKey(attempt.deckId, attempt.questionId);
-		if (wanted.has(key)) latest.set(key, attempt.correct);
-	}
-	return latest;
-}
-
 /** Placeholder skill state. See `MASTERY_RULE`. */
-export function skillState(drills: readonly DrillRef[], attempts: readonly Attempt[]): SkillState {
+export function skillState(drills: readonly DrillRef[], attempts: readonly Attempt[] | CountedLog): SkillState {
 	if (drills.length === 0) return 'unexplored';
-	const latest = latestResults(drills, attempts);
-	const keys = drills.map((drill) => cardKey(drill.deckId, drill.questionId));
-	if (keys.every((key) => latest.get(key) === true)) return 'mastered';
-	if (keys.some((key) => latest.has(key))) return 'practicing';
+	const counted = countedByQuestion(attempts);
+	const latest = drills.map((drill) => counted.get(cardKey(drill.deckId, drill.questionId))?.at(-1));
+	if (latest.every((attempt) => attempt?.correct)) return 'mastered';
+	if (latest.some((attempt) => attempt !== undefined)) return 'practicing';
 	return 'unexplored';
 }
 
@@ -398,6 +387,8 @@ export function projectCurriculum(
 	const cards = replay([...attempts].sort(compareAttempts));
 	const dueKeys = new Set(today ? dueCards(cards.values(), today).map((card) => cardKey(card.deckId, card.questionId)) : []);
 	const missedKeys = missedQuestions(attempts);
+	// Grouped once here: every skill and checkpoint below reads it, and each would otherwise sort the whole log.
+	const counted = countedByQuestion(attempts);
 	const skillMeta = new Map<string, { title: string; pathTitle: string; branchTitle: string; pathId: string; after: readonly string[] }>();
 	for (const branch of curriculum.branches) {
 		for (const path of branch.paths) {
@@ -417,7 +408,7 @@ export function projectCurriculum(
 			for (const skill of path.skills) {
 				if (skill.skippable) skippable.add(skill.id);
 				const drills = paired.get(skill.id) ?? [];
-				const state = skillState(drills, attempts);
+				const state = skillState(drills, counted);
 				// Answers that already master a skill are evidence a skip cannot improve on.
 				const skip = laterOf(skill.skippable ? skipped.get(`skill:${skill.id}`) : undefined, pathSkip);
 				if (state !== 'mastered' && standing(skip, drills, attempts)) {
@@ -433,7 +424,7 @@ export function projectCurriculum(
 
 	const passedAt = new Map<string, boolean>();
 	const passed = (checkpointId: string) => {
-		if (!passedAt.has(checkpointId)) passedAt.set(checkpointId, checkpointPassed(full, checkpointId, attempts));
+		if (!passedAt.has(checkpointId)) passedAt.set(checkpointId, checkpointPassed(full, checkpointId, counted));
 		return passedAt.get(checkpointId)!;
 	};
 

@@ -2,6 +2,7 @@ import type { Curriculum, CurriculumCheckpoint, CurriculumDrill, CurriculumPath 
 import { DEFAULT_DEPTH, DEPTHS, visibleAt, type Depth, type DepthMap } from '#lib/content/depth.ts';
 import type { Attempt } from '#lib/storage/types.ts';
 import { examPassed } from './exam';
+import type { CountedLog } from './srs';
 import { examDrills, teachingBySkill } from './mastery';
 // mastery.ts imports this module too. The cycle is safe while every use across it sits inside a function.
 
@@ -158,7 +159,7 @@ export function decksAt<D extends { questions: readonly { id: string }[] }>(deck
  * for one with no exam drill at any level (`examPassed` cannot pass an empty
  * pool; `projectCurriculum` decides what an unsittable checkpoint means).
  */
-export function checkpointPassed(full: Curriculum, checkpointId: string, attempts: readonly Attempt[]): boolean {
+export function checkpointPassed(full: Curriculum, checkpointId: string, attempts: readonly Attempt[] | CountedLog): boolean {
 	const path = full.branches.flatMap((branch) => branch.paths).find((item) => item.checkpoints.some((checkpoint) => checkpoint.id === checkpointId));
 	const checkpoint = path?.checkpoints.find((item) => item.id === checkpointId);
 	if (!path || !checkpoint) return false;
