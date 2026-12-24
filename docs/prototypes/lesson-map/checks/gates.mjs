@@ -10,13 +10,14 @@ const results = [];
 const check = (gate, ok, what) => results.push({ gate, ok: Boolean(ok), what });
 
 const browser = await chromium.launch({ channel: 'chrome' });
-async function open(viewport, { touch = viewport !== DESK, reduced = false } = {}) {
+async function open(viewport, { touch = viewport !== DESK, reduced = false, guarded = false } = {}) {
 	const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: reduced ? 'reduce' : 'no-preference' });
 	const page = await context.newPage();
 	page.on('pageerror', (e) => check('page', false, `error: ${e.message}`));
 	page.on('console', (m) => m.type() === 'error' && check('page', false, `console: ${m.text()}`));
 	page.on('request', (r) => r.url() !== URL_ && !r.url().startsWith('data:') && check('page', false, `request to ${r.url()}`));
 	await page.goto(URL_);
+	if (!guarded) await page.evaluate(() => { guard = 0; }); // the double-tap guard has its own part below
 	page.press_ = (sel) => (touch ? page.tap(sel) : page.click(sel));
 	return page;
 }
@@ -51,6 +52,7 @@ for (const viewport of [PHONE, SIDE, DESK]) part(async () => {
 		const prompts = [];
 		for (const wrong of STEPS[step][1]) {
 			await page.goto(URL_);
+			await page.evaluate(() => { guard = 0; });
 			await page.press_('#go');
 			for (let i = 0; i < step; i++) await page.press_(`[data-pick=${STEPS[i][0]}]`);
 			const before = await boardLabel(page);
@@ -134,7 +136,8 @@ part(async () => {
 	await page.press_('#go');
 	const again = await page.evaluate(() => Core.BOARDS[question().input]);
 	check('G4', again.list.join() !== '6,9,16,19,24,27', 'the second look repeats the list');
-	await page.press_('[data-pick=r]');
+	check('G4', again.list.join() === '6,11,16,25,27,28', 'the second look is not on a spare list');
+	for (const id of ['l', 'r', 'r']) await page.press_(`[data-pick=${id}]`);
 	await layout(page, 'second look, right');
 	await page.press_('#on');
 	check('G4', (await text(page, '#map')).includes('On your own: choose which end moves'), 'the transfer list is not the next step');
@@ -204,6 +207,65 @@ part(async () => {
 	check('G1', map.includes('Carry on: choose which end moves') && map.includes('Slipped'), 'leaving halfway loses the miss or the place');
 	await p('#go');
 	check('G1', (await text(page, '#prompt')).includes('Why is that safe?'), 'carrying on does not open the next question');
+	await page.context().close();
+});
+
+/* ---------- double taps, and leaving with a question open ---------- */
+part(async () => {
+	const page = await open(PHONE, { guarded: true });
+	const wait = () => page.waitForTimeout(320);
+	const twice = async (sel) => {
+		const { x, y, width, height } = await page.locator(sel).boundingBox();
+		for (let i = 0; i < 2; i++) { await page.touchscreen.tap(x + width / 2, y + height / 2); await page.waitForTimeout(60); }
+		await wait();
+	};
+	const at = () => page.evaluate(() => [sitting?.i ?? null, sitting?.move ?? null, log.length].join());
+	const start = await page.evaluate(() => log.length);
+	await twice('#go'); check('G1', (await at()) === `0,0,${start}`, 'a double tap on Start also makes a move');
+	await twice('[data-pick=l]'); check('G1', (await at()) === `0,1,${start}`, 'a double tap makes two moves');
+	await twice('[data-pick=l]'); check('G1', (await at()) === `0,2,${start}`, 'a double tap makes a second, wrong move');
+	await twice('[data-pick=l]'); check('G1', (await page.locator('.explain').count()) === 0, 'a double tap answers the question it opened');
+	await twice('.follow [data-key="3"]'); check('G1', (await page.locator('.explain').count()) === 1, 'a double tap skips the explanation');
+	await page.tap('#on'); await wait();
+	await twice('[data-pick=r]'); check('G1', (await at()) === `1,0,${start + 1}`, 'a double tap on the last move also answers the next question');
+	await twice('[data-option=bound]'); await twice('#on');
+	await page.tap('[data-phrase=p1]'); await page.tap('[data-phrase=p3]'); // no screen change, so no wait
+	await twice('[data-phrase=p4]'); check('G1', (await at()) === `3,0,${start + 3}`, 'a double tap on the last detail also picks a plan');
+	await page.context().close();
+});
+part(async () => {
+	const page = await open(PHONE);
+	const p = page.press_;
+	for (const [name, sel, id] of [['a board', '[data-pick=r]', 'scan-a'], ['a transfer', '[data-pick=l]', 'alone-a']]) {
+		if (name === 'a transfer') await page.evaluate(() => { log = Core.sample([...HISTORIES.start.entries, ...Core.setById('lesson').questions.map((q) => [q])]); seen = log.length; showMap(); });
+		await p('#go'); await p(sel); await p('#leave');
+		const last = await page.evaluate(() => log.at(-1));
+		check('G1', last.questionId === id && last.correct === false && !('followUp' in last), `leaving ${name} with a question open logs ${JSON.stringify(last)}`);
+		check('G1', (await text(page, '#map')).includes('Slipped'), `leaving ${name} with a question open hides the miss`);
+	}
+	await page.evaluate(() => { log = Core.sample(HISTORIES.start.entries); seen = log.length; begin({ set: 'next-day', type: 'alone' }); });
+	for (const id of ['l', 'r', 'l']) await p(`[data-pick=${id}]`);
+	await p('#leave');
+	check('G7', await page.evaluate(() => Core.derive(log).next.set === 'alone-a' || Core.derive(log).next.set === 'lesson'), 'the map offers the next-day list after it was left halfway');
+	await page.context().close();
+});
+/* A small phone, and turning with a question open on each kind of screen. */
+part(async () => {
+	const small = await open({ width: 320, height: 568 }, { touch: true });
+	await loop(small, { look: (name) => layout(small, `small phone, ${name}`) });
+	check('G4', await small.evaluate(() => document.querySelector('#end-title').getBoundingClientRect().top >= 0), 'the end screen opens below its headline on a small phone');
+	await small.context().close();
+	const page = await open(PHONE);
+	for (const [set, sel] of [['clips/clues', '[data-phrase=p1]'], ['clips/plan', '[data-option=store]'], ['cost-1', '[data-option=pairs]'], ['why-1', '[data-option=used]']]) {
+		await page.setViewportSize(PHONE);
+		await page.evaluate((id) => begin({ set: id, type: 'look' }), set);
+		await page.press_(sel);
+		await page.setViewportSize(SIDE);
+		await settle(page);
+		const cut = await page.evaluate(() => [...document.querySelectorAll('#asked, .follow [data-option]')].filter((e) => { const b = e.getBoundingClientRect(); return b.top < 0 || b.bottom > innerHeight; }).map((e) => e.innerText));
+		check('G5', cut.length === 0, `${set}, question open: not in view sideways: ${cut}`);
+		await layout(page, `${set}, question open, turned`);
+	}
 	await page.context().close();
 });
 
@@ -280,7 +342,7 @@ part(async () => {
 	check('G3', await page.evaluate(() => document.activeElement.id === 'end-go'), 'focus does not land on the next step');
 	await tabTo('#to-map'); await press('Enter', 'to the map');
 	check('G3', await page.evaluate(() => document.activeElement.id === 'go'), 'focus on the map does not land on the next step');
-	await press('Enter'); await press('2'); await press('Enter', 'back to the map');
+	await press('Enter'); await press('1'); await press('2'); await press('2'); await press('Enter', 'back to the map');
 	await press('Enter', 'the transfer'); await press('2'); await press('2'); await press('1'); await press('2', 'why, alone');
 	check('G3', (await text(page, '#end')).includes('You did it with no help'), 'the transfer cannot be finished by keyboard');
 	measures.wordsBeforeFirstDecisionDesktop = await page.evaluate(() => meter.words);

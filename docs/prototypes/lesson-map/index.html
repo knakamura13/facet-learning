@@ -43,20 +43,17 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 	display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 20px; border-radius: 8px;
 	background: var(--text); color: var(--page); font-weight: 600; line-height: 20px; transition: background var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.primary:hover { background: var(--press); }
 .primary:active { background: var(--press); transform: scale(0.98); }
 .quiet {
 	display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 10px 14px; border-radius: 8px;
 	color: var(--soft); font-size: 14px; line-height: 20px; font-weight: 500; transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.quiet:hover { background: var(--hover); color: var(--text); }
 .quiet:active { background: var(--line); }
 .quiet[aria-pressed='true'] { background: var(--line); color: var(--text); }
 .option {
 	display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 48px; padding: 11px 14px; border-radius: 8px;
 	background: var(--card); border: 1px solid var(--line); line-height: 24px; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.option:not(:disabled):hover { background: var(--hover); border-color: var(--line-strong); }
 .option:not(:disabled):active { background: var(--line); transform: scale(0.99); }
 .option .key { flex: none; width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--line-strong); color: var(--soft); font: 500 12px/22px var(--mono); text-align: center; }
 .option .mark { margin-left: auto; padding-left: 8px; flex: none; font-size: 14px; color: var(--soft); }
@@ -88,10 +85,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 .changed b { display: block; font-weight: 600; font-size: 15px; }
 .views { display: flex; gap: 8px; margin: 12px 0 8px; }
 .trail { position: relative; }
-.trail ol { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 8px; }
+.trail ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 8px; }
 .edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .node { position: relative; width: 100%; height: 100%; min-height: 64px; display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 12px; transition: background var(--dur) var(--ease); }
-.node:hover { background: var(--hover); }
 .node:active { background: var(--line); }
 .node .glyph { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--page); }
 .node[data-next] .glyph { box-shadow: 0 0 0 3px var(--page), 0 0 0 5px var(--text); }
@@ -146,10 +142,10 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 .explain li { padding-left: 14px; border-left: 2px solid var(--accent-line); margin-top: 6px; }
 .guide li + li { margin-top: 8px; }
 .stage .guide { margin-top: 12px; }
+.work:has(.follow, .explain) .guide { display: none; }
 .guide { padding: 12px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 23px; }
 .story { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .phrase { min-height: 44px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); line-height: 24px; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
-.phrase:not(:disabled):hover { background: var(--hover); border-color: var(--line-strong); }
 .phrase:not(:disabled):active { background: var(--line); }
 .phrase.found { background: var(--accent-tint); border-color: var(--accent); }
 .phrase.found::before { content: '\2713\00a0'; color: var(--accent); font-weight: 700; }
@@ -172,9 +168,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 /* dialogs */
 dialog { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 88dvh; overflow: auto; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 16px calc(16px + var(--safe-r)) calc(20px + var(--safe-b)) calc(16px + var(--safe-l)); }
 dialog::backdrop { background: rgba(8, 8, 10, 0.7); }
-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+dialog header { margin-bottom: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 dialog h2 { font-size: 20px; line-height: 26px; }
-dialog h3 { font-size: 14px; line-height: 20px; color: var(--soft); font-weight: 500; margin: 16px 0 6px; }
+dialog h3 { font-size: 14px; line-height: 20px; color: var(--soft); font-weight: 500; margin: 16px 0 8px; }
 dialog p, dialog li { font-size: 15px; line-height: 22px; }
 dialog li + li { margin-top: 4px; }
 dialog .primary { margin-top: 16px; }
@@ -187,13 +183,26 @@ dialog .primary { margin-top: 16px; }
 .nums { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-size: 14px; line-height: 21px; }
 .nums dd { font-family: var(--mono); text-align: right; }
 
+/* A touch leaves :hover behind, so hover styles need a pointer that hovers. */
+@media (hover: hover) {
+	.primary:hover { background: var(--press); }
+	.quiet:hover { background: var(--hover); color: var(--text); }
+	.option:not(:disabled):hover { background: var(--hover); border-color: var(--line-strong); }
+	.node:hover { background: var(--hover); }
+	.phrase:not(:disabled):hover { background: var(--hover); border-color: var(--line-strong); }
+	.quiet[aria-pressed='true']:hover { background: var(--line-strong); }
+	.phrase.found:not(:disabled):hover { background: var(--accent-line); border-color: var(--accent); }
+}
+.quiet[aria-pressed='true']:active { background: var(--muted); }
+.phrase.found:not(:disabled):active { background: var(--accent-line); }
+
 /* A phone on its side: the board on the left, its controls on the right, both in view. */
 @media (orientation: landscape) and (max-height: 540px) {
 	.screen, #map { max-width: none; }
 	#lesson { height: 100dvh; min-height: 0; padding-bottom: 0; }
 	.bar { min-height: 46px; }
 	.work { display: grid; grid-template-columns: 4fr 5fr; gap: 24px; min-height: 0; }
-	.stage, .ask { overflow-y: auto; padding: 4px 6px calc(12px + var(--safe-b)); min-height: 0; }
+	.stage, .ask { overflow-y: auto; padding: 8px 6px calc(8px + var(--safe-b)); min-height: 0; }
 	.board { --cell: min(52px, calc((44vw - 56px - (var(--n) - 1) * var(--gap)) / var(--n))); }
 	.moves { margin-top: 0; }
 	.ask { gap: 8px; }
@@ -203,7 +212,7 @@ dialog .primary { margin-top: 16px; }
 	.explain p { font-size: 15px; line-height: 22px; }
 	.explain .primary { position: sticky; bottom: 0; box-shadow: 0 0 0 8px var(--page); }
 	.story { gap: 8px; margin-top: 6px; }
-	#lesson[data-type='clues'] .work { grid-template-columns: 1fr 220px; }
+	#lesson[data-type='clues'] .work:not(:has(.follow, .explain)) { grid-template-columns: 1fr 220px; }
 	#map .cols { display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
 	.trail ol { gap: 16px 8px; }
 	.node { min-height: 56px; padding: 6px 8px; }
@@ -278,26 +287,24 @@ const Core = (() => {
 	];
 
 	/*
-	 * Boards. `scan-a`, `alone-a`, `next-day` and the three guided lists are fixed by the scoring guide
-	 * (docs/research/lesson-interaction-study.md, section 4). `from` is the number of moves already made.
+	 * Boards. The scoring guide fixes the first six (docs/research/lesson-interaction-study.md, section 4):
+	 * the main list, the transfer list, the next-day list and the three spare lists. A spare list serves a
+	 * second look or a guided board. The rest are for a learner who has used those up.
 	 */
 	const BOARDS = {
-		'scan-a': { list: [6, 9, 16, 19, 24, 27], target: 40, from: 0 },
-		'alone-a': { list: [7, 9, 11, 12, 26, 27], target: 21, from: 0 },
-		'alone-b': { list: [5, 10, 18, 25, 29, 31], target: 35, from: 0 },
-		'alone-c': { list: [4, 9, 11, 13, 16, 28], target: 27, from: 0 },
-		'next-day': { list: [5, 12, 14, 17, 22, 28], target: 36, from: 0 },
-		'look-1': { list: [5, 10, 16, 18, 25, 29], target: 35, from: 1 },
-		'look-2': { list: [6, 12, 14, 22, 25, 32], target: 37, from: 1 },
-		'look-3': { list: [4, 9, 11, 13, 17, 21], target: 26, from: 1 },
-		'look-4': { list: [4, 10, 13, 15, 19, 28], target: 29, from: 1 },
-		'look-5': { list: [7, 12, 16, 22, 28, 30], target: 40, from: 1 },
-		'look-6': { list: [10, 16, 18, 25, 30, 38], target: 46, from: 1 },
-		'guided-1': { list: [3, 6, 13, 18, 25, 29], target: 38, from: 2 },
-		'guided-2': { list: [14, 15, 17, 20, 22, 23], target: 35, from: 2 },
-		'guided-3': { list: [6, 11, 16, 25, 27, 28], target: 36, from: 2 },
-		'why-1': { list: [3, 8, 11, 17, 24, 30], target: 28, from: 1 },
-		'why-2': { list: [4, 9, 15, 21, 26], target: 36, from: 1 }
+		'scan-a': { list: [6, 9, 16, 19, 24, 27], target: 40 },
+		'alone-a': { list: [7, 9, 11, 12, 26, 27], target: 21 },
+		'next-day': { list: [5, 12, 14, 17, 22, 28], target: 36 },
+		'spare-1': { list: [14, 15, 17, 20, 22, 23], target: 35 },
+		'spare-2': { list: [6, 11, 16, 25, 27, 28], target: 36 },
+		'spare-3': { list: [3, 6, 13, 18, 25, 29], target: 38 },
+		'alone-b': { list: [5, 10, 18, 25, 29, 31], target: 35 },
+		'alone-c': { list: [4, 9, 11, 13, 16, 28], target: 27 },
+		'more-1': { list: [5, 10, 16, 18, 25, 29], target: 35 },
+		'more-2': { list: [6, 12, 14, 22, 25, 32], target: 37 },
+		'more-3': { list: [4, 9, 11, 13, 17, 21], target: 26 },
+		'why-1': { list: [3, 8, 11, 17, 24, 30], target: 28 },
+		'why-2': { list: [4, 9, 15, 21, 26], target: 36 }
 	};
 
 	/** Every state of the right scan that misses, in order. */
@@ -406,13 +413,14 @@ const Core = (() => {
 	 */
 	function boardQuestion(id, input, extra) {
 		const all = states(BOARDS[input]);
-		const moves = all.slice(BOARDS[input].from);
+		const from = extra?.guided ? 2 : 0; // a guided board makes the first two moves
+		const moves = all.slice(from);
 		const followUps = {};
 		moves.forEach((m, i) => {
 			const before = moves.slice(0, i).map((x) => x.right);
 			for (const [pick, f] of Object.entries(moveFollowUps(input, m.l, m.r))) followUps[[...before, pick].join()] = f;
 		});
-		return add({ id, skill: 'choose-moving-end', kind: 'steps', type: 'board', input, moves, shown: all.slice(0, BOARDS[input].from), options: MOVES, right: [moves.map((m) => m.right).join()], followUps, ...extra });
+		return add({ id, skill: 'choose-moving-end', kind: 'steps', type: 'board', input, moves, shown: all.slice(0, from), options: MOVES, right: [moves.map((m) => m.right).join()], followUps, ...extra });
 	}
 
 	/** "Why was it safe?", which reuses the idea of `ruled-out-pairs`. It always asks about the first sum. */
@@ -610,8 +618,9 @@ const Core = (() => {
 	set('key/alone', 'alone', 'select-key-or-complement', [outside('checkpoint-gap-lookup', 'hash-lookups-checkpoint', 'select-key-or-complement')], { outside: true });
 	for (const name of ['alone-a', 'alone-b', 'alone-c']) set(name, 'alone', 'choose-moving-end', scanQuestions(name));
 	set('next-day', 'alone', 'choose-moving-end', scanQuestions('next-day'), { held: true }); // the map never offers it
-	for (const name of ['look-1', 'look-2', 'look-3', 'look-4', 'look-5', 'look-6']) set(name, 'look', 'choose-moving-end', [boardQuestion(name, name)]);
-	for (const name of ['guided-1', 'guided-2', 'guided-3']) set(name, 'guided', 'choose-moving-end', [boardQuestion(name, name, { guided: true })]);
+	for (const name of ['spare-2', 'spare-1', 'spare-3', 'more-1', 'more-2', 'more-3']) set(`${name}/look`, 'look', 'choose-moving-end', [boardQuestion(`${name}/look`, name)]);
+	// On spare-2 the last move repeats the one before it, so a guided board uses it last.
+	for (const name of ['spare-3', 'spare-1', 'spare-2']) set(`${name}/guided`, 'guided', 'choose-moving-end', [boardQuestion(`${name}/guided`, name, { guided: true })]);
 	for (const name of ['why-1', 'why-2']) set(name, 'look', 'choose-moving-end', [whyQuestion(name, name)]);
 	for (const name of ['planks', 'tanks']) set(name, 'alone', 'identify-decisive-constraint', storyQuestions(name));
 	for (const name of ['clips', 'cars']) {
@@ -695,7 +704,7 @@ const Core = (() => {
 			const mine = list.filter((a) => Q[a.questionId].skill === k.id && !Q[a.questionId].guided);
 			const waiting = [...slips.values()].filter((s) => s.skill === k.id && s.waiting).sort((a, b) => a.at - b.at);
 			const repaired = [...slips.values()].filter((s) => s.skill === k.id && !s.waiting);
-			const open = SETS.filter((s) => s.questions.some((id) => Q[id].skill === k.id) && run(s).state === 'open');
+			const open = SETS.filter((s) => !s.held && s.questions.some((id) => Q[id].skill === k.id) && run(s).state === 'open');
 			const blockers = k.after.filter((id) => !solid.has(id));
 			const state = waiting.length ? 'slipped' : solid.has(k.id) ? 'solid' : mine.length ? 'started' : blockers.length ? 'waits' : 'ready';
 			const step = (rank, type, s, more) => ({ rank, order, type, skill: k.id, set: s.id, total: s.questions.length, done: run(s).done % s.questions.length, fresh: isNew(s), outside: Boolean(s.outside), ...more });
@@ -801,7 +810,7 @@ const Core = (() => {
 	const HISTORIES = {
 		start: { name: 'Before the lesson', entries: START },
 		slipped: { name: 'One idea slipped', entries: [...START, ...miss(all('lesson'), { 'scan-a': 'l,l,both' })] },
-		twice: { name: 'Same idea missed twice', entries: [...START, ...miss(all('lesson'), { 'scan-a': 'l,l,both' }), ['look-1', 'both']] },
+		twice: { name: 'Same idea missed twice', entries: [...START, ...miss(all('lesson'), { 'scan-a': 'l,l,both' }), ['spare-2/look', 'l,both']] },
 		costs: { name: 'Strong plans, weak costs', entries: [...START, ...miss(all('lesson'), { 'jars/cost': 'pairs' }), ...all('alone-a'), ['cost-1', 'halve', false], ...miss(all('planks'), { 'planks/cost': 'pairs' })] },
 		solid: { name: 'Everything solid', entries: [...START, ...all('lesson', 'alone-a', 'planks', 'distinct', 'distinct/alone', 'repeats', 'repeats/alone', 'mirrored', 'mirrored/alone')] },
 		empty: { name: 'No answers at all', entries: [] }
@@ -849,7 +858,7 @@ let sitting = null;
 let view = 'map';
 let keys = true; // number keys press the answers. WCAG 2.1.4 asks for a way to switch such keys off.
 const shown = { screen: 'map' };
-const meter = { words: null, opened: null, firstRight: null, decisions: 0, moveOn: 0, started: null, last: null };
+const meter = { words: null, opened: null, firstRight: null, decisions: 0, moveOn: 0, playing: 0, since: null };
 
 let made = 0;
 function record(questionId, pickedId, correct, followUp) {
@@ -859,12 +868,12 @@ function record(questionId, pickedId, correct, followUp) {
 	const id = `${now.getTime().toString(36)}-${String(made).padStart(4, '0')}-${Math.random().toString(36).slice(2, 8)}`;
 	log.push({ id, at: now.toISOString(), day: Core.localDay(now), deckId: Q[questionId].deckId, questionId, pickedId, correct, ...(followUp ? { followUp } : {}) });
 }
-function tap(kind) {
-	meter.last = Date.now();
-	meter[kind] += 1;
-}
+const tap = (kind) => (meter[kind] += 1);
 
 function show(id) {
+	// Time counts only while a question is on screen.
+	if (shown.screen === 'lesson') meter.playing += Date.now() - meter.since;
+	meter.since = Date.now();
 	shown.screen = id;
 	for (const screen of ['map', 'lesson', 'end']) $(screen).hidden = screen !== id;
 	scrollTo(0, 0);
@@ -1022,7 +1031,7 @@ function openSkill(id) {
 	const copy = s.next && Core.stepCopy(s.next);
 	fill('sheet', 
 		h('header', {}, h('div', {}, h('p', { class: 'eyebrow' }, skill.path), h('h2', { id: 'sheet-title', tabindex: '-1', autofocus: true }, skill.title), h('p', { class: 'soft' }, Core.stateLine(s))), closeButton($('sheet'))),
-		h('p', { style: 'margin-top:8px' }, canLine(s)),
+		h('p', {}, canLine(s)),
 		h('h3', {}, 'Why it reads this way'),
 		h('p', { html: rich(Core.because(s)) }),
 		s.answers > 0 && h('p', {}, `Right first try: ${s.right} of ${s.answers}.`),
@@ -1038,6 +1047,7 @@ function openOutside(step) {
 	const set = Core.setById(step.set);
 	const slip = set.questions.map((id) => [id, Object.keys(Q[id].followUps)[0]]).find(([, pick]) => pick);
 	const answer = (withSlip) => {
+		seen = log.length;
 		for (const id of set.questions) {
 			const miss = withSlip && id === slip[0];
 			record(id, miss ? slip[1] : 'right', !miss, miss ? { pickedId: 'right', correct: true } : undefined);
@@ -1047,8 +1057,8 @@ function openOutside(step) {
 	};
 	fill('sheet', 
 		h('header', {}, h('div', {}, h('p', { class: 'eyebrow' }, 'Outside this prototype'), h('h2', { id: 'sheet-title', tabindex: '-1', autofocus: true }, Core.skillById(step.skill).title)), closeButton($('sheet'))),
-		h('p', { style: 'margin-top:8px' }, `In the app, ${Core.plural(step.total, 'question')} would open here. Only Choose which end moves and Identify the decisive constraint can be played.`),
-		h('p', { style: 'margin-top:8px' }, 'Fill in sample answers to see how the map reacts.'),
+		h('p', {}, `In the app, ${Core.plural(step.total, 'question')} would open here. Only Choose which end moves and Identify the decisive constraint can be played.`),
+		h('p', {}, 'Fill in sample answers to see how the map reacts.'),
 		h('div', { class: 'row', style: 'margin-top:16px' },
 			h('button', { class: 'primary', style: 'margin:0', title: 'Add right answers to the attempt list', onclick: () => answer(false) }, 'All right'),
 			slip && h('button', { class: 'quiet', title: 'Add answers with one mistake to the attempt list', onclick: () => answer(true) }, 'One slip'))
@@ -1058,7 +1068,7 @@ function openOutside(step) {
 
 function openDev() {
 	const load = (key) => { log = Core.sample(HISTORIES[key].entries); seen = log.length; $('dev').close(); showMap(); };
-	const minutes = meter.started ? (meter.last - meter.started) / 60000 : 0;
+	const minutes = meter.playing / 60000;
 	const rows = [...log].reverse();
 	fill('dev', 
 		h('header', {}, h('h2', { id: 'dev-title', tabindex: '-1', autofocus: true }, 'Developer'), closeButton($('dev'))),
@@ -1073,7 +1083,7 @@ function openDev() {
 			['Seconds from the first board to the first right move', meter.firstRight === null ? 'not yet' : ((meter.firstRight - meter.opened) / 1000).toFixed(1)],
 			['Decisions, which could have been wrong', meter.decisions],
 			['Taps that only move on', meter.moveOn],
-			['Decisions per minute', minutes > 0 ? (meter.decisions / minutes).toFixed(1) : 'not yet']
+			['Decisions per minute, while a question is on screen', minutes > 0 ? (meter.decisions / minutes).toFixed(1) : 'not yet']
 		].flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))])),
 		h('h3', {}, `Attempt list, newest first: ${log.length}`),
 		h('div', { class: 'log', tabindex: '0', role: 'region', 'aria-label': 'Attempt list' }, h('table', {},
@@ -1085,8 +1095,8 @@ function openDev() {
 
 /* ---------- a sitting: one set of questions ---------- */
 function begin(step) {
-	tap('moveOn');
 	if (step.outside) return openOutside(step);
+	tap('moveOn');
 	seen = log.length;
 	const set = Core.setById(step.set);
 	sitting = { set, step, i: 0 };
@@ -1099,8 +1109,8 @@ function begin(step) {
 	openLesson();
 	ask();
 	if (meter.words === null) {
-		meter.words = $('lesson').innerText.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-		meter.opened = meter.started = Date.now();
+		meter.words = $('lesson').innerText.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+		meter.opened = Date.now();
 	}
 }
 
@@ -1110,7 +1120,7 @@ function openLesson() {
 	const title = { lesson: 'Lesson', look: 'Second look', guided: 'Guided board', alone: 'On your own' }[set.mode];
 	fill('lesson',
 		h('header', { class: 'bar' },
-			h('button', { class: 'quiet', id: 'leave', title: 'Leave and go back to the map', 'aria-label': 'Leave and go back to the map', onclick: () => { tap('moveOn'); showMap(); }, html: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' }),
+			h('button', { class: 'quiet', id: 'leave', title: 'Leave and go back to the map', 'aria-label': 'Leave and go back to the map', onclick: () => { tap('moveOn'); leave(); }, html: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' }),
 			h('h1', { class: 'mode' }, title),
 			h('div', { class: 'segs', 'aria-hidden': 'true' }, set.questions.map((_, i) => h('i', { class: i < sitting.i ? 'on' : i === sitting.i ? 'now' : '' }))),
 			h('span', { class: 'count', id: 'count' }, `${sitting.i + 1} of ${set.questions.length}`),
@@ -1122,11 +1132,11 @@ function openLesson() {
 
 function keysButton() {
 	const name = () => `Number keys ${keys ? 'on' : 'off'}`;
-	return h('button', { class: 'quiet keys', 'aria-pressed': String(keys), title: 'Number keys press the answers. Switch them off if you use speech input.', onclick: (e) => {
+	return h('button', { class: 'quiet keys', title: 'Number keys press the answers. Switch them off if you use speech input.', onclick: (e) => {
 		keys = !keys;
 		document.body.dataset.keys = keys ? 'on' : 'off';
 		e.currentTarget.textContent = name();
-		e.currentTarget.setAttribute('aria-pressed', String(keys));
+		for (const b of document.querySelectorAll('[data-key]')) keys ? b.setAttribute('aria-keyshortcuts', b.dataset.key) : b.removeAttribute('aria-keyshortcuts');
 	} }, name());
 }
 
@@ -1142,14 +1152,17 @@ function ask() {
 	({ board: askBoard, why: askWhy, clues: askClues }[q.type] ?? askChoice)(q);
 }
 
-/**
- * Write the attempt, once. A miss is written as soon as its follow-up is answered, because nothing after
- * that can change it. So leaving in the middle of a question never hides a miss from the map.
- */
+/** Leaving never hides a miss: one whose question is still open is written without a follow-up. */
+function leave() {
+	if (sitting.first) finish(question());
+	showMap();
+}
+
+/** Write the attempt, once. A miss is written as soon as its follow-up is answered, because nothing after that can change it. */
 function finish(q) {
 	if (sitting.logged) return;
 	sitting.logged = true;
-	record(q.id, sitting.first?.pick ?? q.right[0], !sitting.first, sitting.first ? { pickedId: sitting.first.answer, correct: sitting.first.ok } : undefined);
+	record(q.id, sitting.first?.pick ?? q.right[0], !sitting.first, sitting.first?.answer ? { pickedId: sitting.first.answer, correct: sitting.first.ok } : undefined);
 }
 function advance() {
 	sitting.i += 1;
@@ -1202,7 +1215,7 @@ function askBoard(q) {
 		sitting.step.again && !q.guided && h('p', { class: 'guide', html: rich(guideFor()) }),
 		h('div', { id: 'prompt', tabindex: '-1' },
 			h('h2', {}, `Find two values that add up to ${target}.`),
-			h('p', { class: 'soft' }, q.guided ? 'The first two moves are done for you. Make the next one.' : q.shown.length ? 'This scan has already started. Make the next move.' : 'Make the next move.')),
+			h('p', { class: 'soft' }, q.guided ? 'The first two moves are done for you. Make the next one.' : 'Make the next move.')),
 		h('div', { class: 'moves', role: 'group', 'aria-label': 'Moves' }, q.options.map((o, i) => keyed(i, { 'data-pick': o.id, onclick: () => pickMove(o.id) }, h('span', { html: rich(o.text) }))))
 	);
 	enableMoves(q);
@@ -1280,9 +1293,9 @@ function options(list, pick, state = {}) {
 }
 
 /** Text that comes after an answer, and the one button that moves on. */
-function explanation(lines, action, go, verdict) {
+function explanation(lines, action, go, verdict, heard) {
 	return h('div', { class: 'explain' },
-		h('div', { id: 'why' }, lines.map((t, i) => (Array.isArray(t) ? h('ul', {}, t.map((x) => h('li', { html: rich(x) }))) : h('p', { html: `${verdict && i === 0 ? `<b>${verdict}</b> ` : ''}${rich(t)}` })))),
+		h('div', { id: 'why' }, heard && h('p', { class: 'sr' }, plain(heard)), lines.map((t, i) => (Array.isArray(t) ? h('ul', {}, t.map((x) => h('li', { html: rich(x) }))) : h('p', { html: `${verdict && i === 0 ? `<b>${verdict}</b> ` : ''}${rich(t)}` })))),
 		h('button', { id: 'on', class: 'primary', title: action, 'aria-describedby': 'why note', onclick: () => { tap('moveOn'); go(); } }, action));
 }
 
@@ -1314,7 +1327,7 @@ function askChoice(q) {
 				return advance();
 			}
 			const last = sitting.i === sitting.set.questions.length - 1;
-			fill('ask', h('h2', { html: rich(q.prompt) }), options(q.options.filter((o) => o.id === pick), () => {}, { right: pick, closed: true }), explanation(q.ties ? [q.ties] : [q.why], last ? (sitting.set.mode === 'look' ? 'Back to the map' : 'See how it went') : 'Next question', advance));
+			fill('ask', h('h2', { html: rich(q.prompt) }), options(q.options.filter((o) => o.id === pick), () => {}, { right: pick, closed: true }), explanation(q.ties ? [q.ties] : [q.why], last ? (sitting.set.mode === 'look' ? 'Back to the map' : 'See how it went') : 'Next question', advance, null, 'Right.'));
 			focus($('on'));
 		}, state)
 	);
@@ -1389,7 +1402,7 @@ function openFollowUp(q, pick, reveal, action, back) {
 				}
 				draw(answer);
 			}, picked ? { right: f.correct, wrong: ok ? null : picked, closed: true } : {}),
-			picked && explanation([f.explanation], action, back, ok ? 'Right.' : 'Not that one.')));
+			picked && explanation([f.explanation], action, back, ok ? 'Right.' : 'Not that one.', ok ? null : `The right answer was: ${f.options.find((o) => o.id === f.correct).text}.`)));
 		focus(picked ? $('on') : $('follow'));
 		(picked ? $('on') : $('follow')).scrollIntoView({ block: 'nearest' });
 	};
@@ -1406,7 +1419,7 @@ function showEnd() {
 	const next = Core.derive(log).next;
 	const copy = Core.stepCopy(next, slips.some((f) => f.did === next?.did));
 	fill('end', 
-		h('h1', { id: 'end-title' }, slips.length ? `${names.length === 1 ? 'One idea' : `${names.length} ideas`} slipped` : set.mode === 'alone' ? 'You did it with no help' : 'Nothing slipped'),
+		h('h1', { id: 'end-title', tabindex: '-1' }, slips.length ? `${names.length === 1 ? 'One idea' : `${names.length} ideas`} slipped` : set.mode === 'alone' ? 'You did it with no help' : 'Nothing slipped'),
 		slips.length
 			? h('section', { class: 'slip', 'aria-label': 'The idea that slipped' }, h('h2', {}, names[0]), h('p', { class: 'soft', html: rich(slips[0].did) }), names.length > 1 && h('p', { class: 'soft' }, `Also: ${names.slice(1).map(Core.lower).join(', ')}.`))
 			: '',
@@ -1417,14 +1430,24 @@ function showEnd() {
 			h('button', { class: 'quiet', id: 'to-map', title: 'Go back to the map', onclick: () => { tap('moveOn'); showMap(); } }, 'See what changed on the map'))
 	);
 	show('end');
-	focus($('end-go') ?? $('to-map'));
+	const first = $('end-go') ?? $('to-map');
+	focus(first.getBoundingClientRect().bottom <= innerHeight ? first : $('end-title')); // a small phone starts at the headline
 }
+
+/* ---------- a double tap must not answer what the first tap brought up ---------- */
+let guard = 300; // milliseconds after a screen change in which a second press is ignored
+let changedAt = -Infinity;
+new MutationObserver(() => (changedAt = performance.now())).observe($('lesson'), { childList: true, subtree: true });
+const tooSoon = () => performance.now() - changedAt < guard;
+addEventListener('click', (e) => {
+	if (e.isTrusted && tooSoon() && !e.target.closest('dialog')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 
 /* ---------- number keys press what they are printed on ---------- */
 addEventListener('keydown', (e) => {
 	if (e.repeat && (e.key === 'Enter' || e.key === ' ')) return e.preventDefault(); // a held key must not answer the next question
 	if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || shown.screen !== 'lesson' || !keys) return;
-	if (!/^[1-9]$/.test(e.key)) return;
+	if (!/^[1-9]$/.test(e.key) || tooSoon()) return;
 	const button = [...$('ask').querySelectorAll(`[data-key="${e.key}"]`)].find((b) => !b.disabled);
 	if (button) { e.preventDefault(); button.click(); }
 });

@@ -52,12 +52,17 @@ check(len(mine) == 3 and len(spare) == 3 and len(others) == 6, f"the study's tab
 for name, (a, t, sums, moves) in zip(["scan-a", "alone-a", "next-day"], mine):
     board = page["boards"][name]
     states, _ = scan(a, t, 0, len(a) - 1)
-    check(board == {"list": a, "target": t, "from": 0}, f"{name}: not the list and target from the scoring guide")
+    check(board == {"list": a, "target": t}, f"{name}: not the list and target from the scoring guide")
     check([s for *_, s in states] == sums, f"{name}: sums differ from the scoring guide")
     check([m["right"] for m in page["moves"] if m["question"] == name] == moves, f"{name}: moves differ from the scoring guide")
-guided = [page["boards"][n] for n, mode in page["sets"].items() if mode == "guided"]
-check(sorted(b["list"] for b in guided) == sorted(x[0] for x in spare), "the guided boards are not the spare lists")
-check(all(b["target"] == next(x[1] for x in spare if x[0] == b["list"]) for b in guided), "a guided board has another target")
+spares = [page["boards"][name] for name in ("spare-1", "spare-2", "spare-3")]
+check(sorted((b["list"], b["target"]) for b in spares) == sorted((x[0], x[1]) for x in spare), "the spare lists differ from the scoring guide")
+used_by = {}
+for q in page["questions"]:
+    if q["type"] == "board":
+        used_by.setdefault(q["input"], set()).add(q["mode"])
+check(all(used_by[n] == {"look", "guided"} for n in ("spare-1", "spare-2", "spare-3")), "a spare list is not used for a second look and a guided board")
+check(used_by["scan-a"] == {"lesson"} and used_by["alone-a"] == {"alone"} and used_by["next-day"] == {"alone"}, "a fixed list is used for something else")
 for name, b in page["boards"].items():
     check(b["list"] not in others, f"{name}: this list belongs to another prototype")
 lists = [b["list"] for b in page["boards"].values()]
@@ -69,13 +74,12 @@ for name, b in page["boards"].items():
     check(a == sorted(set(a)), f"{name}: the list is not sorted and distinct")
     check(len(pairs(a, t)) == 1, f"{name}: pairs that reach the target: {pairs(a, t)}")
     states, _ = scan(a, t, 0, len(a) - 1)
-    check(0 <= b["from"] < len(states), f"{name}: the learner takes over after the scan has ended")
 
 # 3. Every move, right and wrong, on every board.
 for m in page["moves"]:
     b = page["boards"][m["board"]]
     a, t, l, r = b["list"], b["target"], m["l"], m["r"]
-    check((l, r) == scan(a, t, 0, len(a) - 1)[0][b["from"] + m["step"]][:2], f"{m['question']}, move {m['step'] + 1}: not where the right scan is")
+    check((l, r) == scan(a, t, 0, len(a) - 1)[0][m["from"] + m["step"]][:2], f"{m['question']}, move {m['step'] + 1}: not where the right scan is")
     s = a[l] + a[r]
     where = f"{m['question']} at ({l}, {r})"
     check(s == m["sum"] and s != t, f"{where}: sum")
@@ -98,8 +102,8 @@ for m in page["moves"]:
             check(abs(a[nl] + a[nr] - t) > abs(s - t), f"{where}, {pick}: 'further' is false")
         check(("no pair" in text) == (not still) or pick == "stop", f"{where}, {pick}: loses the pair, text says otherwise: {text}")
         check(("lands on the pair" in text) == (pick != "stop" and a[nl] + a[nr] == t), f"{where}, {pick}: 'lands on the pair'")
-    if m["look"]:
-        check(all(not w["found"] for w in m["wrong"].values()), f"{where}: a wrong move is not punished on a second look")
+    if m["from"]:
+        check(all(not w["found"] for w in m["wrong"].values()), f"{where}: a wrong move still finds the pair on a guided board")
 
 # 4. The small lists inside the follow-ups.
 check(1 + 11 == 12 and 12 > 10 and pairs([1, 4, 9, 11], 10) == [(0, 2)], "[1, 4, 9, 11], target 10")
