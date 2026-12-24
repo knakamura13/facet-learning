@@ -306,8 +306,8 @@ questions:
       - id: zero-for-no
         text: '`count_subarrays([1 if v == "Y" else 0 for v in votes], 0)`'
         explanation: >-
-          With `"N"` as 0, a subarray sums to 0 only when it holds no `"Y"` at all. On the example
-          that is the lone `N`, so the call returns 1.
+          With `"N"` as 0, nothing brings the sum back down after a `"Y"`, so no balanced subarray
+          sums to 0 and the call misses them all.
       - id: plus-minus-one
         text: '`count_subarrays([1 if v == "Y" else -1 for v in votes], 1)`'
         explanation: >-

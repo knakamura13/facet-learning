@@ -363,18 +363,18 @@ questions:
           The only stopping test is `n == 0`. A call with 1 fails it, so it calls once more, and
           that call with 0 is the one that returns 0.
       rounds-up:
-        prompt: What is `13 // 2`?
+        prompt: What is `27 // 4`?
         options:
           - id: six
-            text: 6, since `//` rounds 6.5 down
+            text: 6, since `//` rounds 6.75 down
           - id: seven
-            text: 7, since 6.5 rounds up
+            text: 7, since 6.75 rounds up
           - id: half
-            text: 6.5, since 13 is odd
+            text: 6.75, since 4 does not divide 27 evenly
         correct: six
         explanation: >-
-          `//` always rounds down to a whole number, so an odd `n` loses its half: 13 gives 6, and
-          3 gives 1.
+          `//` always rounds down to a whole number, however close the next one is. So when
+          `halve_count` halves an odd `n`, the half is lost: 13 gives 6, and 3 gives 1.
       minus-one:
         prompt: Which argument does `halve_count(n)` pass to its smaller call?
         options:

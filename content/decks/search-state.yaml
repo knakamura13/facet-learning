@@ -171,7 +171,8 @@ questions:
          `['a']`, passes the length check and records `'a'`.
       2. The top call pops the `'a'`, appends `'b'` and calls again. That call sees `['b']` and
          records `'b'`.
-      3. So `tags()` returns `['a', 'b']`. Each call saw only the letter appended before it started.
+      3. So the recorded strings are `'a'` and then `'b'`. Each call saw only the letter appended
+         before it started.
     prompt: |-
       ```python
       def codes():
@@ -193,7 +194,7 @@ questions:
               path.pop()
       ```
 
-      What happens when the top call runs with `path` empty?
+      What happens when the top call runs with `path` and `out` empty?
     options:
       - id: never-deeper
         text: It raises RecursionError, because no call ever sees a letter
@@ -202,17 +203,17 @@ questions:
           `path`, fails the length check, and calls again. The append is never reached. A choice
           has to be made before the call that should see it.
       - id: same-codes
-        text: It returns the same four codes, since each letter is still added once
+        text: It records the same four codes, since each letter is still added once
         explanation: >-
           Order matters here. The call below runs before the letter is appended, so it sees the
           `path` from before the choice.
       - id: empty-result
-        text: It returns `[]`, since the length check never passes
+        text: It finishes with `out` empty, since the length check never passes
         explanation: >-
           The length check never passes, but nothing makes the calls stop either. Each one calls
           the next before doing anything else, so the top call never finishes.
       - id: reversed-codes
-        text: "It returns `['yy', 'yx', 'xy', 'xx']`, since letters are added on the way back"
+        text: "It records `['yy', 'yx', 'xy', 'xx']`, since letters are added on the way back"
         explanation: >-
           Letters would be added on the way back only if the calls ever returned. Each call
           starts another before it appends, so none of them returns.
@@ -668,5 +669,6 @@ questions:
           - id: last-kept
             text: "`[[], [], [], [1]]`"
             explanation: >-
-              The last leaf's entry is the same list as the others. The final pops reach it too.
+              The 1 was popped before the last leaf recorded, so `path` was already `[]` there. All
+              four entries are that one list, so they can never differ.
         correct: all-empty

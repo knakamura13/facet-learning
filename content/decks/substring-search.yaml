@@ -137,15 +137,16 @@ questions:
           Proper means shorter than the whole string. Every string matches itself, so counting the
           whole string would make every answer `len(s)`.
       a:
-        prompt: When two lengths both give a prefix that is also a suffix, which one does the question ask for?
+        prompt: Length 1 matches. Which other lengths would have to fail for `a` to be the answer?
         options:
-          - { id: longer, text: The longer one }
-          - { id: shorter, text: The shorter one }
-          - { id: first, text: The one whose letters come first in `s` }
-        correct: longer
+          - { id: all-longer, text: 'Every longer proper length, 2 to 6' }
+          - { id: none, text: 'None, since one match is enough' }
+          - { id: only-two, text: 'Only length 2, since if it fails, longer ones fail too' }
+        correct: all-longer
         explanation: >-
-          `abacaba` has two: `a` and `aba`. The longest proper one is `aba`, and the cards that
-          follow rely on that longest length.
+          A longer length can match even when a shorter one fails: here length 2 fails and length 3
+          matches. So start from the longest proper length and work down, and the first match is the
+          answer.
       ba:
         prompt: 'For `n = 2`, what are `s[:2]` and `s[-2:]`?'
         options:

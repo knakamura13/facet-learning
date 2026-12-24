@@ -153,7 +153,8 @@ questions:
          with index 0 on top, and index 3 is pushed above it.
     prompt: >-
       Each arrival pops while the value on top of `stack` is smaller than it, and is then pushed.
-      `top` marks the top of `stack`, which is `[0, 1, 2]` after index 2. Predict each step.
+      `top` marks the top of `stack` but moves only when a step is revealed, so it can lag behind.
+      After index 2, `stack` is `[0, 1, 2]`. Predict each step.
     code: |
       nums = [5, 3, 1, 2, 6, 4, 2, 3]
       out = [-1] * len(nums)

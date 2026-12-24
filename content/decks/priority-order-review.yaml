@@ -340,9 +340,9 @@ questions:
             text: Always at index 1
         correct: no-children
         explanation: >-
-          Every child is at least as large as its parent, so nothing larger can sit below the
-          largest value, and it is in a cell with no children. Those cells are not all at the end
-          of the list: in `[1, 2, 9, 3, 4]`, index 2 has no children either.
+          A child is never smaller than its parent, and here no value repeats, so the largest value
+          has no children. Several cells can be like that: in `[1, 2, 9, 3, 4]`, indices 2, 3 and 4
+          have none, and the largest, 9, is at index 2.
       root:
         prompt: Which value does `h[0]` hold in a `heapq` heap?
         options:
