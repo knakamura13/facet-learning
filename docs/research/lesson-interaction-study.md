@@ -2,7 +2,7 @@
 
 The strongest idea in this study is to let the learner run the algorithm on a live board, one checked move at a time. When a move is wrong, the board carries it out and stops where it fails. Then the app asks about the belief behind the move, before it explains anything.
 
-Beatcode and Brilliant each do part of this. None of the seven products showed a written question after every wrong move. That is Facet's own rule, and today it covers only multiple choice.
+Beatcode and Brilliant each do part of this. Beatcode plays a wrong move, takes it back and states a reason. Some of its messages contain a question, but the learner only tries the same step again. None of the seven products showed a question to answer after every wrong move. That is Facet's own rule, and today it covers only multiple choice.
 
 This study is the starting point for three prototype sessions.
 
@@ -16,12 +16,12 @@ This study is the starting point for three prototype sessions.
 
 - Build every prototype on the pair-sum skill and the lists in section 4. The examples in section 2 show how a pattern behaves, not which question to build.
 - Build a standalone HTML page in its own folder under `docs/prototypes/`. Change no deck, schema or app code. The earlier ones in `docs/prototypes/learning-harness/` show the format.
-- A new format needs a walkthrough with Kyle before it reaches the decks (`content/README.md`, "When a question needs a new format"). Issues #95 and #103 hold the earlier decisions. Fresh retries and moving on without Continue are still prototype-only.
+- A new format needs a walkthrough with the owner before it reaches the decks (`content/README.md`, "When a question needs a new format"). Issues #95 and #103 hold the earlier decisions. Fresh retries and moving on without Continue are still prototype-only.
 - P3 is close to open issue #157, which covers tapping the line of code that is wrong.
 
 Section 1 ranks 12 patterns. Section 2 rebuilds five Facet questions. Section 3 lists what not to copy. Section 4 is the scoring guide. Section 5 breaks down each product move by move.
 
-Studied on 23 December 2026.
+Studied on 23 December 2026. The Beatcode parts were updated on 24 December from a recording of one full lesson.
 
 ## How to read the evidence
 
@@ -38,7 +38,7 @@ A screenshot proves a layout. It does not prove what happens after a tap. Where 
 
 | Product | What it is | How it was studied |
 | --- | --- | --- |
-| [Beatcode: Coding Interview](https://apps.apple.com/us/app/beatcode-coding-interview/id6818419048) | iPhone and iPad app by Mark Christian Buot, first released on 15 October 2026 | Two introduction screens and six lesson screens that Kyle captured on 30 November and 1 December 2026, store screenshots, one promotional video, release notes. No researcher played it. No written reviews exist in the ten countries checked |
+| [Beatcode: Coding Interview](https://apps.apple.com/us/app/beatcode-coding-interview/id6818419048) | iPhone and iPad app by Mark Christian Buot, first released on 15 October 2026 | One full two-pointers lesson, played by the owner on an iPhone on 24 December 2026 with mistakes on purpose, read as 88 stills. Two older introduction screens and six older lesson screens, store screenshots, one promotional video, release notes. No researcher played it. No written reviews exist in the ten countries checked |
 | [Codelet](https://apps.apple.com/us/app/codelet/id1517315454) | iPhone app by Codelet LLC, version 1.9.0 | Two sets of store screenshots, version history, 14 written reviews, website. **Not played.** There is no web version |
 | [Duolingo](https://www.duolingo.com) | Web app with courses in math, chess and languages | Played on the web without an account |
 | [Drops](https://languagedrops.com) | Language app built on swipes and drags | Recordings five to seven years old, and current store screenshots. The web app asks for an account before the first lesson. **Not played** |
@@ -48,7 +48,7 @@ A screenshot proves a layout. It does not prove what happens after a tap. Where 
 
 This is the right Beatcode because its name, subtitle and lessons are about coding interview patterns. Four other things use the name: an Italian software agency, a GitHub project, a problem list inside another site, and a closed coding game.
 
-Kyle's Beatcode screens predate version 1.2.1 of 9 December, which added hints. Lessons may look different now.
+The older Beatcode screens are from 30 November and 1 December 2026, before version 1.2.1 added hints on 9 December. The recorded lesson has the hint button. It was a repeat of a finished lesson, and the stills show no timing or sound.
 
 ## What Facet's lesson loop feels like today
 
@@ -73,7 +73,7 @@ We played the live site signed out: portrait and landscape at phone size, deskto
 **Bugs found on the way, not design problems.**
 - After a perfect lesson, the path still says "Needs 3 more", and its button reopens the same 11 questions. The wait for a later review may be intended. The button is not useful either way.
 - Long code lines are cut at the right edge on a phone, with no sign that they scroll.
-- Answer cells have no hover state on desktop. Kyle noted this on 1 December, and it is still true.
+- Answer cells have no hover state on desktop. The owner noted this on 1 December, and it is still true.
 - The README says a wrong answer is always followed by a question. F1 shows that it is not.
 
 ## 1. The 12 most useful interaction patterns, ranked
@@ -99,7 +99,7 @@ Most keyboard lines below are proposals. Execute Program is built around the key
 
 ### P1. Make each move of the algorithm yourself
 
-**Where it comes from.** Beatcode shows number tiles with colored `L` and `R` markers. Below them sit a live sum, a count of checks, and a button named after the move (**Seen**). Its introduction says that the learner makes the algorithm's moves and that each one is checked (**Seen**). In OpenDSA the learner clicks cells to insert into a heap, and each click that changes the heap is checked at once (**Seen**).
+**Where it comes from.** Beatcode shows number tiles with colored `L` and `R` markers. Below them sit a live sum, a tag for too big or too small, a count of checks, and a button for each move. One lesson has four boards with markers, and a move needs no Check button (**Seen**). In OpenDSA the learner clicks cells to insert into a heap, and each click that changes the heap is checked at once (**Seen**).
 
 **How it works.**
 1. The board shows the state and the goal.
@@ -118,7 +118,7 @@ Most keyboard lines below are proposals. Execute Program is built around the key
 
 ### P2. Let the wrong move play out, then ask about it
 
-**Where it comes from.** In Brilliant's own recording, a robot follows a broken loop until it leaves the grid. The robot, its trail and the code pointer all stay where the failure happened (**Seen**, in the maker's video). In a math recording, its AI tutor first marks what is right on the learner's own graph. It then asks about the exact wrong move (**Seen**, in the maker's video). Beatcode says it plays a wrong move out (**Maker**). What that looks like was not found.
+**Where it comes from.** In Brilliant's own recording, a robot follows a broken loop until it leaves the grid. The robot, its trail and the code pointer all stay where the failure happened (**Seen**, in the maker's video). In a math recording, its AI tutor first marks what is right on the learner's own graph. It then asks about the exact wrong move (**Seen**, in the maker's video). Beatcode plays the wrong move inside a red frame, with the new total. Then it puts the board back and leaves a note that says which rule the move broke (**Seen**, one wrong move).
 
 **How it works.**
 1. The learner makes a wrong move. The app does not show the right one.
@@ -142,7 +142,7 @@ Most keyboard lines below are proposals. Execute Program is built around the key
 
 ### P3. Choose the code that runs next, and watch the data move
 
-**Where it comes from.** In Beatcode's "Run the code" step, the learner sees a row of letters, the current variables and ten lines of Python. The task is to tap the block that runs next: shrink the window, or grow it. After a right tap, the lines that ran light up, and the window and variables update. One sentence gives the reason with the real values (**Seen**). In another lesson, on two pointers, one screen returns to a puzzle the learner has already solved by hand. It adds index numbers and the Python names (**Seen**).
+**Where it comes from.** In Beatcode's "Run the code" step, the learner sees a board, the current variables and ten lines of Python. The task is to tap the block or line that runs next. In the two-pointers lesson there are three lines to choose from, and the list is one the learner has already solved twice. After a right tap, the lines that ran light up, and the markers and variables update. One sentence gives the reason with the real values (**Seen**, in two lessons).
 
 Predicting first has support. In a study of 493 pupils, lessons that began with a prediction beat the usual lessons ([Sentance and others, 2019](https://doi.org/10.1080/08993408.2019.1608781), **Reported**, abstract only). It tested a whole lesson routine, so it does not isolate the prediction.
 
@@ -157,12 +157,12 @@ Predicting first has support. In a study of 493 pupils, lessons that began with 
 
 **A wrong answer.** The choice of block shows what the learner believes about the condition. Ask what the `while` or `if` line does next, without showing its values.
 
-- **Phone:** in Kyle's screenshot, the feedback covers the last lines of the code. Show only the loop, or scroll the lines that ran into view.
+- **Phone:** in Beatcode, the last line of the code can sit out of view. In two stills, that hidden line is the right one to tap (**Seen**). Show only the loop, or scroll the right lines into view.
 - **Keyboard:** up and down arrows move between blocks and Enter runs one. In Execute Program, focus is always on the next control, so Enter alone carries most of the lesson (**Seen**).
 
 ### P4. Guided, then your turn, then alone
 
-**Where it comes from.** Beatcode labels its steps "Guided" and "Your turn". Guided text says exactly what to tap. "Your turn" gives only a goal, with new numbers (**Seen**, in two different lessons). Duolingo's math starts with two finished rows and one gap, and later asks for the whole answer (**Seen**). Worked examples helped in a review of 55 math studies, g = 0.48 ([Barbieri and others, 2023](https://link.springer.com/article/10.1007/s10648-023-09745-1), **Reported**, abstract only).
+**Where it comes from.** Beatcode labels its boards "Guided", "Your turn" and "Solo". Guided text gives the rule or says what each button does, and a prompt returns before every move. The other two give only a goal and new numbers, but all three say after each move why it was right. One lesson has two puzzles, and each goes from guided to one of the other two (**Seen**). Duolingo's math starts with two finished rows and one gap, and later asks for the whole answer (**Seen**). Worked examples helped in a review of 55 math studies, g = 0.48 ([Barbieri and others, 2023](https://link.springer.com/article/10.1007/s10648-023-09745-1), **Reported**, abstract only).
 
 **How it works.**
 1. The app makes most of the moves and asks for one.
@@ -196,7 +196,7 @@ Predicting first has support. In a study of 493 pupils, lessons that began with 
 
 ### P6. Tap the clues, then pick the pattern
 
-**Where it comes from.** Beatcode ends a lesson with a new problem in words. The learner taps the phrases that point to the pattern, and a counter shows how many clues are left. When all are found, one paragraph ties each clue to a rule of the pattern (**Seen**). In Pattern Radar, each option names a pattern and says how it would be used on this problem (**Seen**).
+**Where it comes from.** Near the end of a lesson, Beatcode shows a new problem in words. The learner taps the phrases that point to the pattern, and a counter shows how many clues are left. When all are found, one paragraph says why the pattern fits. The task already describes the method, and the recorded lesson never asks for a choice of pattern (**Seen**). In Pattern Radar, each option names a pattern and says how it would be used on this problem (**Seen**).
 
 Mixing similar kinds of problem helped in a review of 59 studies, g = 0.42 overall and 0.34 for math ([Brunmair and Richter, 2019](https://www.psychologie.uni-wuerzburg.de/fileadmin/06020400/2019/Brunmair_Richter_in_press__2019_META-ANALYSIS_OF_INTERLEAVED_LEARNING.pdf), **Reported**). No study of algorithm patterns was found.
 
@@ -215,7 +215,7 @@ Mixing similar kinds of problem helped in a review of 59 studies, g = 0.42 overa
 
 ### P7. Hint in two steps: where to look, then the move
 
-**Where it comes from.** Beatcode's first tap on the bulb shows where to look, and the second shows the move (**Maker**). A store screenshot shows the second step: a panel names the button and the button is ringed. Hints are counted beside mistakes (**Seen**). What the first step looks like was not found. Duolingo's math Help also has two steps, and both give a method, not the answer (**Seen**).
+**Where it comes from.** Beatcode's first tap on the bulb shows where to look, and the second shows the move (**Maker**). A store screenshot shows the second step: a panel names the button and the button is ringed. Hints are counted beside mistakes. In the recorded lesson, the bulb is on the four boards with markers only, and it turns yellow after a wrong move (**Seen**). It was not pressed, so the first step is still not found. Duolingo's math Help also has two steps, and both give a method, not the answer (**Seen**).
 
 **How it works.**
 1. The first press highlights the part of the board that matters. It says nothing about the answer.
@@ -224,7 +224,7 @@ Mixing similar kinds of problem helped in a review of 59 studies, g = 0.42 overa
 
 **Facet topics.** All board questions. Where a path starts with a guided board (P4), that board replaces the worked example. Elsewhere the worked example stays.
 
-**A wrong answer.** A mistake after the first step opens the normal follow-up. The second step gives the move away, so it counts as a miss (Kyle's decision, 23 December 2026).
+**A wrong answer.** A mistake after the first step opens the normal follow-up. The second step gives the move away, so it counts as a miss (the owner's decision, 23 December 2026).
 
 - The attempt is logged with `correct: false`. The schedule needs no new field, because `gradeOf` in `src/lib/domain/srs.ts:43` already grades a miss without a follow-up as *again*, due tomorrow.
 - A miss always gets a question in Facet, so ask one after the learner makes the named move: "Why is this move safe?" (**Proposal**). A right answer then grades as *hard*, the same as a wrong move with a right follow-up. Without that question, asking for help would cost more than guessing.
@@ -252,7 +252,7 @@ Mixing similar kinds of problem helped in a review of 59 studies, g = 0.42 overa
 
 ### P9. Fill one gap from near-miss pieces
 
-**Where it comes from.** Beatcode shows a complete function with three blanks and six pieces. The pieces come in pairs that are easy to confuse: `L` and `R`, `min` and `max`, `>=` and `>`. The problem is new to the lesson: the shortest run that reaches a total (**Seen**). What came just before it was not seen. Brilliant makes one gap active at a time and shows only the choices for that gap (**Seen**, in the maker's video).
+**Where it comes from.** Beatcode shows a complete function with two or three blanks and five or six pieces. Most pieces come in pairs that are easy to confuse: `L` and `R`, `min` and `max`, `>=` and `>`. In the two-pointers lesson, the function is a puzzle that the learner has already solved twice on a board. After a wrong try, only the wrong piece goes back, with a reason written for it (**Seen**). Brilliant makes one gap active at a time and shows only the choices for that gap (**Seen**, in the maker's video).
 
 The nearest research is on a different task, putting shuffled code blocks in order. That took less time than writing code in studies from [2017](https://doi.org/10.1145/3141880.3141895) and [2018](https://doi.org/10.1145/3230977.3231000), and learning did not differ significantly (**Reported**, abstracts only). In a phone tutor for Python, learners filled gaps and ordered lines. The group that also answered menu "why" questions improved more ([Fabic and others, 2019](https://doi.org/10.1007/s40593-019-00184-0), **Reported**).
 
@@ -289,7 +289,7 @@ In one study of 40 adults with a number line, dragging gave more accurate answer
 
 ### P11. Bring a miss back on a new input
 
-**Where it comes from.** Missed Radar questions in Beatcode come back until the learner gets them (**Maker**, interval not found). In Duolingo's first Spanish lesson, a missed question returns at the end of the lesson with a "previous mistake" tag. It is the same question with the same cards in the same order (**Seen**). Answering from memory helped in a review of 222 classroom studies, g = 0.50 ([Yang and others, 2021](https://doi.org/10.1037/bul0000309), **Reported**, abstract only).
+**Where it comes from.** Missed Radar questions in Beatcode come back until the learner gets them (**Maker**, interval not found). In its recorded lesson, the missed question was not asked again before the end (**Seen**). In Duolingo's first Spanish lesson, a missed question returns at the end of the lesson with a "previous mistake" tag. It is the same question with the same cards in the same order (**Seen**). Answering from memory helped in a review of 222 classroom studies, g = 0.50 ([Yang and others, 2021](https://doi.org/10.1037/bul0000309), **Reported**, abstract only).
 
 **How it works.**
 1. The learner misses, answers the follow-up, and moves on.
@@ -323,7 +323,7 @@ The kind of thinking has to be a tag on the question, because Facet derives prog
 
 ### Close, but not in the 12
 
-- **Feel the slow way first, then compare the counts.** In Beatcode, the learner tries the obvious way first and watches the work pile up (**Maker**, screens not found). It suits Growth rates and Operation costs. Doing many slow moves by hand gets tedious, so the app should finish them.
+- **Feel the slow way first, then compare the counts.** In Beatcode, the learner first taps any two prices, and the board counts the checks. On its short list, the search by hand took 4 checks and the two pointers took 5 (**Seen**). The idea suits Growth rates and Operation costs. Many slow moves by hand are tedious, so the app should finish them.
 - **Twin examples that differ by one change.** Execute Program uses these for lists that share one inner list (**Seen**). They suit Names and objects.
 - **A call log that fills down and resolves up.** Brilliant prints each recursive call on an indented line. When the call returns, its value joins that line (**Seen**, in the maker's video). It suits Recursion and Memoization, to about four levels on a phone.
 
@@ -485,10 +485,10 @@ Borrow the idea and draw everything again. Never copy another app's artwork, cha
 
 | Do not copy | Seen in | Why |
 | --- | --- | --- |
-| A verdict with no reason | Codelet, on every screen we saw. Early Duolingo math shows only the right answer | In a review of 40 studies, explanations had an average effect of 0.49. Showing the right answer had 0.32, and right-or-wrong alone had 0.05 ([Van der Kleij and others, 2015](https://doi.org/10.3102/0034654314564881), abstract only). Two of Codelet's 14 reviewers ask for reasons |
+| A verdict with no reason | Codelet, on every screen we saw. Beatcode's clue hunt, on the one wrong tap we saw. Early Duolingo math shows only the right answer | In a review of 40 studies, explanations had an average effect of 0.49. Showing the right answer had 0.32, and right-or-wrong alone had 0.05 ([Van der Kleij and others, 2015](https://doi.org/10.3102/0034654314564881), abstract only). Two of Codelet's 14 reviewers ask for reasons |
 | One message for every mistake | OpenDSA, Duolingo math, Brilliant's free practice | Different wrong ideas get the same words, so the learner cannot tell which one they hold |
 | Checking only at the end | OpenDSA's search tree exercise | One early slip gave 3 out of 10, and nothing marked where it happened |
-| Instant retry among three options | Codelet | The third try is free, so elimination works |
+| Instant retry on the same options | Codelet, Beatcode | The last try is free, so elimination works. In Beatcode, three wrong picks were struck out, and only the answer was left |
 | A clock on a reading question | A draining bar in Beatcode's Radar looks like one, not confirmed | In a study of 211 adults learning times tables, timed practice raised stress, and accuracy on the main tests did not differ significantly. One transfer test favored the timed group, 87 to 80 percent ([Jazbutis and others, 2023](https://www.yorku.ca/ncepeda/publications/JWRM2023.pdf), **Reported**). No study of a clock on code questions was found |
 | Losing lives for mistakes | Duolingo's hearts | Facet teaches through mistakes, so a mistake must not cost anything. Duolingo itself says hearts were not the best support for learning |
 | Streak repair bought with points, and app locks | Beatcode | They buy a visit. They do not test what was learned |
@@ -645,31 +645,58 @@ These are the notes behind the ranking. Claims are **Seen** unless they carry an
 
 ### 5.1 Beatcode
 
-**One lesson, in order.** Kyle's screenshots come from two lessons. The percentages are measured from the progress bar in each screenshot.
+**One lesson, in order.** This is the first two-pointers lesson, from the recording. The progress bar has 14 equal steps. The last column counts the words on screen before the first move, without buttons, counters, sums and code.
 
-| Point in the lesson | Lesson | What the learner does |
+| Step | What the learner does | Words |
 | --- | --- | --- |
-| Before 64% | Both | Not seen. The introduction says that the learner makes the moves on a board |
-| 64% | Two pointers | Returns to the first puzzle, now in Python. Index numbers appear above the values, and the text maps the story to the names in the code |
-| 67% | Sliding window | "Run the code": taps the block of code that runs next, while the window, markers and variables follow |
-| 80% | Sliding window | "Fill in the code": a new function with three blanks, six pieces and a Check button. No piece was placed yet |
-| 87% to 93% | Sliding window | "Spot the pattern": taps three clues in a new problem, then reads why each clue points to the pattern |
+| 1. Story | Reads the goal: two prices must use up a gift card worth 19 | 32 |
+| 2. By hand | Taps any two of seven prices until a pair fits. No method is named | 32 |
+| 3. Guided | Solves the same list with `L` and `R` | 57 |
+| 4. Question | Picks why every pair with the 1 can be skipped, under the board from that moment | 57 |
+| 5. Your turn | Solves a new list with a new target | 35 |
+| 6. Story | Reads a second puzzle: which two bars hold the most water | 48 |
+| 7. Guided | Moves the pointer on the shorter bar. The text and the prompt both state that rule | 60 |
+| 8. Question | Picks why the shorter bar can be left behind | 68 |
+| 9. Solo | Solves eight new bars. The rule is not stated | 25 |
+| 10. Story | Reads how the first puzzle maps to positions and Python names | 51 |
+| 11. Run the code | Taps the next line, out of three. The other lines run by themselves | 33 |
+| 12. Fill in the code | Puts two of five pieces into the function for the water puzzle | 57 |
+| 13. Spot the pattern | Taps three clues in a problem much like the first one | 53 |
+| 14. Pattern card | Reads the rule, its signs, an example, the code, its cost and when not to use it | 342 |
 
-In these two lessons, the first Python screens we have are about two thirds of the way through.
+The first Python comes after five boards. The older screens, from a sliding window lesson, show steps 11 to 13 in the same order.
+
+| Mistake | What the screen does | Is there a question? |
+| --- | --- | --- |
+| By hand | Both tiles and the total turn red. The next tap starts a new pair | No |
+| Guided water board | Plays the move, then puts the board back. A note says that `R` was on the taller bar and that the water fell. Right moves on this board also made it fall, from 32 to 6 and from 12 to 5 | No |
+| Multiple choice | The pick turns red, with a note written for that option. Then it is struck out, and the learner picks again | In the note. No answer is taken |
+| Run the code | The line turns red and nothing moves. The note gives the total and does not mention the line that was tapped | Which move fixes the total. The next tap answers it |
+| Fill in the code | The wrong piece turns red, with a reason for that piece. It goes back, and the right piece stays | In the note. No answer is taken |
+| Clue hunt | The word turns red, and a line says to try another part | No |
 
 | Question | Finding |
 | --- | --- |
-| What the learner touches | Labelled move buttons, blocks of code, code pieces, phrases in a problem. No drag was seen |
+| What the learner touches | Number tiles, move buttons, lines or blocks of code, code pieces, words in a problem. No drag was seen |
 | What the screen does | In the promotional video, the marker slides in about a third of a second. The sum changes only after it lands, and the value left behind is struck out |
-| New ideas | By hand first, then in code. The listing says the obvious slow way comes first (**Maker**) |
+| New ideas | The goal and a search by hand come first. Then the text gives the rule. A question asks for the reason afterwards |
 | Code and data | A window drawn around the letters, a dashed outline on the next letter, variables as small labels, and lit lines for the block that ran |
 | Hints | Two steps on one button (**Maker**). The second names the move and rings its button |
-| After a mistake | The app promises to show why a move is wrong. **That screen was not found**, and no source mentions a question after it |
-| Difficulty | Steps labelled "Guided" and "Your turn" appear in different lessons. That one follows the other inside a lesson is our inference. The code step uses a new problem |
-| How a lesson ends | With a new problem in words. The final screen was not found |
-| Habit tricks | Daily streak, streak repair bought with points, trophies, leaderboards, collectible cards, app lock (**Maker**, and **Seen** for the lock and cards) |
+| What counts as a slip | One wrong move on a board with markers. The count starts again on each board. No other step shows one |
+| Difficulty | The prompt goes first, then most of the text. The sentence after each move stays. On price boards, so does the tag for too big or too small |
+| How a lesson ends | The pattern card, then points, accuracy, time, two activities to try next and a streak. This run got 160 points at 50 percent accuracy. The screen named nothing that was missed |
+| Habit tricks | Daily streak, streak repair bought with points, trophies, leaderboards, collectible cards, app lock (**Maker**, and **Seen** for the streak, lock and cards) |
 | What makes it intuitive | The learner solves the puzzle before seeing code for it. One color joins the marker, the tile and the number in the sum |
-| What frustrates people | No reviews exist, so nothing is reported. In Kyle's screenshot, feedback covers the last lines of the code |
+| What frustrates people | No reviews exist, so nothing is reported |
+
+**Ways through without understanding.**
+
+- On the guided price board, the tag says too big and the text says which button gives a smaller price.
+- Questions, code lines and code pieces let the learner pick again, from five choices or fewer.
+- The clue hunt describes the method in its task. It rejected a tap on the limit about writing prices down. The pattern card then marks a similar limit as a clue.
+- After a solved board, the button that offers a reason gives only the result and the number of pairs checked.
+
+**What this changes for Facet (Proposal).** Do not give a falling number as the reason for a mistake if right moves lower it too. If a lesson opens with a search by hand, choose a list on which the pattern needs fewer checks. Ask why a value can be dropped while the board still shows that moment, as step 4 does. Remove the tag for too big or too small before the last board. It does the comparison for the learner.
 
 ### 5.2 Codelet
 
@@ -793,7 +820,7 @@ Its measured results are positive but thin. One comparison of 55 and 57 students
 
 | ID | Gap | How to close it |
 | --- | --- | --- |
-| U1 | What Beatcode shows after a wrong move | One screenshot or recording of a deliberate mistake on a board, one in "Run the code", and one in "Fill in the code" |
-| U2 | The first two thirds of a Beatcode lesson, and its last screen | A screen recording of one whole lesson |
+| U1 | What Beatcode shows after a wrong move on a price board, on "Your turn" or on "Solo", and after a match is claimed too early. The other mistakes are in 5.1 | One deliberate mistake of each kind |
+| U2 | What Beatcode's first hint step shows, and whether a first visit to a lesson differs from a repeat. The whole lesson is in 5.1 | Press the bulb once on a board. Record a lesson that is not yet complete |
 | U3 | Whether Codelet 1.9.0 now explains a wrong pick | One question played with mistakes on purpose |
 | U4 | Whether Facet's rule teaches better than an explanation alone | No study of this exact loop was found. The transfer check in section 4 is a first test |
