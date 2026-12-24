@@ -216,7 +216,8 @@ part(async () => {
 	const wait = () => page.waitForTimeout(320);
 	const twice = async (sel) => {
 		const { x, y, width, height } = await page.locator(sel).boundingBox();
-		for (let i = 0; i < 2; i++) { await page.touchscreen.tap(x + width / 2, y + height / 2); await page.waitForTimeout(60); }
+		// Both taps are queued at once, so a busy computer cannot pull them apart.
+		await Promise.all([0, 1].map(() => page.touchscreen.tap(x + width / 2, y + height / 2)));
 		await wait();
 	};
 	const at = () => page.evaluate(() => [sitting?.i ?? null, sitting?.move ?? null, log.length].join());
