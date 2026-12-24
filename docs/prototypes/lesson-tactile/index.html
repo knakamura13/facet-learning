@@ -102,6 +102,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 	transition: transform var(--slide) var(--ease), background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), scale var(--state) var(--ease), box-shadow var(--state) var(--ease);
 }
 .tab::before { content: ''; position: absolute; top: -8px; left: 50%; width: 14px; height: 7px; translate: -50% 0; background: var(--caret); clip-path: polygon(50% 0, 100% 100%, 0 100%); transition: background-color var(--state) var(--ease); }
+/* The pointer itself is always what a finger holds. WebKit drops a drag whose touched node leaves the page. */
+.tab > *, .cell > * { pointer-events: none; }
 .tab svg { flex: none; color: var(--text-2); transition: translate var(--state) var(--ease); }
 .tab:active, .tab.held { background: var(--line-strong); border-color: var(--text); --caret: var(--text); scale: calc(1 - .04 * var(--shift)); }
 .tab.held { z-index: 3; cursor: grabbing; transition-property: background-color, border-color, scale, box-shadow; box-shadow: 0 8px 20px rgba(0, 0, 0, .5); }
