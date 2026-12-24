@@ -117,7 +117,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
 .count { font-size: 14px; color: var(--soft); min-width: 44px; text-align: right; }
 .work { flex: 1; display: flex; flex-direction: column; gap: 20px; }
 .stage { padding-top: 8px; }
-.mode { font-size: 14px; line-height: 20px; color: var(--soft); }
+.mode { font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--soft); }
 .ask { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .ask h2, .stage h2 { font-size: 18px; line-height: 25px; }
 .board { --n: 6; --gap: 6px; --cell: min(52px, calc((min(100vw, 640px) - 44px - (var(--n) - 1) * var(--gap)) / var(--n))); width: calc(var(--n) * var(--cell) + (var(--n) - 1) * var(--gap)); margin: 0 auto; }
@@ -194,6 +194,7 @@ dialog .primary { margin-top: 16px; }
 	.moves { margin-top: 0; }
 	.ask { gap: 8px; }
 	.follow { gap: 8px; }
+	.explain .primary { position: sticky; bottom: 0; box-shadow: 0 0 0 8px var(--page); }
 	.story { gap: 8px; margin-top: 6px; }
 	#lesson[data-type='clues'] .work { grid-template-columns: 1fr 220px; }
 	#map .cols { display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
@@ -1049,7 +1050,7 @@ function begin(step) {
 	fill('lesson', 
 		h('header', { class: 'bar' },
 			h('button', { class: 'quiet', id: 'leave', title: 'Leave and go back to the map', 'aria-label': 'Leave and go back to the map', onclick: () => { tap('moveOn'); showMap(); }, html: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' }),
-			h('span', { class: 'mode' }, title),
+			h('h1', { class: 'mode' }, title),
 			h('div', { class: 'segs', 'aria-hidden': 'true' }, set.questions.map(() => h('i'))),
 			h('span', { class: 'count', id: 'count' })),
 		h('div', { class: 'work' }, h('section', { class: 'stage', id: 'stage', 'aria-label': 'Problem' }), h('section', { class: 'ask', id: 'ask', 'aria-label': 'Your turn' }))
