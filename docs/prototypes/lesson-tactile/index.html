@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>Two pointers, quick and tactile | Facet Learning prototype</title>
 <style>
 /* Values copied from src/lib/ui/tokens.css (branch: sequences-and-search). */
@@ -46,7 +47,7 @@ code { font-family: var(--mono); font-size: .9375em; font-variant-ligatures: non
 .segments { display: flex; gap: 4px; }
 .segments span { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size var(--puck) var(--ease); }
 .segments .done { background-size: 100% 100%; }
-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; padding-top: clamp(12px, 5dvh, 44px); }
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; padding-top: clamp(12px, 40dvh - 268px, 72px); }
 #stage { min-width: 0; }
 #goal { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }
 #rule { margin-top: 4px; color: var(--text-2); min-height: 24px; }
@@ -63,7 +64,6 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .puck.home { background: var(--accent); }
 .puck.home::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 var(--accent-glow); animation: bloom calc(var(--bloom) * var(--shift)) var(--ease); }
 @keyframes bloom { from { box-shadow: 0 0 0 0 var(--accent-glow); } to { box-shadow: 0 0 0 28px transparent; } }
-.trace { position: absolute; top: 4px; left: calc(50% + var(--f, 0) * (50% - 32px)); width: 60px; height: 44px; border-radius: 22px; border: 1px dashed var(--rose); color: var(--rose); display: grid; place-items: center; font: 500 14px/20px var(--mono); translate: -50% 0; }
 .sum { font: 500 18px/28px var(--mono); text-align: center; min-height: 28px; }
 .plain .sum { font-size: 28px; line-height: 40px; margin: 28px 0 24px; }
 .sum .miss { color: var(--rose); }
@@ -81,6 +81,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .cell.out { color: var(--muted); background: transparent; translate: 0 calc(6px * var(--shift)); }
 .cell.out::after { scale: 1 1; }
 .cell.pair { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+.cell.tried { border: 1px dashed var(--rose); }
+.cell.leaving { border-style: dashed; border-color: var(--text-2); color: var(--text-2); }
 .cell.landing { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .cell.poked { scale: calc(1 - .06 * var(--shift)); background: var(--hover); }
 .rail { position: relative; height: 56px; margin-top: 12px; }
@@ -110,7 +112,6 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 @keyframes pop { from { scale: calc(1 - .6 * var(--shift)); opacity: 0; } }
 .tab.nudge-in { animation: nudge 260ms var(--ease); }
 @keyframes nudge { 40% { translate: calc(var(--way) * 8px * var(--shift)) 0; } }
-.tried { position: absolute; top: 0; left: 0; height: 52px; width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); transform: translateX(calc(var(--at) * (100% + var(--gap)))); border: 1px dashed var(--rose-border); border-radius: 10px; color: var(--rose); display: grid; place-items: center; font: 500 12px/16px var(--sans); }
 .both { left: calc((var(--l) + 1) * (100% + var(--gap)) / var(--n)); width: calc((var(--r) - var(--l) - 1) * (100% + var(--gap)) / var(--n) - var(--gap)); display: grid; place-items: center; color: var(--frost); font: 500 14px/20px var(--sans); transition: left var(--slide) var(--ease), width var(--slide) var(--ease), color var(--state) var(--ease); }
 .both::before { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 2px; translate: 0 -50%; background: var(--line-strong); transition: background-color var(--state) var(--ease); }
 .both span { position: relative; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); white-space: nowrap; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
@@ -129,6 +130,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 @media (prefers-reduced-motion: reduce) { .hint .finger { animation: none; opacity: 1; } }
 
 /* ---- Window board: a frame whose left edge slides, and letters that fall out behind it. */
+#edge { font-size: 14px; gap: 3px; }
 .frame { position: absolute; top: -6px; height: 68px; right: -6px; left: calc(var(--at) * (100% + var(--gap)) / var(--n) - 6px); border: 2px solid var(--text-2); border-radius: 12px; pointer-events: none; transition: left var(--slide) var(--ease), border-color var(--state) var(--ease); }
 .frame::before { content: ''; position: absolute; left: -5px; top: 14px; bottom: 14px; width: 8px; border-radius: 4px; background: var(--text); transition: background-color var(--state) var(--ease); }
 .frame.held { transition-property: border-color; }
@@ -144,7 +146,8 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 
 /* ---- Panel: controls, a question, or an explanation. */
 #panel { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-#panel h2 { font-size: 16px; line-height: 24px; font-weight: 500; border-radius: 8px; }
+#panel h2 { font-size: 16px; line-height: 24px; font-weight: 500; border-radius: 2px; }
+#panel h2:focus-visible { outline-offset: 7px; }
 .fact { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; color: var(--rose); font-weight: 500; font-size: 14px; line-height: 20px; }
 .fact svg { flex: none; margin-top: 2px; }
 .fact.fine { color: var(--accent); }
@@ -223,11 +226,15 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 	#panel h2 { font-size: 15px; line-height: 21px; }
 	.fact { margin-bottom: 4px; }
 	.tile { min-height: 46px; padding: 8px 14px; }
-	.end { max-width: none; grid-column: 1 / -1; }
+	.end { max-width: none; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: auto auto 1fr auto; gap: 8px 28px; }
+	.end > * { grid-column: 1; }
+	.end dl { grid-area: 1 / 2 / 4 / 3; align-self: start; border-top: 0; padding-top: 0; }
+	.end .go { grid-area: 4 / 2; }
+	.end h2 { font-size: 24px; line-height: 30px; }
 }
 @media (min-width: 1024px) and (min-height: 541px) {
 	.app { max-width: 1040px; }
-	main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; padding-top: 12dvh; }
+	main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; padding-top: 16dvh; }
 	#goal { font-size: 26px; line-height: 32px; }
 	#panel { padding-top: 8px; }
 	.end { grid-column: 1 / -1; }
@@ -672,7 +679,6 @@ function buildPointers() {
 	ui.sum = make('p', { class: 'sum' });
 	const rail = make('div', { class: 'rail' }, ui.link, board.firstTouch ? [] : ui.both, ui.l, ui.r);
 	ui.board = make('div', { class: 'board' + (board.firstTouch && hinting ? ' hint' : ''), vars: { '--n': n } }, make('ol', { class: 'cells', 'aria-label': 'Sorted list' }, ui.cells), rail);
-	ui.rail = rail;
 	const rule = board.firstTouch
 		? 'Slide `l` or `r` inward, or tap it.'
 		: board.alone
@@ -706,6 +712,7 @@ function tab(name, way) {
 		arm(armed) {
 			node.classList.toggle('armed', armed);
 			ui.cells[at[name] + way].classList.toggle('landing', armed);
+			ui.cells[at[name]].classList.toggle('leaving', armed);
 		},
 		drop: () => act('move-' + name, true)
 	}));
@@ -753,15 +760,9 @@ function paint(view) {
 		cell.classList.toggle('out', out);
 		cell.classList.toggle('live', live && !done);
 		cell.classList.toggle('pair', live && done);
+		cell.classList.toggle('tried', i === view.tried);
 		cell.lastChild.textContent = out ? ', dropped' : i === view.l ? ', l is here' : i === view.r ? ', r is here' : '';
 	});
-	ui.rail.querySelectorAll('.tried').forEach((node) => node.remove());
-	ui.scale?.querySelector('.trace')?.remove();
-	if (view.tried) {
-		const { name, cell, sum } = view.tried;
-		if (name) ui.rail.append(make('span', { class: 'tried', 'aria-hidden': 'true', vars: { '--at': cell } }, 'tried'));
-		if (sum && ui.scale) ui.scale.append(make('span', { class: 'trace', vars: { '--f': place(sum) } }, String(sum)));
-	}
 
 	const known = view.sum !== null && view.sum !== undefined;
 	ui.sum.replaceChildren(...(view.gone ? ['no pair'] : view.l === view.r ? ['?'] : [`${list[view.l]} + ${list[view.r]} = `, known ? String(view.sum) : make('span', { class: 'miss' }, '?')]));
@@ -835,9 +836,9 @@ function missed(move, entry, from, to) {
 		entry.followUp = { pickedId: picked.id, correct: picked.right };
 		phase = 'move';
 		const next = name ? sumAt(board, to.l, to.r) : null;
-		const tried = name ? { name, cell: to[name], sum: next } : {};
+		const tried = name ? to[name] : undefined;
 		answered(question, picked, `The board is back to ${board.list[from.l]} plus ${board.list[from.r]}. Make the move again.`);
-		// The sum lands where the move sent it, then the move is taken back. A trace of it stays.
+		// The sum lands where the move sent it, then the move is taken back. The cell it reached stays marked.
 		if (name) play([0, () => paint({ ...to, sum: next, bad, far: true })], [1100, () => paint({ ...back, tried })]);
 		else paint(back);
 		refocus(name ? ui[name] : move === 'move-both' ? ui.both : $('no-pair'));
@@ -909,7 +910,7 @@ function buildWindow() {
 	ui.count = make('p', { class: 'count' });
 	ui.board = make('div', { class: 'board window', vars: { '--n': letters.length } },
 		make('div', { vars: { position: 'relative' } }, make('ol', { class: 'cells', 'aria-label': 'Letters' }, ui.cells), ui.frame),
-		(ui.rail = make('div', { class: 'rail' }, make('span', { class: 'marker', 'aria-hidden': 'true' }, 'right'), ui.edge)));
+		make('div', { class: 'rail' }, make('span', { class: 'marker', 'aria-hidden': 'true' }, 'right'), ui.edge));
 	ui.board.firstChild.style.position = 'relative';
 	$('stage').append(
 		make('h2', { id: 'goal' }, `Keep at most ${board.limit} types of letter`),
@@ -918,9 +919,9 @@ function buildWindow() {
 	paintWindow();
 }
 
-function paintWindow({ at: edge = left, state = '', count = null, tried = null } = {}) {
+function paintWindow({ from = left, at: edge = from, state = '', count = null, tried = null } = {}) {
 	const letters = [...board.letters];
-	const inside = letters.slice(left);
+	const inside = letters.slice(from);
 	for (const node of [ui.edge, ui.frame]) {
 		node.style.setProperty('--at', edge);
 		node.classList.toggle('good', state === 'good');
@@ -929,17 +930,16 @@ function paintWindow({ at: edge = left, state = '', count = null, tried = null }
 	ui.edge.classList.toggle('still', phase !== 'move');
 	ui.edge.querySelector('.badge')?.remove();
 	if (state) ui.edge.append(make('span', { class: 'badge', 'aria-hidden': 'true' }, icon(state === 'good' ? 'check' : 'bang', 12)));
-	ui.edge.setAttribute('aria-valuenow', left);
+	ui.edge.setAttribute('aria-valuenow', from);
 	ui.edge.setAttribute('aria-valuetext', `Window: ${inside.join(' ')}`);
 	if (phase === 'move') ui.edge.removeAttribute('aria-disabled');
 	else ui.edge.setAttribute('aria-disabled', 'true');
 	ui.cells.forEach((cell, i) => {
-		cell.classList.toggle('out', i < left);
-		cell.classList.toggle('pair', i >= left && state === 'good');
-		cell.lastChild.textContent = i < left ? ', dropped' : ', in the window';
+		cell.classList.toggle('out', i < from);
+		cell.classList.toggle('pair', i >= from && state === 'good');
+		cell.classList.toggle('tried', i === tried);
+		cell.lastChild.textContent = i < from ? ', dropped' : ', in the window';
 	});
-	ui.rail.querySelectorAll('.tried').forEach((node) => node.remove());
-	if (tried !== null) ui.rail.prepend(make('span', { class: 'tried', 'aria-hidden': 'true', vars: { '--at': tried } }, 'tried'));
 	ui.count.replaceChildren('Types in the window', make('b', { class: count === null ? '' : count > board.limit ? 'over' : 'fits' }, count === null ? '?' : String(count)));
 }
 
@@ -989,7 +989,8 @@ function stopHere() {
 		// Drops that the loop makes too are kept. Dropping too much starts the slide again.
 		const keep = tried < stop ? tried : 0;
 		answered(question, picked, keep === tried && keep > 0 ? 'Your drops still stand. Carry on from here.' : 'The edge is back at the start. Slide it again.');
-		play([0, () => paintWindow({ state: 'bad', count })], [1100, () => { left = keep; paintWindow({ tried: keep === tried ? null : tried }); }]);
+		left = keep;
+		play([0, () => paintWindow({ from: tried, state: 'bad', count })], [1100, () => paintWindow({ tried: keep === tried ? null : tried })]);
 		refocus(ui.edge);
 	})]);
 }
@@ -1126,10 +1127,9 @@ function equationNode({ kept, target }, value = null) {
 function verdict(question, picked) {
 	const right = question.options.find((one) => one.right);
 	const line = (one, state) => make('p', { class: 'tile ' + state }, make('span', {}, rich(one.text)), icon(state === 'right' ? 'check' : 'bang', 16), make('span', { class: 'hidden-text' }, state === 'right' ? 'right answer' : 'your answer, not right'));
-	const lines = picked.right ? [line(right, 'right')] : [line(picked, 'wrong'), line(right, 'right')];
+	const lines = [...(picked.right ? [] : [line(picked, 'wrong')]), question.equation ? equationNode(question.equation, right.text) : line(right, 'right')];
 	return [
-		...(question.equation ? [equationNode(question.equation, right.text)] : []),
-		...(question.equation && picked.right ? [] : [make('div', { class: 'options' }, lines)]),
+		make('div', { class: 'options' }, lines),
 		make('div', { class: 'explain' }, question.explain.map((text) => make('p', {}, rich(text))))
 	];
 }
