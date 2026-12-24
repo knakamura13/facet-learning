@@ -8,7 +8,7 @@
 	becomes the feedback panel, and a follow-up opens with a recap of the question. The quit control asks first once anything has been answered. Phone first; from 1024px the same parts sit in a 640px column.
 -->
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -85,6 +85,11 @@
 	// The route re-creates this component per lesson, so the initial value is the one that matters.
 	const lesson = createLessonController(untrack(() => source));
 	const view = $derived(lesson.screen);
+
+	// An answer is saved on Continue, so one marked but not continued is saved on the way out: before
+	// the next page reads the log, and on `pagehide` for a reload or a closed tab.
+	beforeNavigate(() => lesson.leave());
+
 	const segmentBranches = $derived(branchOf ? lesson.cards.map(branchOf) : undefined);
 
 	// The panel explains the pick (lesson Round 5 dropped the separate Why? step). A wrong
@@ -288,7 +293,7 @@
 
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onpagehide={() => lesson.leave()} />
 
 <div class="lesson" class:playing={view}>
 	{#if view}

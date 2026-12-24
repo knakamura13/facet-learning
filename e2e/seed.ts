@@ -25,6 +25,15 @@ export function history(daysAgo: number, allRight = false) {
 	});
 }
 
+/**
+ * Leaves the page and deletes every saved answer, so the next load starts from the seed again. An
+ * answer marked before leaving is saved on the way out, so it is deleted from the next page.
+ */
+export async function forgetAnswers(page: Page) {
+	await page.goto('/');
+	await page.evaluate((key) => localStorage.removeItem(key), ATTEMPTS_KEY);
+}
+
 /** Seeds localStorage once, before the app loads, so a reload keeps what the test later writes. */
 export async function seed(page: Page, attempts: unknown[]) {
 	await page.addInitScript(

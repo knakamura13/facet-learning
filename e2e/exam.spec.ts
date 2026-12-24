@@ -1,8 +1,9 @@
 import { expect, test, type Page } from './fixtures';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
-import { currentQuestionAny, pathNode } from './helpers';
-import { answerRight, answerWrong, decks, onScreen, violations } from './learn-helpers';
+import { isChoiceQuestion } from '../src/lib/content/schema.ts';
+import { currentQuestionAny, firstWrongId, pathNode } from './helpers';
+import { answerRight, answerWrong, decks, onScreen, optionLabel, panel, pick, primary, violations } from './learn-helpers';
 import { seed } from './seed';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
@@ -156,6 +157,21 @@ test.describe('checkpoint exam', () => {
 		const panel = page.getByRole('dialog', { name: PATH_TITLE });
 		await expect(panel).toContainText('Retake tomorrow');
 		await expect(panel.locator('.primary')).toHaveText('Review');
+	});
+
+	test('quitting on a marked first item ends the sitting too', async ({ page }) => {
+		await seed(page, masteredPath());
+		await openExam(page);
+		const question = await onScreen(page, examQuestions);
+		if (!isChoiceQuestion(question)) throw new Error(`${question.id} is not the multiple-choice item this test expects`);
+		await pick(page, optionLabel(question, firstWrongId(question)));
+		await primary(page).click();
+		await expect(panel(page)).toBeVisible();
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		await page.getByRole('dialog', { name: 'Quit this exam?' }).getByRole('button', { name: 'Quit', exact: true }).click();
+		await expect(page).toHaveURL(/\/$/);
+		await page.goto(`/exam/${CHECKPOINT.id}`);
+		await expect(page).toHaveURL(/\/$/);
 	});
 
 	// Kyle, 2026-12-01: exam items are answered only on the exam page, so Review never begins the day's sitting.

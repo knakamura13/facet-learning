@@ -6,7 +6,9 @@ import {
 	isPristine,
 	select,
 	summarize,
+	unrecorded,
 	view,
+	type Completed,
 	type LessonState
 } from '#lib/domain/lesson.ts';
 import { movePointer } from '#lib/domain/drag.ts';
@@ -36,6 +38,9 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 	let sessionFlags = $state.raw<Flag[]>([]);
 	/** Bumps on every save or removal here, so `saved` reads storage again. */
 	let saves = $state(0);
+
+	/** The place in the plan of the last answer saved, so one answer is never saved twice. */
+	let recordedAt: number | null = null;
 
 	const screen = $derived(view(state));
 	const finished = $derived(isFinished(state));
@@ -78,6 +83,15 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		const ref = question();
 		return ref !== null && getRepository().saves().some((save) => save.deckId === ref.deckId && save.questionId === ref.questionId);
 	});
+
+	function record(answered: Completed, at: number) {
+		if (recordedAt === at) return;
+		recordedAt = at;
+		const repository = getRepository();
+		repository.recordAttempt(answered);
+		if (source.clearsSaves && repository.unsave(answered)) saves += 1;
+		syncSoon();
+	}
 
 	return {
 		get screen() {
@@ -156,18 +170,21 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 			state = check(state);
 		},
 		advance() {
-			const before = state.completed.length;
+			const { completed, cursor } = state;
 			state = advance(state);
-			if (state.completed.length > before) {
-				const repository = getRepository();
-				const answered = state.completed[state.completed.length - 1];
-				repository.recordAttempt(answered);
-				if (source.clearsSaves && repository.unsave(answered)) saves += 1;
-				syncSoon();
-			}
+			if (state.completed.length > completed.length) record(state.completed.at(-1)!, cursor);
+		},
+		/**
+		 * The learner is leaving: saves an answer already marked on screen. The lesson can still go on
+		 * afterwards, since the browser may bring a left page back; Continue then does not save it again.
+		 */
+		leave() {
+			const answered = unrecorded(state);
+			if (answered) record(answered, state.cursor);
 		},
 		restart() {
 			state = source.create(rng);
+			recordedAt = null;
 			sessionFlags = [];
 		},
 		flag(note: string): Flag | null {
