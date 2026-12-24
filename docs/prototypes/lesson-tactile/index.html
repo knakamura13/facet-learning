@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two pointers, quick and tactile | Facet Learning prototype</title>
+<style>
+/* Values copied from src/lib/ui/tokens.css (branch: sequences-and-search). */
+:root {
+	color-scheme: dark;
+	--page: #08080A; --card: #141517; --hover: #1E1F21; --pressed: #2A2B2E;
+	--line: #2A2B2E; --line-strong: #424244; --muted: #68696B; --text-2: #A4A4A7; --frost: #D7D7D9; --text: #F1F2F4;
+	--accent: #F3B957; --accent-tint: #2F291F; --accent-border: #624E2D; --accent-ambient: #110F0D; --accent-glow: rgba(243, 185, 87, .5);
+	--rose: #F87584; --rose-border: #7B4048; --rose-tint: #2A1B1E;
+	--sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+	--ease: cubic-bezier(.2, 0, 0, 1);
+	--state: 150ms; --slide: 180ms; --puck: 250ms; --bloom: 900ms;
+	--shift: 1;
+	--gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) { :root { --slide: 0ms; --puck: 0ms; --shift: 0; } }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+body {
+	min-height: 100dvh; color: var(--text); font: 400 16px/24px var(--sans); -webkit-font-smoothing: antialiased; text-wrap: pretty;
+	background: radial-gradient(120% 60% at 50% 0%, var(--accent-ambient) 0%, var(--page) 70%) no-repeat, var(--page);
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+code { font-family: var(--mono); font-size: .9375em; font-variant-ligatures: none; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- Frame: the board keeps its place, and the panel sits under it or beside it, never over it. */
+.app {
+	display: flex; flex-direction: column; min-height: 100dvh; max-width: 672px; margin: 0 auto;
+	padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 52px; }
+.bar h1 { grid-column: 2; text-align: center; color: var(--text-2); font-size: 14px; line-height: 20px; font-weight: 500; }
+.icon-button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--text-2); transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+.icon-button:active { background: var(--pressed); color: var(--text); }
+.segments { display: flex; gap: 4px; }
+.segments span { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size var(--puck) var(--ease); }
+.segments .done { background-size: 100% 100%; }
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; padding-top: clamp(12px, 5dvh, 44px); }
+#stage { min-width: 0; }
+#goal { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; }
+#rule { margin-top: 4px; color: var(--text-2); min-height: 24px; }
+
+/* ---- Readout: the sum is a puck on a scale, and the target is the slot it has to drop into. */
+.scale { position: relative; height: 84px; margin-top: 12px; }
+.scale::before { content: ''; position: absolute; top: 25px; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--line); }
+.slot, .puck { position: absolute; top: 4px; display: grid; place-items: center; width: 60px; height: 44px; border-radius: 22px; font: 600 18px/24px var(--mono); translate: -50% 0; }
+.slot { left: 50%; border: 2px dashed var(--muted); background: var(--page); color: var(--text-2); }
+.puck { left: calc(50% + var(--f, 0) * (50% - 32px)); background: var(--text); color: var(--page); transition: left var(--puck) var(--ease), background-color var(--state) var(--ease), color var(--state) var(--ease), scale var(--state) var(--ease); }
+.puck small { position: absolute; top: 48px; font: 500 14px/20px var(--sans); color: var(--frost); white-space: nowrap; }
+.puck.held { background: var(--page); color: var(--rose); box-shadow: inset 0 0 0 2px var(--rose); }
+.puck.far { background: var(--rose); }
+.puck.home { background: var(--accent); }
+.puck.home::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 var(--accent-glow); animation: bloom calc(var(--bloom) * var(--shift)) var(--ease); }
+@keyframes bloom { from { box-shadow: 0 0 0 0 var(--accent-glow); } to { box-shadow: 0 0 0 28px transparent; } }
+.trace { position: absolute; top: 4px; left: calc(50% + var(--f, 0) * (50% - 32px)); width: 60px; height: 44px; border-radius: 22px; border: 1px dashed var(--rose); color: var(--rose); display: grid; place-items: center; font: 500 14px/20px var(--mono); translate: -50% 0; }
+.sum { font: 500 18px/28px var(--mono); text-align: center; min-height: 28px; }
+.plain .sum { font-size: 28px; line-height: 40px; margin: 28px 0 24px; }
+.sum .miss { color: var(--rose); }
+
+/* ---- Board: cells, and a rail under them where the pointers slide. */
+.board { position: relative; margin-top: 12px; }
+.cells { list-style: none; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
+.cell {
+	position: relative; display: grid; place-items: center; height: 56px; border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+	font: 500 20px/24px var(--mono); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y;
+	transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), opacity var(--state) var(--ease), translate var(--slide) var(--ease), scale var(--state) var(--ease);
+}
+.cell::after { content: ''; position: absolute; left: 22%; right: 22%; top: 50%; height: 2px; background: currentColor; scale: 0 1; transform-origin: left; transition: scale var(--slide) var(--ease); }
+.cell.live { border-color: var(--text-2); background: var(--hover); }
+.cell.out { color: var(--muted); background: transparent; translate: 0 calc(6px * var(--shift)); }
+.cell.out::after { scale: 1 1; }
+.cell.pair { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+.cell.landing { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.cell.poked { scale: calc(1 - .06 * var(--shift)); background: var(--hover); }
+.rail { position: relative; height: 56px; margin-top: 12px; }
+.tab, .both {
+	position: absolute; top: 0; height: 52px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.tab {
+	left: 0; width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); z-index: 1;
+	transform: translateX(calc(var(--at) * (100% + var(--gap)) + var(--drag, 0px) + var(--part, 0) * 26%));
+	display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--pressed);
+	font: 600 16px/20px var(--mono); cursor: grab; touch-action: none; --caret: var(--line-strong);
+	transition: transform var(--slide) var(--ease), background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), scale var(--state) var(--ease), box-shadow var(--state) var(--ease);
+}
+.tab::before { content: ''; position: absolute; top: -8px; left: 50%; width: 14px; height: 7px; translate: -50% 0; background: var(--caret); clip-path: polygon(50% 0, 100% 100%, 0 100%); transition: background-color var(--state) var(--ease); }
+.tab svg { flex: none; color: var(--text-2); transition: translate var(--state) var(--ease); }
+.tab:active, .tab.held { background: var(--line-strong); border-color: var(--text); --caret: var(--text); scale: calc(1 - .04 * var(--shift)); }
+.tab.held { z-index: 3; cursor: grabbing; transition-property: background-color, border-color, scale, box-shadow; box-shadow: 0 8px 20px rgba(0, 0, 0, .5); }
+.tab.armed { background: var(--text); color: var(--page); }
+.tab.armed svg { color: inherit; }
+.tab.good { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); --caret: var(--accent); }
+.tab.bad { border-color: var(--rose); background: var(--rose-tint); color: var(--rose); --caret: var(--rose); }
+.tab.still { cursor: default; }
+.tab .badge { position: absolute; top: -10px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 10px; color: var(--page); animation: pop var(--state) var(--ease); }
+.good .badge { background: var(--accent); }
+.bad .badge { background: var(--rose); }
+.badge svg { color: inherit !important; }
+@keyframes pop { from { scale: calc(1 - .6 * var(--shift)); opacity: 0; } }
+.tab.nudge-in { animation: nudge 260ms var(--ease); }
+@keyframes nudge { 40% { translate: calc(var(--way) * 8px * var(--shift)) 0; } }
+.tried { position: absolute; top: 0; left: 0; height: 52px; width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); transform: translateX(calc(var(--at) * (100% + var(--gap)))); border: 1px dashed var(--rose-border); border-radius: 10px; color: var(--rose); display: grid; place-items: center; font: 500 12px/16px var(--sans); }
+.both { left: calc((var(--l) + 1) * (100% + var(--gap)) / var(--n)); width: calc((var(--r) - var(--l) - 1) * (100% + var(--gap)) / var(--n) - var(--gap)); display: grid; place-items: center; color: var(--frost); font: 500 14px/20px var(--sans); transition: left var(--slide) var(--ease), width var(--slide) var(--ease), color var(--state) var(--ease); }
+.both::before { content: ''; position: absolute; left: 2px; right: 2px; top: 50%; height: 2px; translate: 0 -50%; background: var(--line-strong); transition: background-color var(--state) var(--ease); }
+.both span { position: relative; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); white-space: nowrap; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.both:active span { background: var(--line-strong); border-color: var(--text); scale: calc(1 - .06 * var(--shift)) 1; }
+.both.link { pointer-events: none; }
+.both.bad::before { background: var(--rose); }
+.both.bad span { border-color: var(--rose); color: var(--rose); background: var(--rose-tint); }
+.both.pair::before { background: var(--accent); }
+.board.gone .cell { color: var(--muted); background: transparent; border-style: dashed; border-color: var(--rose-border); }
+.board.gone .tab { opacity: .5; }
+
+/* The gesture hint: a fingertip on each real pointer in turn, until the first touch. */
+.finger { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 2px solid var(--accent); background: rgba(243, 185, 87, .18); opacity: 0; pointer-events: none; }
+.hint .finger { animation: finger 3200ms var(--ease) infinite; animation-delay: var(--wait, 0ms); }
+@keyframes finger { 0% { opacity: 0; translate: 0 0; scale: 1.3; } 10% { opacity: 1; translate: 0 0; scale: 1; } 34% { opacity: 1; translate: calc(var(--way) * 34px) 0; scale: 1; } 44%, 100% { opacity: 0; translate: calc(var(--way) * 34px) 0; scale: 1.3; } }
+@media (prefers-reduced-motion: reduce) { .hint .finger { animation: none; opacity: 1; } }
+
+/* ---- Window board: a frame whose left edge slides, and letters that fall out behind it. */
+.frame { position: absolute; top: -6px; height: 68px; right: -6px; left: calc(var(--at) * (100% + var(--gap)) / var(--n) - 6px); border: 2px solid var(--text-2); border-radius: 12px; pointer-events: none; transition: left var(--slide) var(--ease), border-color var(--state) var(--ease); }
+.frame::before { content: ''; position: absolute; left: -5px; top: 14px; bottom: 14px; width: 8px; border-radius: 4px; background: var(--text); transition: background-color var(--state) var(--ease); }
+.frame.held { transition-property: border-color; }
+.frame.good { border-color: var(--accent); } .frame.good::before { background: var(--accent); }
+.frame.bad { border-color: var(--rose); } .frame.bad::before { background: var(--rose); }
+.marker { position: absolute; right: 0; top: 0; width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); height: 52px; display: grid; place-items: center; color: var(--text-2); font: 500 14px/20px var(--mono); }
+.window .cell { cursor: pointer; }
+.window .rail { margin-top: 18px; }
+.count { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 20px 0 24px; min-height: 40px; color: var(--text-2); }
+.count b { display: grid; place-items: center; min-width: 52px; height: 40px; padding: 0 12px; border-radius: 20px; border: 2px dashed var(--muted); font: 600 18px/24px var(--mono); color: var(--text); }
+.count b.over { border: 2px solid var(--rose); color: var(--rose); }
+.count b.fits { border: 2px solid var(--accent); color: var(--accent); }
+
+/* ---- Panel: controls, a question, or an explanation. */
+#panel { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+#panel h2 { font-size: 16px; line-height: 24px; font-weight: 500; border-radius: 8px; }
+.fact { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; color: var(--rose); font-weight: 500; font-size: 14px; line-height: 20px; }
+.fact svg { flex: none; margin-top: 2px; }
+.fact.fine { color: var(--accent); }
+.stem { display: block; }
+.stem code, .explain code, #rule code, .fact code { color: inherit; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+.pieces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pieces .wide { grid-column: 1 / -1; }
+.tile { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: start; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.tile > span { flex: 1; min-width: 0; }
+.pieces .tile { justify-content: center; text-align: center; }
+button.tile:active { background: var(--pressed); border-color: var(--text); scale: calc(1 - .02 * var(--shift)); }
+.tile svg { flex: none; }
+.tile.right { border-color: var(--accent-border); background: var(--accent-tint); color: var(--accent); }
+.tile.wrong { border-color: var(--rose-border); }
+.tile.wrong svg { color: var(--rose); }
+.equation { display: flex; align-items: center; justify-content: center; gap: 10px; font: 600 20px/28px var(--mono); }
+.equation b { display: grid; place-items: center; min-width: 56px; height: 48px; border: 2px dashed var(--muted); border-radius: 8px; }
+.equation b.right { border: 2px solid var(--accent); color: var(--accent); animation: pop var(--state) var(--ease); }
+.explain { color: var(--frost); }
+.explain p + p { margin-top: 6px; }
+.go { width: 100%; min-height: 52px; padding: 0 16px; border-radius: 8px; background: var(--text); color: var(--page); font-weight: 600; line-height: 20px; transition: background-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.go:active { background: var(--text-2); scale: calc(1 - .02 * var(--shift)); }
+.quiet { width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--hover); font-weight: 600; line-height: 20px; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.quiet:active { background: var(--line-strong); border-color: var(--text); scale: calc(1 - .02 * var(--shift)); }
+.keys { display: none; }
+kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 4px; font: 500 12px/16px var(--mono); color: var(--text-2); }
+.tile kbd { display: none; }
+.enter > * { animation: enter var(--state) var(--ease); }
+@keyframes enter { from { opacity: 0; translate: 0 calc(8px * var(--shift)); } }
+.shake { animation: shake 240ms var(--ease); }
+@keyframes shake { 25% { translate: calc(-4px * var(--shift)) 0; } 60% { translate: calc(4px * var(--shift)) 0; } }
+
+/* ---- End */
+.end { max-width: 480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.end .eyebrow { color: var(--text-2); font-size: 14px; line-height: 20px; font-weight: 500; }
+.end h2 { font-size: 30px; line-height: 36px; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+.end dl { border-block: 1px solid var(--line); padding-block: 12px; display: grid; gap: 8px; }
+.end dl div { display: flex; justify-content: space-between; gap: 16px; }
+.end dt { color: var(--text-2); }
+.end dd { font-weight: 500; text-align: end; }
+
+@media (hover: hover) {
+	.icon-button:hover { background: var(--hover); color: var(--text); }
+	.tab:not(.still, .held, .good, .bad):hover { background: var(--line-strong); border-color: var(--text-2); --caret: var(--text-2); }
+	.tab:not(.still, .held):hover svg { translate: calc(var(--way) * 2px * var(--shift)) 0; }
+	.both:not(.link, .bad):hover span { background: var(--pressed); border-color: var(--text-2); }
+	button.tile:hover { background: var(--hover); border-color: var(--line-strong); }
+	.go:hover { background: var(--frost); }
+	.quiet:hover { background: var(--pressed); border-color: var(--line-strong); }
+	.window .cell:hover { border-color: var(--text-2); }
+}
+@media (hover: hover) and (pointer: fine) {
+	.keys { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--text-2); font-size: 14px; line-height: 24px; }
+	.keys span { white-space: nowrap; }
+	.keys kbd { margin-right: 6px; }
+	.tile kbd { display: inline-grid; }
+}
+
+/* A phone on its side, and a desktop: the panel moves beside the board. */
+@media (orientation: landscape) and (max-height: 540px) {
+	.app { max-width: none; }
+	.bar { height: 40px; }
+	.bar h1 { align-self: center; }
+	.icon-button { margin-block: -2px; }
+	main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; padding-top: 10px; }
+	#goal { font-size: 18px; line-height: 24px; }
+	#rule { font-size: 14px; line-height: 20px; margin-top: 0; min-height: 20px; }
+	.scale { height: 74px; margin-top: 6px; }
+	.board { margin-top: 6px; }
+	.cell { height: 48px; } .frame { height: 60px; }
+	.rail { margin-top: 12px; }
+	.plain .sum { margin: 18px 0 14px; }
+	.count { margin: 12px 0 18px; }
+	#panel { gap: 8px; }
+	#panel h2 { font-size: 15px; line-height: 21px; }
+	.fact { margin-bottom: 4px; }
+	.tile { min-height: 46px; padding: 8px 14px; }
+	.end { max-width: none; grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) and (min-height: 541px) {
+	.app { max-width: 1040px; }
+	main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; padding-top: 12dvh; }
+	#goal { font-size: 26px; line-height: 32px; }
+	#panel { padding-top: 8px; }
+	.end { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+	<header>
+		<div class="bar">
+			<h1>Two pointers</h1>
+			<button type="button" class="icon-button" id="restart" aria-label="Start the lesson over" title="Start the lesson over">
+				<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 7.5 A6.5 6.5 0 1 1 3.5 10.5 M4 3.5 V7.7 H8.2"/></svg>
+			</button>
+		</div>
+		<div class="segments" id="progress" role="progressbar" aria-label="Lesson progress" aria-valuemin="0"></div>
+	</header>
+	<main id="main"></main>
+	<p class="hidden-text" id="say" role="status"></p>
+</div>
+
+<!-- Every board in the lesson. The sums, moves, questions and end screen are all worked out from this. -->
+<script type="application/json" id="boards">
+{
+	"lesson": [
+		{ "id": "first-touch", "kind": "pointers", "list": [2, 6, 7, 12], "target": 13, "firstTouch": true },
+		{ "id": "main", "kind": "pointers", "list": [3, 8, 14, 18, 19, 28], "target": 26, "why": true },
+		{ "id": "window", "kind": "window", "letters": "ababc", "limit": 2 },
+		{ "id": "transfer", "kind": "pointers", "list": [4, 12, 17, 20, 21, 29], "target": 38, "why": true, "alone": true }
+	],
+	"practice": {
+		"pointers": [
+			{ "id": "practice-pointers-1", "kind": "pointers", "list": [10, 11, 13, 18, 21], "target": 24 },
+			{ "id": "practice-pointers-2", "kind": "pointers", "list": [8, 9, 16, 18, 20], "target": 34 }
+		],
+		"window": [
+			{ "id": "practice-window-1", "kind": "window", "letters": "nnssk", "limit": 2 },
+			{ "id": "practice-window-2", "kind": "window", "letters": "xyyxz", "limit": 2 }
+		]
+	},
+	"longer": { "id": "longer", "kind": "pointers", "list": [4, 5, 9, 10, 14, 17, 22], "target": 24 },
+	"small": {
+		"both-over": { "list": [1, 4, 9, 11], "target": 10 },
+		"both-under": { "list": [2, 5, 9, 12], "target": 17 },
+		"stop-over": { "list": [1, 4, 6, 7, 11], "target": 10 },
+		"stop-under": { "list": [1, 4, 6, 8, 11], "target": 15 },
+		"why-over": { "list": [1, 4, 6, 12], "target": 13 },
+		"why-under": { "list": [3, 5, 8, 14], "target": 17 }
+	}
+}
+</script>
+
+<script>
+'use strict';
+const DATA = JSON.parse(document.getElementById('boards').textContent);
+
+/* ==== 1. Rules. Pure functions of a board and a position: no DOM, no state. ==== */
+
+const sumAt = (board, l, r) => board.list[l] + board.list[r];
+
+/** The one safe move: a sum that is too large rules out the value at r, one that is too small the value at l. */
+function rightMove(board, l, r) {
+	const total = sumAt(board, l, r);
+	return total === board.target ? 'found' : total > board.target ? 'move-r' : 'move-l';
+}
+
+const moved = (move, l, r) => (move === 'move-l' ? [l + 1, r] : move === 'move-r' ? [l, r - 1] : move === 'move-both' ? [l + 1, r - 1] : [l, r]);
+
+/** Every position on the way to the pair. */
+function scan(board) {
+	const steps = [];
+	for (let l = 0, r = board.list.length - 1; l < r; ) {
+		const move = rightMove(board, l, r);
+		steps.push({ l, r, sum: sumAt(board, l, r), move });
+		if (move === 'found') break;
+		[l, r] = moved(move, l, r);
+	}
+	return steps;
+}
+
+const typesIn = (letters) => new Set(letters).size;
+/** Where `while the window holds more than limit types: drop the left letter` stops. */
+function loopStop(board) {
+	let left = 0;
+	while (typesIn(board.letters.slice(left)) > board.limit) left++;
+	return left;
+}
+
+const spell = (letters) => '`' + [...letters].join(', ') + '`';
+const types = (count) => (count === 1 ? '1 type' : count + ' types');
+const option = (id, text, right = false) => ({ id, text, right });
+
+/**
+ * The question behind a wrong move on a pointer board. Stems, options and explanations come from
+ * `too-large-sum` in content/decks/pointer-scans.yaml, mirrored where the sum is too small. The
+ * explanation never names the move to make, because the learner still has to make it.
+ */
+function pointerQuestion(board, l, r, move, sums) {
+	const total = sumAt(board, l, r);
+	const over = total > board.target;
+	const side = over ? 'over' : 'under';
+	if (move === 'move-l' || move === 'move-r') {
+		const [nl, nr] = moved(move, l, r);
+		const next = sumAt(board, nl, nr);
+		const name = move === 'move-l' ? 'l' : 'r';
+		const up = move === 'move-l';
+		return {
+			idea: 'direction',
+			fact: `${total} was already ${side} ${board.target}, and \`${name}\` moved ${up ? 'right' : 'left'}.`,
+			stem: `The list is sorted. When \`${name}\` moves ${up ? 'right' : 'left'}, what happens to the sum?`,
+			options: [
+				option(up ? 'same-or-up' : 'same-or-down', `It stays the same or goes ${up ? 'up' : 'down'}`, true),
+				option(up ? 'down' : 'up', `It goes ${up ? 'down' : 'up'}`),
+				option('either', 'It could go either way')
+			],
+			explain: [
+				`\`${board.list[nl]} + ${board.list[nr]} = ${next}\`, further from ${board.target}.`,
+				up
+					? 'Values to the right are at least as large, so moving `l` can only keep or raise the sum.'
+					: 'Values to the left are at most as large, so moving `r` can only keep or lower the sum.'
+			]
+		};
+	}
+	if (move === 'move-both') {
+		const small = DATA.small['both-' + side];
+		const last = small.list.length - 1;
+		const [nl, nr] = moved(move, l, r);
+		const kept = over ? small.list[0] : small.list[last];
+		const lost = over ? small.list[last] : small.list[0];
+		const partner = small.target - kept;
+		const lucky = nl < nr && sumAt(board, nl, nr) === board.target;
+		return {
+			idea: 'one-end',
+			fact: `One sum, and both of its values were dropped: ${board.list[l]} and ${board.list[r]}.`,
+			stem: `Both in on \`[${small.list.join(', ')}]\`, target ${small.target}, drops the ${small.list[0]} and the ${small.list[last]}, and no pair is left. Could the ${kept} still have been part of a pair?`,
+			equation: { kept, target: small.target },
+			options: [...small.list.filter((value) => value !== kept).map((value) => option('with-' + value, String(value), value === partner)), option('used-up', 'No value works')],
+			explain: [
+				`\`${Math.min(kept, partner)} + ${Math.max(kept, partner)}\` makes ${small.target}, so the ${kept} was dropped too early. Only the ${lost} was ruled out.`,
+				...(lucky ? [`On your list the jump would have landed on ${board.target}. That was luck: one sum had ruled out one value, not two.`] : [])
+			]
+		};
+	}
+	const small = DATA.small['stop-' + side];
+	const [first, end] = [small.list[0], small.list.at(-1)];
+	const [out, open] = over ? [end, first] : [first, end];
+	const pair = scan(small).at(-1);
+	return {
+		idea: 'whole-list',
+		fact: `You stopped after ${sums === 1 ? '1 sum' : sums + ' sums'}.`,
+		stem: `On \`[${small.list.join(', ')}]\` with target ${small.target}, the first sum is \`${first} + ${end} = ${first + end}\`. Which pairs does that sum rule out?`,
+		options: [option('with-out', `Only the pairs that use ${out}`, true), option('everything', 'Every pair in the list'), option('with-open', `Only the pairs that use ${open}`)],
+		explain: [
+			`${out} ${over ? 'overshoots even with the smallest' : 'falls short even with the largest'} partner, so it can't pair with anything. Other pairs, such as \`${small.list[pair.l]} + ${small.list[pair.r]}\`, are still open.`
+		]
+	};
+}
+
+/** After the pair is found: why could the first dropped value go after one sum? Each wrong reason has its own question. */
+function whyQuestion(board) {
+	const [first, second, third] = scan(board);
+	const over = first.move === 'move-r';
+	const gone = board.list[over ? first.r : first.l];
+	const other = board.list[over ? first.l : first.r];
+	const say = (step) => `\`${board.list[step.l]} + ${board.list[step.r]}\``;
+	const small = DATA.small[over ? 'why-over' : 'why-under'];
+	const [low, high] = [small.list[0], small.list.at(-1)];
+	const [edge, partner] = over ? [high, low] : [low, high];
+	const never = `both-moved`;
+	return {
+		idea: 'why',
+		stem: `${gone} left after one sum, \`${board.list[first.l]} + ${board.list[first.r]} = ${first.sum}\`. Why was it safe to skip its other pairs?`,
+		options: [
+			option('best-partner', `Its other partners are all ${over ? 'larger' : 'smaller'} than ${other}, so those sums are ${over ? 'over' : 'under'} ${board.target} too`, true),
+			option('used-up', `${gone} had its turn in a sum, so it was used up`),
+			option('extreme', `The ${over ? 'largest' : 'smallest'} value in a list is never part of the pair`)
+		],
+		explain: [`${other} is the ${over ? 'smallest' : 'largest'} partner ${gone} has, and even that sum is ${over ? 'over' : 'under'} ${board.target}. One sum settled all of its pairs.`],
+		followUps: {
+			'used-up': {
+				idea: 'one-end',
+				stem: `${other} was in that same sum. What was the next sum the scan checked?`,
+				options: [
+					option('kept', say(second), true),
+					option('later', say(third)),
+					option(never, over ? `\`${board.list[1]} + ${gone}\`` : `\`${gone} + ${board.list.at(-2)}\``)
+				],
+				explain: [`${other} was used in the first sum and stayed for the second. Having a turn in a sum rules nothing out.`]
+			},
+			extreme: {
+				idea: 'why',
+				stem: `On \`[${small.list.join(', ')}]\` with target ${small.target}, which value pairs with the ${edge}?`,
+				options: [option('partner', String(partner), true), option('middle', String(small.list[over ? 1 : 2])), option('none', 'No value works')],
+				explain: [`\`${low} + ${high}\` makes ${small.target}, so the ${over ? 'largest' : 'smallest'} value can be in the pair. Where a value sits rules nothing out.`]
+			}
+		}
+	};
+}
+
+/** The question behind letting go of the window's left edge in the wrong place. */
+function windowQuestion(board, left) {
+	const stop = loopStop(board);
+	const now = board.letters.slice(left);
+	const fact = 'The loop would not stop here.';
+	if (left > stop) {
+		const before = board.letters.slice(left - 1);
+		return {
+			idea: 'first-fit',
+			fact,
+			stem: `Your last drop took ${left - 1 === stop ? 'the' : 'a'} \`${board.letters[left - 1]}\` next to the new edge. How many types of letter did the window hold just before that?`,
+			options: [option('2', types(typesIn(before)), true), option('3', '3 types'), option('1', '1 type')],
+			explain: [`${spell(before)} already fits the limit of ${board.limit}, so the loop stops before that drop. It never drops more than it has to.`]
+		};
+	}
+	if (left === 1) {
+		const gone = board.letters[0];
+		const other = [...board.letters].find((letter) => letter !== gone);
+		return {
+			idea: 'last-letter',
+			fact,
+			stem: `You dropped one \`${gone}\`, and the window is ${spell(now)}. Which letter is gone from it completely?`,
+			options: [option('none', 'None of them', true), option('dropped', `\`${gone}\``), option('other', `\`${other}\``)],
+			explain: [`Another \`${gone}\` is still inside. A type leaves only when its last letter does.`]
+		};
+	}
+	if (left === 0) {
+		return {
+			idea: 'last-letter',
+			fact,
+			stem: `The limit is ${types(board.limit)} of letter. How many types are in ${spell(now)}?`,
+			options: [option('3', types(typesIn(now)), true), option('5', types(now.length)), option('2', '2 types')],
+			explain: [`${spell(new Set(now))} are ${types(typesIn(now))}. The other letters are repeats.`]
+		};
+	}
+	const gone = board.letters[left - 1];
+	return {
+		idea: 'last-letter',
+		fact,
+		stem: `You dropped one \`${gone}\` of two. How many types of letter are in ${spell(now)}?`,
+		options: [option('3', types(typesIn(now)), true), option('2', '2 types'), option('1', '1 type')],
+		explain: [`One \`${gone}\` is still inside, so \`${gone}\` still counts. A type leaves only when its last letter does.`]
+	};
+}
+
+const IDEAS = {
+	direction: { kind: 'pointers', name: 'Which way each move pushes the sum', rule: 'Moving `l` right never lowers the sum. Moving `r` left never raises it.' },
+	'one-end': { kind: 'pointers', name: 'One miss rules out one value', rule: 'The other value in the sum may still have a partner, so it stays.' },
+	'whole-list': { kind: 'pointers', name: 'One miss does not settle the list', rule: 'A sum that misses rules out the pairs of one value. The rest are still open.' },
+	why: { kind: 'pointers', name: 'Why a dropped value is safe to skip', rule: 'It missed with the partner that suited it best, so every other partner misses too.' },
+	'last-letter': { kind: 'window', name: 'When a type leaves the window', rule: 'A type leaves only when its last letter does.' },
+	'first-fit': { kind: 'window', name: 'Where the loop stops', rule: 'It stops at the first window that fits the limit, and drops nothing more.' }
+};
+
+/* ==== 2. The attempt log, and everything read from it. ====
+ * One entry per checked move, in the shape of an Attempt in src/lib/storage/types.ts. It lives in
+ * memory only. The end screen is worked out from it, so nothing about progress is kept twice. */
+
+let log = [];
+
+const boardOf = (entry) => entry.questionId.replace(/-(\d+|why)$/, '');
+const findBoard = (id) => [...DATA.lesson, ...DATA.practice.pointers, ...DATA.practice.window, DATA.longer].find((board) => board.id === id);
+
+function ideaOf(entry) {
+	if (entry.pickedId === 'move-l' || entry.pickedId === 'move-r') return 'direction';
+	if (entry.pickedId === 'move-both' || entry.pickedId === 'used-up') return 'one-end';
+	if (entry.pickedId === 'give-up') return 'whole-list';
+	if (entry.pickedId === 'extreme') return 'why';
+	return Number(entry.pickedId.split('=')[1]) > loopStop(findBoard(boardOf(entry))) ? 'first-fit' : 'last-letter';
+}
+
+/** What the log says: first tries, repairs, and the idea to work on next. */
+function readLog(entries) {
+	const lesson = new Set(DATA.lesson.map((board) => board.id));
+	const decisions = [];
+	let open = null;
+	const runs = [];
+	entries.forEach((entry, index) => {
+		const id = boardOf(entry);
+		if (!open) decisions.push((open = { board: id, firstTry: entry.correct, tries: 0 }));
+		open.tries++;
+		if (entry.correct) open = null;
+		if (runs.at(-1)?.id !== id) runs.push({ id, from: index, ideas: new Set() });
+		if (!entry.correct) runs.at(-1).ideas.add(ideaOf(entry));
+	});
+	const slips = new Map();
+	entries.forEach((entry, index) => {
+		if (entry.correct) return;
+		const idea = ideaOf(entry);
+		slips.set(idea, { count: (slips.get(idea)?.count ?? 0) + 1, last: index });
+	});
+	// A practice board of the same kind, finished later without the slip, repairs the idea.
+	const repaired = (idea) => runs.some((run) => run.from > slips.get(idea).last && !lesson.has(run.id) && findBoard(run.id).kind === IDEAS[idea].kind && !run.ideas.has(idea));
+	const ranked = [...slips.keys()].sort((a, b) => slips.get(b).count - slips.get(a).count || slips.get(b).last - slips.get(a).last);
+	const inLesson = decisions.filter((decision) => lesson.has(decision.board));
+	return {
+		total: inLesson.length,
+		firstTry: inLesson.filter((decision) => decision.firstTry).length,
+		aloneMisses: inLesson.filter((decision) => decision.board === 'transfer').reduce((sum, decision) => sum + decision.tries - 1, 0),
+		open: ranked.filter((idea) => !repaired(idea)),
+		closed: ranked.filter(repaired),
+		practiced: (kind) => runs.filter((run) => DATA.practice[kind].some((board) => board.id === run.id)).length,
+		longer: runs.some((run) => run.id === 'longer')
+	};
+}
+
+/* ==== 3. Small DOM helpers. ==== */
+
+const $ = (id) => document.getElementById(id);
+
+/** Text with `code` marks, as nodes. */
+function rich(text) {
+	return text.split('`').flatMap((part, index) => (part === '' ? [] : index % 2 ? make('code', {}, part) : part));
+}
+function make(tag, props = {}, ...children) {
+	const node = document.createElement(tag);
+	for (const [key, value] of Object.entries(props)) {
+		if (value === undefined || value === false) continue;
+		if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+		else if (key === 'vars') for (const [name, setting] of Object.entries(value)) node.style.setProperty(name, setting);
+		else node.setAttribute(key, value === true ? '' : value);
+	}
+	node.append(...children.flat());
+	return node;
+}
+const ICONS = { check: 'M2.5 6.5 L5 9 L9.5 3.5', bang: 'M6 2.5 V6.8 M6 9.4 V9.5', right: 'M4 2.5 L7.5 6 L4 9.5', left: 'M8 2.5 L4.5 6 L8 9.5' };
+function icon(name, size = 14) {
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	for (const [key, value] of Object.entries({ width: size, height: size, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(key, value);
+	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	path.setAttribute('d', ICONS[name]);
+	svg.append(path);
+	return svg;
+}
+/** Restarts a one-shot CSS animation class. */
+function pulse(node, name) {
+	node.classList.remove(name);
+	void node.offsetWidth;
+	node.classList.add(name);
+	node.addEventListener('animationend', () => node.classList.remove(name), { once: true });
+}
+const plain = (text) => text.replaceAll('`', '');
+function say(text) {
+	$('say').textContent = '';
+	requestAnimationFrame(() => ($('say').textContent = plain(text)));
+}
+const focus = (node) => node?.focus({ preventScroll: true });
+const buzz = (ms) => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate?.(ms); };
+function shuffled(items) {
+	const copy = [...items];
+	for (let i = copy.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[copy[i], copy[j]] = [copy[j], copy[i]];
+	}
+	return copy;
+}
+
+/* The timeline. The state changes at once and only the picture follows, so nothing here makes the
+ * learner wait: the next move finishes whatever is still playing. */
+let queue = [];
+let timer = 0;
+function play(...steps) {
+	flush();
+	queue = steps;
+	tick();
+}
+function tick() {
+	clearTimeout(timer);
+	if (!queue.length) return;
+	const [wait, run] = queue[0];
+	timer = setTimeout(() => { queue.shift(); run(); tick(); }, wait);
+}
+function flush() {
+	clearTimeout(timer);
+	while (queue.length) queue.shift()[1]();
+}
+
+/* ==== 4. The lesson. ==== */
+
+let index = 0; // which lesson board; past the end means the end screen
+let board = null;
+let phase = 'move'; // move | ask | done
+let step = 1;
+let at = { l: 0, r: 0 }; // pointer board position
+let left = 0; // window board position
+let missedHere = false;
+let hinting = true; // the gesture hint, until the first touch
+let drag = null;
+let lastMoveAt = 0;
+let trigger = null; // the control the learner used, by name, to give focus back to
+let ui = {};
+
+function record(pickedId, correct, suffix = step) {
+	const now = new Date();
+	const pad = (value) => String(value).padStart(2, '0');
+	const entry = { id: `${now.getTime()}-${log.length}`, at: now.toISOString(), day: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, deckId: 'lesson-tactile', questionId: `${board.id}-${suffix}`, pickedId, correct };
+	log.push(entry);
+	if (!correct) missedHere = true;
+	return entry;
+}
+
+function open(next) {
+	clearTimeout(timer);
+	queue = [];
+	board = next;
+	phase = 'move';
+	step = 1;
+	missedHere = false;
+	at = { l: 0, r: board.list ? board.list.length - 1 : 0 };
+	left = 0;
+	trigger = null;
+	const byKeyboard = document.activeElement?.matches(':focus-visible');
+	$('main').replaceChildren(make('section', { id: 'stage', 'aria-labelledby': 'goal' }), make('section', { id: 'panel', 'aria-label': 'Moves and questions' }));
+	if (board.kind === 'pointers') buildPointers();
+	else buildWindow();
+	controls();
+	progress();
+	if (byKeyboard) focus(board.kind === 'pointers' ? ui.l : ui.edge);
+}
+
+function progress() {
+	const total = DATA.lesson.length;
+	const bar = $('progress');
+	if (bar.children.length !== total) bar.replaceChildren(...DATA.lesson.map(() => make('span')));
+	[...bar.children].forEach((segment, i) => segment.classList.toggle('done', i < index));
+	bar.setAttribute('aria-valuemax', total);
+	bar.setAttribute('aria-valuenow', Math.min(index, total));
+	bar.setAttribute('aria-valuetext', `${Math.min(index, total)} of ${total} boards done`);
+}
+
+/* ---- 4a. Pointer boards ---- */
+
+function buildPointers() {
+	const { list, target } = board;
+	const n = list.length;
+	// How far the puck sits from the slot. The widest gap this board can show reaches the end of the scale.
+	const gaps = scan(board).flatMap(({ l, r }) => [[l, r], [l + 1, r], [l, r - 1]]).map(([l, r]) => Math.abs(sumAt(board, l, r) - target));
+	ui = { widest: Math.max(...gaps) };
+	ui.cells = list.map((value, i) => make('li', { class: 'cell', onclick: () => pokeCell(i) }, make('span', {}, String(value)), make('span', { class: 'hidden-text' })));
+	ui.l = tab('l', 1);
+	ui.r = tab('r', -1);
+	ui.both = make('button', { type: 'button', class: 'both', 'aria-label': 'Both in: move l right and r left', 'aria-keyshortcuts': 'B', title: 'Move both ends in one cell', onclick: () => act('move-both') }, make('span', {}, 'both in'));
+	ui.link = make('div', { class: 'both link', 'aria-hidden': 'true' });
+	ui.sum = make('p', { class: 'sum' });
+	const rail = make('div', { class: 'rail' }, ui.link, board.firstTouch ? [] : ui.both, ui.l, ui.r);
+	ui.board = make('div', { class: 'board' + (board.firstTouch && hinting ? ' hint' : ''), vars: { '--n': n } }, make('ol', { class: 'cells', 'aria-label': 'Sorted list' }, ui.cells), rail);
+	ui.rail = rail;
+	const rule = board.firstTouch
+		? 'Slide `l` or `r` inward, or tap it.'
+		: board.alone
+			? 'On your own: no scale and no hints.'
+			: "Moving an end in drops its value. Drop a value only when it can't be in the pair.";
+	$('stage').append(make('h2', { id: 'goal' }, `Make ${target} from two values`), make('p', { id: 'rule' }, rich(rule)));
+	if (board.alone) {
+		$('stage').classList.add('plain');
+		$('stage').append(ui.sum);
+	} else {
+		ui.puck = make('div', { class: 'puck' }, make('span'), make('small'));
+		ui.scale = make('div', { class: 'scale', 'aria-hidden': 'true' }, make('div', { class: 'slot' }, String(target)), ui.puck);
+		$('stage').append(ui.scale, ui.sum);
+	}
+	$('stage').append(ui.board);
+	paint({ ...at, sum: sumAt(board, at.l, at.r) });
+}
+
+function tab(name, way) {
+	const chevron = icon(way > 0 ? 'right' : 'left');
+	const node = make('button', { type: 'button', class: 'tab', id: 'tab-' + name, 'aria-keyshortcuts': way > 0 ? 'ArrowRight' : 'ArrowLeft', title: `Move ${name} one cell in`, vars: { '--way': way, '--wait': way > 0 ? '600ms' : '2200ms' } },
+		way > 0 ? [name, chevron] : [chevron, name], make('span', { class: 'finger', 'aria-hidden': 'true' }));
+	node.addEventListener('pointerdown', (event) => grab(event, {
+		node,
+		pull(dx, dy, pitch) {
+			const inward = dx * way;
+			const shown = inward < 0 ? Math.max(-12, inward * 0.25) : inward > pitch ? pitch + Math.min(10, (inward - pitch) * 0.15) : inward;
+			node.style.setProperty('--drag', shown * way + 'px');
+			return inward >= pitch * 0.45 && Math.abs(dy) < 96;
+		},
+		arm(armed) {
+			node.classList.toggle('armed', armed);
+			ui.cells[at[name] + way].classList.toggle('landing', armed);
+		},
+		drop: () => act('move-' + name, true)
+	}));
+	node.addEventListener('click', () => { if (!drag) act('move-' + name); });
+	return node;
+}
+
+/** Draws one moment of a pointer board. */
+function paint(view) {
+	const { list, target } = board;
+	const done = view.move === 'found';
+	for (const [name, other] of [['l', 'r'], ['r', 'l']]) {
+		const node = ui[name];
+		const state = done ? 'good' : view.bad?.includes(name) ? 'bad' : view.good === name ? 'good' : '';
+		node.style.setProperty('--at', view[name]);
+		node.style.setProperty('--part', view[name] === view[other] ? (name === 'l' ? -1 : 1) : 0);
+		node.classList.toggle('good', state === 'good');
+		node.classList.toggle('bad', state === 'bad');
+		node.classList.toggle('still', phase !== 'move');
+		node.querySelector('.badge')?.remove();
+		if (state) node.append(make('span', { class: 'badge', 'aria-hidden': 'true' }, icon(state === 'good' ? 'check' : 'bang', 12)));
+		const next = list[view[name] + (name === 'l' ? 1 : -1)];
+		node.setAttribute('aria-label', phase === 'move' ? `${name}, on ${list[view[name]]}. Move it ${name === 'l' ? 'right' : 'left'} to ${next}` : `${name}, on ${list[view[name]]}`);
+		node.toggleAttribute('aria-disabled', false);
+		if (phase !== 'move') node.setAttribute('aria-disabled', 'true');
+	}
+	for (const bar of [ui.both, ui.link]) {
+		bar.style.setProperty('--l', view.l);
+		bar.style.setProperty('--r', view.r);
+	}
+	const room = view.r - view.l > 1;
+	ui.both.hidden = done || !room;
+	ui.both.classList.toggle('bad', view.bad === 'lr');
+	ui.both.firstChild.textContent = view.r - view.l === 2 && list.length > 5 ? 'both' : 'both in';
+	if (phase === 'move') ui.both.removeAttribute('aria-disabled');
+	else ui.both.setAttribute('aria-disabled', 'true');
+	ui.link.hidden = !room || !(done || board.firstTouch);
+	ui.link.classList.toggle('pair', done);
+	ui.board.classList.toggle('gone', Boolean(view.gone));
+
+	// A value the pointers have passed is out. `keep` holds the one just passed until the sum has changed.
+	ui.cells.forEach((cell, i) => {
+		const out = (i < view.l || i > view.r) && i !== view.keep;
+		const live = i === view.l || i === view.r;
+		cell.classList.toggle('out', out);
+		cell.classList.toggle('live', live && !done);
+		cell.classList.toggle('pair', live && done);
+		cell.lastChild.textContent = out ? ', dropped' : i === view.l ? ', l is here' : i === view.r ? ', r is here' : '';
+	});
+	ui.rail.querySelectorAll('.tried').forEach((node) => node.remove());
+	ui.scale?.querySelector('.trace')?.remove();
+	if (view.tried) {
+		const { name, cell, sum } = view.tried;
+		if (name) ui.rail.append(make('span', { class: 'tried', 'aria-hidden': 'true', vars: { '--at': cell } }, 'tried'));
+		if (sum && ui.scale) ui.scale.append(make('span', { class: 'trace', vars: { '--f': place(sum) } }, String(sum)));
+	}
+
+	const known = view.sum !== null && view.sum !== undefined;
+	ui.sum.replaceChildren(...(view.gone ? ['no pair'] : view.l === view.r ? ['?'] : [`${list[view.l]} + ${list[view.r]} = `, known ? String(view.sum) : make('span', { class: 'miss' }, '?')]));
+	if (ui.puck) {
+		const gap = known ? view.sum - target : 0;
+		ui.puck.classList.toggle('held', !known);
+		ui.puck.classList.toggle('far', Boolean(view.far));
+		ui.puck.classList.toggle('home', done);
+		if (known) ui.puck.style.setProperty('--f', place(view.sum));
+		ui.puck.firstChild.textContent = known ? view.sum : '?';
+		ui.puck.lastChild.textContent = !known || gap === 0 ? '' : `${Math.abs(gap)} ${gap > 0 ? 'over' : 'under'}`;
+	}
+}
+function place(sum) {
+	const gap = sum - board.target;
+	return gap === 0 ? 0 : Math.sign(gap) * (0.46 + 0.54 * Math.min(1, Math.abs(gap) / ui.widest));
+}
+
+const spoken = (l, r) => {
+	const total = sumAt(board, l, r);
+	const gap = total - board.target;
+	const against = board.alone || gap === 0 ? `Target ${board.target}` : `That is ${Math.abs(gap)} ${gap > 0 ? 'over' : 'under'} ${board.target}`;
+	return `${board.list[l]} plus ${board.list[r]} is ${total}. ${against}.`;
+};
+
+/** The learner's move is the answer. */
+function act(move, dragged = false) {
+	if (phase !== 'move') return refuse();
+	// A double tap on one pointer is one move, not two.
+	if (!dragged && performance.now() - lastMoveAt < 260 && trigger === move) return;
+	flush();
+	stopHint();
+	lastMoveAt = performance.now();
+	trigger = move;
+	const { l, r } = at;
+	const correct = move === rightMove(board, l, r);
+	const entry = record(move, correct);
+	const [nl, nr] = moved(move, l, r);
+	if (!correct) return missed(move, entry, { l, r }, { l: nl, r: nr });
+
+	const keep = move === 'move-l' ? l : r;
+	const before = sumAt(board, l, r);
+	const name = move === 'move-l' ? 'l' : 'r';
+	at = { l: nl, r: nr };
+	step++;
+	const found = rightMove(board, nl, nr) === 'found';
+	if (found) phase = 'done';
+	const sum = sumAt(board, nl, nr);
+	buzz(10);
+	if ($('panel').dataset.show !== 'controls') controls();
+	paint({ ...at, sum: before, keep });
+	refocus(ui[name]);
+	say(`${name} moved to ${board.list[at[name]]}. ${spoken(nl, nr)}${found ? ' Pair found.' : ''}`);
+	// Marker first, then the sum, then the value left behind.
+	if (!found) return play([170, () => paint({ ...at, sum, good: name, keep })], [180, () => paint({ ...at, sum, good: name })], [700, () => paint({ ...at, sum })]);
+	play([170, () => paint({ ...at, sum, move: 'found', keep })], [180, () => { paint({ ...at, sum, move: 'found' }); buzz(20); }], [350, solved]);
+}
+
+function missed(move, entry, from, to) {
+	phase = 'ask';
+	const name = move === 'move-l' ? 'l' : move === 'move-r' ? 'r' : null;
+	const bad = name ?? (move === 'move-both' ? 'lr' : '');
+	const wrongMove = move === 'give-up' ? { ...from, sum: sumAt(board, from.l, from.r), gone: true } : { ...to, sum: null, bad };
+	const back = { ...from, sum: sumAt(board, from.l, from.r) };
+	const question = pointerQuestion(board, from.l, from.r, move, step);
+	buzz([12, 40, 12]);
+	// Carry the move out. The sum stays unknown, because the question is about it.
+	paint(move === 'give-up' ? wrongMove : { ...to, sum: sumAt(board, from.l, from.r), keep: name === 'l' ? from.l : name === 'r' ? from.r : undefined });
+	controlsOff();
+	play([170, () => paint(wrongMove)], [200, () => ask(question, (picked) => {
+		entry.followUp = { pickedId: picked.id, correct: picked.right };
+		phase = 'move';
+		const next = name ? sumAt(board, to.l, to.r) : null;
+		const tried = name ? { name, cell: to[name], sum: next } : {};
+		answered(question, picked, `The board is back to ${board.list[from.l]} plus ${board.list[from.r]}. Make the move again.`);
+		// The sum lands where the move sent it, then the move is taken back. A trace of it stays.
+		if (name) play([0, () => paint({ ...to, sum: next, bad, far: true })], [1100, () => paint({ ...back, tried })]);
+		else paint(back);
+		refocus(name ? ui[name] : move === 'move-both' ? ui.both : $('no-pair'));
+	})]);
+}
+
+/** A tap on a cell is not an answer, so it points at what does move. */
+function pokeCell(i) {
+	pulseCell(ui.cells[i]);
+	if (phase !== 'move') return refuse();
+	pulse(ui.l, 'nudge-in');
+	pulse(ui.r, 'nudge-in');
+}
+function pulseCell(cell) {
+	cell.classList.add('poked');
+	setTimeout(() => cell.classList.remove('poked'), 140);
+}
+
+/** The board is waiting for an answer in the panel, so point there. */
+function refuse() {
+	const first = $('panel').querySelector('button.tile, .go');
+	if (queue.length) return flush();
+	if (first) pulse($('panel'), 'shake');
+}
+function stopHint() {
+	hinting = false;
+	ui.board.classList.remove('hint');
+}
+/** Keyboard focus follows the move. A touch leaves focus alone. */
+let byKey = false;
+function refocus(node) {
+	if (byKey || document.activeElement === document.body || !document.activeElement) focus(node);
+}
+
+/* ---- 4b. The window board ---- */
+
+function buildWindow() {
+	const letters = [...board.letters];
+	const last = letters.length - 1;
+	ui = {};
+	ui.cells = letters.map((letter, i) => {
+		const cell = make('li', { class: 'cell' }, make('span', {}, letter), make('span', { class: 'hidden-text' }));
+		cell.addEventListener('pointerdown', (event) => { if (i === left) grab(event, slide); });
+		cell.addEventListener('click', () => { if (!drag) setLeft(i); });
+		return cell;
+	});
+	ui.frame = make('div', { class: 'frame', 'aria-hidden': 'true' });
+	ui.edge = make('div', { class: 'tab', id: 'edge', role: 'slider', tabindex: 0, 'aria-label': 'Left edge of the window', 'aria-valuemin': 0, 'aria-valuemax': last, title: 'Slide the left edge, or tap it to drop one letter', vars: { '--way': 1 } }, 'left', icon('right'));
+	let base = 0;
+	const slide = {
+		get node() { return ui.edge; },
+		pull(dx, dy, pitch) {
+			if (!ui.frame.classList.contains('held')) base = left;
+			ui.frame.classList.add('held');
+			const wanted = base + dx / pitch;
+			const shown = wanted < 0 ? Math.max(-0.15, wanted * 0.2) : wanted > last ? last + Math.min(0.12, (wanted - last) * 0.15) : wanted;
+			const near = Math.min(last, Math.max(0, Math.round(wanted)));
+			if (near !== left) buzz(8);
+			left = near;
+			paintWindow({ at: shown });
+			return near !== base && Math.abs(dy) < 96;
+		},
+		arm: (armed) => ui.edge.classList.toggle('armed', armed),
+		drop() { ui.frame.classList.remove('held'); stopHere(); },
+		cancel() { ui.frame.classList.remove('held'); left = base; paintWindow(); }
+	};
+	ui.edge.addEventListener('pointerdown', (event) => grab(event, slide));
+	ui.edge.addEventListener('click', () => { if (!drag) setLeft(left + 1); });
+	ui.count = make('p', { class: 'count' });
+	ui.board = make('div', { class: 'board window', vars: { '--n': letters.length } },
+		make('div', { vars: { position: 'relative' } }, make('ol', { class: 'cells', 'aria-label': 'Letters' }, ui.cells), ui.frame),
+		(ui.rail = make('div', { class: 'rail' }, make('span', { class: 'marker', 'aria-hidden': 'true' }, 'right'), ui.edge)));
+	ui.board.firstChild.style.position = 'relative';
+	$('stage').append(
+		make('h2', { id: 'goal' }, `Keep at most ${board.limit} types of letter`),
+		make('p', { id: 'rule' }, `A loop drops letters from the left while the window holds more than ${types(board.limit)}. Slide the left edge and let go where the loop stops.`),
+		ui.count, ui.board);
+	paintWindow();
+}
+
+function paintWindow({ at: edge = left, state = '', count = null, tried = null } = {}) {
+	const letters = [...board.letters];
+	const inside = letters.slice(left);
+	for (const node of [ui.edge, ui.frame]) {
+		node.style.setProperty('--at', edge);
+		node.classList.toggle('good', state === 'good');
+		node.classList.toggle('bad', state === 'bad');
+	}
+	ui.edge.classList.toggle('still', phase !== 'move');
+	ui.edge.querySelector('.badge')?.remove();
+	if (state) ui.edge.append(make('span', { class: 'badge', 'aria-hidden': 'true' }, icon(state === 'good' ? 'check' : 'bang', 12)));
+	ui.edge.setAttribute('aria-valuenow', left);
+	ui.edge.setAttribute('aria-valuetext', `Window: ${inside.join(' ')}`);
+	if (phase === 'move') ui.edge.removeAttribute('aria-disabled');
+	else ui.edge.setAttribute('aria-disabled', 'true');
+	ui.cells.forEach((cell, i) => {
+		cell.classList.toggle('out', i < left);
+		cell.classList.toggle('pair', i >= left && state === 'good');
+		cell.lastChild.textContent = i < left ? ', dropped' : ', in the window';
+	});
+	ui.rail.querySelectorAll('.tried').forEach((node) => node.remove());
+	if (tried !== null) ui.rail.prepend(make('span', { class: 'tried', 'aria-hidden': 'true', vars: { '--at': tried } }, 'tried'));
+	ui.count.replaceChildren('Types in the window', make('b', { class: count === null ? '' : count > board.limit ? 'over' : 'fits' }, count === null ? '?' : String(count)));
+}
+
+/** Moving the edge by tap or key is not an answer yet. Stopping is. */
+function setLeft(next) {
+	if (phase !== 'move') return refuse();
+	const last = board.letters.length - 1;
+	if (next < 0 || next > last) return pulse(ui.edge, 'shake');
+	flush();
+	const was = left;
+	left = next;
+	paintWindow();
+	if (byKey) focus(ui.edge);
+	if (next !== was) say(next > was ? `Dropped ${[...board.letters.slice(was, next)].join(' ')}. Window: ${[...board.letters.slice(left)].join(' ')}.` : `Window: ${[...board.letters.slice(left)].join(' ')}.`);
+}
+
+function stopHere() {
+	if (phase !== 'move') return refuse();
+	flush();
+	trigger = 'stop';
+	const stop = loopStop(board);
+	const correct = left === stop;
+	const entry = record(`left=${left}`, correct);
+	if (correct) {
+		phase = 'done';
+		buzz(20);
+		if ($('panel').dataset.show !== 'controls') controls();
+		const inside = board.letters.slice(left);
+		const gone = [...board.letters].find((letter) => !inside.includes(letter));
+		paintWindow();
+		say(`The loop stops here. ${types(typesIn(inside))} left.`);
+		return play([120, () => paintWindow({ state: 'good', count: typesIn(inside) })], [350, () => explained(
+			'The loop stops here.',
+			[`${spell(inside)} is ${types(typesIn(inside))}. Dropping one \`${gone}\` was not enough: a type leaves only when its last letter does.`]
+		)]);
+	}
+	phase = 'ask';
+	buzz([12, 40, 12]);
+	const tried = left;
+	const question = windowQuestion(board, left);
+	controlsOff();
+	paintWindow();
+	play([120, () => paintWindow({ state: 'bad' })], [200, () => ask(question, (picked) => {
+		entry.followUp = { pickedId: picked.id, correct: picked.right };
+		phase = 'move';
+		const count = typesIn(board.letters.slice(tried));
+		// Drops that the loop makes too are kept. Dropping too much starts the slide again.
+		const keep = tried < stop ? tried : 0;
+		answered(question, picked, keep === tried && keep > 0 ? 'Your drops still stand. Carry on from here.' : 'The edge is back at the start. Slide it again.');
+		play([0, () => paintWindow({ state: 'bad', count })], [1100, () => { left = keep; paintWindow({ tried: keep === tried ? null : tried }); }]);
+		refocus(ui.edge);
+	})]);
+}
+
+/* ---- 4c. Dragging, shared by both boards ----
+ * The finger is followed on the window, because WebKit can refuse pointer capture. A press that moves
+ * less than 6px is a tap. Letting go anywhere but an armed place puts the piece back and logs nothing. */
+
+function grab(event, piece) {
+	if (event.button > 0 || drag) return;
+	if (phase !== 'move') return;
+	flush();
+	const { node } = piece;
+	const [x, y, id] = [event.clientX, event.clientY, event.pointerId];
+	const boxes = ui.cells.map((cell) => cell.getBoundingClientRect());
+	const pitch = boxes[1].left - boxes[0].left;
+	const now = { armed: false, moved: false };
+	const follow = (next) => {
+		if (next.pointerId !== id) return;
+		const [dx, dy] = [next.clientX - x, next.clientY - y];
+		if (!now.moved && Math.hypot(dx, dy) <= 6) return;
+		if (!now.moved) {
+			now.moved = true;
+			drag = now;
+			stopHint();
+			node.classList.add('held');
+		}
+		const armed = piece.pull(dx, dy, pitch);
+		if (armed !== now.armed) {
+			now.armed = armed;
+			if (armed) buzz(8);
+			piece.arm(armed);
+		}
+	};
+	const finish = (dropped) => {
+		window.removeEventListener('pointermove', follow);
+		window.removeEventListener('pointerup', up);
+		window.removeEventListener('pointercancel', cancel);
+		window.removeEventListener('blur', cancel);
+		window.removeEventListener('resize', cancel);
+		window.removeEventListener('keydown', escape);
+		if (!now.moved) return;
+		const landed = dropped && now.armed;
+		if (now.armed) piece.arm(false);
+		node.classList.remove('held', 'armed');
+		node.style.setProperty('--drag', '0px');
+		// The click that ends a drag arrives after this, and must not count as a tap.
+		setTimeout(() => (drag = null));
+		if (landed) piece.drop();
+		else {
+			piece.cancel?.();
+			putBack();
+		}
+	};
+	const up = (next) => { if (next.pointerId === id) { follow(next); finish(true); } };
+	const cancel = (next) => { if (next.pointerId === undefined || next.pointerId === id) finish(false); };
+	const escape = (next) => { if (next.key === 'Escape') { next.stopPropagation(); finish(false); } };
+	window.addEventListener('pointermove', follow);
+	window.addEventListener('pointerup', up);
+	window.addEventListener('pointercancel', cancel);
+	window.addEventListener('blur', cancel);
+	window.addEventListener('resize', cancel);
+	window.addEventListener('keydown', escape);
+}
+function putBack() {
+	say('Put back. Nothing counted.');
+	const note = $('put-back');
+	if (note) note.textContent = 'Put back. Nothing counted.';
+}
+
+/* ---- 4d. The panel: controls, a question, an explanation ---- */
+
+const key = (name, text) => make('span', {}, make('kbd', {}, name), text);
+
+function controlNodes() {
+	const note = make('p', { id: 'put-back', class: 'explain', 'aria-hidden': 'true' });
+	if (board.kind === 'window') return [
+		make('button', { type: 'button', class: 'quiet', id: 'stop', title: 'Say that the loop stops at this edge', onclick: stopHere }, 'Stop here'),
+		note,
+		make('p', { class: 'keys' }, key('→', 'drop a letter'), key('←', 'put it back'), key('Enter', 'stop here'))
+	];
+	if (board.firstTouch) return [note, make('p', { class: 'keys' }, key('→', 'l in'), key('←', 'r in'))];
+	return [
+		make('button', { type: 'button', class: 'quiet', id: 'no-pair', 'aria-keyshortcuts': 'N', title: 'Stop: no two values reach the target', onclick: () => act('give-up') }, 'No pair'),
+		note,
+		make('p', { class: 'keys' }, key('→', 'l in'), key('←', 'r in'), key('B', 'both in'), key('N', 'no pair'))
+	];
+}
+function controls() {
+	fill('controls', controlNodes());
+}
+function controlsOff() {
+	fill('waiting', []);
+}
+function fill(show, nodes) {
+	const panel = $('panel');
+	panel.dataset.show = show;
+	panel.replaceChildren(...nodes);
+	panel.classList.remove('enter');
+	void panel.offsetWidth;
+	panel.classList.add('enter');
+}
+
+let current = null; // the open question: { choose(option), tiles }
+
+/** Opens a question beside the board. `then` runs once with the option picked. */
+function ask(question, then) {
+	const options = question.equation ? question.options : shuffled(question.options);
+	const heading = make('h2', { id: 'ask', tabindex: -1 },
+		question.fact ? make('span', { class: 'fact' }, icon('bang'), make('span', {}, rich(question.fact))) : [],
+		make('span', { class: 'stem' }, rich(question.stem)));
+	const choose = (picked) => {
+		if (!current) return;
+		current = null;
+		then(picked);
+	};
+	const tiles = options.map((one, i) => make('button', { type: 'button', class: 'tile' + (question.equation && one.id === 'used-up' ? ' wide' : ''), 'aria-keyshortcuts': i + 1, title: 'Answer', onclick: () => choose(one) }, make('span', {}, rich(one.text)), make('kbd', { 'aria-hidden': 'true' }, String(i + 1))));
+	const group = make('div', { class: question.equation ? 'pieces' : 'options', role: 'group', 'aria-labelledby': 'ask' }, tiles);
+	const equation = question.equation ? equationNode(question.equation) : [];
+	fill('question', [heading, equation, group].flat());
+	current = { tiles, options, choose };
+	focus(heading);
+	keepInView($('panel'));
+}
+function equationNode({ kept, target }, value = null) {
+	return make('p', { class: 'equation' }, `${kept} +`, make('b', { class: value === null ? '' : 'right' }, value === null ? '?' : String(value)), `= ${target}`);
+}
+
+/** The picked answer, the right one if they differ, and only now the reason. */
+function verdict(question, picked) {
+	const right = question.options.find((one) => one.right);
+	const line = (one, state) => make('p', { class: 'tile ' + state }, make('span', {}, rich(one.text)), icon(state === 'right' ? 'check' : 'bang', 16), make('span', { class: 'hidden-text' }, state === 'right' ? 'right answer' : 'your answer, not right'));
+	const lines = picked.right ? [line(right, 'right')] : [line(picked, 'wrong'), line(right, 'right')];
+	return [
+		...(question.equation ? [equationNode(question.equation, right.text)] : []),
+		...(question.equation && picked.right ? [] : [make('div', { class: 'options' }, lines)]),
+		make('div', { class: 'explain' }, question.explain.map((text) => make('p', {}, rich(text))))
+	];
+}
+const spokenVerdict = (question, picked) => `${picked.right ? 'Right.' : `Not that one. The answer is: ${question.options.find((one) => one.right).text}.`} ${question.explain.join(' ')}`;
+
+/** After a follow-up the reason stays beside a live board. The next move, not a button, clears it. */
+function answered(question, picked, next) {
+	fill('explained', [...verdict(question, picked), make('p', { class: 'explain' }, make('strong', {}, next)), ...controlNodes()]);
+	say(`${spokenVerdict(question, picked)} ${next}`);
+	keepInView($('stage'));
+}
+
+/** A finished board with something worth reading, and one button to move on. */
+function explained(title, texts, label = index + 1 < DATA.lesson.length ? 'Next board' : 'See how it went') {
+	const go = make('button', { type: 'button', class: 'go', title: 'Go on', onclick: advance }, label);
+	fill('explained', [make('p', { class: 'fact fine' }, icon('check'), make('span', {}, title)), make('div', { class: 'explain' }, texts.map((text) => make('p', {}, rich(text)))), go]);
+	say(`${title} ${texts.join(' ')}`);
+	refocusOn(go);
+}
+const refocusOn = (node) => focus(node);
+
+function solved() {
+	const sums = step === 1 ? '1 sum' : `${step} sums`;
+	const pairsInOrder = countPairs(board);
+	const title = `Found in ${sums}. Checking every pair in order takes ${pairsInOrder}.`;
+	if (board.why) return askWhy(title);
+	// Nothing to read and nothing went wrong: the next board follows by itself. After a mistake it waits.
+	if (missedHere) return explained(title, []);
+	say(`Pair found: ${board.list[at.l]} plus ${board.list[at.r]} is ${board.target}.`);
+	phase = 'leaving';
+	play([650, advance]);
+}
+/** How many sums it takes to reach the pair by trying (0,1), (0,2), ... in order. */
+function countPairs({ list, target }) {
+	let count = 0;
+	for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+		count++;
+		if (list[i] + list[j] === target) return count;
+	}
+	return count;
+}
+
+function askWhy(title) {
+	const question = whyQuestion(board);
+	ask({ ...question, fact: null }, (picked) => {
+		const entry = record(picked.id, picked.right, 'why');
+		if (picked.right) {
+			fill('explained', [...verdict(question, picked), make('p', { class: 'explain' }, title), make('button', { type: 'button', class: 'go', title: 'Go on', onclick: advance }, index + 1 < DATA.lesson.length ? 'Next board' : 'See how it went')]);
+			say(`${spokenVerdict(question, picked)} ${title}`);
+			return focus($('panel').querySelector('.go'));
+		}
+		const follow = question.followUps[picked.id];
+		ask({ ...follow, fact: `You picked: ${picked.text}.` }, (second) => {
+			entry.followUp = { pickedId: second.id, correct: second.right };
+			fill('explained', [...verdict(follow, second), make('button', { type: 'button', class: 'go', title: 'Go back to the question', onclick: () => askWhy(title) }, `Answer again: why ${board.list[scan(board)[0].move === 'move-r' ? board.list.length - 1 : 0]} was safe to drop`)]);
+			say(spokenVerdict(follow, second));
+			focus($('panel').querySelector('.go'));
+		});
+	});
+}
+
+/** On a short screen, scroll only as far as the panel needs. The board stays in view whenever both fit. */
+function keepInView(node) {
+	const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+	requestAnimationFrame(() => node.scrollIntoView({ block: 'nearest', behavior }));
+}
+
+/* ---- 4e. Moving on, and the end ---- */
+
+function advance() {
+	index = Math.min(index + 1, DATA.lesson.length);
+	if (index < DATA.lesson.length) {
+		open(DATA.lesson[index]);
+		say(`${$('goal').textContent}. ${plain($('rule').textContent)} ${board.kind === 'pointers' ? spoken(at.l, at.r) : `Window: ${[...board.letters].join(' ')}.`}`);
+	} else end();
+	window.scrollTo(0, 0);
+}
+
+function end() {
+	board = null;
+	phase = 'end';
+	progress();
+	const read = readLog(log);
+	const [idea] = read.open;
+	const fixed = read.closed[0];
+	const next = idea
+		? { label: IDEAS[idea].kind === 'window' ? 'Practice it on new letters' : 'Practice it on a new list', run: () => open(DATA.practice[IDEAS[idea].kind][read.practiced(IDEAS[idea].kind) % 2]) }
+		: read.longer
+			? { label: 'Play the lesson again', run: restart }
+			: { label: 'Try a longer list', run: () => open(DATA.longer) };
+	const [eyebrow, title, line] = idea
+		? ['The idea that slipped', IDEAS[idea].name, IDEAS[idea].rule]
+		: fixed
+			? ['Repaired on a new board', IDEAS[fixed].name, IDEAS[fixed].rule]
+			: ['Nothing slipped', 'Every value you dropped was safe to drop', 'You moved an end only when a sum had ruled its value out.'];
+	const also = read.open.slice(1).map((one) => IDEAS[one].name);
+	const row = (name, value) => make('div', {}, make('dt', {}, name), make('dd', {}, value));
+	const go = make('button', { type: 'button', class: 'go', title: 'Start the next step', onclick: next.run }, next.label);
+	$('main').replaceChildren(make('section', { class: 'end', 'aria-labelledby': 'result' },
+		make('p', { class: 'eyebrow' }, eyebrow),
+		make('h2', { id: 'result' }, title),
+		make('p', {}, rich(line)),
+		make('dl', {},
+			row('Right first try', `${read.firstTry} of ${read.total}`),
+			row('Repaired after a question', String(read.total - read.firstTry)),
+			row('New list, on your own', read.aloneMisses ? `${read.aloneMisses} ${read.aloneMisses === 1 ? 'miss' : 'misses'}, then right` : 'right with no help')),
+		...(also.length ? [make('p', { class: 'explain' }, `Also slipped: ${also.join('. ')}.`)] : []),
+		go));
+	say(`${eyebrow}: ${title}. ${line}`);
+	focus(go);
+}
+
+function restart() {
+	log = [];
+	index = 0;
+	open(DATA.lesson[0]);
+	say(`${$('goal').textContent}. ${plain($('rule').textContent)} ${spoken(at.l, at.r)}`);
+	window.scrollTo(0, 0);
+}
+$('restart').addEventListener('click', restart);
+
+/* ---- 4f. Keys ----
+ * Each pointer can only go one way, so the arrow names the pointer: right moves l, left moves r. */
+
+document.addEventListener('pointerdown', () => { byKey = false; if (phase === 'leaving') flush(); }, true);
+document.addEventListener('keydown', (event) => {
+	byKey = true;
+	if (event.ctrlKey || event.metaKey || event.altKey || drag) return;
+	const name = event.key;
+	const take = (run) => { event.preventDefault(); run(); };
+	if (phase === 'leaving') { if (/^(Arrow|Enter| )/.test(name)) take(flush); return; }
+	if (current) {
+		const { tiles, options, choose } = current;
+		const number = Number(name);
+		if (number >= 1 && number <= options.length) return take(() => choose(options[number - 1]));
+		if (name === 'ArrowDown' || name === 'ArrowUp') {
+			const from = tiles.indexOf(document.activeElement);
+			const to = name === 'ArrowDown' ? (from + 1) % tiles.length : (from <= 0 ? tiles.length : from) - 1;
+			return take(() => focus(tiles[to]));
+		}
+		return;
+	}
+	if (phase !== 'move' || !board) return;
+	if (board.kind === 'window') {
+		if (name === 'ArrowRight') return take(() => setLeft(left + 1));
+		if (name === 'ArrowLeft') return take(() => setLeft(left - 1));
+		if (name === 'Home') return take(() => setLeft(0));
+		if (name === 'End') return take(() => setLeft(board.letters.length - 1));
+		if (name === 'Enter' && !event.repeat && (event.target === ui.edge || event.target === document.body)) return take(stopHere);
+		return;
+	}
+	const move = { ArrowRight: 'move-l', ArrowLeft: 'move-r', ...(board.firstTouch ? {} : { b: 'move-both', B: 'move-both', n: 'give-up', N: 'give-up' }) }[name];
+	if (move) take(() => { if (!event.repeat) act(move); });
+});
+
+open(DATA.lesson[0]);
+
+/* For the checks in verify.py and gates.mjs: the log as it stands, and every wrong path with its question. */
+window.lesson = {
+	log: () => log,
+	readLog,
+	paths() {
+		const all = [...DATA.lesson, ...DATA.practice.pointers, ...DATA.practice.window, DATA.longer];
+		const out = [];
+		for (const one of all) {
+			if (one.kind === 'window') {
+				const stop = loopStop(one);
+				for (let k = 0; k < one.letters.length; k++) if (k !== stop) out.push({ board: one, stop, left: k, question: windowQuestion(one, k) });
+				continue;
+			}
+			const steps = scan(one);
+			steps.forEach(({ l, r, sum, move }, i) => {
+				if (move === 'found') return;
+				for (const wrong of ['move-l', 'move-r', 'move-both', 'give-up']) {
+					if (wrong === move || (one.firstTouch && (wrong === 'move-both' || wrong === 'give-up'))) continue;
+					out.push({ board: one, l, r, sum, right: move, move: wrong, question: pointerQuestion(one, l, r, wrong, i + 1) });
+				}
+			});
+			if (one.why) out.push({ board: one, why: true, question: whyQuestion(one), title: countPairs(one), sums: steps.length });
+		}
+		return out;
+	}
+};
+</script>
+</body>
+</html>
