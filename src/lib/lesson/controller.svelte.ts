@@ -13,6 +13,7 @@ import {
 } from '#lib/domain/lesson.ts';
 import { movePointer } from '#lib/domain/drag.ts';
 import type { Rng } from '#lib/domain/shuffle.ts';
+import { plainText } from '#lib/markdown/render.ts';
 import { getRepository, type Flag } from '#lib/storage/index.ts';
 import { account, syncSoon } from '#lib/sync/store.svelte.ts';
 
@@ -126,7 +127,7 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 			const planned = state.plan[state.cursor];
 			if (!planned || state.stage === 'question' || !isChoiceQuestion(planned.question)) return 'The main question';
 			const picked = planned.question.options.find((option) => option.id === state.mainPick);
-			return `The follow-up shown after picking "${picked?.text ?? 'an option'}"`;
+			return `The follow-up shown after picking "${plainText(picked?.text ?? 'an option')}"`;
 		},
 		/** Whether the current screen was flagged before, here or on another device. */
 		get flagged() {

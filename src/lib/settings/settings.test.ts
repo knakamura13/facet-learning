@@ -41,6 +41,12 @@ describe('questionTitle', () => {
 		if (question.heading) expect(title).toBe(question.heading);
 	});
 
+	it('shows a heading that holds code without its backticks', () => {
+		const review = decks.get('arrays-and-strings-review')!;
+		expect(review.questions.find((candidate) => candidate.id === 'empty-input-review')!.heading).toBe('Which call raises `IndexError`?');
+		expect(questionTitle(review, 'empty-input-review')).toBe('Which call raises IndexError?');
+	});
+
 	it('falls back to the question id while the deck has not loaded or no longer has it', () => {
 		expect(questionTitle(undefined, 'gone')).toBe('gone');
 		expect(questionTitle(deck, 'gone')).toBe('gone');

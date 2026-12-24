@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { isChoiceQuestion, type TapCellQuestion } from '../src/lib/content/schema.ts';
+import { isChoiceQuestion, type ChoiceQuestion, type TapCellQuestion } from '../src/lib/content/schema.ts';
 import { cellLabel } from '../src/lib/domain/tap.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { markdownParts } from './helpers.ts';
@@ -115,6 +115,27 @@ test('a wrong answer: rose pick, right answer marked, then its follow-up', async
 	await page.keyboard.press('Enter');
 	await expect(recap).not.toHaveAttribute('open');
 	await expect(primary(page)).toHaveText('Check');
+});
+
+test('a heading that holds code shows it as code, and as plain words in names and the flag sheet', async ({ page }) => {
+	const question = (await reach(page, 'feasible-limits', 'upper-bound')) as ChoiceQuestion;
+	expect(question.heading).toBe('Which `hi` is safe?');
+	const heading = page.getByRole('heading', { level: 1 });
+	await expect(heading).toHaveText('Which hi is safe?');
+	await expect(heading.locator('code')).toHaveText('hi');
+	await expect(page.getByRole('group', { name: 'Which hi is safe?' })).toBeVisible();
+	await page.getByRole('button', { name: 'More options' }).click();
+	await page.getByRole('menuitem', { name: 'Flag this question' }).click();
+	const flag = page.getByRole('dialog', { name: 'Flag this question' });
+	await expect(flag.getByText('Which hi is safe?', { exact: true })).toBeVisible();
+	await flag.getByRole('button', { name: 'Cancel' }).click();
+
+	const wrong = question.options.find((option) => option.id !== question.correct)!;
+	await pick(page, plainText(wrong.text, 1000));
+	await primary(page).click();
+	await primary(page).click();
+	await expect(page.locator('details .question code')).toHaveText('hi');
+	await expect(page.locator('main')).not.toContainText('`');
 });
 
 test('answers are a radio group: arrow keys move the pick', async ({ page, browserName }) => {

@@ -166,3 +166,16 @@ describe('leaving a lesson partway', () => {
 		expect(repository.saves()).toEqual([]);
 	});
 });
+
+it('names a follow-up by the pick that opened it, without the backticks of its code', async () => {
+	vi.stubGlobal('localStorage', memoryStorage());
+	const { createLessonController } = await load();
+	const [question] = deck.questions;
+	const options = [{ id: 'right', text: 'Right', explanation: 'e' }, { id: 'wrong', text: '`nums[-1]`', explanation: 'e' }];
+	const coded = { ...deck, questions: [{ ...question!, options }] } as Deck;
+	const lesson = createLessonController({ create: () => createLesson(coded) }, () => 0);
+	lesson.select('wrong', true);
+	lesson.advance();
+	expect(lesson.flagLabel).toBe('The follow-up shown after picking "nums[-1]"');
+	vi.unstubAllGlobals();
+});

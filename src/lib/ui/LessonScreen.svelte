@@ -16,7 +16,7 @@
 	import type { HintId } from '#lib/domain/hints.ts';
 	import type { LessonTrail } from '#lib/domain/trail.ts';
 	import { createLessonController, type LessonSource } from '#lib/lesson/controller.svelte.ts';
-	import { plainText } from '#lib/markdown/render.ts';
+	import { plainText, renderInline } from '#lib/markdown/render.ts';
 	import { playAnswerSound, vibrateAnswer } from '#lib/preferences/feedback.ts';
 	import { initPreferences, markHintSeen, preferences } from '#lib/preferences/store.svelte.ts';
 	import { shortcuts } from '#lib/settings/shortcuts.svelte.ts';
@@ -339,7 +339,7 @@
 							saved={lesson.saved}
 							onreview={reviewLater ? () => lesson.saveForReview() : undefined}
 							onremove={() => lesson.removeFromReview()}
-							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ?? lesson.flagLabel)}
+							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ? plainText(view.heading) : lesson.flagLabel)}
 							note={lesson.flagNote}
 							onflag={(note) => lesson.flag(note)}
 						/>
@@ -367,7 +367,8 @@
 						</h1>
 					{:else}
 						{#if view.heading}
-							<h1 class="heading" tabindex="-1" {@attach holdHeading}>{view.heading}</h1>
+							<!-- renderInline escapes HTML first, so the output is safe to inject. -->
+							<h1 class="heading" tabindex="-1" {@attach holdHeading}>{@html renderInline(view.heading)}</h1>
 						{:else}
 							<!-- Some decks have no heading: the prompt is the question. Screen readers still get a
 							     heading to land on, and the progress the screen shows only as segments. -->
@@ -424,7 +425,7 @@
 					{:else}
 						<AnswerTiles
 							name="answer-{lesson.stepKey}"
-							label={view.stage === 'followUp' ? (view.followUpPrompt ?? 'Follow-up') : (view.heading ?? 'Answers')}
+							label={plainText((view.stage === 'followUp' ? view.followUpPrompt : view.heading) ?? 'Answers', 1000)}
 							options={view.options}
 							selectedId={lesson.selectedId}
 							checked={Boolean(view.verdict)}
@@ -578,6 +579,17 @@
 		font-weight: var(--text-title-weight);
 		letter-spacing: var(--text-title-tracking);
 		text-wrap: balance;
+	}
+
+	.heading :global(code) {
+		font-family: var(--font-mono);
+		font-size: 0.9375em;
+		white-space: nowrap;
+	}
+
+	.heading :global(code.long) {
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 
 	.label {
