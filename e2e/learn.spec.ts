@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { isChoiceQuestion, type TapCellQuestion } from '../src/lib/content/schema.ts';
 import { cellLabel } from '../src/lib/domain/tap.ts';
 import { plainText } from '../src/lib/markdown/render.ts';

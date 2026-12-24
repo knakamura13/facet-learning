@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { createAccount, signIn } from './account.ts';
 import { URL, answerRight, cellsDeck, deck, onScreen, violations } from './learn-helpers.ts';
 import { markdownParts } from './helpers.ts';

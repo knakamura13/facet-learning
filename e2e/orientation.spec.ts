@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page, type ViewportSize } from '@playwright/test';
+import { expect, test, type Locator, type Page, type ViewportSize } from './fixtures';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import {
 	isCellStep,

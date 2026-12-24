@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './fixtures';
 import { isCellStep, isDragPointersQuestion, isStepTraceQuestion } from '../src/lib/content/schema.ts';
 import { answerRight, cell, deck, decks, onScreen, optionLabel, panel, pick, placePointer, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
 

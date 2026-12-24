@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { URL, seenEveryDeck, violations } from './learn-helpers.ts';
 
 // The lesson's '...' menu and flag sheet on /play/<deck> (#212).

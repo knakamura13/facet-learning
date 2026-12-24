@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { createAccount, signIn } from './account';
 import { deck, pathNode } from './helpers';
 import { history, seed } from './seed';

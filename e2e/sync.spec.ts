@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { createAccount, serverState, signIn } from './account';
 import { allDecks, deck } from './helpers';
 import { URL as learnURL, deck as learnDeck, answerRight, onScreen, playThrough, seenEveryDeck, violations } from './learn-helpers';

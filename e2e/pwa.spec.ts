@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { deck, firstWrongId } from './helpers';
 import { answerRight, current, decks, next, onScreen, optionLabel, pick, playThrough, primary } from './learn-helpers';

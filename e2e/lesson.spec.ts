@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { deck, firstWrongId } from './helpers';
