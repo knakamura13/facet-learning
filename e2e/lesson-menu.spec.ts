@@ -73,6 +73,26 @@ test('Cancel leaves the question unflagged', async ({ page }) => {
 	await expect(menu(page).getByRole('menuitem', { name: 'Flag this question' })).toBeVisible();
 });
 
+test('selecting text in the note and letting go outside the sheet keeps it open, and a click there still closes it', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'a mouse on the centered dialog');
+	await more(page).click();
+	await menu(page).getByRole('menuitem', { name: 'Flag this question' }).click();
+	const note = sheet(page).getByRole('textbox', { name: /What looks wrong/ });
+	await note.fill('Both options look right.');
+	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	const field = (await note.boundingBox())!;
+	const dialog = (await sheet(page).boundingBox())!;
+	await page.mouse.move(field.x + 120, field.y + 20);
+	await page.mouse.down();
+	await page.mouse.move(dialog.x - 40, field.y + 20, { steps: 5 });
+	await page.mouse.up();
+	// Not its visibility: a sheet on its way out still shows for a moment.
+	await expect(sheet(page)).toHaveAttribute('open');
+	await expect(note).toHaveValue('Both options look right.');
+	await page.mouse.click(dialog.x - 40, field.y + 20);
+	await expect(sheet(page)).toBeHidden();
+});
+
 test('typing in the note does not pick answers', async ({ page }) => {
 	await more(page).click();
 	await menu(page).getByRole('menuitem', { name: 'Flag this question' }).click();

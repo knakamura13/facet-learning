@@ -27,6 +27,17 @@ test('a deck never answered in opens the first worked example, and opens it agai
 	await expect(sheet(page)).toBeVisible();
 });
 
+test('a worked example taller than the screen opens at its title, not at its last line', async ({ page }) => {
+	await page.setViewportSize({ width: 844, height: 390 });
+	await page.goto('/play/arrays-and-strings');
+	await expect(sheet(page)).toBeVisible();
+	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	expect(await sheet(page).evaluate((dialog) => dialog.scrollHeight > dialog.clientHeight)).toBe(true);
+	await expect(sheet(page).getByRole('heading', { name: 'Worked example' })).toBeInViewport({ ratio: 1 });
+	// The keyboard still starts on the sheet's own control.
+	await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+});
+
 test('once an answer is saved it stays closed: on the next question and on the next visit', async ({ page }) => {
 	await page.goto(URL);
 	await sheet(page).getByRole('button', { name: 'Close' }).click();

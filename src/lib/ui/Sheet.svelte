@@ -25,7 +25,12 @@
 	const titleId = $props.id();
 
 	$effect(() => {
-		if (open && !dialog.open) dialog.showModal();
+		if (open && !dialog.open) {
+			dialog.showModal();
+			// showModal focuses the first control and scrolls down to it, in WebKit only at the next frame.
+			// A sheet opens at its title.
+			requestAnimationFrame(() => (dialog.scrollTop = 0));
+		}
 		else if (!open && dialog.open) dialog.close();
 	});
 
@@ -34,14 +39,23 @@
 		onclose?.();
 	}
 
-	// A click on the dialog element itself, outside the panel, is a click on the scrim.
+	// A click on the dialog element itself, outside the panel, is a click on the scrim, but only when
+	// the press began there too: selecting text and letting go outside the panel clicks the dialog as well.
+	let pressedScrim = false;
 	function clickScrim(event: MouseEvent) {
-		if (event.target === dialog) dialog.close();
+		if (pressedScrim && event.target === dialog) dialog.close();
 	}
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class="sheet" aria-labelledby={titleId} onclose={closed} onclick={clickScrim}>
+<dialog
+	bind:this={dialog}
+	class="sheet"
+	aria-labelledby={titleId}
+	onclose={closed}
+	onpointerdown={(event) => (pressedScrim = event.target === dialog)}
+	onclick={clickScrim}
+>
 	<div class="panel">
 		<span class="grabber" aria-hidden="true"></span>
 		<h2 class="title" id={titleId}>{title}</h2>
