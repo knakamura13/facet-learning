@@ -224,7 +224,11 @@ Mixing similar kinds of problem helped in a review of 59 studies, g = 0.42 overa
 
 **Facet topics.** All board questions. Where a path starts with a guided board (P4), that board replaces the worked example. Elsewhere the worked example stays.
 
-**A wrong answer.** A mistake after the first step opens the normal follow-up. The second step gives the answer away, so the attempt must not count as right first try in the review schedule. The attempt log has no way to say so today, so a prototype has to propose a field for it.
+**A wrong answer.** A mistake after the first step opens the normal follow-up. The second step gives the move away, so it counts as a miss (Kyle's decision, 23 December 2026).
+
+- The attempt is logged with `correct: false`. The schedule needs no new field, because `gradeOf` in `src/lib/domain/srs.ts:43` already grades a miss without a follow-up as *again*, due tomorrow.
+- A miss always gets a question in Facet, so ask one after the learner makes the named move: "Why is this move safe?" (**Proposal**). A right answer then grades as *hard*, the same as a wrong move with a right follow-up. Without that question, asking for help would cost more than guessing.
+- A new field is needed only if the end screen or the map must tell a hint apart from a wrong move.
 
 - **Phone:** one button, 44 px or larger, outside the board.
 - **Keyboard:** the hint is a button in the tab order, and each hint is announced. Do not bind `H`, because screen readers use it to jump between headings.
@@ -573,7 +577,7 @@ In these tables, `l+` means that `l` moves in and `r-` means that `r` moves in. 
 ### What one board logs
 
 - One board is one question and writes one attempt. The prototype keeps its log in memory.
-- The attempt is right only if every move was right first time, and no hint named the move.
+- The attempt is right only if every move was right first time, and no hint named the move. A hint that names the move counts as a miss (P7).
 - The first wrong move is the one that is logged. Every wrong move still opens a question.
 - After a miss, the same board returns. A second miss on that board goes back one level, on a spare list. In a prototype without levels, it opens a guided board.
 - A wrong move can land on the pair. On the guided and map boards, moving both pointers in at the second sum does that. Do not mark a match. After the question, say that the skipped value was never ruled out, then return the board.
@@ -590,7 +594,7 @@ A prototype that fails a gate is not ranked until the gate is fixed.
 | G4. One thumb on a phone | Finish at 390x844. Every target is at least 44x44 px. Every drag has a tap alternative. Feedback never covers the board |
 | G5. Landscape | Turn to 844x390 in the middle of a question. The answer in progress stays, and the board and its controls are both visible |
 | G6. Reduced motion and screen reader | With `prefers-reduced-motion`, no meaning is lost. Each move is announced as text |
-| G7. One source of truth | Schedule and mastery are never stored. Both can be derived from the attempt log. A prototype that needs a new field in the log names it, for example "a hint named the move" |
+| G7. One source of truth | Schedule and mastery are never stored. Both can be derived from the attempt log. A prototype that needs a new field in the log names it and says why |
 
 ### Scores: 0 to 4, times the weight
 
