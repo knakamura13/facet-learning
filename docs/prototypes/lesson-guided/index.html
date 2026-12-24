@@ -94,7 +94,7 @@ header { display: flex; align-items: center; gap: 12px; height: 48px; }
   color: var(--muted); font-size: 14px; font-weight: 500;
   transition: background-color var(--state) var(--ease), color var(--state) var(--ease);
 }
-header .quiet { margin-right: -12px; }
+#restart { margin-right: -12px; }
 h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
 #sub { min-height: 20px; color: var(--muted); font-size: 14px; line-height: 20px; text-wrap: pretty; }
 
@@ -111,10 +111,9 @@ h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01e
 .strip .cell:first-of-type { margin-left: 0; border-radius: 8px 0 0 8px; }
 .strip .cell:last-of-type { border-radius: 0 8px 8px 0; }
 .strip .cell.on { z-index: 1; border-color: var(--accent-line); background: var(--accent-tint); color: var(--accent); }
-.strip .cell.out { color: #77787B; background: repeating-linear-gradient(135deg, var(--inset) 0 5px, #101113 5px 7px); }
+.strip .cell.out { color: #8B8C8F; background: repeating-linear-gradient(135deg, var(--inset) 0 5px, #101113 5px 7px); }
 .strip .cell.lost { z-index: 1; border: 1px dashed var(--rose); color: var(--frost); }
 .strip .cell.pair { z-index: 2; border-color: var(--accent); background: var(--accent-tint); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.strip .cell.look { z-index: 2; box-shadow: 0 0 0 2px var(--text); }
 .rail { position: absolute; left: 0; right: 0; bottom: 6px; height: 26px; pointer-events: none; transform: translateX(calc((var(--at) + .5) / var(--n) * 100%)); transition: transform var(--slide) var(--ease); }
 .tab {
   position: absolute; left: 0; top: 0; width: 36px; height: 26px; display: grid; place-items: center;
@@ -148,6 +147,7 @@ h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01e
 #slot ol { list-style: none; }
 #slot li { display: grid; grid-template-columns: 11.5ch 1fr; gap: 8px; }
 #slot li code { padding: 0 4px; }
+#slot p.look { border-radius: 4px; box-shadow: 0 0 0 4px var(--page), 0 0 0 6px var(--text); }
 #slot li > code { padding: 0; background: none; color: var(--frost); }
 
 /* ---------- controls ---------- */
@@ -175,7 +175,8 @@ h1 { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -.01e
 kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--muted); font: 12px/18px var(--mono); text-align: center; }
 
 #hint-row { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 20px; }
-#hint { flex: none; min-width: 72px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease); }
+#hint { flex: none; min-width: 72px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-weight: 600; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease); }
+#hint small { display: block; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 400; }
 #hint:disabled { color: var(--muted); cursor: default; }
 
 /* ---------- the question a wrong move opens ---------- */
@@ -193,7 +194,7 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
 /* ---------- Python ---------- */
 .python { overflow: clip; padding: 4px 0; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); color: var(--frost); font: 14px/20px var(--mono); font-variant-ligatures: none; }
 .python .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0 12px 0 6px; border-left: 2px solid transparent; font: inherit; text-align: start; white-space: pre; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease); }
-.python .no { flex: none; width: 2ch; text-align: right; color: #8B8C8F; }
+.python .no { flex: none; width: 2ch; text-align: right; color: var(--muted); }
 .python .block { min-height: 44px; color: var(--text); }
 .python .block .chip { display: inline-block; margin-left: -11px; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--hover); transition: inherit; }
 .python .block kbd { margin-left: auto; }
@@ -229,17 +230,20 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
   .python button.block:hover { background: var(--card); }
   .python button.block:hover .chip { background: var(--line); border-color: var(--muted); }
 }
+/* The switch for number keys shows beside a mouse, and anywhere else once a number key is used. */
 #keys { display: none; }
+body.used-keys #keys { display: block; }
+body.used-keys:not(.no-keys) kbd { display: inline-block; }
 @media (hover: hover) and (pointer: fine) {
   body:not(.no-keys) kbd { display: inline-block; }
-  #keys { display: block; margin-right: -12px; }
+  #keys { display: block; }
 }
 .quiet:active, .move:active, #hint:active:not(:disabled), .secondary:active { background: var(--line-strong); }
 .option:active:not(:disabled) { background: var(--line); }
 .primary:active { background: var(--muted); }
 .python button.block:active .chip { background: var(--line-strong); }
 
-@media (min-width: 700px) {
+@media (min-width: 700px), (min-width: 560px) and (max-height: 480px) {
   #lesson { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 0 32px; max-width: 1040px; }
   #read { top: 0; background: none; margin: 0; padding: 0 0 8px; }
   #act { margin-top: 0; padding-top: 8px; }
@@ -251,8 +255,8 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
   #sub { margin-top: 4px; }
   #act { padding-top: 56px; }
 }
-/* A phone on its side: 390 px high, so each side has to fit without scrolling. */
-@media (min-width: 700px) and (max-height: 480px) {
+/* A phone on its side: about 390 px high, so each side has to fit without scrolling. */
+@media (min-width: 560px) and (max-height: 480px) {
   #lesson { gap: 0 24px; }
   header { height: 44px; }
   h1 { font-size: 18px; line-height: 24px; }
@@ -263,7 +267,7 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
   .python { line-height: 18px; font-size: 13px; padding: 2px 0; }
   .python.compact .far { display: none; }
   .asking .answered .stopped { display: none; }
-  .option { min-height: 44px; margin-top: 6px; padding: 6px 14px; }
+  .option { min-height: 44px; margin-top: 8px; padding: 6px 14px; }
   .mini { margin-top: 6px; }
   #end .body { padding: 8px 0; }
   .why { margin-top: 8px; font-size: 14px; line-height: 20px; }
@@ -275,6 +279,19 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
   #end .next { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
   #end .next > * { min-height: 48px; margin-top: 0; }
   #end .next > :only-child { grid-column: 1 / -1; }
+}
+/* Too short to hold the board and an answer at once, as at 400% zoom: nothing sticks. */
+@media (max-width: 559px) and (max-height: 500px) { #read { position: static; } }
+@media (forced-colors: active) {
+  .strip .cell.on { outline: 2px solid CanvasText; outline-offset: -4px; }
+  .strip .cell.pair { outline: 4px double CanvasText; outline-offset: -6px; }
+  .strip .cell.out { color: GrayText; text-decoration: line-through; }
+  .tile.look, #slot p.look, .python .look { outline: 3px solid Highlight; outline-offset: -3px; }
+  .move.ringed, .option.ringed, .python .ringed .chip { outline: 3px solid Highlight; outline-offset: 2px; }
+  .python .now, .python .ran, .python .picked { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .tab::before { background: CanvasText; forced-color-adjust: none; }
+  #segments i { border: 1px solid CanvasText; }
+  #segments i.done, #segments i.now { background: Highlight; forced-color-adjust: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -298,7 +315,7 @@ kbd { display: none; flex: none; min-width: 20px; padding: 0 5px; border: 1px so
   </section>
   <section id="act" aria-label="Your answer">
     <div id="panel"></div>
-    <div id="hint-row"><button id="hint" type="button"><span></span></button><p id="hint-text"></p></div>
+    <div id="hint-row"><button id="hint" type="button"></button><p id="hint-text"></p></div>
   </section>
 </main>
 <main id="end" hidden></main>
@@ -313,7 +330,8 @@ const TURN = { list: [7, 9, 11, 15, 16, 21], target: 24 };
 
 /* help: 'full' shows each verdict and why the app moved. 'some' keeps the learner's own record and offers
    hints. 'none' shows only the board, the sum and the target. The layout is the same in all three.
-   stepBack: the board that a second miss opens, one level down. */
+   stepBack: the board that a second miss opens once, one level down.
+   A board the app has started never shows the move it asks for: the app's own moves all go the other way. */
 const NEXT_MOVE = 'What is the next move?';
 const LESSON = [
   { id: 'guided', name: 'Together', view: 'moves', help: 'full', list: [2, 5, 8, 12, 15], target: 13, start: [0, 2],
@@ -327,7 +345,7 @@ const LESSON = [
 ];
 const PRACTICE = { name: 'Practice', help: 'some', list: [6, 8, 11, 24, 26, 35], target: 37, next: 'See how it went' };
 const EXTRA = [
-  { id: 'back-to-guided', name: 'Together', view: 'moves', help: 'full', list: [6, 11, 16, 25, 27, 28], target: 36, start: [1, 4],
+  { id: 'back-to-guided', name: 'Together', view: 'moves', help: 'full', list: [3, 6, 13, 18, 25, 29], target: 38, start: [2, 5],
     sub: 'One step back. The app made the first two moves here.', next: 'Back to your board' },
   { id: 'back-to-hints', name: 'With hints', view: 'moves', help: 'some', list: [14, 15, 17, 20, 22, 23], target: 35,
     sub: 'One step back. Hints and your record are here again.', next: 'Back to the board with no help' },
@@ -365,11 +383,11 @@ const CODE = [
 
 /* The idea behind each wrong answer. The end screen names it. */
 const IDEAS = {
-  direction: { name: 'Which way each pointer moves the sum', rule: 'In a sorted list, `l` moving right can only raise the sum, and `r` moving left can only lower it.', practice: 'practice-moves' },
+  direction: { name: 'Which way each pointer moves the sum', rule: 'In a sorted list, `l` moving right can only keep or raise the sum. `r` moving left can only keep or lower it.', practice: 'practice-moves' },
   both: { name: 'One miss rules out one value, not two', rule: 'A sum that is too large rules out the value at `r`. A sum that is too small rules out the value at `l`. The other value stays.', practice: 'practice-moves' },
-  stop: { name: 'One miss does not end the search', rule: 'Each miss rules out one value. The scan goes on until `l` meets `r`.', practice: 'practice-moves' },
+  stop: { name: 'One miss does not end the search', rule: 'Each miss rules out one value. The scan goes on until it finds the pair or `l` meets `r`.', practice: 'practice-moves' },
   branch: { name: 'Which test lets a line run', rule: 'Read each test from the top, with this pass’s values in it.', practice: 'practice-code' },
-  safe: { name: 'Why a dropped value is never needed again', rule: 'It already missed with the best partner it could have, so every other partner misses too.', practice: 'practice-why' }
+  safe: { name: 'Why a dropped value is never needed again', rule: 'A dropped value already missed with the best partner it could have, so every other partner misses too.', practice: 'practice-why' }
 };
 
 /* Two short lists for each direction, so a second slip on one idea gets a new question.
@@ -378,7 +396,7 @@ const SHORT = {
   large: [{ list: [1, 4, 9, 11], target: 10, pair: [0, 2] }, { list: [2, 5, 8, 14], target: 10, pair: [0, 2] }],
   small: [{ list: [1, 4, 9, 11], target: 15, pair: [1, 3] }, { list: [2, 5, 8, 14], target: 19, pair: [1, 3] }]
 };
-/* Lists where a pair without either end value is still open after the first sum. */
+/* Lists where another pair is still open after the first sum. */
 const SHORT_STOP = {
   large: [{ list: [1, 4, 6, 7, 11], target: 10, pair: [1, 2] }, { list: [2, 5, 8, 14], target: 13, pair: [1, 2] }],
   small: [{ list: [1, 4, 6, 7, 11], target: 15, pair: [1, 4] }, { list: [2, 5, 8, 14], target: 19, pair: [1, 3] }]
@@ -437,10 +455,10 @@ function moveFollowUp({ list, target, l, r, move, nth, sums }) {
       idea: 'stop',
       stopped: `You ended the scan after ${sums} ${sums === 1 ? 'sum' : 'sums'}.`,
       mini: short, showEnds: true,
-      prompt: `On this shorter list, \`${lo} + ${hi}\` is ${first}, ${large ? 'above' : 'below'} the target ${short.target}. Which pairs does that rule out?`,
+      prompt: `On this other list, \`${lo} + ${hi}\` is ${first}, ${large ? 'above' : 'below'} the target ${short.target}. Which pairs does that rule out?`,
       options: [`Only the pairs that use ${gone}`, 'Every pair in the list', `Only the pairs that use ${kept}`],
       explanation: `${gone} misses even with ${kept}, its ${large ? 'smallest' : 'largest'} partner, so no pair can use ${gone}. The other pairs, such as \`${missed}\`, are still open.`,
-      cost: `On your board, ${r - l} of the ${r - l + 1} values between \`l\` and \`r\` are still open too.`
+      cost: `On your board, ${r - l} of the ${r - l + 1} values from \`l\` to \`r\` are still open too.`
     };
   }
 
@@ -515,7 +533,7 @@ function codeFollowUp({ list, target, l, r, pick }) {
     explanation: `\`${total} < ${target}\` is True. An \`else\` runs only when the test above it is False.`
   };
   if (pick === 'move-r') return {
-    idea: 'branch', show: [5, 6, 7, 9, 10], stopped: `Line 10 ran, so \`r\` is now ${r - 1}.`,
+    idea: 'branch', show: [3, 4, 5, 7, 9, 10], stopped: `Line 10 ran, so \`r\` is now ${r - 1}.`,
     prompt: 'Line 4 has set `total`. Which test does Python read next?',
     options: ['Line 5, `total == target`', 'Line 7, `total < target`', 'Line 3, `l < r`'],
     explanation: 'Python reads down the page. It gets to line 7 and its `else` only when line 5 is False.'
@@ -525,6 +543,12 @@ function codeFollowUp({ list, target, l, r, pick }) {
     prompt: 'When does a pass reach line 6?',
     options: ['Only when `total` equals `target`', 'At the end of every pass', 'Once `l` and `r` have both moved'],
     explanation: `Line 5 decides. On this pass it tests \`${total} == ${target}\`, which is False, so the function is not done.`
+  };
+  if (total === target) return {
+    idea: 'branch', show: [3, 4, 5, 11], stopped: 'Line 11 ran. The function ended and returned `None`.',
+    prompt: 'Line 11 comes after the loop. When does Python get there?',
+    options: ['Once `l < r` is False', 'Once `total` equals `target`', 'Once every pair has been added up'],
+    explanation: `On this pass \`${l} < ${r}\` is True, so the loop has not ended. Check what line 5 tests.`
   };
   return {
     idea: 'stop', show: [3, 11], stopped: 'Line 11 ran. The function ended and returned `None`.',
@@ -551,12 +575,14 @@ function hintedBlockQuestion({ list, target, l, r }) {
   const total = list[l] + list[r];
   const block = rightBlock(total, target);
   const line = CODE.findIndex((row) => row.id === block) + 1;
-  const [options, explanation] = {
-    'move-r': [['Lines 5 and 7 both tested False', 'Line 7 tested True', 'Line 10 runs on every pass'], `\`${total} == ${target}\` and \`${total} < ${target}\` are both False, so Python got to the \`else\`.`],
-    'move-l': [['Line 5 tested False, then line 7 tested True', 'Line 5 tested True', 'Line 8 runs on every pass'], `\`${total} == ${target}\` is False and \`${total} < ${target}\` is True.`],
-    'return-pair': [['Line 5 tested True', 'Lines 5 and 7 both tested False', '`l` and `r` had met'], `\`${total} == ${target}\` is True, so the function returned before it read line 7.`]
+  const [right, explanation] = {
+    'move-r': ['false-false', `\`${total} == ${target}\` and \`${total} < ${target}\` are both False, so Python got to the \`else\`.`],
+    'move-l': ['false-true', `\`${total} == ${target}\` is False and \`${total} < ${target}\` is True.`],
+    'return-pair': ['true', `\`${total} == ${target}\` is True, so the function returned before it read line 7.`]
   }[block];
-  return { idea: 'branch', ids: ['tests', 'other-test', 'other-reason'], show: [5, 6, 7, 8, 9, 10], stopped: `The hint named that block. Line ${line} ran.`, prompt: `Why did this pass run line ${line}?`, options, explanation };
+  const results = { 'false-false': 'Line 5 False, line 7 False', 'false-true': 'Line 5 False, line 7 True', true: 'Line 5 True, line 7 not read' };
+  const ids = [right, ...Object.keys(results).filter((id) => id !== right)];
+  return { idea: 'branch', ids, show: [5, 6, 7, 8, 9, 10], stopped: `The hint named that block. Line ${line} ran.`, prompt: `How did the two tests come out, so that line ${line} ran?`, options: ids.map((id) => results[id]), explanation };
 }
 
 /** The "why is it safe" question for the value the first sum dropped. */
@@ -611,8 +637,9 @@ function firstSlip(attempt) {
   const pick = picks[i];
   const idea = board.view === 'why' ? 'safe'
     : pick === 'move-both' ? 'both'
-    : pick === 'give-up' || pick === 'return-none' ? 'stop'
-    : board.view === 'code' ? 'branch' : 'direction';
+    : pick === 'give-up' || (pick === 'return-none' && steps[i].right !== 'return-pair') ? 'stop'
+    : board.view === 'code' ? 'branch'
+    : pick === 'hint' ? 'safe' : 'direction';
   return { board, step: steps[i], pick, idea };
 }
 /* Everything on the end screen is derived from the attempts. Nothing else is kept. */
@@ -659,9 +686,11 @@ const shuffled = (items) => {
 /** Finished boards, oldest first. The only thing the end screen reads. */
 const log = [];
 /* The board in play: its first pick at each step, the follow-up for its first miss, and its misses so far. */
-let stage, l, r, record, picks, followUp, misses, hintLevel, asking;
+let stage, l, r, record, picks, followUp, misses, hintLevel, asking, canStepBack;
 /* The boards still to come, and the board waiting while the learner takes one step back. */
 let queue, waiting;
+/** The idea a practice board was opened for. */
+let practised = null;
 /** How often each idea has slipped, so that a repeat gets a different question. */
 let slipped = {};
 let swappedAt = 0;
@@ -672,14 +701,18 @@ const tooSoon = () => performance.now() - swappedAt < 250;
 const sum = () => stage.list[l] + stage.list[r];
 /** The step in play. Every step before it already has its first pick. */
 const stepIndex = () => (stage.view === 'why' ? 0 : stepsOf(stage).findIndex((step) => step.l === l && step.r === r));
-/** Keeps the first pick at each step. Later tries at the same step change nothing. */
-function pick(id) { picks[stepIndex()] ??= id; }
+/** Keeps the first pick at each step. Only a wrong move replaces a hint, because it shows what the learner believes. */
+function pick(id) {
+  const i = stepIndex();
+  if (picks[i] === undefined || (picks[i] === 'hint' && id !== stepsOf(stage)[i].right)) picks[i] = id;
+}
 /** The move was named by a hint, and no other pick came first. */
 const named = () => picks[stepIndex()] === 'hint' && hintLevel === 2;
 
 function restart(boards = LESSON) {
   log.length = 0;
   slipped = {};
+  practised = null;
   start(boards);
 }
 function start(boards) {
@@ -699,6 +732,7 @@ function leaveBoard() {
     ({ stage, l, r, record, picks, followUp } = waiting);
     waiting = null;
     misses = 0;
+    canStepBack = false;
     showBoard();
     return resumeBoard();
   }
@@ -711,10 +745,11 @@ function openBoard(next, focus = true) {
   picks = [];
   followUp = null;
   misses = 0;
+  canStepBack = Boolean(stage.stepBack);
   showBoard();
-  if (stage.view === 'why') openWhy(); else resumeBoard(false);
+  if (stage.view === 'why') openWhy(); else resumeBoard('');
   window.scrollTo(0, 0);
-  if (focus) greet();
+  focus ? greet() : document.activeElement.blur();
 }
 function showBoard() {
   $('end').hidden = true;
@@ -726,22 +761,21 @@ function showBoard() {
   write($('goal'), stage.view === 'code' ? `Find ${stage.target} ${stage.id === 'python' ? 'again, now in Python' : 'in Python'}` : `Find two values that add up to ${stage.target}`);
 }
 /** Puts the board and its choices back at the current step: at the start, or after a question. */
-function resumeBoard(back = true) {
+function resumeBoard(news) {
   asking = false;
   document.body.classList.remove('asking');
   drawState();
   stage.view === 'code' ? buildCode() : buildMoves();
   setHint(0);
-  // No level lies below this board, so a second miss brings the first hint back by itself.
+  // With no step back left, a second miss brings the first hint back by itself.
   if (misses > 1 && stage.help !== 'none') setHint(1);
   swapped();
-  if (!back) return;
-  say(`Back to ${stage.list[l]} + ${stage.list[r]}, which is ${sum()}. The target is ${stage.target}.${hintLevel ? ' ' + $('hint-text').textContent : ''}`);
+  say(`${news ?? `Back to ${stage.list[l]} + ${stage.list[r]}, which is ${sum()}. The target is ${stage.target}.`}${hintLevel ? ' ' + $('hint-text').textContent : ''}`);
   $('choices').focus({ preventScroll: true });
 }
-/** What the button after a question does. A second miss on a board opens the board one level down. */
+/** What the button after a question does. The second miss on a board opens the board one level down. */
 function wayBack(label, back) {
-  if (misses < 2 || !stage.stepBack || waiting) return { back, backLabel: label };
+  if (misses < 2 || !canStepBack) return { back, backLabel: label };
   return {
     backLabel: 'Try one with more help first',
     back() { waiting = { stage, l, r, record, picks, followUp }; openBoard(BOARDS[stage.stepBack]); }
@@ -848,10 +882,11 @@ function drawState() {
 }
 
 /* ---------- choices: a tap or a number key always answers ---------- */
-function pressable(node, key, action, guard = true) {
+function pressable(node, key, action, tip) {
   node.type = 'button';
+  if (tip) node.title = tip;
   if (key) node.dataset.key = key;
-  node.addEventListener('click', () => { if (!(guard && tooSoon())) action(node); });
+  node.addEventListener('click', () => { if (!tooSoon()) action(node); });
   return node;
 }
 const keycap = (key) => { const k = el('kbd', '', key); k.setAttribute('aria-hidden', 'true'); return k; };
@@ -892,7 +927,7 @@ function playMove(move) {
     drawBoard({ shown, from: [l, r] });
     drawTiles({ shown, withheld: move !== 'give-up', mark: false });
     move === 'give-up' ? $('slot').replaceChildren() : write($('slot'), lastSum);
-    return openQuestion(question, { reveal: () => drawTiles({ shown, mark: false }), ...wayBack('Take that move again', resumeBoard) });
+    return openQuestion(question, { reveal: () => drawTiles({ shown, mark: false }), ...wayBack('Take that move again', () => resumeBoard()) });
   }
   const question = named() && hintedMoveQuestion({ ...stage, l, r });
   pick(move);
@@ -905,7 +940,7 @@ function playMove(move) {
     drawState();
     const news = `${p} moved to ${stage.list[p === 'l' ? l : r]}. ${out} is out. ${stage.list[l]} + ${stage.list[r]} is ${sum()}.`;
     if (sum() === stage.target) return finishMoves(news);
-    if (question) return resumeBoard();
+    if (question) return resumeBoard(`${news} The target is ${stage.target}.`);
     setHint(0);
     say(`${news} The target is ${stage.target}.`);
   };
@@ -921,17 +956,17 @@ function finishMoves(news) {
   document.body.classList.remove('asking');
   drawBoard({ pair: true });
   const sums = scan(stage.list, stage.target).steps.length;
-  done(`\`${stage.list[l]} + ${stage.list[r]}\` is ${stage.target}. That took ${sums} sums. Adding up every pair from the left takes ${pairsFromLeft(stage.list, stage.target)}.`, news);
+  done(`\`${stage.list[l]} + ${stage.list[r]}\` is ${stage.target}. That took ${sums} sums. Trying pairs from the left takes ${pairsFromLeft(stage.list, stage.target)} to find it.`, news);
 }
 function done(text, news = '') {
   asking = true;
   const box = el('div');
   const line = el('p', 'why', text);
   line.id = 'done-text';
-  const button = pressable(el('button', 'primary', stage.next), null, leaveBoard);
+  const button = pressable(el('button', 'primary', stage.next), null, leaveBoard, 'Open the next screen');
   button.setAttribute('aria-describedby', 'done-text');
   box.append(line, button);
-  if (stage.view === 'code') { drawCode({ compact: true, ran: 'return-pair' }); $('panel').append(box); }
+  if (stage.view === 'code') { drawCode({ compact: true, ran: 'return-pair' }); $('panel').replaceChildren($('panel').querySelector('.python'), box); }
   else $('panel').replaceChildren(box);
   $('hint-row').hidden = true;
   swapped();
@@ -957,8 +992,8 @@ function drawCode({ compact = false, ran = null, picked = null, show = null } = 
     const button = line.id && !compact;
     const row = el(button ? 'button' : 'div', 'row' + (line.id ? ' block' : ''));
     const indent = line.text.match(/^ */)[0];
-    const number = el('span', 'no', i + 1);
-    number.setAttribute('aria-hidden', 'true');
+    const number = el('span', 'no');
+    number.append(el('span', 'vh', 'Line '), String(i + 1));
     row.append(number);
     if (line.id) {
       const text = el('span', '');
@@ -997,7 +1032,7 @@ function playBlock(block) {
     $('slot').replaceChildren();
     write($('sub'), `\`total\` is ${total} on this pass.`);
     drawCode({ compact: true, picked: block, show: question.show });
-    return openQuestion(question, wayBack('Take that pass again', resumeBoard));
+    return openQuestion(question, wayBack('Take that pass again', () => resumeBoard()));
   }
   const question = named() && hintedBlockQuestion({ ...stage, l, r });
   pick(block);
@@ -1015,10 +1050,10 @@ function playBlock(block) {
       write($('sub'), `\`${total} == ${target}\` is True, so line 6 ran.`);
       return done(`The function returned \`[${l}, ${r}]\`: the two positions, not the values ${stage.list[l]} and ${stage.list[r]}.`, 'Line 6 ran.');
     }
-    if (question) resumeBoard();
-    else { drawState(); drawCode({ ran: block }); setHint(0); }
+    const news = `${reason} ${less ? `l is ${l}` : `r is ${r}`}. Next pass: total is ${stage.list[l]} + ${stage.list[r]}, which is ${sum()}. The target is ${target}.`;
+    if (question) resumeBoard(news);
+    else { drawState(); drawCode({ ran: block }); setHint(0); say(news); }
     write($('slot'), `Last pass: ${reason}`);
-    say(`${reason} ${less ? `l is ${l}` : `r is ${r}`}. Next pass: total is ${stage.list[l]} + ${stage.list[r]}, which is ${sum()}. The target is ${target}.`);
   };
   if (!question) return go();
   misses++;
@@ -1053,7 +1088,7 @@ function openQuestion(question, { reveal = () => {}, back, backLabel }) {
       // An attempt holds one follow-up: the one for the board's first miss.
       followUp ??= { pickedId: option.id, correct: option.right };
       settle(option);
-    });
+    }, 'Choose this answer');
     button.append(keycap(i + 1), el('span', '', option.text));
     option.node = button;
     box.append(button);
@@ -1075,7 +1110,7 @@ function openQuestion(question, { reveal = () => {}, back, backLabel }) {
     why.id = 'ask-why';
     box.append(why);
     if (question.cost) { const cost = el('p', 'why', question.cost); cost.id = 'ask-cost'; box.append(cost); }
-    const button = pressable(el('button', 'primary', backLabel), null, back);
+    const button = pressable(el('button', 'primary', backLabel), null, back, 'Go on with the board');
     button.setAttribute('aria-describedby', 'ask-why ask-cost');
     box.append(button);
     swapped();
@@ -1096,7 +1131,7 @@ function drawMini({ list, target }) {
   const mini = el('div', 'mini');
   const cells = el('div', 'cells');
   cells.setAttribute('role', 'img');
-  cells.setAttribute('aria-label', `Shorter list: ${list.join(', ')}. l is on ${list[0]}, r is on ${list.at(-1)}.`);
+  cells.setAttribute('aria-label', `Another list: ${list.join(', ')}. l is on ${list[0]}, r is on ${list.at(-1)}.`);
   list.forEach((value, i) => {
     const cell = el('span');
     cell.append(el('i', '', value), i === 0 ? 'l' : i === list.length - 1 ? 'r' : '');
@@ -1132,14 +1167,14 @@ function openWhy() {
         misses++;
         return openQuestion(q.followUps[option.id], { back: () => { openWhy(); say('Back to the question about the skipped pairs.'); $('choices').focus({ preventScroll: true }); }, backLabel: 'Answer that question again' });
       }
-      if (hinted) return openQuestion({ ...q.followUps.later, stopped: 'The hint named that answer. One more question about it.' }, { back: settled, backLabel: 'Go on' });
-      settled();
-    });
-    function settled() {
+      if (hinted) return openQuestion({ ...q.followUps.later, stopped: 'The hint named that answer. One more question about it.' }, { back: () => settled(''), backLabel: 'Go on' });
+      settled('Right.');
+    }, 'Choose this answer');
+    function settled(verdict) {
       document.body.classList.remove('asking');
       const sums = q.skipped.map((x) => `\`${x}\` is ${x.split(' + ').reduce((a, b) => a + Number(b), 0)}`);
       write(skipped, `Skipped: ${sums.join(', ')}.`);
-      done(q.explanation, 'Right.');
+      done(q.explanation, verdict);
     }
     button.dataset.id = option.id;
     button.append(keycap(i + 1), el('span', '', option.text));
@@ -1158,8 +1193,8 @@ function setHint(level) {
   $('hint-row').hidden = false;
   $('hint').hidden = none;
   $('hint').disabled = level === 2;
-  $('hint').title = ['Show where to look', 'Name the move. This counts as a miss', 'The hint has named the move'][level];
-  write($('hint').querySelector('span'), ['Hint', 'Name it', 'Named'][level]);
+  $('hint').title = ['Show where to look', 'Name the answer. The board then counts as a miss', 'The hint has named the answer'][level];
+  $('hint').replaceChildren(el('span', '', ['Hint', 'Name it', 'Named'][level]), ...(level === 1 ? [' ', el('small', '', 'counts as a miss')] : []));
   document.querySelectorAll('.look, .ringed').forEach((node) => node.classList.remove('look', 'ringed'));
   if (none) return write($('hint-text'), 'No hints on this board.');
   if (level === 0) return write($('hint-text'), '');
@@ -1168,8 +1203,8 @@ function setHint(level) {
   if (stage.view === 'why') {
     const q = whyQuestion(stage);
     right = 'best-partner';
-    look = [...$('board').querySelectorAll('.cell')].filter((_, i) => stage.list[i] !== q.gone);
-    first = `Compare the ${q.kept} with the other partners the ${q.gone} could have had.`;
+    look = [...$('tiles').children, ...$('slot').children];
+    first = 'Look at the first sum and the target, then at the skipped pairs.';
     second = `The ${q.kept} was the best chance the ${q.gone} had. Pick the ringed answer.`;
   } else if (stage.view === 'code') {
     right = rightBlock(total, target);
@@ -1187,8 +1222,9 @@ function setHint(level) {
   write($('hint-text'), level === 1 ? first : second);
 }
 $('hint').addEventListener('click', () => {
-  if (asking || stage.help === 'none' || hintLevel === 2) return;
+  if (tooSoon() || asking || stage.help === 'none' || hintLevel === 2) return;
   setHint(hintLevel + 1);
+  swapped();
   // A hint that names the move counts as a miss, unless a wrong move came first.
   if (hintLevel === 2) pick('hint');
   say($('hint-text').textContent);
@@ -1219,13 +1255,13 @@ function showEnd() {
   } else lines.push(lesson ? 'Every board was right the first time, and the last one had no help.' : 'Every move was right the first time.');
 
   
-  const [label, next] = !idea ? (lesson ? ['Try a longer list', () => start([BOARDS.longer])] : ['Start the lesson again', restart])
-    : lesson ? ['Try this idea on a new list', () => start([BOARDS[idea.practice]])]
+  const [label, next] = !idea ? (lesson ? ['Try a longer list', () => { practised = null; start([BOARDS.longer]); }] : ['Start the lesson again', restart])
+    : lesson ? ['Try this idea on a new list', () => { practised = ideas[0]; start([BOARDS[idea.practice]]); }]
     : ['Go back to the first board', restart];
 
   const body = el('div', 'body');
-  body.append(el('p', 'over', idea ? (lesson ? 'The idea that slipped' : 'This idea slipped again') : 'Finished'));
-  const heading = el('h1', '', idea ? idea.name : lesson ? 'No idea slipped' : 'It held on a new list');
+  body.append(el('p', 'over', !idea ? 'Finished' : slip.pick === 'hint' ? 'The idea to work on' : !lesson && practised === ideas[0] ? 'This idea slipped again' : 'The idea that slipped'));
+  const heading = el('h1', '', idea ? idea.name : practised ? 'It held on a new list' : 'No idea slipped');
   heading.id = 'end-title';
   body.append(heading, ...lines.map((text) => el('p', '', text)));
   body.lastElementChild.id = 'end-text';
@@ -1236,10 +1272,10 @@ function showEnd() {
   const dl = el('dl');
   for (const [name, value] of rows) { const row = el('div'); row.append(el('dt', '', name), el('dd', '', value)); dl.append(row); }
   const buttons = el('div', 'next');
-  const button = pressable(el('button', 'primary', label), null, () => { next(); greet(); });
+  const button = pressable(el('button', 'primary', label), null, () => { next(); greet(); }, idea ? 'Open a board that works on this idea' : 'Open another board');
   button.setAttribute('aria-describedby', 'end-title end-text');
   buttons.append(button);
-  if (next !== restart) buttons.append(pressable(el('button', 'secondary', 'Start the lesson again'), null, () => { restart(); greet(); }));
+  if (next !== restart) buttons.append(pressable(el('button', 'secondary', 'Start the lesson again'), null, () => { restart(); greet(); }, 'Start again from the first board'));
   body.append(dl, buttons);
   $('panel').replaceChildren();
   $('end').replaceChildren(body);
@@ -1266,6 +1302,7 @@ document.addEventListener('keydown', (event) => {
   if (event.repeat && (event.key === 'Enter' || event.key === ' ' || /^\d$/.test(event.key))) return event.preventDefault();
   const choices = [...document.querySelectorAll('#panel [data-key]')];
   if (/^[1-9]$/.test(event.key)) {
+    document.body.classList.add('used-keys');
     const button = numberKeys && choices.find((choice) => choice.dataset.key === event.key);
     if (button) { event.preventDefault(); button.focus({ preventScroll: true }); button.click(); }
     return;
@@ -1282,14 +1319,18 @@ document.addEventListener('keydown', (event) => {
 $('restart').addEventListener('click', () => { restart(); greet(); });
 
 /* Keep a focused control clear of the board when the page scrolls under it. */
-new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = matchMedia('(min-width: 700px)').matches ? '0px' : `${$('read').offsetHeight - 104}px`; }).observe($('read'));
+new ResizeObserver(() => {
+  const beside = getComputedStyle($('lesson')).display === 'grid';
+  const sticks = getComputedStyle($('read')).position === 'sticky';
+  document.documentElement.style.scrollPaddingTop = sticks && !beside ? `${$('read').offsetHeight - 104}px` : '0px';
+}).observe($('read'));
 
 function fromHash() {
   const name = location.hash.slice(1);
   const from = LESSON.findIndex((board) => board.id === name);
-  restart(from < 0 && BOARDS[name] ? [BOARDS[name]] : LESSON.slice(Math.max(0, from)));
+  restart(from < 0 && Object.hasOwn(BOARDS, name) ? [BOARDS[name]] : LESSON.slice(Math.max(0, from)));
 }
-window.addEventListener('hashchange', fromHash);
+window.addEventListener('hashchange', () => { fromHash(); greet(); });
 fromHash();
 </script>
 </body>
