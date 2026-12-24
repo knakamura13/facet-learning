@@ -49,6 +49,14 @@ function randomId(): string {
 	return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 }
 
+function parseJson(raw: string | null): unknown {
+	try {
+		return raw === null ? null : JSON.parse(raw);
+	} catch {
+		return null;
+	}
+}
+
 /** A save's id is its question's card key, so the Review queue matches it to its card. */
 export const saveId = cardKey;
 
@@ -80,52 +88,86 @@ const SAVES: Records<Save> = {
 
 /**
  * Attempts, flags, and sync bookkeeping, stored as JSON in the browser. When
- * storage is missing or throws (private windows, blocked site data), data
- * lives in memory for the session so the lesson still works.
+ * storage is missing or throws (private windows, blocked site data, a full
+ * quota), data lives in memory for the session so the lesson still works.
  */
 export class Repository {
 	readonly #store: KeyValueStore | null;
 	readonly #now: () => Date;
 	readonly #newId: () => string;
+	readonly #onFull: (full: boolean) => void;
 	readonly #memory = new Map<string, string>();
+	/** Keys whose newest value the store did not take. It is in `#memory`, and the next write of any key tries again. */
+	readonly #unsaved = new Set<string>();
 
-	constructor(store: KeyValueStore | null, now: () => Date = () => new Date(), newId: () => string = randomId) {
+	constructor(
+		store: KeyValueStore | null,
+		now: () => Date = () => new Date(),
+		newId: () => string = randomId,
+		/** Told when the store starts refusing writes, and when it holds everything again. */
+		onFull: (full: boolean) => void = () => {}
+	) {
 		this.#store = store;
 		this.#now = now;
 		this.#newId = newId;
+		this.#onFull = onFull;
 	}
 
-	#readJson(key: string): unknown {
-		let raw: string | null = null;
+	#readStore(key: string): string | null {
 		try {
-			raw = this.#store?.getItem(key) ?? this.#memory.get(key) ?? null;
-		} catch {
-			raw = this.#memory.get(key) ?? null;
-		}
-		if (raw === null) return null;
-		try {
-			return JSON.parse(raw);
+			return this.#store?.getItem(key) ?? null;
 		} catch {
 			return null;
 		}
 	}
 
+	#readJson(key: string): unknown {
+		const held = this.#memory.get(key) ?? null;
+		return parseJson(this.#unsaved.has(key) ? held : (this.#readStore(key) ?? held));
+	}
+
+	/**
+	 * The stored list under `key`. While this device's newest copy is only in memory, both copies, the
+	 * stored one first: another tab may have stored something since.
+	 */
+	#readList(key: string): unknown[] {
+		const copies = this.#unsaved.has(key) ? [parseJson(this.#readStore(key)), this.#readJson(key)] : [this.#readJson(key)];
+		return copies.filter((copy) => Array.isArray(copy)).flat();
+	}
+
+	/** Stores the value, and with it whatever an earlier write had no room for. */
 	#write(key: string, value: unknown): void {
-		const raw = JSON.stringify(value);
-		this.#memory.set(key, raw);
-		try {
-			this.#store?.setItem(key, raw);
-		} catch {
-			// Quota or blocked storage: the in-memory copy still serves this session.
+		const wasFull = this.#unsaved.size > 0;
+		this.#memory.set(key, JSON.stringify(value));
+		this.#unsaved.add(key);
+		for (const waiting of [KEYS.attempts, KEYS.flags, KEYS.saves, KEYS.sync]) {
+			if (!this.#unsaved.has(waiting)) continue;
+			// The server sends each event once, by cursor. While the log is only in memory, the sync state
+			// stays there with it, so the next session asks again for what this one could not store.
+			// Forgetting the exchange (null) loses nothing, so that is always stored.
+			if (waiting === KEYS.sync && this.#unsaved.has(KEYS.attempts) && this.#readJson(KEYS.sync) !== null) continue;
+			if (waiting !== key) this.#takeInStored(waiting);
+			try {
+				this.#store?.setItem(waiting, this.#memory.get(waiting)!);
+				this.#unsaved.delete(waiting);
+			} catch {
+				// Quota or blocked storage: the in-memory copy still serves this session.
+			}
 		}
+		const full = this.#unsaved.size > 0;
+		if (full !== wasFull) this.#onFull(full);
+	}
+
+	/** Adds what another tab stored to a list that is waiting in memory, so storing it loses nothing. */
+	#takeInStored(key: string): void {
+		const merged = key === KEYS.attempts ? this.log() : key === KEYS.flags ? this.#all(FLAGS) : key === KEYS.saves ? this.#all(SAVES) : null;
+		if (merged) this.#memory.set(key, JSON.stringify(merged));
 	}
 
 	/** Every event in the attempt log, answers and skips, in replay order. */
 	log(): LogEntry[] {
-		const parsed = this.#readJson(KEYS.attempts);
-		if (!Array.isArray(parsed)) return [];
 		const byId = new Map<string, LogEntry>();
-		for (const raw of parsed) {
+		for (const raw of this.#readList(KEYS.attempts)) {
 			const entry = readLogEntry(raw);
 			if (entry && !byId.has(entry.id)) byId.set(entry.id, entry);
 		}
@@ -177,9 +219,13 @@ export class Repository {
 	}
 
 	#all<T extends { id: string; at: string; removed?: true }>(records: Records<T>): T[] {
-		const parsed = this.#readJson(records.key);
-		if (!Array.isArray(parsed)) return [];
-		return parsed.map(records.read).filter((record) => record !== null);
+		const newest = new Map<string, T>();
+		for (const record of this.#readList(records.key).map(records.read)) {
+			if (!record) continue;
+			const held = newest.get(record.id);
+			if (!held || record.at >= held.at) newest.set(record.id, record);
+		}
+		return [...newest.values()];
 	}
 
 	/** Writes one record in place of any held copy with its id, and marks it for sending. */
@@ -368,7 +414,8 @@ export class Repository {
 		const known = new Set(local.map((entry) => entry.id));
 		this.#write(KEYS.sync, {
 			account: before.account,
-			cursor: Math.max(before.cursor, result.cursor),
+			// Moved on last, once what came with it is written.
+			cursor: before.cursor,
 			// An id whose attempt no longer reads back (dropped as malformed) can never be sent.
 			pending: before.pending.filter((id) => !acknowledged.has(id) && known.has(id)),
 			pendingFlags: this.#undelivered(FLAGS, before.pendingFlags, result.sentFlags),
@@ -390,6 +437,7 @@ export class Repository {
 
 		if (this.#merge(FLAGS, result.flags)) changed = true;
 		if (this.#merge(SAVES, result.saves ?? [])) changed = true;
+		this.#write(KEYS.sync, { ...this.syncState(), cursor: Math.max(before.cursor, result.cursor) });
 		return changed;
 	}
 

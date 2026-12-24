@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { setStorageFull } from '#lib/storage/full.svelte.ts';
 import { account } from '#lib/sync/store.svelte.ts';
 import { claimSignInNotice, closeNotice, closeSignInNotice, FAILURES_BEFORE_NOTICE, ghostShown, noticeKind, noticeOpen, offlineNotice, reopenNotice, signInNotice } from './noticeState.svelte';
 
@@ -6,6 +7,7 @@ beforeEach(() => {
 	account.offline = false;
 	account.failures = 0;
 	account.outage += 1;
+	setStorageFull(false);
 });
 
 describe('which notice shows', () => {
@@ -26,6 +28,15 @@ describe('which notice shows', () => {
 	it('prefers offline over a failed sync', () => {
 		account.failures = 5;
 		account.offline = true;
+		expect(noticeKind()).toBe('offline');
+	});
+
+	it('prefers full storage, since the other notices say answers save on this device', () => {
+		account.failures = 5;
+		account.offline = true;
+		setStorageFull(true);
+		expect(noticeKind()).toBe('full');
+		setStorageFull(false);
 		expect(noticeKind()).toBe('offline');
 	});
 });
@@ -59,6 +70,20 @@ describe('closing', () => {
 		// The offline event starts the next outage.
 		account.outage += 1;
 		account.offline = true;
+		expect(noticeOpen()).toBe(true);
+	});
+});
+
+describe('closing and full storage', () => {
+	it('opens for full storage after an offline notice was closed, and again the next time it fills', () => {
+		account.offline = true;
+		closeNotice();
+		setStorageFull(true);
+		expect(noticeOpen()).toBe(true);
+		closeNotice();
+		expect(ghostShown()).toBe(true);
+		setStorageFull(false);
+		setStorageFull(true);
 		expect(noticeOpen()).toBe(true);
 	});
 });
