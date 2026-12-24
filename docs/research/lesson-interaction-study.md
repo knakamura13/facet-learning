@@ -566,7 +566,7 @@ In these tables, `l+` means that `l` moves in and `r-` means that `r` moves in. 
 | Quick and tactile | `[7, 12, 14, 15, 17, 27]` | 27 | 34, 24, 29, 27 | `r-`, `l+`, `r-` | 1 and 3 |
 | Mastery map | `[5, 12, 14, 17, 22, 28]` | 36 | 33, 40, 34, 36 | `l+`, `r-`, `l+` | 2 and 4 |
 
-**Spare lists**, for a guided board or a second miss. Never use a transfer or next-day list for this.
+**Spare lists**, for a guided board or a second miss. Never use a transfer or next-day list for this. Pick one whose moves differ from the prototype's own main and transfer boards.
 
 | List | Target | Sums, in order | Moves |
 | --- | --- | --- | --- |
