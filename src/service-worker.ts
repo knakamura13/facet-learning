@@ -15,9 +15,10 @@ import { VERSION_QUERY } from '#lib/pwa/protocol.ts';
  *   lesson works offline.
  * - The pages that render only in the browser (a lesson, an exam, review,
  *   practice) are cached too. Their HTML is the same shell for every visit.
- * - Page loads go to the network first and fall back to the cache, so a deploy
- *   shows up on the next load. Requests to /api are never touched: answers are
- *   saved on the device first and the sync engine retries them online.
+ * - Page loads go to the network first and fall back to the cache when there is
+ *   no answer or a server error, so a deploy shows up on the next load. Requests
+ *   to /api are never touched: answers are saved on the device first and the
+ *   sync engine retries them online.
  * - A new version takes over at once (skipWaiting and claim). An open page asks
  *   the worker that took over for its build and reloads when it is not its own
  *   (`src/lib/pwa/register.ts`).
@@ -94,9 +95,15 @@ async function page(request: Request): Promise<Response> {
 		const response = await fetch(request, { cache: 'no-cache', signal: timeoutSignal(NETWORK_TIMEOUT_MS) });
 		// Keyed by path alone, so /practice?path=x and /?auth=failed reuse one shell.
 		if (response.ok && !response.redirected) await cache.put(pathname, response.clone());
+		// A server that is down answers with its host's error page. The cached page still works.
+		if (response.status >= 500) return (await cache.match(pathname)) ?? response;
 		return response;
 	} catch {
-		return (await cache.match(pathname)) ?? (await cache.match('/')) ?? Response.error();
+		const cached = await cache.match(pathname);
+		if (cached) return cached;
+		// An address that is not cached opens the tree. It is a redirect because the page's script links
+		// are relative, so the tree's HTML works only at its own address.
+		return pathname === '/' ? Response.error() : Response.redirect('/');
 	}
 }
 

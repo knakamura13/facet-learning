@@ -38,7 +38,7 @@ Every question you answer enters a schedule, and the tree's header shows a **Rev
 
 The app is a PWA. `static/manifest.webmanifest` makes it installable (with a Review shortcut), and `src/service-worker.ts` caches the build, the static files, the prerendered pages, and the pages that render only in the browser (a lesson, an exam, review, practice). Decks are compiled into the JavaScript, so every lesson works with no connection, and answers are saved on the device first and sync when the connection returns.
 
-- Page loads go to the network first (4 second timeout) and fall back to the cache, so a deploy shows up on the next load. `/api/*` is never cached.
+- Page loads go to the network first (4 second timeout) and fall back to the cache, also when the server answers with an error, so a deploy shows up on the next load. `/api/*` is never cached.
 - A new version takes over immediately (`skipWaiting` and `clients.claim`) and the page reloads when the worker changes, so a deploy during a lesson can reload the page. Answered questions are already saved.
 - The service worker is registered only in production builds (`src/lib/pwa/register.ts`), because in development it would cache stale modules.
 - On Android, Chromium offers its own install prompt. On iPhone, Safari installs through Share, then Add to Home Screen.

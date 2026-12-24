@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { deck, firstWrongId } from './helpers';
 import { answerRight, current, decks, next, onScreen, optionLabel, pick, playThrough, primary } from './learn-helpers';
+import { appProxy } from './proxy.ts';
 import { history, seed } from './seed';
 
 const DECK_URL = `/play/${deck.id}`;
@@ -115,5 +116,36 @@ test.describe('installable and offline', () => {
 		const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('facet:v1:attempts') ?? '[]').length);
 		expect(saved).toBe(deck.questions.length);
 		await context.setOffline(false);
+	});
+
+	test('an address that is not cached opens the tree when offline', async ({ page, context }) => {
+		await page.goto('/');
+		await waitForOfflineReady(page, '/');
+		await context.setOffline(true);
+		// Such as an old link to a deck that was renamed.
+		for (const path of ['/play/nope', '/nope']) {
+			await page.goto(path);
+			await expect(page).toHaveURL('/');
+			await expect(homeTree(page)).toBeVisible();
+		}
+		await context.setOffline(false);
+	});
+});
+
+test.describe('behind a server that changes', () => {
+	const proxied = test.extend<{ server: Awaited<ReturnType<typeof appProxy>> }>({
+		server: async ({ baseURL }, use) => {
+			const server = await appProxy(baseURL!);
+			await use(server);
+			await server.close();
+		}
+	});
+
+	proxied('the cached app opens while the server answers with errors', async ({ page, server }) => {
+		await page.goto(server.url);
+		await waitForOfflineReady(page, '/');
+		server.takeDown();
+		await page.reload();
+		await expect(homeTree(page)).toBeVisible();
 	});
 });
