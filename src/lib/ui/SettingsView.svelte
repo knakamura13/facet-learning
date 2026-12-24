@@ -243,8 +243,13 @@
 							<button type="button" class="link" onclick={() => void leaveAccount()}>Sign out</button>
 						{:else}
 							<p class="who">Progress is on this device only</p>
-							<!-- A full navigation: the sign-in hop leaves the app for Google and returns. -->
-							<a class="link" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
+							{#if account.offline}
+								<!-- The hop below would end on the browser's own error page. -->
+								<span class="link" role="link" aria-disabled="true">Sign in</span>
+							{:else}
+								<!-- A full navigation: the sign-in hop leaves the app for Google and returns. -->
+								<a class="link" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
+							{/if}
 						{/if}
 					</div>
 					{#if signOutFailed && account.status === 'signedIn'}
@@ -368,6 +373,11 @@
 		text-decoration: underline;
 		text-underline-offset: 3px;
 		font-weight: var(--text-label-weight);
+	}
+
+	.link[aria-disabled] {
+		color: var(--color-text-secondary);
+		text-decoration: none;
 	}
 
 	/* The Depth choices: two squared cards with a radio, a title and one line. */

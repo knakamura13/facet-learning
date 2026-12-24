@@ -147,9 +147,15 @@ test.describe('settings view', () => {
 			await expect(card).toContainText('Answers are saved on this device and sync when you reconnect.');
 			// The first row: nothing in the settings column comes before it.
 			expect(await dialog.locator('.settings > section').first().getAttribute('aria-labelledby')).toBe('offline-heading');
+			// Sign in leaves the app, which offline would end on the browser's error page.
+			const signInLink = dialog.getByRole('link', { name: 'Sign in', exact: true });
+			await expect(signInLink).toBeDisabled();
+			await expect(signInLink).not.toHaveAttribute('href');
 			await expectNoViolations(page);
 			await goOnline(page);
 			await expect(card).toHaveCount(0);
+			await expect(signInLink).toBeEnabled();
+			await expect(signInLink).toHaveAttribute('href', '/api/auth/google');
 		});
 
 		test(`${screen.name}: the Flagged questions list and the flag sheet pass axe`, async ({ page }) => {
