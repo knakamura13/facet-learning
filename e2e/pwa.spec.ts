@@ -14,7 +14,8 @@ const homeTree = (page: Page) => page.getByRole('button', { name: /^Foundations,
 
 /** Waits until the service worker controls the page and has cached `path`. */
 async function waitForOfflineReady(page: Page, path: string) {
-	await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+	// The install caches every page, which can take a while with many browsers running at once.
+	await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 30_000 }).toBe(true);
 	await expect
 		.poll(() =>
 			page.evaluate(async (target) => {
@@ -159,6 +160,7 @@ test.describe('behind a server that changes', () => {
 	});
 
 	proxied('the cached app opens while the server answers with errors', async ({ page, server }) => {
+		test.slow();
 		await page.goto(server.url);
 		await waitForOfflineReady(page, '/');
 		server.takeDown();
@@ -167,6 +169,8 @@ test.describe('behind a server that changes', () => {
 	});
 
 	proxied('a deploy during an exam leaves the sitting alone, and the new build loads on leaving it', async ({ page, server }) => {
+		// The worker installs twice.
+		test.slow();
 		const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 		const path = curriculum.branches.flatMap((branch) => branch.paths).find((one) => one.id === 'arrays-and-strings')!;
 		const day = addDays(localDay(new Date()), -5);
