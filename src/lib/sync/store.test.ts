@@ -32,3 +32,53 @@ describe('firstSyncOrTimeout', { timeout: 30_000 }, () => {
 		expect(settled).toBe(true);
 	});
 });
+
+/** A fresh store in a page whose listeners the test can fire, with `fetch` answered by `answer`. */
+async function page(answer: (path: string) => Response) {
+	vi.useFakeTimers();
+	vi.resetModules();
+	const document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+	vi.stubGlobal('document', document);
+	vi.stubGlobal('window', new EventTarget());
+	vi.stubGlobal('navigator', { onLine: true });
+	const requests: string[] = [];
+	vi.stubGlobal('fetch', async (path: string) => {
+		requests.push(path);
+		return answer(path);
+	});
+	const store = await import('./store.svelte');
+	const settle = () => vi.advanceTimersByTimeAsync(0);
+	await store.firstSync();
+	await settle();
+	return {
+		store,
+		requests,
+		settle,
+		async returnToTab() {
+			document.dispatchEvent(new Event('visibilitychange'));
+			await settle();
+		}
+	};
+}
+
+const signedIn = () => Response.json({ user: { email: 'me@example.com', name: null } });
+const synced = () => Response.json({ cursor: 0, attempts: [], flags: [], saves: [], more: false, account: 1 });
+
+describe('the account after a failed request', { timeout: 30_000 }, () => {
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllGlobals();
+	});
+
+	it('asks again when the tab returns after the server said accounts were unavailable', async () => {
+		let down = true;
+		const { store, requests, returnToTab } = await page((path) =>
+			down ? new Response('{}', { status: 503 }) : path === '/api/me' ? signedIn() : synced()
+		);
+		expect(store.account.status).toBe('unavailable');
+		down = false;
+		await returnToTab();
+		expect(store.account.status).toBe('signedIn');
+		expect(requests).toEqual(['/api/me', '/api/me', '/api/sync']);
+	});
+});

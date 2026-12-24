@@ -85,7 +85,8 @@ async function probe(): Promise<void> {
 
 export async function syncNow(): Promise<void> {
 	await initSync();
-	if (account.status === 'unknown') await probe();
+	// 'unavailable' can be a server that was still starting, so a returning tab or connection asks again.
+	if (account.status === 'unknown' || account.status === 'unavailable') await probe();
 	if (account.status !== 'signedIn') return;
 	if (running) {
 		again = true;
