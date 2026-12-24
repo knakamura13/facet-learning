@@ -2,7 +2,7 @@ import { localDay } from '#lib/domain/days.ts';
 import { cardKey } from '#lib/domain/srs.ts';
 import { cleanNote, compareAttempts, parseLogEntry, parseSave, readFlag, readLogEntry } from './guards';
 import { MAX_CURSOR } from '#lib/sync/protocol.ts';
-import { isAnswer, isSkip, type Attempt, type Flag, type FlagStage, type LogEntry, type QuestionRef, type Save, type Skip, type SkipTarget } from './types';
+import { isAnswer, type Attempt, type Flag, type FlagStage, type LogEntry, type QuestionRef, type Save, type Skip, type SkipTarget } from './types';
 
 /** The slice of the Web Storage API this app uses. */
 export interface KeyValueStore {
@@ -20,8 +20,9 @@ export const KEYS = {
 /**
  * Oldest attempts are dropped beyond this, so storage cannot grow without bound.
  * Devices keep the same newest slice of the same history, so they still agree
- * on the schedule after trimming. Skips are never dropped: there are few, and
- * one lost would lock paths the learner skipped.
+ * on the schedule after trimming. Skips and answers to exam items are never
+ * dropped: there are few, and one lost would lock paths the learner skipped or
+ * opened by passing an exam.
  */
 export const MAX_ATTEMPTS = 10_000;
 
@@ -87,12 +88,20 @@ export class Repository {
 	readonly #store: KeyValueStore | null;
 	readonly #now: () => Date;
 	readonly #newId: () => string;
+	readonly #examItems: ReadonlySet<string>;
 	readonly #memory = new Map<string, string>();
 
-	constructor(store: KeyValueStore | null, now: () => Date = () => new Date(), newId: () => string = randomId) {
+	/** `examItems` are the card keys of every exam item, whose answers the cap never drops. */
+	constructor(
+		store: KeyValueStore | null,
+		now: () => Date = () => new Date(),
+		newId: () => string = randomId,
+		examItems: ReadonlySet<string> = new Set()
+	) {
 		this.#store = store;
 		this.#now = now;
 		this.#newId = newId;
+		this.#examItems = examItems;
 	}
 
 	#readJson(key: string): unknown {
@@ -139,8 +148,9 @@ export class Repository {
 
 	#writeLog(entries: LogEntry[]): void {
 		const sorted = [...entries].sort(compareAttempts);
-		const answers = sorted.filter(isAnswer).slice(-MAX_ATTEMPTS);
-		const kept = [...answers, ...sorted.filter(isSkip)].sort(compareAttempts);
+		const capped = (entry: LogEntry) => isAnswer(entry) && !this.#examItems.has(cardKey(entry.deckId, entry.questionId));
+		let excess = sorted.filter(capped).length - MAX_ATTEMPTS;
+		const kept = sorted.filter((entry) => !capped(entry) || excess-- <= 0);
 		this.#write(KEYS.attempts, kept);
 		// A pending id whose event was trimmed or dropped can never be sent, so forget it.
 		const meta = this.#readSyncMeta();
@@ -151,26 +161,27 @@ export class Repository {
 	}
 
 	recordAttempt(input: Omit<Attempt, 'id' | 'at' | 'day'>): Attempt {
-		const now = this.#now();
+		const log = this.log();
 		const attempt: Attempt = {
 			...input,
 			id: this.#newId(),
-			at: now.toISOString(),
-			day: localDay(now)
+			at: this.#stampAfter(log.at(-1)),
+			day: localDay(this.#now())
 		};
-		this.#append(attempt);
+		this.#append(log, attempt);
 		return attempt;
 	}
 
 	/** 'I know this': records the skip as its own event in the log, to sync like an attempt. */
 	recordSkip(target: SkipTarget): Skip {
-		const skip: Skip = { id: this.#newId(), at: this.#now().toISOString(), skip: { kind: target.kind, id: target.id } };
-		this.#append(skip);
+		const log = this.log();
+		const skip: Skip = { id: this.#newId(), at: this.#stampAfter(log.at(-1)), skip: { kind: target.kind, id: target.id } };
+		this.#append(log, skip);
 		return skip;
 	}
 
-	#append(entry: LogEntry): void {
-		this.#writeLog([...this.log(), entry]);
+	#append(log: readonly LogEntry[], entry: LogEntry): void {
+		this.#writeLog([...log, entry]);
 		// Before the first sync every event counts as pending, so there is nothing to add.
 		const meta = this.#readSyncMeta();
 		if (meta) this.#write(KEYS.sync, { ...meta, pending: [...meta.pending, entry.id] });
@@ -199,8 +210,9 @@ export class Repository {
 	}
 
 	/**
-	 * A change to a flag or a save is stamped later than the copy this device holds, even when this
-	 * clock is behind the device that wrote that copy, so the learner's latest action wins the merge.
+	 * A change to a flag or a save is stamped later than the copy this device holds, and an answer or a
+	 * skip later than the newest event in the log, even when this clock is behind the one that wrote it,
+	 * so the learner's latest action wins the merge and the replay. An answer's `day` stays the real one.
 	 */
 	#stampAfter(held: { at: string } | undefined): string {
 		const now = this.#now().getTime();

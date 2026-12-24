@@ -23,6 +23,8 @@ const brokenStore: KeyValueStore = {
 
 const fixedNow = () => new Date(2026, 9, 10, 12, 0, 0, 0);
 const AT = fixedNow().toISOString();
+/** The next event in the log is always dated later, even within one millisecond. */
+const NEXT = new Date(fixedNow().getTime() + 1).toISOString();
 
 /** Ids that sort in creation order, so same-instant attempts keep their order. */
 function counter(prefix = 'a') {
@@ -51,7 +53,7 @@ describe('attempts', () => {
 			{ id: 'a000001', at: AT, day: '2026-10-10', deckId: 'deck', questionId: 'q1', pickedId: 'a', correct: true },
 			{
 				id: 'a000002',
-				at: AT,
+				at: NEXT,
 				day: '2026-10-10',
 				deckId: 'deck',
 				questionId: 'q2',
@@ -90,6 +92,33 @@ describe('attempts', () => {
 		expect(attempts.at(-1)!.questionId).toBe(`q${MAX_ATTEMPTS + 4}`);
 	});
 
+	it('never trims an answer to an exam item, so a passed exam stays passed', () => {
+		const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, 0, i)).toISOString();
+		const sitting = Array.from({ length: 5 }, (_, i) => remote(`e${i}`, at(i), `exam-${i}`));
+		const old = Array.from({ length: MAX_ATTEMPTS }, (_, i) => remote(`r${String(i).padStart(6, '0')}`, at(i + 10), `q${i}`));
+		const store = memoryStore({ [KEYS.attempts]: JSON.stringify([...sitting, ...old]) });
+		const repo = new Repository(store, fixedNow, counter(), new Set(sitting.map((item) => cardKey(item.deckId, item.questionId))));
+		const added = repo.recordAttempt(attempt('new'));
+		const kept = repo.attempts();
+		expect(kept.slice(0, 5)).toEqual(sitting);
+		expect(kept.at(-1)).toEqual(added);
+		// The cap still holds for everything else.
+		expect(kept).toHaveLength(MAX_ATTEMPTS + 5);
+		expect(kept[5]!.questionId).toBe('q1');
+	});
+
+	it('dates an answer after everything held, when an earlier one was written with the clock ahead', () => {
+		let now = new Date(2027, 9, 10, 12);
+		const repo = new Repository(memoryStore(), () => now, counter());
+		const ahead = repo.recordAttempt(attempt('q1', false));
+		now = fixedNow();
+		const next = repo.recordAttempt(attempt('q1'));
+		expect(next).toMatchObject({ at: new Date(Date.parse(ahead.at) + 1).toISOString(), day: '2026-10-10' });
+		expect(repo.attempts().at(-1)).toEqual(next);
+		// Two in one millisecond keep their order too, whatever their ids.
+		expect(repo.recordAttempt(attempt('q2')).at > next.at).toBe(true);
+	});
+
 	it('ignores corrupted JSON and malformed entries', () => {
 		const good = remote('g1');
 		const badFollowUp = { ...good, id: 'g2', followUp: { pickedId: 1 } };
@@ -121,7 +150,7 @@ describe('skips (#210)', () => {
 		const repo = new Repository(memoryStore(), fixedNow, counter());
 		repo.recordAttempt(attempt('q1'));
 		const skip = repo.recordSkip(target);
-		expect(skip).toEqual({ id: 'a000002', at: AT, skip: target });
+		expect(skip).toEqual({ id: 'a000002', at: NEXT, skip: target });
 		expect(repo.log().map((entry) => entry.id)).toEqual(['a000001', 'a000002']);
 		expect(repo.log().filter(isSkip)).toEqual([skip]);
 		expect(repo.attempts().map((entry) => entry.id)).toEqual(['a000001']);
@@ -134,6 +163,17 @@ describe('skips (#210)', () => {
 		repo.recordAttempt(attempt('q1'));
 		expect(new Repository(store).log().filter(isSkip).map((skip) => skip.skip)).toEqual([{ kind: 'path', id: 'growth-rates' }]);
 		expect(new Repository(store).attempts()).toHaveLength(1);
+	});
+
+	it('dates a skip and the answer that undoes it in the order they were made, with the clock ahead', () => {
+		let now = new Date(fixedNow().getTime() + 90_000);
+		const repo = new Repository(memoryStore(), () => now, counter());
+		const early = repo.recordAttempt(attempt('q1'));
+		now = fixedNow();
+		const skip = repo.recordSkip(target);
+		const undo = repo.recordAttempt(attempt('q1', false));
+		expect(skip.at > early.at).toBe(true);
+		expect(undo.at > skip.at).toBe(true);
 	});
 
 	it('never trims a skip, however many answers follow it', () => {

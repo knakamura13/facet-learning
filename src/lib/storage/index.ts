@@ -1,3 +1,4 @@
+import { examItems } from 'virtual:exam-items';
 import { Repository, type KeyValueStore } from './repository';
 
 function browserStore(): KeyValueStore | null {
@@ -16,7 +17,7 @@ let repository: Repository | undefined;
 
 /** The browser-backed repository. Call from the client only. */
 export function getRepository(): Repository {
-	repository ??= new Repository(browserStore());
+	repository ??= new Repository(browserStore(), undefined, undefined, new Set(examItems));
 	return repository;
 }
 
