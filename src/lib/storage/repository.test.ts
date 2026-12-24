@@ -632,6 +632,7 @@ function limitedStore(limit: number) {
 
 describe('when storage is full', () => {
 	const PLENTY = 1_000_000;
+	const synced = (attempts: Attempt[], cursor: number) => ({ sent: [], sentFlags: [], cursor, attempts, flags: [] });
 
 	it('keeps new answers, flags and saves for the session, beside the history already stored', () => {
 		const store = limitedStore(PLENTY);
@@ -669,6 +670,43 @@ describe('when storage is full', () => {
 		expect(new Repository(store, fixedNow).attempts().map((one) => one.questionId)).toEqual(['q1', 'q3', 'q2']);
 	});
 
+	it.each<[string, (repo: Repository) => unknown]>([
+		['a save', (repo) => repo.save({ deckId: 'deck', questionId: 'q1' })],
+		['an answer', (repo) => repo.recordAttempt(attempt('q3'))],
+		['a sync', (repo) => repo.applySync(synced([], 5))]
+	])('keeps and still sends what another tab stored when %s stores what was waiting', (_name, act) => {
+		const store = limitedStore(PLENTY);
+		const repo = new Repository(store, fixedNow, counter('a'));
+		repo.adoptAccount(1);
+		store.room.limit = store.used();
+		const mine = repo.recordAttempt(attempt('q1'));
+		store.room.limit = PLENTY;
+		const theirs = new Repository(store, fixedNow, counter('b')).recordAttempt(attempt('q2'));
+		act(repo);
+		const reloaded = new Repository(store, fixedNow);
+		expect(reloaded.attempts()).toEqual(expect.arrayContaining([mine, theirs]));
+		expect(reloaded.pendingAttempts(10)).toEqual(expect.arrayContaining([mine, theirs]));
+	});
+
+	it('still sends a flag and a save that were stored while an answer was not', () => {
+		const store = limitedStore(PLENTY);
+		const repo = new Repository(store, fixedNow, counter());
+		repo.adoptAccount(1);
+		const flag = repo.upsertFlag({ deckId: 'deck', questionId: 'q1', stage: 'question', note: 'a note' });
+		repo.save({ deckId: 'deck', questionId: 'q1' });
+		repo.applySync({ ...synced([remote('r1')], 5), sentFlags: repo.pendingFlags(), sentSaves: repo.pendingSaves() });
+		// Room for the two deletions, not for the answer.
+		store.room.limit = store.used() + 100;
+		repo.recordAttempt(attempt('q2'));
+		repo.removeFlag(flag.id);
+		repo.unsave({ deckId: 'deck', questionId: 'q1' });
+		const reloaded = new Repository(store, fixedNow);
+		expect(reloaded.attempts()).toEqual([remote('r1')]);
+		expect(reloaded.pendingFlags()).toMatchObject([{ id: flag.id, removed: true }]);
+		expect(reloaded.pendingSaves()).toMatchObject([{ id: 'deck/q1', removed: true }]);
+		expect(reloaded.syncState()).toMatchObject({ account: 1, cursor: 5 });
+	});
+
 	it('says when it runs out of room, and when everything is stored again', () => {
 		const store = limitedStore(0);
 		const heard: boolean[] = [];
@@ -685,8 +723,6 @@ describe('when storage is full', () => {
 		expect(reloaded.attempts()).toHaveLength(2);
 		expect(reloaded.saves()).toHaveLength(2);
 	});
-
-	const synced = (attempts: Attempt[], cursor: number) => ({ sent: [], sentFlags: [], cursor, attempts, flags: [] });
 
 	it('asks the server again for answers it could not store', () => {
 		// Room for the sync state, not for the answers.

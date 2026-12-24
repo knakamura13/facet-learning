@@ -142,14 +142,13 @@ export class Repository {
 		this.#unsaved.add(key);
 		for (const waiting of [KEYS.attempts, KEYS.flags, KEYS.saves, KEYS.sync]) {
 			if (!this.#unsaved.has(waiting)) continue;
-			// The server sends each event once, by cursor. While the log is only in memory, the sync state
-			// stays there with it, so the next session asks again for what this one could not store.
-			// Forgetting the exchange (null) loses nothing, so that is always stored.
-			if (waiting === KEYS.sync && this.#unsaved.has(KEYS.attempts) && this.#readJson(KEYS.sync) !== null) continue;
 			if (waiting !== key) this.#takeInStored(waiting);
+			// The server sends each event once, by cursor. While the log is only in memory, the stored cursor
+			// stays where it was, so the next session asks again for what this one could not store.
+			const ahead = waiting === KEYS.sync && this.#unsaved.has(KEYS.attempts) ? this.#readSyncMeta() : null;
 			try {
-				this.#store?.setItem(waiting, this.#memory.get(waiting)!);
-				this.#unsaved.delete(waiting);
+				this.#store?.setItem(waiting, ahead ? JSON.stringify({ ...ahead, cursor: this.#storedCursor(ahead.account) }) : this.#memory.get(waiting)!);
+				if (!ahead) this.#unsaved.delete(waiting);
 			} catch {
 				// Quota or blocked storage: the in-memory copy still serves this session.
 			}
@@ -158,10 +157,25 @@ export class Repository {
 		if (full !== wasFull) this.#onFull(full);
 	}
 
-	/** Adds what another tab stored to a list that is waiting in memory, so storing it loses nothing. */
+	/** Adds what another tab stored to a value that is waiting in memory, so storing it loses nothing. */
 	#takeInStored(key: string): void {
-		const merged = key === KEYS.attempts ? this.log() : key === KEYS.flags ? this.#all(FLAGS) : key === KEYS.saves ? this.#all(SAVES) : null;
+		const merged =
+			key === KEYS.attempts ? this.log() : key === KEYS.flags ? this.#all(FLAGS) : key === KEYS.saves ? this.#all(SAVES) : this.#mergedSyncMeta();
 		if (merged) this.#memory.set(key, JSON.stringify(merged));
+	}
+
+	/** The held sync state with the unsent ids of the stored one. Sending an acknowledged id again is harmless. */
+	#mergedSyncMeta(): SyncState | null {
+		const held = this.#readSyncMeta();
+		const stored = this.#storedSyncMeta();
+		if (!held || held.account !== stored?.account) return null;
+		const union = (list: 'pending' | 'pendingFlags' | 'pendingSaves') => [...new Set([...stored[list], ...held[list]])];
+		return { ...held, pending: union('pending'), pendingFlags: union('pendingFlags'), pendingSaves: union('pendingSaves') };
+	}
+
+	#storedCursor(account: number | null): number {
+		const stored = this.#storedSyncMeta();
+		return stored?.account === account ? stored.cursor : 0;
 	}
 
 	/** Every event in the attempt log, answers and skips, in replay order. */
@@ -310,8 +324,11 @@ export class Repository {
 		return true;
 	}
 
-	#readSyncMeta(): SyncState | null {
-		const meta = this.#readJson(KEYS.sync);
+	#storedSyncMeta(): SyncState | null {
+		return this.#readSyncMeta(parseJson(this.#readStore(KEYS.sync)));
+	}
+
+	#readSyncMeta(meta: unknown = this.#readJson(KEYS.sync)): SyncState | null {
 		if (
 			typeof meta === 'object' &&
 			meta !== null &&
@@ -408,6 +425,7 @@ export class Repository {
 		/** Absent when the response carried none. */
 		saves?: Save[];
 	}): boolean {
+		if (this.#unsaved.has(KEYS.sync)) this.#takeInStored(KEYS.sync);
 		const before = this.syncState();
 		const acknowledged = new Set(result.sent);
 		const local = this.log();
