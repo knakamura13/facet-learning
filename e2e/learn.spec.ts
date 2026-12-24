@@ -108,6 +108,13 @@ test('a wrong answer: rose pick, right answer marked, then its follow-up', async
 	await expect(recap).toHaveAttribute('open', '');
 	await expect(primary(page)).toHaveText('Check');
 	expect(await violations(page)).toEqual([]);
+
+	// With an answer picked, Enter on the recap still only folds it: the answer waits for Check.
+	await page.getByRole('radio').first().check();
+	await recap.locator('summary').focus();
+	await page.keyboard.press('Enter');
+	await expect(recap).not.toHaveAttribute('open');
+	await expect(primary(page)).toHaveText('Check');
 });
 
 test('answers are a radio group: arrow keys move the pick', async ({ page, browserName }) => {

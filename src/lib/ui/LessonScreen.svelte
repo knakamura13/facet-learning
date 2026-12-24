@@ -299,7 +299,7 @@
 			if (!option) return;
 			event.preventDefault();
 			lesson.select(option.id, atOnce);
-		} else if (event.key === 'Enter' && !atOnce && view.canCheck && !target?.closest('button, a')) {
+		} else if (event.key === 'Enter' && !atOnce && view.canCheck && !target?.closest('button, a, summary')) {
 			event.preventDefault();
 			lesson.check();
 		}
