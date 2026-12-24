@@ -158,14 +158,17 @@
 	// unanswered questions first. Likewise the first question's worked example opens by itself, once,
 	// only on a deck with no answers from any device. After that only the link opens it. On a slow
 	// connection the learner may have a dialog open by then: nothing opens over it, and the question it
-	// is about stays.
+	// is about stays until it closes.
 	$effect(() => {
 		let live = true;
-		void firstSync().then(() => {
-			if (!live || !lesson.pristine || document.querySelector('dialog[open]')) return;
+		const plan = () => {
+			if (!live || !lesson.pristine) return;
+			const dialog = document.querySelector('dialog[open]');
+			if (dialog) return dialog.addEventListener('close', plan, { once: true });
 			if (source.outdated?.()) lesson.restart();
 			if (!exampleUsed && opensExample(view)) exampleOpen = true;
-		});
+		};
+		void firstSync().then(plan);
 		return () => {
 			live = false;
 		};

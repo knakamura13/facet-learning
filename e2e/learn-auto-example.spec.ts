@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './fixtures';
+import { expect, test, type APIRequestContext, type Page } from './fixtures';
 import { createAccount, signIn } from './account.ts';
 import { URL, answerRight, cellsDeck, deck, onScreen, violations } from './learn-helpers.ts';
 import { markdownParts } from './helpers.ts';
@@ -9,6 +9,35 @@ import { markdownParts } from './helpers.ts';
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Worked example' });
 const exampleLink = (page: Page) => page.getByRole('button', { name: 'Walk through a worked example' });
+
+/** Signs this browser in to an account whose other device already answered the deck's first question. */
+async function signInWithAnswer(page: Page, request: APIRequestContext, baseURL: string) {
+	const account = await createAccount(request);
+	// The other device's answer, already on the server; this browser has never synced.
+	const pushed = await request.post('/api/sync', {
+		headers: { cookie: `session=${account.token}`, origin: baseURL },
+		data: {
+			cursor: 0,
+			flags: [],
+			saves: [],
+			attempts: [
+				{
+					id: 'other-device-1',
+					at: '2026-01-01T12:00:00.000Z',
+					day: '2026-01-01',
+					deckId: deck.id,
+					questionId: deck.questions[0]!.id,
+					pickedId: 'seen',
+					correct: true
+				}
+			]
+		}
+	});
+	expect(pushed.ok()).toBe(true);
+	await signIn(page.context(), account, baseURL);
+}
+
+const synced = (page: Page) => page.evaluate(() => localStorage.getItem('facet:v1:attempts') ?? '');
 
 test('a deck never answered in opens the first worked example, and opens it again until an answer is saved', async ({ page }) => {
 	await page.goto(URL);
@@ -90,6 +119,21 @@ test.describe('on a slow connection', () => {
 		await expect(note).toHaveValue('The prompt');
 	});
 
+	test('answers from another device wait for an open dialog to close, then the lesson starts past them', async ({ page, request, baseURL }) => {
+		await signInWithAnswer(page, request, baseURL!);
+		const finish = await slowAccount(page);
+		await page.goto(URL);
+		await exampleLink(page).click();
+		await finish();
+		await expect.poll(() => synced(page)).toContain('other-device-1');
+		await page.waitForTimeout(300);
+		// The example on screen belongs to this question, so it stays until the example closes.
+		expect((await onScreen(page)).id).toBe(deck.questions[0]!.id);
+		await sheet(page).getByRole('button', { name: 'Close' }).click();
+		await expect.poll(async () => (await onScreen(page)).id).toBe(deck.questions[1]!.id);
+		await expect(sheet(page)).toBeHidden();
+	});
+
 	test('it still opens by itself when the learner has done nothing yet', async ({ page }) => {
 		const finish = await slowAccount(page);
 		await page.goto(URL);
@@ -106,33 +150,10 @@ test('a deck without worked examples opens nothing', async ({ page }) => {
 });
 
 test('a signed-in device waits for its first sync, so an answer from another device counts as seen', async ({ page, request, baseURL }) => {
-	const account = await createAccount(request);
-	// The other device's answer, already on the server; this browser has never synced.
-	const pushed = await request.post('/api/sync', {
-		headers: { cookie: `session=${account.token}`, origin: baseURL! },
-		data: {
-			cursor: 0,
-			flags: [],
-			saves: [],
-			attempts: [
-				{
-					id: 'other-device-1',
-					at: '2026-01-01T12:00:00.000Z',
-					day: '2026-01-01',
-					deckId: deck.id,
-					questionId: deck.questions[0]!.id,
-					pickedId: 'seen',
-					correct: true
-				}
-			]
-		}
-	});
-	expect(pushed.ok()).toBe(true);
-	await signIn(page.context(), account, baseURL!);
+	await signInWithAnswer(page, request, baseURL!);
 
 	await page.goto(URL);
-	const synced = () => page.evaluate(() => localStorage.getItem('facet:v1:attempts') ?? '');
-	await expect.poll(synced).toContain('other-device-1');
+	await expect.poll(() => synced(page)).toContain('other-device-1');
 	await expect(exampleLink(page)).toBeVisible();
 	await expect(sheet(page)).toBeHidden();
 });
