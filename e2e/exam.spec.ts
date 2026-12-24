@@ -174,6 +174,23 @@ test.describe('checkpoint exam', () => {
 		await expect(page).toHaveURL(/\/$/);
 	});
 
+	test('quitting with every item marked can still pass, and the quit sheet does not say otherwise', async ({ page }) => {
+		await seed(page, masteredPath());
+		await openExam(page);
+		for (let index = 0; index < exam.length - 1; index++) await answerRight(page, await onScreen(page, examQuestions));
+		const last = await onScreen(page, examQuestions);
+		if (!isChoiceQuestion(last)) throw new Error(`${last.id} is not a multiple-choice item`);
+		await pick(page, optionLabel(last, last.correct));
+		await primary(page).click();
+		await expect(panel(page)).toHaveAccessibleName('Correct');
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Quit this exam?' });
+		await expect(sheet).toContainText("can't pass with items left unanswered");
+		await sheet.getByRole('button', { name: 'Quit', exact: true }).click();
+		await expect(page).toHaveURL(/\/$/);
+		await nextPathReads(page, 'Not started');
+	});
+
 	// Kyle, 2026-12-01: exam items are answered only on the exam page, so Review never begins the day's sitting.
 	test('the day after a failed sitting, Review holds no exam item, and the exam still opens', async ({ page }) => {
 		test.slow();

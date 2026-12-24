@@ -23,7 +23,7 @@
 	const source = $derived({ create: (rng: () => number) => createReviewLesson(data.entries, rng) });
 
 	// A sitting begun today is the day's sitting, so leaving it partway ends it (Kyle, 2026-12-01).
-	const QUIT = { title: 'Quit this exam?', body: "Leaving now ends today's sitting, and it won't pass. You can sit the exam again tomorrow." };
+	const QUIT = { title: 'Quit this exam?', body: "Leaving now ends today's sitting, and it can't pass with items left unanswered. You can sit the exam again tomorrow." };
 
 	/** The drill behind a missed item. */
 	const drillOf = (miss: MissedQuestion) => data.pool.find((drill) => drill.deckId === miss.deckId && drill.questionId === miss.questionId);
