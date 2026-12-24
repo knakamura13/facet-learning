@@ -43,6 +43,10 @@ code { font-family: var(--mono); font-size: .9375em; font-variant-ligatures: non
 .bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 52px; }
 .bar h1 { grid-column: 2; text-align: center; color: var(--text-2); font-size: 14px; line-height: 20px; font-weight: 500; }
 .icon-button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--text-2); transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+#shortcuts { visibility: hidden; }
+#shortcuts .off { opacity: 0; }
+#shortcuts[aria-pressed='false'] .off { opacity: 1; }
+.keyed #shortcuts { visibility: visible; }
 .icon-button:active { background: var(--pressed); color: var(--text); }
 .segments { display: flex; gap: 4px; }
 .segments span { flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size var(--puck) var(--ease); }
@@ -131,8 +135,9 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 @media (prefers-reduced-motion: reduce) { .hint .finger { animation: none; opacity: 1; } }
 
 /* ---- Window board: a frame whose left edge slides, and letters that fall out behind it. */
-#edge { font-size: 14px; gap: 3px; }
-.frame { position: absolute; top: -6px; height: 68px; right: -6px; left: calc(var(--at) * (100% + var(--gap)) / var(--n) - 6px); border: 2px solid var(--text-2); border-radius: 12px; pointer-events: none; transition: left var(--slide) var(--ease), border-color var(--state) var(--ease); }
+#edge { font-size: 13px; gap: 2px; }
+#edge svg { width: 10px; }
+.frame { position: absolute; top: -6px; height: 68px; right: -6px; left: calc(var(--at) * (100% + var(--gap)) / var(--n) - 6px); border: 2px solid var(--text-2); border-radius: 12px; pointer-events: none; transition: left var(--slide) var(--ease), right var(--puck) var(--ease), border-color var(--state) var(--ease); }
 .frame::before { content: ''; position: absolute; left: -5px; top: 14px; bottom: 14px; width: 8px; border-radius: 4px; background: var(--text); transition: background-color var(--state) var(--ease); }
 .frame.held { transition-property: border-color; }
 .frame.good { border-color: var(--accent); } .frame.good::before { background: var(--accent); }
@@ -140,10 +145,23 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .marker { position: absolute; right: 0; top: 0; width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); height: 52px; display: grid; place-items: center; color: var(--text-2); font: 500 14px/20px var(--mono); }
 .window .cell { cursor: pointer; }
 .window .rail { margin-top: 18px; }
-.count { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 20px 0 24px; min-height: 40px; color: var(--text-2); }
-.count b { display: grid; place-items: center; min-width: 52px; height: 40px; padding: 0 12px; border-radius: 20px; border: 2px dashed var(--muted); font: 600 18px/24px var(--mono); color: var(--text); }
-.count b.over { border: 2px solid var(--rose); color: var(--rose); }
-.count b.fits { border: 2px solid var(--accent); color: var(--accent); }
+.window { display: flex; gap: 4px; --gap: 4px; }
+.read { position: relative; flex: 1; min-width: 0; }
+.ahead { list-style: none; display: flex; gap: 4px; }
+.ahead .cell { width: 28px; cursor: default; }
+.cell.unread { border-style: dashed; background: transparent; color: var(--muted); }
+.frame.on { right: calc(var(--ahead) * -32px - 6px); }
+.test { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+.test code { padding: 4px 10px; border: 1px solid transparent; border-radius: 8px; color: var(--text-2); font-size: 15px; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease); }
+.test b { font: 600 15px/20px var(--mono); min-width: 5ch; }
+.test.true code { border-color: var(--rose); background: var(--rose-tint); color: var(--text); } .test.true b { color: var(--rose); }
+.test.false code { border-color: var(--accent); background: var(--accent-tint); color: var(--text); } .test.false b { color: var(--accent); }
+.counts { display: flex; justify-content: center; gap: 8px; margin: 10px 0 20px; }
+.type { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--card); font: 500 16px/20px var(--mono); transition: opacity var(--state) var(--ease), scale var(--state) var(--ease); }
+.type code { color: var(--text-2); font-size: 1em; }
+.type.gone { opacity: 0; scale: calc(1 - .5 * var(--shift)); }
+.type.tick { animation: tick 220ms var(--ease); }
+@keyframes tick { 40% { background: var(--line-strong); scale: calc(1 + .08 * var(--shift)); } }
 
 /* ---- Panel: controls, a question, or an explanation. */
 #panel { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -174,9 +192,14 @@ button.tile:active { background: var(--pressed); border-color: var(--text); scal
 .go:active { background: var(--text-2); scale: calc(1 - .02 * var(--shift)); }
 .quiet { width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--hover); font-weight: 600; line-height: 20px; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
 .quiet:active { background: var(--line-strong); border-color: var(--text); scale: calc(1 - .02 * var(--shift)); }
-.keys { display: none; }
+.keys { display: none; flex-wrap: wrap; gap: 8px 16px; color: var(--text-2); font-size: 14px; line-height: 24px; }
+.keys span { white-space: nowrap; }
+.keys kbd { margin-right: 6px; }
+.keyed .keys { display: flex; }
+.made { list-style: none; display: grid; gap: 6px; padding-left: 12px; border-left: 2px solid var(--accent-border); color: var(--frost); font-size: 15px; line-height: 21px; }
 kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 4px; font: 500 12px/16px var(--mono); color: var(--text-2); }
 .tile kbd { display: none; }
+.keyed .tile kbd { display: inline-grid; }
 .enter > * { animation: enter var(--state) var(--ease); }
 @keyframes enter { from { opacity: 0; translate: 0 calc(8px * var(--shift)); } }
 .shake { animation: shake 240ms var(--ease); }
@@ -202,10 +225,9 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 	.window .cell:hover { border-color: var(--text-2); }
 }
 @media (hover: hover) and (pointer: fine) {
-	.keys { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--text-2); font-size: 14px; line-height: 24px; }
-	.keys span { white-space: nowrap; }
-	.keys kbd { margin-right: 6px; }
+	.keys { display: flex; }
 	.tile kbd { display: inline-grid; }
+	#shortcuts { visibility: visible; }
 }
 
 /* A phone with the browser's bars showing leaves about 660px. */
@@ -218,7 +240,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 	.scale { height: 74px; margin-top: 4px; }
 	.sum { line-height: 24px; min-height: 24px; }
 	.plain .sum { margin: 18px 0 14px; }
-	.count { margin: 10px 0 16px; }
+	.test { margin-top: 8px; } .counts { margin: 6px 0 16px; }
 	.board { margin-top: 6px; }
 	.cell { height: 50px; } .frame { height: 62px; }
 	.rail { height: 52px; margin-top: 11px; }
@@ -243,7 +265,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 	.cell { height: 48px; } .frame { height: 60px; }
 	.rail { margin-top: 12px; }
 	.plain .sum { margin: 18px 0 14px; }
-	.count { margin: 12px 0 18px; }
+	.test { margin-top: 8px; } .counts { margin: 6px 0 16px; }
 	#panel { gap: 8px; }
 	#panel h2 { font-size: 15px; line-height: 21px; }
 	.fact { margin-bottom: 4px; }
@@ -265,7 +287,7 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 	.board { margin-top: 2px; }
 	.cell { height: 44px; } .frame { height: 56px; }
 	.rail { height: 52px; margin-top: 11px; }
-	.count { margin: 6px 0 14px; }
+	.test { margin-top: 2px; } .counts { margin: 4px 0 14px; } .type { height: 30px; }
 	#panel { gap: 6px; }
 	.equation b { height: 40px; }
 	.tile { min-height: 44px; padding-block: 6px; }
@@ -283,6 +305,9 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 <div class="app">
 	<header>
 		<div class="bar">
+			<button type="button" class="icon-button" id="shortcuts" aria-label="Keyboard shortcuts" aria-pressed="true" title="Turn keyboard shortcuts off">
+				<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5.5" width="18" height="11" rx="2"/><path d="M5.5 9 H5.6 M9 9 H9.1 M12.5 9 H12.6 M16 9 H16.1 M7.5 13 H14.5"/><path class="off" d="M3.5 19 L18.5 3"/></svg>
+			</button>
 			<h1>Two pointers</h1>
 			<button type="button" class="icon-button" id="restart" aria-label="Start the lesson over" title="Start the lesson over">
 				<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 7.5 A6.5 6.5 0 1 1 3.5 10.5 M4 3.5 V7.7 H8.2"/></svg>
@@ -299,28 +324,27 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 {
 	"lesson": [
 		{ "id": "first-touch", "kind": "pointers", "list": [2, 6, 7, 12], "target": 13, "firstTouch": true },
-		{ "id": "main", "kind": "pointers", "list": [3, 8, 14, 18, 19, 28], "target": 26, "why": true },
-		{ "id": "window", "kind": "window", "letters": "ababc", "limit": 2 },
-		{ "id": "transfer", "kind": "pointers", "list": [4, 12, 17, 20, 21, 29], "target": 38, "why": true, "alone": true }
+		{ "id": "main", "kind": "pointers", "list": [2, 11, 15, 23, 25, 26], "target": 34, "otherTarget": 25 },
+		{ "id": "window", "kind": "window", "letters": "ababcbcb", "right": 4, "limit": 2 },
+		{ "id": "transfer", "kind": "pointers", "list": [2, 4, 8, 12, 15, 28], "target": 23, "otherTarget": 32, "alone": true }
 	],
-	"practice": {
-		"pointers": [
-			{ "id": "practice-pointers-1", "kind": "pointers", "list": [10, 11, 13, 18, 21], "target": 24 },
-			{ "id": "practice-pointers-2", "kind": "pointers", "list": [8, 9, 16, 18, 20], "target": 34 }
-		],
-		"window": [
-			{ "id": "practice-window-1", "kind": "window", "letters": "nnssk", "limit": 2 },
-			{ "id": "practice-window-2", "kind": "window", "letters": "xyyxz", "limit": 2 }
-		]
-	},
-	"longer": { "id": "longer", "kind": "pointers", "list": [4, 5, 9, 10, 14, 17, 22], "target": 24 },
+	"guided": [
+		{ "id": "guided-over", "kind": "pointers", "list": [6, 11, 16, 25, 27, 28], "target": 36, "made": 2 },
+		{ "id": "guided-under", "kind": "pointers", "list": [3, 6, 13, 18, 25, 29], "target": 38, "made": 1 },
+		{ "id": "guided-window", "kind": "window", "letters": "xyyxz", "right": 4, "limit": 2, "made": 2 }
+	],
+	"practice": [
+		{ "id": "practice-pointers-1", "kind": "pointers", "list": [14, 15, 17, 20, 22, 23], "target": 35 },
+		{ "id": "practice-pointers-2", "kind": "pointers", "list": [8, 9, 16, 18, 20], "target": 34 },
+		{ "id": "practice-window-1", "kind": "window", "letters": "abaac", "right": 4, "limit": 2 },
+		{ "id": "practice-window-2", "kind": "window", "letters": "nnssk", "right": 4, "limit": 2 },
+		{ "id": "longer", "kind": "pointers", "list": [4, 5, 9, 10, 14, 17, 22], "target": 24 }
+	],
 	"small": {
 		"both-over": { "list": [1, 4, 9, 11], "target": 10 },
-		"both-under": { "list": [2, 5, 9, 12], "target": 17 },
+		"both-under": { "list": [1, 4, 9, 11], "target": 15 },
 		"stop-over": { "list": [1, 4, 6, 7, 11], "target": 10 },
-		"stop-under": { "list": [1, 4, 6, 8, 11], "target": 15 },
-		"why-over": { "list": [1, 4, 6, 12], "target": 13 },
-		"why-under": { "list": [3, 5, 8, 14], "target": 17 }
+		"stop-under": { "list": [1, 4, 6, 8, 11], "target": 15 }
 	}
 }
 </script>
@@ -353,12 +377,29 @@ function scan(board) {
 	return steps;
 }
 
+/** The letters of a window board that have been read so far. The rest are still to come. */
+const readLetters = (board) => board.letters.slice(0, board.right + 1);
+/** What `counts` holds for a window: each type once, with how many letters of it are inside. */
+function countLetters(letters) {
+	const counts = new Map();
+	for (const letter of letters) counts.set(letter, (counts.get(letter) ?? 0) + 1);
+	return counts;
+}
 const typesIn = (letters) => new Set(letters).size;
-/** Where `while the window holds more than limit types: drop the left letter` stops. */
+/** Where `while len(counts) > limit` stops dropping letters from the left. */
 function loopStop(board) {
 	let left = 0;
-	while (typesIn(board.letters.slice(left)) > board.limit) left++;
+	while (typesIn(readLetters(board).slice(left)) > board.limit) left++;
 	return left;
+}
+/** Plays on from a left edge to the end of the string: the longest window that edge can still reach. */
+function playOn(board, left) {
+	let best = 0;
+	for (let right = board.right; right < board.letters.length; right++) {
+		while (typesIn(board.letters.slice(left, right + 1)) > board.limit) left++;
+		best = Math.max(best, right + 1 - left);
+	}
+	return best;
 }
 
 const spell = (letters) => '`' + [...letters].join(', ') + '`';
@@ -366,11 +407,11 @@ const types = (count) => (count === 1 ? '1 type' : count + ' types');
 const option = (id, text, right = false) => ({ id, text, right });
 
 /**
- * The question behind a wrong move on a pointer board. Stems, options and explanations come from
- * `too-large-sum` in content/decks/pointer-scans.yaml, mirrored where the sum is too small. The
+ * The question behind a wrong move on a pointer board. They are the follow-ups of `too-large-sum` in
+ * content/decks/pointer-scans.yaml, turned around as the scoring guide does where the sum is too small. The
  * explanation never names the move to make, because the learner still has to make it.
  */
-function pointerQuestion(board, l, r, move, sums) {
+function pointerQuestion(board, l, r, move) {
 	const total = sumAt(board, l, r);
 	const over = total > board.target;
 	const side = over ? 'over' : 'under';
@@ -412,7 +453,7 @@ function pointerQuestion(board, l, r, move, sums) {
 			options: [...small.list.filter((value) => value !== kept).map((value) => option('with-' + value, String(value), value === partner)), option('used-up', 'No value works')],
 			explain: [
 				`\`${Math.min(kept, partner)} + ${Math.max(kept, partner)}\` makes ${small.target}, so the ${kept} was dropped too early. Only the ${lost} was ruled out.`,
-				...(lucky ? [`On your list this jump lands on ${board.target}, but by luck: one sum had ruled out only one value.`] : [])
+				...(lucky ? [`On your list this jump lands on ${board.target}, but the ${board.list[over ? l : r]} was never ruled out.`] : [])
 			]
 		};
 	}
@@ -422,7 +463,7 @@ function pointerQuestion(board, l, r, move, sums) {
 	const pair = scan(small).at(-1);
 	return {
 		idea: 'whole-list',
-		fact: `You stopped after ${sums === 1 ? '1 sum' : sums + ' sums'}.`,
+		fact: `The last sum was ${total}, ${side} ${board.target}. You stopped the scan there.`,
 		stem: `On \`[${small.list.join(', ')}]\` with target ${small.target}, the first sum is \`${first} + ${end} = ${first + end}\`. Which pairs does that sum rule out?`,
 		options: [option('with-out', `Only the pairs that use ${out}`, true), option('everything', 'Every pair in the list'), option('with-open', `Only the pairs that use ${open}`)],
 		explain: [
@@ -431,41 +472,39 @@ function pointerQuestion(board, l, r, move, sums) {
 	};
 }
 
-/** After the pair is found: why could the first dropped value go after one sum? Each wrong reason has its own question. */
+/** After the pair is found: why could the first value go after one sum? Each wrong reason has its own question. */
 function whyQuestion(board) {
-	const [first, second, third] = scan(board);
+	const { list, otherTarget } = board;
+	const [first] = scan(board);
 	const over = first.move === 'move-r';
-	const gone = board.list[over ? first.r : first.l];
-	const other = board.list[over ? first.l : first.r];
-	const say = (step) => `\`${board.list[step.l]} + ${board.list[step.r]}\``;
-	const small = DATA.small[over ? 'why-over' : 'why-under'];
-	const [low, high] = [small.list[0], small.list.at(-1)];
-	const [edge, partner] = over ? [high, low] : [low, high];
+	const gone = list[over ? first.r : first.l];
+	const name = over ? 'r' : 'l';
+	const extreme = over ? 'largest' : 'smallest';
+	const partner = otherTarget - gone;
+	const sum = `\`${list[first.l]} + ${list[first.r]} = ${first.sum}\``;
 	return {
 		idea: 'why',
-		stem: `${gone} left after one sum, \`${board.list[first.l]} + ${board.list[first.r]} = ${first.sum}\`. Why was it safe to skip its other pairs?`,
+		stem: `Why was it safe to drop the ${gone} after one sum, ${sum}?`,
 		options: [
-			option('best-partner', `Its other partners are all ${over ? 'larger' : 'smaller'} than ${other}, so those sums are ${over ? 'over' : 'under'} ${board.target} too`, true),
-			option('used-up', `${gone} had its turn in a sum, so it was used up`),
-			option('extreme', `The ${over ? 'largest' : 'smallest'} value in a list is never part of the pair`)
+			option('best-partner', over ? 'It overshot with the smallest partner left, so every other partner overshoots too' : 'It fell short with the largest partner left, so every other partner falls short too', true),
+			option('extreme', `It is the ${extreme} value in the list, and the ${extreme} value always goes first`),
+			option('later', 'The scan can come back to it later if it needs to')
 		],
-		explain: [`${other} is the ${over ? 'smallest' : 'largest'} partner ${gone} has, and even that sum is ${over ? 'over' : 'under'} ${board.target}. One sum settled all of its pairs.`],
+		explain: [`One sum with its best partner settles every pair that uses the ${gone}.`],
 		followUps: {
-			'used-up': {
-				idea: 'one-end',
-				stem: `${other} was in that same sum. What was the next sum the scan checked?`,
-				options: [
-					option('kept', say(second), true),
-					option('later', say(third)),
-					option('both-moved', over ? `\`${board.list[1]} + ${gone}\`` : `\`${gone} + ${board.list.at(-2)}\``)
-				],
-				explain: [`${other} was used in the first sum and stayed for the second. Having a turn in a sum rules nothing out.`]
-			},
 			extreme: {
-				idea: 'why',
-				stem: `On \`[${small.list.join(', ')}]\` with target ${small.target}, which value pairs with the ${edge}?`,
-				options: [option('partner', String(partner), true), option('middle', String(small.list[over ? 1 : 2])), option('none', 'No value works')],
-				explain: [`\`${low} + ${high}\` makes ${small.target}, so the ${over ? 'largest' : 'smallest'} value can be in the pair. Where a value sits rules nothing out.`]
+				stem: `Same list, target ${otherTarget}. The first sum is ${sum}. Is it safe to drop the ${gone} now?`,
+				options: [
+					option('still-open', `No, \`${Math.min(gone, partner)} + ${Math.max(gone, partner)}\` is ${otherTarget}`, true),
+					option('still-extreme', `Yes, it is still the ${extreme} value`),
+					option('never', `No, the ${extreme} value always stays`)
+				],
+				explain: [`The ${gone} is the ${extreme} value for both targets. What decides is the sum: ${first.sum} is ${over ? 'under' : 'over'} ${otherTarget}, so a ${over ? 'larger' : 'smaller'} partner may still work.`]
+			},
+			later: {
+				stem: `Suppose a pair did need the ${gone}. After \`${name}\` leaves index ${over ? first.r : first.l}, what would the scan do?`,
+				options: [option('miss', `Miss that pair, because no move brings \`${name}\` back`, true), option('meet', 'Find it when `l` and `r` meet'), option('restart', 'Start again if it finds no pair')],
+				explain: ['`l` only moves right and `r` only moves left. So a value has to be ruled out before it is dropped.']
 			}
 		}
 	};
@@ -474,106 +513,106 @@ function whyQuestion(board) {
 /** The question behind letting go of the window's left edge in the wrong place. */
 function windowQuestion(board, left) {
 	const stop = loopStop(board);
-	const now = board.letters.slice(left);
-	const fact = 'The loop would not stop here.';
+	const window = readLetters(board).slice(left);
 	if (left > stop) {
-		const before = board.letters.slice(left - 1);
+		const dropped = board.letters[left - 1];
+		const last = board.letters[board.right];
+		const before = readLetters(board).slice(left - 1);
+		const [mine, best] = [playOn(board, left), playOn(board, stop)];
 		return {
 			idea: 'first-fit',
-			fact,
-			stem: `Your last drop took one \`${board.letters[left - 1]}\`. How many types of letter did the window hold just before that?`,
-			options: [option('2', types(typesIn(before)), true), option('3', '3 types'), option('1', '1 type')],
-			explain: [`${spell(before)} already fits the limit of ${board.limit}, so the loop stops before that drop. It never drops more than it has to.`]
-		};
-	}
-	if (left === 1) {
-		const gone = board.letters[0];
-		const other = [...board.letters].find((letter) => letter !== gone);
-		return {
-			idea: 'last-letter',
-			fact,
-			stem: `You dropped one \`${gone}\`, and the window is ${spell(now)}. Which letter is gone from it completely?`,
-			options: [option('none', 'None of them', true), option('dropped', `\`${gone}\``), option('other', `\`${other}\``)],
-			explain: [`Another \`${gone}\` is still inside. A type leaves only when its last letter does.`]
-		};
-	}
-	if (left === 0) {
-		return {
-			idea: 'last-letter',
-			fact,
-			stem: `The limit is ${types(board.limit)} of letter. How many types are in ${spell(now)}?`,
-			options: [option('3', types(typesIn(now)), true), option('5', types(now.length)), option('2', '2 types')],
-			explain: [`${spell(new Set(now))} are ${types(typesIn(now))}. The other letters are repeats.`]
+			fact: `${board.letters.length > board.right + 1 ? `Played on to the end, this window grows to ${mine} letters` : `This window holds ${mine === 1 ? '1 letter' : mine + ' letters'}`}. A window of ${best} fits the limit too.`,
+			stem: `Just before your last drop the window was ${spell(before)}. Why could the \`${dropped}\` stay?`,
+			options: [
+				option('fits', `The window held ${types(typesIn(before))}, which is within the limit`, true),
+				option('close', left === board.right ? `\`${dropped}\` is the letter next to \`${last}\`` : `\`${dropped}\` is close to \`${last}\``),
+				option('two', 'A window needs at least 2 letters')
+			],
+			explain: ['The loop stops as soon as the window fits. Every drop after that only makes the window shorter.']
 		};
 	}
 	const gone = board.letters[left - 1];
+	if (left < 2) {
+		return {
+			idea: 'while',
+			fact: `\`len(counts) > ${board.limit}\` is ${left ? 'still ' : ''}true here.`,
+			stem: 'What runs next?',
+			options: [option('drop', 'The loop drops the next left letter and tests again', true), option('right', '`right` moves to the next letter'), option('record', "The window's length is recorded")],
+			explain: ['A `while` tests again after every drop. It ends only when the test is false.']
+		};
+	}
 	return {
 		idea: 'last-letter',
-		fact,
-		stem: `You dropped one \`${gone}\` of two. How many types of letter are in ${spell(now)}?`,
-		options: [option('3', types(typesIn(now)), true), option('2', '2 types'), option('1', '1 type')],
-		explain: [`One \`${gone}\` is still inside, so \`${gone}\` still counts. A type leaves only when its last letter does.`]
+		fact: `\`${gone}\` went from ${countLetters(window).get(gone) + 1} to ${countLetters(window).get(gone)}, and \`len(counts) > ${board.limit}\` is still true.`,
+		stem: 'What makes `len(counts)` go down?',
+		options: [option('zero', 'A count reaches 0 and its key is deleted', true), option('any', 'Any count gets smaller'), option('left', '`left` moves one cell')],
+		explain: [`One \`${gone}\` is still inside, so its key stays. A type leaves only when its last letter does.`]
 	};
+}
+
+/** The reason behind one move of a scan, in words. A guided board shows these for the moves it makes. */
+function reason(board, { l, r, sum, move }) {
+	const [low, high] = [board.list[l], board.list[r]];
+	return move === 'move-r'
+		? `\`${low} + ${high} = ${sum}\` is over ${board.target}. ${low} is the smallest partner left, so the ${high} can't be in the pair.`
+		: `\`${low} + ${high} = ${sum}\` is under ${board.target}. ${high} is the largest partner left, so the ${low} can't be in the pair.`;
 }
 
 const IDEAS = {
 	direction: { kind: 'pointers', name: 'Which way each move pushes the sum', rule: 'Moving `l` right never lowers the sum. Moving `r` left never raises it.' },
 	'one-end': { kind: 'pointers', name: 'One miss rules out one value', rule: 'The other value in the sum may still have a partner, so it stays.' },
 	'whole-list': { kind: 'pointers', name: 'One miss does not settle the list', rule: 'A sum that misses rules out the pairs of one value. The rest are still open.' },
-	why: { kind: 'pointers', name: 'Why a dropped value is safe to skip', rule: 'It missed with the partner that suited it best, so every other partner misses too.' },
+	why: { kind: 'pointers', name: 'Why a dropped value is safe to skip', rule: 'It missed with its best partner left, so every other partner misses too.' },
+	while: { kind: 'window', name: 'A while loop tests again after every drop', rule: 'It ends only when its test is false, however many drops that takes.' },
 	'last-letter': { kind: 'window', name: 'When a type leaves the window', rule: 'A type leaves only when its last letter does.' },
 	'first-fit': { kind: 'window', name: 'Where the loop stops', rule: 'It stops at the first window that fits the limit, and drops nothing more.' }
 };
 
 /* ==== 2. The attempt log, and everything read from it. ====
- * One entry per checked move, in the shape of an Attempt in src/lib/storage/types.ts. It lives in
- * memory only. The end screen is worked out from it, so nothing about progress is kept twice. */
+ * One board is one question and writes one Attempt (src/lib/storage/types.ts) when the learner is done
+ * with it. It is right only if every move was right first time. `pickedId` holds the moves up to the
+ * first wrong one, such as `l,r,l`, or the placement `left=2`, as drag-pointers stores it today. The
+ * answer to that move's question goes in `followUp`. No new field is needed. The log lives in memory,
+ * and the end screen is worked out from it, so nothing about progress is kept twice. */
 
 let log = [];
 
-const boardOf = (entry) => entry.questionId.replace(/-(\d+|why)$/, '');
-const findBoard = (id) => [...DATA.lesson, ...DATA.practice.pointers, ...DATA.practice.window, DATA.longer].find((board) => board.id === id);
+const MOVES = { l: 'move-l', r: 'move-r', both: 'move-both', none: 'give-up' };
+const everyBoard = [...DATA.lesson, ...DATA.guided, ...DATA.practice];
+const boardOf = (entry) => everyBoard.find((one) => one.id === entry.questionId.replace(/-why$/, ''));
 
+/** The belief behind a miss, read back from what was picked. */
 function ideaOf(entry) {
-	if (entry.pickedId === 'move-l' || entry.pickedId === 'move-r') return 'direction';
-	if (entry.pickedId === 'move-both' || entry.pickedId === 'used-up') return 'one-end';
-	if (entry.pickedId === 'give-up') return 'whole-list';
-	if (entry.pickedId === 'extreme') return 'why';
-	return Number(entry.pickedId.split('=')[1]) > loopStop(findBoard(boardOf(entry))) ? 'first-fit' : 'last-letter';
+	const from = boardOf(entry);
+	if (entry.questionId.endsWith('-why')) return 'why';
+	if (from.kind === 'window') return windowQuestion(from, Number(entry.pickedId.split('=')[1])).idea;
+	const moves = entry.pickedId.split(',');
+	const at = scan(from)[(from.made ?? 0) + moves.length - 1];
+	return pointerQuestion(from, at.l, at.r, MOVES[moves.at(-1)]).idea;
 }
 
 /** What the log says: first tries, repairs, and the idea to work on next. */
 function readLog(entries) {
-	const lesson = new Set(DATA.lesson.map((board) => board.id));
-	const decisions = [];
-	let open = null;
-	const runs = [];
-	entries.forEach((entry, index) => {
-		const id = boardOf(entry);
-		if (!open) decisions.push((open = { board: id, firstTry: entry.correct, tries: 0 }));
-		open.tries++;
-		if (entry.correct) open = null;
-		if (runs.at(-1)?.id !== id) runs.push({ id, from: index, ideas: new Set() });
-		if (!entry.correct) runs.at(-1).ideas.add(ideaOf(entry));
-	});
+	const inLesson = entries.filter((entry) => DATA.lesson.includes(boardOf(entry)));
+	const practice = entries.filter((entry) => DATA.practice.includes(boardOf(entry)));
 	const slips = new Map();
-	entries.forEach((entry, index) => {
+	entries.forEach((entry, i) => {
 		if (entry.correct) return;
 		const idea = ideaOf(entry);
-		slips.set(idea, { count: (slips.get(idea)?.count ?? 0) + 1, last: index });
+		// A wrong answer to the question behind a miss weighs as much as the miss.
+		slips.set(idea, { count: (slips.get(idea)?.count ?? 0) + (entry.followUp?.correct ? 1 : 2), last: i });
 	});
-	// A practice board of the same kind, finished later without the slip, repairs the idea.
-	const repaired = (idea) => runs.some((run) => run.from > slips.get(idea).last && !lesson.has(run.id) && findBoard(run.id).kind === IDEAS[idea].kind && !run.ideas.has(idea));
+	// A later practice board of the same kind, without that slip, repairs the idea.
+	const repaired = (idea) => practice.some((entry) => entries.indexOf(entry) > slips.get(idea).last && boardOf(entry).kind === IDEAS[idea].kind && (entry.correct || ideaOf(entry) !== idea));
 	const ranked = [...slips.keys()].sort((a, b) => slips.get(b).count - slips.get(a).count || slips.get(b).last - slips.get(a).last);
-	const inLesson = decisions.filter((decision) => lesson.has(decision.board));
+	const alone = inLesson.find((entry) => entry.questionId === 'transfer');
 	return {
 		total: inLesson.length,
-		firstTry: inLesson.filter((decision) => decision.firstTry).length,
-		aloneMisses: inLesson.filter((decision) => decision.board === 'transfer').reduce((sum, decision) => sum + decision.tries - 1, 0),
+		firstTry: inLesson.filter((entry) => entry.correct).length,
+		alone: alone ? alone.correct : null,
 		open: ranked.filter((idea) => !repaired(idea)),
 		closed: ranked.filter(repaired),
-		practiced: (kind) => runs.filter((run) => DATA.practice[kind].some((board) => board.id === run.id)).length,
-		longer: runs.some((run) => run.id === 'longer')
+		played: practice.map((entry) => entry.questionId)
 	};
 }
 
@@ -653,42 +692,50 @@ function flush() {
 let index = 0; // which lesson board; past the end means the end screen
 let board = null;
 let phase = 'move'; // move | ask | done
-let step = 1;
 let at = { l: 0, r: 0 }; // pointer board position
 let left = 0; // window board position
-let missedHere = false;
+let run = null; // this board's question: the moves up to the first wrong one, that miss, and how many misses
+let parked = null; // the board that waits while a guided board is open
 let hinting = true; // the gesture hint, until the first touch
 let drag = null;
 let lastMoveAt = 0;
-let trigger = null; // the control the learner used, by name, to give focus back to
+let trigger = null; // the move made last, to tell a double tap from two moves
+let shortcuts = true;
 let ui = {};
+let current = null; // the open question: { tiles, options, choose }
+let byKey = false; // the last thing the learner used was the keyboard
 
-function record(pickedId, correct, suffix = step) {
+function record(questionId, pickedId, correct, followUp) {
 	const now = new Date();
 	const pad = (value) => String(value).padStart(2, '0');
-	const entry = { id: `${now.getTime()}-${log.length}`, at: now.toISOString(), day: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, deckId: 'lesson-tactile', questionId: `${board.id}-${suffix}`, pickedId, correct };
-	log.push(entry);
-	if (!correct) missedHere = true;
-	return entry;
+	log.push({ id: `${now.getTime()}-${log.length}`, at: now.toISOString(), day: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, deckId: 'lesson-tactile', questionId, pickedId, correct, ...(followUp ? { followUp } : {}) });
 }
+/** Notes a checked move. Only the moves up to the first wrong one reach the log. */
+function note(picked, correct) {
+	if (!run.miss) run.picks = board.kind === 'window' ? [picked] : [...run.picks, picked];
+	if (correct) return null;
+	run.misses++;
+	return run.miss ? null : (run.miss = {});
+}
+const finishBoard = () => record(board.id, run.picks.join(','), !run.miss, run.miss?.followUp);
 
-function open(next) {
+function open(next, kept = null) {
 	clearTimeout(timer);
 	queue = [];
+	current = null;
 	board = next;
 	phase = 'move';
-	step = 1;
-	missedHere = false;
-	at = { l: 0, r: board.list ? board.list.length - 1 : 0 };
-	left = 0;
+	run = kept ?? { picks: [], miss: null, misses: 0 };
+	const start = board.kind === 'pointers' ? scan(board)[board.made ?? 0] : null;
+	at = start ? { l: start.l, r: start.r } : at;
+	left = board.kind === 'window' ? (board.made ?? 0) : 0;
 	trigger = null;
-	const byKeyboard = document.activeElement?.matches(':focus-visible');
 	$('main').replaceChildren(make('section', { id: 'stage', 'aria-labelledby': 'goal' }), make('section', { id: 'panel', 'aria-label': 'Moves and questions' }));
 	if (board.kind === 'pointers') buildPointers();
 	else buildWindow();
 	controls();
 	progress();
-	if (byKeyboard) focus(board.kind === 'pointers' ? ui.l : ui.edge);
+	if (byKey) focus(board.kind === 'pointers' ? ui.l : ui.edge);
 }
 
 function progress() {
@@ -717,7 +764,9 @@ function buildPointers() {
 	ui.sum = make('p', { class: 'sum' });
 	const rail = make('div', { class: 'rail' }, ui.link, board.firstTouch ? [] : ui.both, ui.l, ui.r);
 	ui.board = make('div', { class: 'board' + (board.firstTouch && hinting ? ' hint' : ''), vars: { '--n': n } }, make('ol', { class: 'cells', 'aria-label': 'Sorted list' }, ui.cells), rail);
-	const rule = board.firstTouch
+	const rule = board.made
+		? `${board.made === 1 ? 'The first move is' : 'Two moves are'} made for you. Read why, then finish it.`
+		: board.firstTouch
 		? 'Slide `l` or `r` inward, or tap it.'
 		: board.alone
 			? 'On your own: no scale and no hints.'
@@ -839,17 +888,19 @@ function act(move) {
 	trigger = move;
 	const { l, r } = at;
 	const correct = move === rightMove(board, l, r);
-	const entry = record(move, correct);
+	const miss = note(Object.keys(MOVES).find((token) => MOVES[token] === move), correct);
 	const [nl, nr] = moved(move, l, r);
-	if (!correct) return missed(move, entry, { l, r }, { l: nl, r: nr });
+	if (!correct) return missed(move, miss, { l, r }, { l: nl, r: nr });
 
 	const keep = move === 'move-l' ? l : r;
 	const before = sumAt(board, l, r);
 	const name = move === 'move-l' ? 'l' : 'r';
 	at = { l: nl, r: nr };
-	step++;
 	const found = rightMove(board, nl, nr) === 'found';
-	if (found) phase = 'done';
+	if (found) {
+		phase = 'done';
+		finishBoard();
+	}
 	const sum = sumAt(board, nl, nr);
 	buzz(10);
 	if ($('panel').dataset.show !== 'controls') controls();
@@ -861,27 +912,27 @@ function act(move) {
 	play([170, () => paint({ ...at, sum, move: 'found', keep })], [180, () => { paint({ ...at, sum, move: 'found' }); buzz(20); }], [350, solved]);
 }
 
-function missed(move, entry, from, to) {
+function missed(move, miss, from, to) {
 	phase = 'ask';
 	const name = move === 'move-l' ? 'l' : move === 'move-r' ? 'r' : null;
 	const bad = name ?? (move === 'move-both' ? 'lr' : '');
 	const wrongMove = move === 'give-up' ? { ...from, sum: sumAt(board, from.l, from.r), gone: true } : { ...to, sum: null, bad };
 	const back = { ...from, sum: sumAt(board, from.l, from.r) };
-	const question = pointerQuestion(board, from.l, from.r, move, step);
+	const question = pointerQuestion(board, from.l, from.r, move);
 	buzz([12, 40, 12]);
 	// Carry the move out. The sum stays unknown, because the question is about it.
 	paint(move === 'give-up' ? wrongMove : { ...to, sum: sumAt(board, from.l, from.r), pending: true, keep: name === 'l' ? from.l : name === 'r' ? from.r : undefined });
 	controlsOff();
-	play([170, () => paint(wrongMove)], [200, () => ask(question, (picked) => {
-		entry.followUp = { pickedId: picked.id, correct: picked.right };
-		phase = 'move';
+	// `No pair` moves nothing, so its question opens sooner.
+	play([move === 'give-up' ? 0 : 170, () => paint(wrongMove)], [200, () => ask(question, (picked) => {
+		if (miss) miss.followUp = { pickedId: picked.id, correct: picked.right };
+		const again = settle(question, picked, `Back to ${board.list[from.l]} plus ${board.list[from.r]}. Make the move again.`, back.sum > board.target ? 'guided-over' : 'guided-under');
 		const next = name ? sumAt(board, to.l, to.r) : null;
 		const tried = name ? to[name] : undefined;
-		answered(question, picked, `Back to ${board.list[from.l]} plus ${board.list[from.r]}. Make the move again.`);
 		// The sum lands where the move sent it, then the move is taken back. The cell it reached stays marked.
 		if (name) play([0, () => paint({ ...to, sum: next, bad, far: true })], [1100, () => paint({ ...back, tried })]);
 		else paint(back);
-		refocus(name ? ui[name] : move === 'move-both' ? ui.both : $('no-pair'));
+		if (again) refocus(name ? ui[name] : move === 'move-both' ? ui.both : $('no-pair'));
 	})]);
 }
 
@@ -908,7 +959,6 @@ function stopHint() {
 	ui.board.classList.remove('hint');
 }
 /** Keyboard focus follows the move. A touch leaves focus alone. */
-let byKey = false;
 function refocus(node) {
 	if (byKey || document.activeElement === document.body || !document.activeElement) focus(node);
 }
@@ -916,7 +966,7 @@ function refocus(node) {
 /* ---- 4b. The window board ---- */
 
 function buildWindow() {
-	const letters = [...board.letters];
+	const letters = [...readLetters(board)];
 	const last = letters.length - 1;
 	ui = {};
 	ui.cells = letters.map((letter, i) => {
@@ -925,6 +975,8 @@ function buildWindow() {
 		cell.addEventListener('click', () => { if (!drag) setLeft(i); });
 		return cell;
 	});
+	const ahead = [...board.letters.slice(letters.length)];
+	ui.ahead = ahead.map((letter) => make('li', { class: 'cell unread' }, make('span', {}, letter), make('span', { class: 'hidden-text' }, ', not read yet')));
 	ui.frame = make('div', { class: 'frame', 'aria-hidden': 'true' });
 	ui.edge = make('div', { class: 'tab', id: 'edge', role: 'slider', tabindex: 0, 'aria-label': 'Left edge of the window', 'aria-valuemin': 0, 'aria-valuemax': last, title: 'Slide the left edge, or tap it to drop one letter', vars: { '--way': 1 } }, 'left', icon('right'));
 	let base = 0;
@@ -947,31 +999,35 @@ function buildWindow() {
 	};
 	ui.edge.addEventListener('pointerdown', (event) => grab(event, slide));
 	ui.edge.addEventListener('click', () => { if (!drag) setLeft(left + 1); });
-	ui.count = make('p', { class: 'count' });
-	ui.board = make('div', { class: 'board window', vars: { '--n': letters.length } },
-		make('div', { vars: { position: 'relative' } }, make('ol', { class: 'cells', 'aria-label': 'Letters' }, ui.cells), ui.frame),
+	// `counts`, as the loop keeps it: a letter that falls out counts down, and a type at 0 leaves the table.
+	ui.counts = new Map([...countLetters(readLetters(board)).keys()].map((letter) => [letter, make('span', { class: 'type' }, make('code', {}, letter), make('b'))]));
+	ui.test = make('p', { class: 'test' }, make('code', {}, `while len(counts) > ${board.limit}:`), make('b', { 'aria-hidden': 'true' }));
+	const read = make('div', { class: 'read', vars: { '--n': letters.length } }, make('ol', { class: 'cells', 'aria-label': 'Letters read so far' }, ui.cells), ui.frame,
 		make('div', { class: 'rail' }, make('span', { class: 'marker', 'aria-hidden': 'true' }, 'right'), ui.edge));
-	ui.board.firstChild.style.position = 'relative';
+	ui.board = make('div', { class: 'board window', vars: { '--ahead': ahead.length } }, read, ahead.length ? make('ol', { class: 'ahead', 'aria-label': 'Letters not read yet' }, ui.ahead) : []);
 	$('stage').append(
 		make('h2', { id: 'goal' }, `Keep at most ${board.limit} types of letter`),
-		make('p', { id: 'rule' }, `A loop drops letters from the left while the window holds more than ${types(board.limit)}. Slide the left edge and let go where the loop stops.`),
-		ui.count, ui.board);
+		make('p', { id: 'rule' }, board.made ? `The loop has made ${board.made} drops for you. Read why, then finish it.` : 'The loop drops letters from the left while its test is true. Slide the left edge and let go where it stops.'),
+		ui.test, make('div', { class: 'counts', role: 'group', 'aria-label': 'counts' }, [...ui.counts.values()]), ui.board);
 	paintWindow();
 }
 
-function paintWindow({ from = left, at: edge = from, state = '', count = null, tried = null } = {}) {
-	const letters = [...board.letters];
-	const inside = letters.slice(from);
+function paintWindow({ from = left, at: edge = from, state = '', test = '', tried = null, on = false } = {}) {
+	const inside = readLetters(board).slice(from);
 	for (const node of [ui.edge, ui.frame]) {
 		node.style.setProperty('--at', edge);
 		node.classList.toggle('good', state === 'good');
 		node.classList.toggle('bad', state === 'bad');
 	}
+	ui.frame.classList.toggle('on', on);
+	ui.ahead.forEach((cell) => cell.classList.toggle('unread', !on));
 	ui.edge.classList.toggle('still', phase !== 'move');
 	ui.edge.querySelector('.badge')?.remove();
 	if (state) ui.edge.append(make('span', { class: 'badge', 'aria-hidden': 'true' }, icon(state === 'good' ? 'check' : 'bang', 12)));
+	const counts = countLetters(inside);
+	const table = [...counts].map(([letter, count]) => `${letter} ${count}`).join(', ');
 	ui.edge.setAttribute('aria-valuenow', from);
-	ui.edge.setAttribute('aria-valuetext', `Window: ${inside.join(' ')}`);
+	ui.edge.setAttribute('aria-valuetext', `Window ${[...inside].join(' ')}. Counts ${table}`);
 	if (phase === 'move') ui.edge.removeAttribute('aria-disabled');
 	else ui.edge.setAttribute('aria-disabled', 'true');
 	ui.cells.forEach((cell, i) => {
@@ -980,58 +1036,68 @@ function paintWindow({ from = left, at: edge = from, state = '', count = null, t
 		cell.classList.toggle('tried', i === tried);
 		cell.lastChild.textContent = i < from ? ', dropped' : ', in the window';
 	});
-	ui.count.replaceChildren('Types in the window', make('b', { class: count === null ? '' : count > board.limit ? 'over' : 'fits' }, count === null ? '?' : String(count)));
+	for (const [letter, chip] of ui.counts) {
+		const count = counts.get(letter) ?? 0;
+		if (count && chip.lastChild.textContent && chip.lastChild.textContent !== String(count)) pulse(chip, 'tick');
+		chip.classList.toggle('gone', count === 0);
+		if (count) chip.lastChild.textContent = count;
+	}
+	ui.test.className = `test ${test}`;
+	ui.test.lastChild.textContent = test;
 }
 
 /** Moving the edge by tap or key is not an answer yet. Stopping is. */
 function setLeft(next) {
 	if (phase !== 'move') return refuse();
-	const last = board.letters.length - 1;
-	if (next < 0 || next > last) return pulse(ui.edge, 'shake');
+	if (next < 0 || next > board.right) return pulse(ui.edge, 'shake');
 	flush();
+	message('');
 	const was = left;
 	left = next;
 	paintWindow();
 	if (byKey) focus(ui.edge);
-	if (next !== was) say(next > was ? `Dropped ${[...board.letters.slice(was, next)].join(' ')}. Window: ${[...board.letters.slice(left)].join(' ')}.` : `Window: ${[...board.letters.slice(left)].join(' ')}.`);
+	if (next !== was) say(`${next > was ? `Dropped ${[...board.letters.slice(was, next)].join(' ')}. ` : ''}${ui.edge.getAttribute('aria-valuetext')}.`);
 }
 
 function stopHere() {
 	if (phase !== 'move') return refuse();
 	flush();
-	trigger = 'stop';
+	message('');
 	const stop = loopStop(board);
 	const correct = left === stop;
-	const entry = record(`left=${left}`, correct);
+	const miss = note(`left=${left}`, correct);
+	const inside = readLetters(board).slice(left);
+	const test = typesIn(inside) > board.limit ? 'true' : 'false';
 	if (correct) {
 		phase = 'done';
+		finishBoard();
 		buzz(20);
 		if ($('panel').dataset.show !== 'controls') controls();
-		const inside = board.letters.slice(left);
-		const gone = [...board.letters].find((letter) => !inside.includes(letter));
+		const gone = [...readLetters(board)].find((letter) => !inside.includes(letter));
 		paintWindow();
-		say(`The loop stops here. ${types(typesIn(inside))} left.`);
-		return play([120, () => paintWindow({ state: 'good', count: typesIn(inside) })], [350, () => explained(
-			'The loop stops here.',
+		return play([120, () => paintWindow({ state: 'good', test })], [350, () => explained(
+			'The test is false, so the loop stops here.',
 			[`${spell(inside)} is ${types(typesIn(inside))}. Dropping one \`${gone}\` was not enough: a type leaves only when its last letter does.`]
 		)]);
 	}
 	phase = 'ask';
 	buzz([12, 40, 12]);
 	const tried = left;
+	const far = tried > stop;
 	const question = windowQuestion(board, left);
 	controlsOff();
 	paintWindow();
-	play([120, () => paintWindow({ state: 'bad' })], [200, () => ask(question, (picked) => {
-		entry.followUp = { pickedId: picked.id, correct: picked.right };
-		phase = 'move';
-		const count = typesIn(board.letters.slice(tried));
-		// Drops that the loop makes too are kept. Dropping too much starts the slide again.
-		const keep = tried < stop ? tried : 0;
-		answered(question, picked, keep === tried && keep > 0 ? 'Your drops still stand. Carry on from here.' : 'The edge is back at the start. Slide it again.');
-		left = keep;
-		play([0, () => paintWindow({ from: tried, state: 'bad', count })], [1100, () => paintWindow({ tried: keep === tried ? null : tried })]);
-		refocus(ui.edge);
+	// Run the loop's test on the window as it was left. After too many drops, play on and show what they cost.
+	const shown = { from: tried, state: 'bad', test };
+	const steps = [[120, () => paintWindow(shown)]];
+	if (far && ui.ahead.length) steps.push([250, () => paintWindow({ ...shown, on: true })]);
+	play(...steps, [250, () => ask(question, (picked) => {
+		if (miss) miss.followUp = { pickedId: picked.id, correct: picked.right };
+		// Drops that the loop makes too are kept. After too many, the slide starts again.
+		const again = settle(question, picked, far ? 'The edge is back where it started. Slide it again.' : 'Your drops still stand. Carry on from here.', 'guided-window');
+		left = far ? (board.made ?? 0) : tried;
+		paintWindow({ tried: far ? tried : null });
+		if (again) refocus(ui.edge);
 	})]);
 }
 
@@ -1043,7 +1109,7 @@ function grab(event, piece) {
 	if (event.button > 0 || drag) return;
 	if (phase !== 'move') return;
 	flush();
-	note('');
+	message('');
 	const { node } = piece;
 	const [x, y, id] = [event.clientX, event.clientY, event.pointerId];
 	const boxes = ui.cells.map((cell) => cell.getBoundingClientRect());
@@ -1096,35 +1162,47 @@ function grab(event, piece) {
 	window.addEventListener('resize', cancel);
 	window.addEventListener('keydown', escape);
 }
-function note(text) {
+function message(text) {
 	const line = $('note');
 	if (line) line.textContent = text;
 }
 function putBack() {
 	say('Put back. Nothing counted.');
-	note('Put back. Nothing counted.');
+	message('Put back. Nothing counted.');
 }
 
 /* ---- 4d. The panel: controls, a question, an explanation ---- */
 
 const key = (name, text) => make('span', {}, make('kbd', {}, name), text);
+const keyList = (...keys) => (shortcuts ? make('p', { class: 'keys' }, keys) : []);
 
 function controlNodes() {
 	const line = make('p', { id: 'note', class: 'explain', 'aria-hidden': 'true' });
 	if (board.kind === 'window') return [
 		make('button', { type: 'button', class: 'quiet', id: 'stop', title: 'Say that the loop stops at this edge', onclick: stopHere }, 'Stop here'),
 		line,
-		make('p', { class: 'keys' }, key('→', 'drop a letter'), key('←', 'put it back'), key('Enter', 'stop here'))
+		keyList(key('→', 'drop a letter'), key('←', 'put it back'), key('Enter', 'stop here'))
 	];
-	if (board.firstTouch) return [line, make('p', { class: 'keys' }, key('→', 'l in'), key('←', 'r in'))];
+	if (board.firstTouch) return [line, keyList(key('→', 'l in'), key('←', 'r in'))];
 	return [
 		make('button', { type: 'button', class: 'quiet', id: 'no-pair', 'aria-keyshortcuts': 'N', title: 'Stop: no two values reach the target', onclick: () => act('give-up') }, 'No pair'),
 		line,
-		make('p', { class: 'keys' }, key('→', 'l in'), key('←', 'r in'), key('B', 'both in'), key('N', 'no pair'))
+		keyList(key('→', 'l in'), key('←', 'r in'), key('B', 'both in'), key('N', 'no pair'))
 	];
 }
 function controls() {
-	fill('controls', controlNodes());
+	fill('controls', [...madeForYou(), ...controlNodes()].flat());
+}
+/** On a guided board: why each move that is already made was safe. */
+function madeForYou() {
+	if (!board.made) return [];
+	const lines = board.kind === 'pointers'
+		? scan(board).slice(0, board.made).map((one) => reason(board, one))
+		: [...board.letters.slice(0, board.made)].map((letter, i) => {
+			const inside = readLetters(board).slice(i + 1);
+			return `Dropped \`${letter}\`. Another \`${letter}\` is inside, so \`counts\` still has ${typesIn(inside)} keys and the test is still true.`;
+		});
+	return [make('ol', { class: 'made' }, lines.map((line) => make('li', {}, rich(line))))];
 }
 function controlsOff() {
 	fill('waiting', []);
@@ -1137,8 +1215,6 @@ function fill(show, nodes) {
 	void panel.offsetWidth;
 	panel.classList.add('enter');
 }
-
-let current = null; // the open question: { choose(option), tiles }
 
 /** Opens a question beside the board. `then` runs once with the option picked. */
 function ask(question, then) {
@@ -1175,29 +1251,47 @@ function verdict(question, picked) {
 }
 const spokenVerdict = (question, picked) => `${picked.right ? 'Right.' : `Not that one. The answer is: ${question.options.find((one) => one.right).text}.`} ${question.explain.join(' ')}`;
 
-/** After a follow-up the reason stays beside a live board. The next move, not a button, clears it. */
-function answered(question, picked, next) {
-	fill('explained', [...verdict(question, picked), make('p', { class: 'explain' }, make('strong', {}, next)), ...controlNodes()]);
+/**
+ * After a question the reason stays beside a live board. The next move, not a button, clears it.
+ * A second miss on the same board goes back one level instead: a guided board on another list.
+ * Returns whether the board is live again.
+ */
+function settle(question, picked, next, guide) {
+	if (run.misses >= 2 && !board.made) {
+		phase = 'wait';
+		const go = make('button', { type: 'button', class: 'go', title: 'Open a guided board', onclick: () => detour(guide) }, 'Do one with help first');
+		fill('explained', [...verdict(question, picked), go]);
+		say(`${spokenVerdict(question, picked)} Do one with help first.`);
+		focus(go);
+		return false;
+	}
+	phase = 'move';
+	fill('explained', [...verdict(question, picked), make('p', { class: 'explain' }, make('strong', {}, next)), ...controlNodes()].flat());
 	say(`${spokenVerdict(question, picked)} ${next}`);
 	keepInView($('stage'));
+	return true;
+}
+function detour(guide) {
+	parked = { board, run };
+	open(DATA.guided.find((one) => one.id === guide));
+	introduce();
 }
 
 /** A finished board with something worth reading, and one button to move on. */
-function explained(title, texts, label = index + 1 < DATA.lesson.length ? 'Next board' : 'See how it went') {
-	const go = make('button', { type: 'button', class: 'go', title: 'Go on', onclick: advance }, label);
-	fill('explained', [make('p', { class: 'fact fine' }, icon('check'), make('span', {}, title)), make('div', { class: 'explain' }, texts.map((text) => make('p', {}, rich(text)))), go]);
+function explained(title, texts) {
+	const go = goOn();
+	fill('explained', [make('p', { class: 'fact fine' }, icon('check'), make('span', {}, title)), ...(texts.length ? [make('div', { class: 'explain' }, texts.map((text) => make('p', {}, rich(text))))] : []), go]);
 	say(`${title} ${texts.join(' ')}`);
 	focus(go);
 }
+const goOn = () => make('button', { type: 'button', class: 'go', title: 'Go on', onclick: advance }, board.made ? 'Back to your board' : index + 1 < DATA.lesson.length ? 'Next board' : 'See how it went');
 
 function solved() {
-	const sums = step === 1 ? '1 sum' : `${step} sums`;
-	const pairsInOrder = countPairs(board);
-	const title = `Found in ${sums}. Checking every pair in order takes ${pairsInOrder}.`;
-	if (board.why) return askWhy(title);
+	const title = `Found in ${scan(board).length} sums. Checking every pair in order takes ${countPairs(board)}.`;
+	if (board.otherTarget) return askWhy(title, true);
+	if (board.made) return explained('That is the pair.', []);
 	// Nothing to read and nothing went wrong: the next board follows by itself. After a mistake it waits.
-	if (missedHere) return explained(title, []);
-	say(`Pair found: ${board.list[at.l]} plus ${board.list[at.r]} is ${board.target}.`);
+	if (run.miss) return explained(title, []);
 	phase = 'leaving';
 	play([450, advance]);
 }
@@ -1211,21 +1305,25 @@ function countPairs({ list, target }) {
 	return count;
 }
 
-function askWhy(title) {
+function askWhy(title, first) {
 	const question = whyQuestion(board);
-	ask({ ...question, fact: null }, (picked) => {
-		const entry = record(picked.id, picked.right, 'why');
+	ask(question, (picked) => {
+		// The first pick is the answer. Later ones repair it and are not logged again.
+		const log = (followUp) => { if (first) record(`${board.id}-why`, picked.id, picked.right, followUp); };
 		if (picked.right) {
-			fill('explained', [...verdict(question, picked), make('p', { class: 'explain' }, title), make('button', { type: 'button', class: 'go', title: 'Go on', onclick: advance }, index + 1 < DATA.lesson.length ? 'Next board' : 'See how it went')]);
+			log();
+			const go = goOn();
+			fill('explained', [...verdict(question, picked), make('p', { class: 'explain' }, title), go]);
 			say(`${spokenVerdict(question, picked)} ${title}`);
-			return focus($('panel').querySelector('.go'));
+			return focus(go);
 		}
 		const follow = question.followUps[picked.id];
 		ask({ ...follow, fact: `You picked: ${picked.text}.` }, (second) => {
-			entry.followUp = { pickedId: second.id, correct: second.right };
-			fill('explained', [...verdict(follow, second), make('button', { type: 'button', class: 'go', title: 'Go back to the question', onclick: () => askWhy(title) }, `Answer again: why ${board.list[scan(board)[0].move === 'move-r' ? board.list.length - 1 : 0]} was safe to drop`)]);
+			log({ pickedId: second.id, correct: second.right });
+			const go = make('button', { type: 'button', class: 'go', title: 'Go back to the question', onclick: () => askWhy(title, false) }, 'Answer the first question again');
+			fill('explained', [...verdict(follow, second), go]);
 			say(spokenVerdict(follow, second));
-			focus($('panel').querySelector('.go'));
+			focus(go);
 		});
 	});
 }
@@ -1238,11 +1336,23 @@ function keepInView(node) {
 
 /* ---- 4e. Moving on, and the end ---- */
 
+function introduce() {
+	const made = [...document.querySelectorAll('.made li')].map((line) => line.textContent).join(' ');
+	say(`${$('goal').textContent}. ${$('rule').textContent} ${made} ${board.kind === 'pointers' ? spoken(at.l, at.r) : `${ui.edge.getAttribute('aria-valuetext')}.`}`);
+}
 function advance() {
+	if (parked && board.made) {
+		// Back from the guided board: the same board from its start, still the same question in the log.
+		const { board: waiting, run: kept } = parked;
+		parked = null;
+		open(waiting, { ...kept, misses: 0 });
+		introduce();
+		return window.scrollTo(0, 0);
+	}
 	index = Math.min(index + 1, DATA.lesson.length);
 	if (index < DATA.lesson.length) {
 		open(DATA.lesson[index]);
-		say(`${$('goal').textContent}. ${plain($('rule').textContent)} ${board.kind === 'pointers' ? spoken(at.l, at.r) : `Window: ${[...board.letters].join(' ')}.`}`);
+		introduce();
 	} else end();
 	window.scrollTo(0, 0);
 }
@@ -1254,11 +1364,14 @@ function end() {
 	const read = readLog(log);
 	const [idea] = read.open;
 	const fixed = read.closed[0];
+	const kind = idea && IDEAS[idea].kind;
+	const boards = DATA.practice.filter((one) => one.kind === kind && one.id !== 'longer');
+	const tries = read.played.filter((id) => boards.some((one) => one.id === id)).length;
 	const next = idea
-		? { label: IDEAS[idea].kind === 'window' ? 'Practice it on new letters' : 'Practice it on a new list', run: () => open(DATA.practice[IDEAS[idea].kind][read.practiced(IDEAS[idea].kind) % 2]) }
-		: read.longer
+		? { label: kind === 'window' ? 'Practice it on new letters' : 'Practice it on a new list', run: () => { open(boards[tries % boards.length]); introduce(); } }
+		: read.played.includes('longer')
 			? { label: 'Play the lesson again', run: restart }
-			: { label: 'Try a longer list', run: () => open(DATA.longer) };
+			: { label: 'Try a longer list', run: () => { open(DATA.practice.find((one) => one.id === 'longer')); introduce(); } };
 	const [eyebrow, title, line] = idea
 		? ['The idea that slipped', IDEAS[idea].name, IDEAS[idea].rule]
 		: fixed
@@ -1274,7 +1387,7 @@ function end() {
 		make('dl', {},
 			row('Right first try', `${read.firstTry} of ${read.total}`),
 			row('Repaired after a question', String(read.total - read.firstTry)),
-			row('New list, on your own', read.aloneMisses ? `${read.aloneMisses} ${read.aloneMisses === 1 ? 'miss' : 'misses'}, then right` : 'right with no help')),
+			row('New list, on your own', read.alone ? 'right with no help' : 'right after a miss')),
 		...(also.length ? [make('p', { class: 'explain' }, `Also slipped: ${also.join('. ')}.`)] : []),
 		go));
 	say(`${eyebrow}: ${title}. ${line}`);
@@ -1284,8 +1397,9 @@ function end() {
 function restart() {
 	log = [];
 	index = 0;
+	parked = null;
 	open(DATA.lesson[0]);
-	say(`${$('goal').textContent}. ${plain($('rule').textContent)} ${spoken(at.l, at.r)}`);
+	introduce();
 	window.scrollTo(0, 0);
 }
 $('restart').addEventListener('click', restart);
@@ -1293,32 +1407,43 @@ $('restart').addEventListener('click', restart);
 /* ---- 4f. Keys ----
  * Each pointer can only go one way, so the arrow names the pointer: right moves l, left moves r. */
 
+/** Single-key shortcuts can be switched off. Tab, Enter and Space, and the arrows on a focused slider, always work. */
+function setShortcuts(on) {
+	shortcuts = on;
+	$('shortcuts').setAttribute('aria-pressed', on);
+	$('shortcuts').title = on ? 'Turn keyboard shortcuts off' : 'Turn keyboard shortcuts on';
+	if (board && $('panel')?.dataset.show === 'controls') controls();
+	say(on ? 'Shortcuts on.' : 'Shortcuts off.');
+}
+$('shortcuts').addEventListener('click', () => setShortcuts(!shortcuts));
+
 document.addEventListener('pointerdown', () => { byKey = false; if (phase === 'leaving') flush(); }, true);
 document.addEventListener('keydown', (event) => {
 	byKey = true;
+	document.documentElement.classList.add('keyed');
 	if (event.ctrlKey || event.metaKey || event.altKey || drag) return;
 	const name = event.key;
 	// A key held down is one press: it must not answer twice.
 	if (event.repeat && (name === 'Enter' || name === ' ')) return event.preventDefault();
-	const take = (run) => { event.preventDefault(); run(); };
+	const take = (act) => { event.preventDefault(); act(); };
 	if (phase === 'leaving') { if (/^(Arrow|Enter| )/.test(name)) take(flush); return; }
 	if (current) {
 		const { tiles, options, choose } = current;
 		const number = Number(name);
-		if (number >= 1 && number <= options.length) return take(() => choose(options[number - 1]));
-		if (name === 'ArrowDown' || name === 'ArrowUp') {
+		if (shortcuts && number >= 1 && number <= options.length) return take(() => choose(options[number - 1]));
+		if ((name === 'ArrowDown' || name === 'ArrowUp') && (shortcuts || tiles.includes(document.activeElement))) {
 			const from = tiles.indexOf(document.activeElement);
 			const to = name === 'ArrowDown' ? (from + 1) % tiles.length : (from <= 0 ? tiles.length : from) - 1;
 			return take(() => focus(tiles[to]));
 		}
 		return;
 	}
-	if (phase !== 'move' || !board) return;
+	if (phase !== 'move' || !board || !(shortcuts || event.target === ui.edge)) return;
 	if (board.kind === 'window') {
 		if (name === 'ArrowRight') return take(() => setLeft(left + 1));
 		if (name === 'ArrowLeft') return take(() => setLeft(left - 1));
 		if (name === 'Home') return take(() => setLeft(0));
-		if (name === 'End') return take(() => setLeft(board.letters.length - 1));
+		if (name === 'End') return take(() => setLeft(board.right));
 		if (name === 'Enter' && !event.repeat && (event.target === ui.edge || event.target === document.body)) return take(stopHere);
 		return;
 	}
@@ -1332,24 +1457,25 @@ open(DATA.lesson[0]);
 window.lesson = {
 	log: () => log,
 	readLog,
+	made: () => ({ board: board?.id, phase, left, ...at, picks: run?.picks, misses: run?.misses }),
 	paths() {
-		const all = [...DATA.lesson, ...DATA.practice.pointers, ...DATA.practice.window, DATA.longer];
 		const out = [];
-		for (const one of all) {
+		for (const one of everyBoard) {
 			if (one.kind === 'window') {
 				const stop = loopStop(one);
-				for (let k = 0; k < one.letters.length; k++) if (k !== stop) out.push({ board: one, stop, left: k, question: windowQuestion(one, k) });
+				for (let k = one.made ?? 0; k <= one.right; k++) if (k !== stop) out.push({ board: one, stop, left: k, question: windowQuestion(one, k) });
 				continue;
 			}
 			const steps = scan(one);
 			steps.forEach(({ l, r, sum, move }, i) => {
+				if (i < (one.made ?? 0)) return out.push({ board: one, l, r, sum, right: move, reason: reason(one, { l, r, sum, move }) });
 				if (move === 'found') return;
 				for (const wrong of ['move-l', 'move-r', 'move-both', 'give-up']) {
 					if (wrong === move || (one.firstTouch && (wrong === 'move-both' || wrong === 'give-up'))) continue;
-					out.push({ board: one, l, r, sum, right: move, move: wrong, question: pointerQuestion(one, l, r, wrong, i + 1) });
+					out.push({ board: one, l, r, sum, right: move, move: wrong, question: pointerQuestion(one, l, r, wrong) });
 				}
 			});
-			if (one.why) out.push({ board: one, why: true, question: whyQuestion(one), title: countPairs(one), sums: steps.length });
+			if (one.otherTarget) out.push({ board: one, why: true, question: whyQuestion(one), title: countPairs(one), sums: steps.length });
 		}
 		return out;
 	}
