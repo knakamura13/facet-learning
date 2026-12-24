@@ -366,7 +366,7 @@ const CODE = [
 /* The idea behind each wrong answer. The end screen names it. */
 const IDEAS = {
   direction: { name: 'Which way each pointer moves the sum', rule: 'In a sorted list, `l` moving right can only raise the sum, and `r` moving left can only lower it.', practice: 'practice-moves' },
-  both: { name: 'One miss rules out one value, not two', rule: 'A sum that misses rules out the value that missed with its best partner. The other value stays.', practice: 'practice-moves' },
+  both: { name: 'One miss rules out one value, not two', rule: 'A sum that is too large rules out the value at `r`. A sum that is too small rules out the value at `l`. The other value stays.', practice: 'practice-moves' },
   stop: { name: 'One miss does not end the search', rule: 'Each miss rules out one value. The scan goes on until `l` meets `r`.', practice: 'practice-moves' },
   branch: { name: 'Which test lets a line run', rule: 'Read each test from the top, with this pass’s values in it.', practice: 'practice-code' },
   safe: { name: 'Why a dropped value is never needed again', rule: 'It already missed with the best partner it could have, so every other partner misses too.', practice: 'practice-why' }
@@ -753,9 +753,11 @@ function greet() {
   say(`${$('sub').textContent} ${$('board-text').textContent}${stage.view === 'why' ? '' : ` The sum is ${sum()}.`}`);
 }
 function drawSegments() {
-  const main = LESSON.includes(stage);
-  const list = main ? LESSON : [stage];
-  const now = list.indexOf(stage);
+  // A step back keeps the place of the board that is waiting.
+  const place = waiting?.stage ?? stage;
+  const main = LESSON.includes(place);
+  const list = main ? LESSON : [place];
+  const now = list.indexOf(place);
   $('segments').replaceChildren(...list.map((_, i) => el('i', i < now ? 'done' : i === now ? 'now' : '')));
   $('segments').setAttribute('aria-label', main ? `Step ${now + 1} of ${LESSON.length}` : 'Extra board');
 }
