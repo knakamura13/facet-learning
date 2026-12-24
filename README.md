@@ -50,7 +50,7 @@ Signed out, the app is fully local: attempts and flags live in `localStorage`. S
 - **Append-only attempt log.** Each answer is an event with a unique id. Devices exchange events and take the union, so two devices can never conflict, and a retried request stores nothing twice. Attempts recorded before signing in are uploaded on first sync.
 - **Flags** merge by id, newest edit wins, and deletions sync as tombstones.
 - **The server only stores events** (Postgres). It never computes schedules.
-- **Access is one allow-listed Google account.** `ALLOWED_EMAILS` holds the comma-separated addresses that may sign in, and an empty value allows nobody. Sessions are opaque random tokens whose SHA-256 is stored, in an httpOnly cookie. The OAuth flow is authorization code with PKCE, written by hand in `src/lib/server/googleOauth.ts`.
+- **Access is one allow-listed Google account.** `ALLOWED_EMAILS` holds the comma-separated addresses that may sign in, and an empty value allows nobody. Every API request checks the list, so removing an address ends its access. Sessions are opaque random tokens whose SHA-256 is stored, in an httpOnly cookie. The OAuth flow is authorization code with PKCE, written by hand in `src/lib/server/googleOauth.ts`.
 - **Without `DATABASE_URL`** every `/api/*` route answers "unavailable" and the app stays local-only.
 
 ### Setting it up

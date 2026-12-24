@@ -1,6 +1,8 @@
 import { building, dev } from '$app/env';
+import { ALLOWED_EMAILS } from '$app/env/private';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { getDb } from '#lib/server/db.ts';
+import { isAllowedEmail } from '#lib/server/googleOauth.ts';
 import { apiOriginAllowed } from '#lib/server/http.ts';
 import { createRepo } from '#lib/server/repo.ts';
 import {
@@ -44,7 +46,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 			const hash = hashSessionToken(token);
 			const now = new Date();
 			const found = await event.locals.repo.userForSession(hash, now);
-			if (found) {
+			// Checked on every request, so taking an address off the list ends its access. The session row
+			// stays: a mistyped list signs nobody out for good.
+			if (found && isAllowedEmail(found.user.email, ALLOWED_EMAILS)) {
 				event.locals.user = found.user;
 				event.locals.sessionTokenHash = hash;
 				if (found.expiresAt.getTime() - now.getTime() < SESSION_EXTEND_BELOW_MS) {

@@ -20,7 +20,7 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	ALLOWED_EMAILS: {
-		description: 'Comma-separated Google accounts that may sign in. Empty means nobody.',
+		description: 'Comma-separated Google accounts that may sign in and stay signed in. Empty means nobody.',
 		schema: optional
 	}
 });
