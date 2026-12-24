@@ -59,7 +59,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 /* ---- Readout: the sum is a puck on a scale, and the target is the slot it has to drop into. */
 .scale { position: relative; height: 84px; margin-top: 12px; }
 .scale::before { content: ''; position: absolute; top: 25px; left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--line); }
-.slot, .puck { position: absolute; top: 4px; display: grid; place-items: center; width: 60px; height: 44px; border-radius: 22px; font: 600 18px/24px var(--mono); translate: -50% 0; }
+.slot, .puck { position: absolute; top: 4px; display: grid; place-items: center; width: 60px; height: 44px; border-radius: 12px; font: 600 18px/24px var(--mono); translate: -50% 0; }
 .slot { left: 50%; border: 2px dashed var(--muted); background: var(--page); color: var(--text-2); }
 .puck { left: calc(50% + var(--f, 0) * (50% - 32px)); background: var(--text); color: var(--page); transition: left var(--puck) var(--ease), background-color var(--state) var(--ease), color var(--state) var(--ease), scale var(--state) var(--ease); }
 .puck small { position: absolute; top: 48px; font: 500 14px/20px var(--sans); color: var(--frost); white-space: nowrap; }
@@ -157,7 +157,7 @@ main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-cont
 .test.true code { border-color: var(--rose); background: var(--rose-tint); color: var(--text); } .test.true b { color: var(--rose); }
 .test.false code { border-color: var(--accent); background: var(--accent-tint); color: var(--text); } .test.false b { color: var(--accent); }
 .counts { display: flex; justify-content: center; gap: 8px; margin: 10px 0 20px; }
-.type { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 18px; background: var(--card); font: 500 16px/20px var(--mono); transition: opacity var(--state) var(--ease), scale var(--state) var(--ease); }
+.type { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); font: 500 16px/20px var(--mono); transition: opacity var(--state) var(--ease), scale var(--state) var(--ease); }
 .type code { color: var(--text-2); font-size: 1em; }
 .type.gone { opacity: 0; scale: calc(1 - .5 * var(--shift)); }
 .type.tick { animation: tick 220ms var(--ease); }
