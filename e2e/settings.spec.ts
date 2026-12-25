@@ -179,14 +179,6 @@ test.describe('settings view', () => {
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect(page).toHaveURL('/');
 	});
-
-	test('is reached from the tree header', async ({ page }) => {
-		await page.goto('/');
-		await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
-		await page.getByRole('link', { name: 'Settings' }).click();
-		await expect(page).toHaveURL('/settings');
-		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
-	});
 });
 
 test.describe('preferences', () => {

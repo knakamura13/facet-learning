@@ -70,7 +70,7 @@ for (const screen of SCREENS) {
 			await expect(page.getByRole('button', { name: 'Show the whole tree' })).toBeVisible();
 			await expect(page.getByRole('button', { name: 'Zoom in' })).toBeEnabled();
 			await expect(page.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
-			await expect(page.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings');
+			await expect(page.getByRole('button', { name: 'Settings' })).toBeEnabled();
 			// The old top bar is gone from the tree.
 			await expect(page.getByRole('banner')).toHaveCount(0);
 			// The canvas paints: the radar and its axes, edges and nodes.

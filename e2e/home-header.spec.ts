@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createAccount, signIn } from './account';
+import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { deck, pathNode } from './helpers';
+import { addDays, localDay } from '../src/lib/domain/days.ts';
 import { history, seed } from './seed';
 
 // The home header (UI build slice 7, #209): 'Facet Learning', Search, Review with its count, the offline
@@ -257,10 +259,11 @@ test.describe('sync failed on the home', () => {
 });
 
 test('the sign-in notice does not come back when the learner returns to the tree', async ({ page }) => {
+	await seed(page, history(3));
 	await openHome(page, '/?auth=failed');
 	await expect(notice(page)).toHaveText(FAILED);
-	await page.getByRole('link', { name: 'Settings' }).click();
-	await expect(page).toHaveURL('/settings');
+	await review(page).click();
+	await expect(page).toHaveURL('/review');
 	await page.goBack();
 	await expect(page).toHaveURL('/');
 	await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
@@ -399,21 +402,46 @@ test.describe('a notice while a path is open on a phone', () => {
 });
 
 test.describe('Settings from the tree', () => {
-	test.use({ viewport: { width: 1440, height: 900 } });
+	const settings = (page: Page) => page.getByRole('button', { name: 'Settings', exact: true });
 
-	// The header opens no Settings view in place: the stack's gear is a full navigation, so the tree page
-	// is rebuilt on return and reads the learner's depth again (#221).
-	test('a Depth change made in Settings shows on the tree when the learner comes back, with no reload', async ({ page }) => {
+	for (const screen of SCREENS) {
+		test(`opens over the tree and gives the learner's place back (${screen.name})`, async ({ page }) => {
+			await page.setViewportSize({ width: screen.width, height: screen.height });
+			await openHome(page);
+			await page.getByRole('button', { name: 'Zoom in' }).click();
+			await expect(title(page)).toHaveCSS('opacity', '0');
+			const place = await nodeCenter(page, FOUNDATIONS);
+			await settings(page).focus();
+			await page.keyboard.press('Enter');
+			const dialog = page.getByRole('dialog', { name: 'Settings' });
+			await expect(dialog).toBeVisible();
+			await expect(page).toHaveURL('/');
+			await expect(page.locator('canvas.tree')).toBeVisible();
+			expect(await violations(page)).toEqual([]);
+			await page.keyboard.press('Escape');
+			await expect(dialog).toBeHidden();
+			await expect(settings(page)).toBeFocused();
+			expect(await nodeCenter(page, FOUNDATIONS)).toEqual(place);
+		});
+	}
+
+	test('a Depth change saved there shows on the tree and in the Review count when it closes', async ({ page }) => {
+		// Missed three days ago, on a path only Deeper fundamentals shows.
+		const drill = loadCurriculum('content/curriculum', 'content/decks').drills.find((one) => one.pathId === 'bit-manipulation' && one.disposition === 'keep')!;
+		const day = addDays(localDay(new Date()), -3);
+		await seed(page, [{ id: 'deep', at: `${day}T12:00:00.000Z`, day, deckId: drill.deckId, questionId: drill.questionId, pickedId: 'seeded', correct: false }]);
+		await page.setViewportSize({ width: 1440, height: 900 });
 		await openHome(page);
-		await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(0);
-		await page.getByRole('link', { name: 'Settings' }).click();
-		const dialog = page.getByRole('dialog');
+		await expect(page.getByRole('button', { name: 'Review, nothing due' })).toBeVisible();
+		await expect(page.locator('[data-key="path:bit-manipulation"]')).toHaveCount(0);
+		await settings(page).click();
+		const dialog = page.locator('dialog[open]');
 		await dialog.getByRole('button', { name: /^Depth/ }).click();
 		await dialog.getByRole('radio', { name: /Deeper fundamentals/ }).check();
 		await dialog.getByRole('button', { name: 'Save' }).click();
 		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Deeper fundamentals');
-		await page.goBack();
-		await expect(page).toHaveURL('/');
+		await page.keyboard.press('Escape');
 		await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(1);
+		await expect(review(page)).toHaveAccessibleName('Review, 1 due');
 	});
 });

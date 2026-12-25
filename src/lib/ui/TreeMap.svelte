@@ -33,6 +33,8 @@
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
 	import { devicePixelRatio } from 'svelte/reactivity/window';
+	import type { Curriculum } from '#lib/content/curriculum.ts';
+	import type { Deck } from '#lib/content/schema.ts';
 	import type { TreeView } from '#lib/domain/mastery.ts';
 	import type { SkipTarget } from '#lib/storage/types.ts';
 	import { APP_NAME } from '#lib/config.ts';
@@ -83,6 +85,7 @@
 	import { treeScene, type SceneNode } from './treeScene';
 	import BranchPanel from './BranchPanel.svelte';
 	import PathPanel from './PathPanel.svelte';
+	import SettingsView from './SettingsView.svelte';
 	import { pathSheet } from './pathSheet';
 	import { CARD_GAP, cornerCard, placeCard } from './cardPlacement';
 
@@ -91,7 +94,10 @@
 		view,
 		ready,
 		open = $bindable(null),
-		onskip
+		settingsOpen = $bindable(false),
+		onskip,
+		curriculum,
+		loadDeck
 	}: {
 		layout: TreeLayout;
 		view: TreeView;
@@ -99,8 +105,13 @@
 		ready: boolean;
 		/** The open path's id. */
 		open?: string | null;
+		/** Settings is open over the tree. */
+		settingsOpen?: boolean;
 		/** 'I know this' on the open path's sheet (#210): the page records the skip in the attempt log. */
 		onskip?: (target: SkipTarget) => void;
+		/** For Settings, which opens over the tree: the flagged questions' paths and text. */
+		curriculum: Curriculum;
+		loadDeck: (deckId: string) => Promise<Deck | undefined>;
 	} = $props();
 
 	let box = $state({ w: 0, h: 0 });
@@ -110,6 +121,7 @@
 	// a strip under the header, and the whole tree refits below it. `topH` is the header plus strip.
 	let searchButton = $state<HTMLButtonElement>();
 	let listOpen = $state(false);
+	let settingsButton = $state<HTMLButtonElement>();
 	let topH = $state(0);
 	const noticeShown = $derived(signInNotice.failure !== null || noticeOpen());
 	const covered = $derived(screen === 'portrait' && noticeShown ? topH : 0);
@@ -1515,7 +1527,7 @@
 	<div class="chrome stack" data-chrome>
 		<button type="button" class="control" aria-label="Zoom in" title="Zoom in" disabled={zoomedIn} onclick={() => zoomBy(ZOOM_STEP)}><Icon name="plus" /></button>
 		<button type="button" class="control" aria-label="Zoom out" title="Zoom out" disabled={zoomedOut} onclick={() => zoomBy(1 / ZOOM_STEP)}><Icon name="minus" /></button>
-		<a class="control" href={resolve('/settings')} aria-label="Settings" title="Open settings"><Icon name="settings" /></a>
+		<button type="button" class="control" bind:this={settingsButton} aria-label="Settings" title="Open settings" aria-haspopup="dialog" onclick={() => (settingsOpen = true)}><Icon name="settings" /></button>
 	</div>
 
 	{#if branchOpen}
@@ -1563,6 +1575,7 @@
 
 <!-- Outside the map: its pointer and wheel handlers would pan the tree behind the list. -->
 <ListView tree={view} opener={searchButton} bind:open={listOpen} />
+<SettingsView {curriculum} {loadDeck} opener={settingsButton} bind:open={settingsOpen} />
 
 <style>
 	.map {

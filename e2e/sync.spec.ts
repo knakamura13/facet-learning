@@ -15,7 +15,7 @@ test.describe('accounts and sync', () => {
 	test('signed out, settings offers Google sign-in and everything still works locally', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('href', '/settings');
+		await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Sign in/ })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
 		expect(await violations(page)).toEqual([]);
@@ -253,7 +253,7 @@ test.describe('accounts and sync', () => {
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
 		await page.goto('/');
-		await expect(page.getByText(account.email)).toHaveCount(0);
+		await expect(page.getByText(account.email)).toBeHidden();
 		await page.goto('/settings');
 		await expect(page.getByText(account.email)).toBeVisible();
 

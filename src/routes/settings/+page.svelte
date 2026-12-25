@@ -12,7 +12,7 @@
 		return (await loaders[deckId]?.())?.deck;
 	}
 
-	// Until the tree's header opens this view (#209), the route shows it open, and closing it leaves.
+	// The tree opens Settings in place. This route serves direct links: it shows the view open, and closing it leaves.
 	let open = $state(false);
 	let opened = false;
 	onMount(() => {
