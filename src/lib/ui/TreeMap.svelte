@@ -1343,7 +1343,8 @@
 			const dt = Math.min(1 / 30, (now - last) / 1000);
 			const time = now / 1000;
 			last = now;
-			if (box.w > 0) {
+			// A phone's list or Settings covers the whole map: nothing to step or draw until it closes.
+			if (box.w > 0 && !(screen === 'portrait' && (listOpen || settingsOpen))) {
 				stepCamera(dt, now);
 				let springing = false;
 				for (const spring of springs.values()) springing = spring.step(dt) || springing;

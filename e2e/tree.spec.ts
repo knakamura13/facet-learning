@@ -357,6 +357,37 @@ test.describe('camera edge cases', () => {
 			await point(page, 'pointerup', 2, [x, y + 200]);
 			await point(page, 'pointerup', 1, [x, y]);
 		});
+
+		test('the map draws nothing while a phone\'s list or Settings covers it', async ({ page }) => {
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.addInitScript(() => {
+				const counter = window as unknown as { __draws: number };
+				counter.__draws = 0;
+				const clear = CanvasRenderingContext2D.prototype.clearRect;
+				CanvasRenderingContext2D.prototype.clearRect = function (x, y, w, h) {
+					if (this.canvas instanceof HTMLCanvasElement && this.canvas.matches('.tree') && w === this.canvas.width) counter.__draws++;
+					return clear.call(this, x, y, w, h);
+				};
+			});
+			await openTree(page);
+			const draws = () =>
+				page.evaluate(async () => {
+					const counter = window as unknown as { __draws: number };
+					await new Promise((done) => setTimeout(done, 100));
+					const before = counter.__draws;
+					await new Promise((done) => setTimeout(done, 500));
+					return counter.__draws - before;
+				});
+			expect(await draws()).toBeGreaterThan(0);
+			for (const name of ['Search', 'Settings']) {
+				await page.getByRole('button', { name, exact: true }).click();
+				await expect(page.locator('dialog[open]')).toBeVisible();
+				expect(await draws(), name).toBe(0);
+				await page.keyboard.press('Escape');
+				await expect(page.locator('dialog[open]')).toHaveCount(0);
+				expect(await draws(), `${name} closed`).toBeGreaterThan(0);
+			}
+		});
 	});
 });
 
