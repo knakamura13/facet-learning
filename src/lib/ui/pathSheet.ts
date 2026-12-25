@@ -126,7 +126,6 @@ function actionFor(row: SheetRow, path: PathView, started: boolean): { label: Pr
 		return null;
 	}
 	const skill = skillsOf(path).find((one) => one.id === row.id)!;
-	if (row.state === 'locked') return null;
 	const step = skillStep(skill, path, row.state === 'missed');
 	if (step?.kind === 'review') return { label: 'Review', href: step.href };
 	if (step?.kind === 'practice') return { label: 'Practice', href: step.href };

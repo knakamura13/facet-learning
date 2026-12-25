@@ -245,26 +245,19 @@ questions:
     id: heapify-shallow-trace
     heading: Follow heapify
     workedExample: |-
-      Consider `x = [7, 4, 9, 1, 5]`. `heapify` sifts each parent down, starting at the last parent,
-      index `len(x) // 2 - 1`, and moving left to the root.
+      Consider `x = [7, 4, 9, 1, 5]`. Each parent is sifted down, from index `len(x) // 2 - 1` back
+      to 0.
 
-      1. `len(x) // 2 - 1` is `5 // 2 - 1 = 1`, so the first sift is at index 1. Indices 2 to 4 have
-         no children inside the list, so they need no sift.
-      2. Index 1 holds 4, and its children, indices 3 and 4, hold 1 and 5. The smaller child is 1,
-         which is less than 4, so they swap: `x` is `[7, 1, 9, 4, 5]`.
-      3. Next is index 0, holding 7. Its smaller child is 1, less than 7, so they swap and the 7
-         lands on index 1. There its smaller child is 4, less than 7, so it swaps again and lands on
-         index 3.
-      4. Index 0 was the last index to sift, so the build ends with `x = [1, 4, 9, 7, 5]`. It is a
-         heap, but it is not sorted.
+      1. `5 // 2 - 1 = 1`, so index 1 goes first. Its 4 swaps with its smaller child, the 1:
+         `[7, 1, 9, 4, 5]`.
+      2. At index 0, the 7 swaps with the 1 and lands on index 1. There it swaps with its smaller
+         child, the 4.
+      3. The build ends with `[1, 4, 9, 7, 5]`, a heap but not sorted.
     prompt: >-
-      `heapify` turns a whole list into a heap in place. It sifts each parent down, starting at the
-      last parent, index `len(x) // 2 - 1`, and moving back to the root. In `build`,
-      `range(len(x) // 2 - 1, -1, -1)` counts down from that index to 0: the step -1 makes it count
-      down, and the stop -1 is left out. `sift_down` swaps an item with its smaller child until no
-      child is smaller. The cells show `x` before the build and do not change. `i` stays where the
-      last step left it, and each step names the item it asks about and the index that item starts
-      from. Predict each step.
+      `heapify`, written here as `build`, turns a list into a heap in place. It sifts each parent
+      down, from the last parent, index `len(x) // 2 - 1`, back to the root. A sift swaps an item
+      with its smaller child until no child is smaller. The cells show `x` before the build and do
+      not change. Predict each step.
     code: |
       def sift_down(h, i):
           n = len(h)
@@ -293,85 +286,67 @@ questions:
       - { name: i, at: 0 }
     steps:
       - line: 14
-        ask: Which index does `build` sift first? Move `i` there.
+        ask: Which index does `build` sift first?
         pointer: i
         correct: 2
-        explanation: >-
-          `len(x) // 2 - 1` is `6 // 2 - 1 = 2`. Index 2 is the last item with a child, index 5.
-          Indices 3 to 5 are leaves and need no sift.
+        explanation: '`6 // 2 - 1 = 2`, the last index with a child. Indices 3 to 5 are leaves.'
         misses:
           - index: 0
-            explanation: >-
-              The root is sifted last. Going from the bottom up means the subtrees under a parent
-              are already heaps when that parent sifts.
+            explanation: The root is sifted last, once the subtrees below it are heaps.
           - index: 5
-            explanation: >-
-              Index 5 is the last item, but it is a leaf. With no children there is nothing to
-              compare, so the build starts at the last parent.
+            explanation: Index 5 is a leaf, with no child to compare.
           - index: 3
-            explanation: '`len(x) // 2 = 3` is one past the last parent. Index 3 would have children at 7 and 8, past the end.'
-        elsewhere: The first sift is at the last parent, `6 // 2 - 1 = 2`.
+            explanation: '`len(x) // 2 = 3` is one past the last parent.'
+        elsewhere: The last parent is at `6 // 2 - 1 = 2`.
       - line: 15
-        ask: Where does the 7 come to rest?
+        ask: Where does the 7 (index 2) come to rest?
         pointer: i
         correct: 5
-        explanation: Index 2 has one child, index 5, holding 1. The 7 is larger, so they swap and the 7 ends on index 5.
+        explanation: Its only child, the 1 at index 5, is smaller, so they swap.
         misses:
           - index: 2
-            explanation: The 1 at index 5 is a child of index 2 and smaller than 7, so the 7 has to move down.
-        elsewhere: Index 2's only child is index 5. The 7 swaps with the 1 there.
+            explanation: The 1 at index 5 is its child and is smaller, so the 7 moves down.
+        elsewhere: Index 2's only child is index 5, and the 7 swaps with the 1 there.
       - line: 15
         ask: Now `p` is 1. Where does the 6 (index 1) come to rest?
         pointer: i
         correct: 3
-        explanation: Index 1's children are indices 3 and 4, holding 2 and 9. The 6 swaps with the smaller, the 2.
+        explanation: Its children hold 2 and 9. The 6 swaps with the smaller, the 2.
         misses:
           - index: 4
-            explanation: 9 is the larger child. With 9 moved up, it would sit above the 2 at index 3.
+            explanation: The 9 is the larger child, and it would end up above the 2.
           - index: 1
-            explanation: The 2 at index 3 is smaller than 6, so the 6 has to move down.
-        elsewhere: Index 1's children hold 2 and 9. The 6 swaps with the 2 at index 3.
+            explanation: The 2 at index 3 is smaller, so the 6 moves down.
+        elsewhere: The 6 swaps with its smaller child, the 2 at index 3.
       - line: 15
         ask: Now `p` is 0. Where does the 8 (index 0) come to rest?
         pointer: i
         correct: 5
-        explanation: >-
-          Index 0's children now hold 2 (index 1) and 1 (index 2). The 8 swaps with the 1 and
-          reaches index 2. Its child there, index 5, holds the 7 from the first sift, which is
-          still smaller than 8, so the 8 goes on to index 5.
+        explanation: The 8 swaps with the 1 now at index 2, then with the 7 now at index 5.
         misses:
           - index: 2
-            explanation: >-
-              Index 5 now holds the 7 that the first sift moved there, and 8 is larger than 7, so
-              the 8 goes one level further.
+            explanation: Index 5 now holds the 7, which is smaller than 8, so the 8 goes on.
           - index: 1
-            explanation: >-
-              Index 1 has held 2 since the second sift, and index 2 has held 1 since the first. The
-              8 swaps with the smaller, the 1 at index 2.
-        elsewhere: The 8 swaps with the 1 at index 2, then with the 7 at index 5.
+            explanation: Index 1 now holds 2 and index 2 holds 1, so the 8 goes to index 2 first.
+        elsewhere: The 8 swaps with the 1 now at index 2, then with the 7 now at index 5.
       - line: 19
         ask: What does `print(x)` show?
         options:
           - id: heap
             text: '`[1, 2, 7, 6, 9, 8]`'
-            explanation: >-
-              Each sift moved items along one path. The result is a heap but not sorted: 7 comes
-              before 6 in the list, which the rule allows because 6 is a child of index 1.
+            explanation: 'A heap, but not sorted: the 7 comes before the 6.'
           - id: sorted
             text: '`[1, 2, 6, 7, 8, 9]`'
             explanation: >-
-              That is sorted order. The build only makes each parent no larger than its children,
-              so the 7 at index 2 may come before the 6 at index 3.
+              The build only keeps each parent no larger than its children. It does not sort.
           - id: root-stops
             text: '`[1, 2, 8, 6, 9, 7]`'
-            explanation: >-
-              This stops the root's sift after one swap. At index 2 the 8 still had a smaller
-              child, the 7, so it moved once more.
+            explanation: This leaves the 8 at index 2, above the smaller 7.
           - id: pushed
             text: '`[1, 6, 2, 8, 9, 7]`'
             explanation: >-
-              That is the heap six `heappush` calls build from the same values, in the same order.
-              Both lists are valid heaps, but sifting parents down reaches a different one.
+              Six `heappush` calls build this heap. It is valid, but sifting parents down builds
+              another.
         correct: heap
 
   - id: heapify-short-sifts
@@ -616,8 +591,6 @@ questions:
       heappush(h, (2, {"job": "resize", "file": "a.png"}))
       heappush(h, (2, {"job": "resize", "file": "b.png"}))
       ```
-
-      What does the second push do?
     options:
       - id: raises
         text: It raises `TypeError`, since the tie on 2 moves the comparison to the dicts

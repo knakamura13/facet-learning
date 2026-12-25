@@ -750,6 +750,25 @@ export function examItemKeys(curriculum: Curriculum): string[] {
 	return [...new Set([...now, ...former].map(key))];
 }
 
+/**
+ * For each question 'I know this' can skip, by card key: the skip that covers it, `skill:<id>` or
+ * `path:<id>` (the `virtual:skip-of` module). A later answer to the question undoes that skip. There is
+ * one at most, since a path is skippable as a whole or through its first skill, never both. A test
+ * holds this to the pairing in mastery.ts, which this file cannot import.
+ */
+export function skipOfItems(curriculum: Curriculum): Record<string, string> {
+	const paths = curriculum.branches.flatMap((branch) => branch.paths);
+	const wholePaths = new Set(paths.filter((path) => path.skippable).map((path) => path.id));
+	const primers = new Set(paths.flatMap((path) => path.skills.filter((skill) => skill.skippable).map((skill) => skill.id)));
+	const skipOf: Record<string, string> = {};
+	for (const drill of curriculum.drills) {
+		const key = `${drill.deckId}/${drill.questionId}`;
+		if (wholePaths.has(drill.pathId) && drill.disposition !== 'retire') skipOf[key] = `path:${drill.pathId}`;
+		else if (drill.skillId && primers.has(drill.skillId)) skipOf[key] = `skill:${drill.skillId}`;
+	}
+	return skipOf;
+}
+
 /** The branch a deck's drills belong to, for the screen's accent. Null when no drill maps the deck. */
 export function branchOfDeck(curriculum: Curriculum, deckId: string): string | null {
 	const pathId = curriculum.drills.find((drill) => drill.deckId === deckId)?.pathId;

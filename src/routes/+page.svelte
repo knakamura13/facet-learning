@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { layer } from '#lib/nav/layers.svelte.ts';
 	import { refreshStatus } from '#lib/nav/status.svelte.ts';
 	import { today } from '#lib/nav/today.svelte.ts';
 	import { curriculum } from 'virtual:curriculum';
 	import { decks } from 'virtual:deck-index';
+	import { loaders } from 'virtual:deck-loaders';
 	import { APP_NAME } from '#lib/config.ts';
 	import { curriculumAt } from '#lib/domain/depth.ts';
 	import { DEFAULT_LEVEL } from '#lib/content/depth.ts';
@@ -19,11 +21,13 @@
 	let ready = $state(false);
 	// Prerendered at the default level; the learner's level is read on the device (#155).
 	let level = $state(DEFAULT_LEVEL);
-	let open = $state<string | null>(null);
+	const settingsOpen = $derived(layer('settings') !== undefined);
 
-	// The map itself is static. Progress is read on the device, and again when a sync arrives.
+	// The map itself is static. Progress is read on the device, again when a sync arrives, and again when
+	// Settings closes over the tree, which may have changed the level.
 	$effect(() => {
 		void account.version;
+		void settingsOpen;
 		log = getRepository().log();
 		level = learnerDepth();
 		ready = true;
@@ -51,10 +55,11 @@
 
 	// The date moves on at midnight while the page stays open.
 	$effect(() => today.watch());
-	// The header's Review count comes from the same schedule. It is read on arrival, when a sync arrives,
-	// and when the date moves on.
+	// The header's Review count comes from the same schedule, at the same level. It is read on arrival,
+	// when a sync arrives, when Settings closes, and when the date moves on.
 	$effect(() => {
 		void account.version;
+		void settingsOpen;
 		void today.value;
 		untrack(refreshStatus);
 	});
@@ -64,4 +69,4 @@
 	<title>{APP_NAME}</title>
 </svelte:head>
 
-<TreeMap {layout} {view} {ready} bind:open onskip={skip} />
+<TreeMap {layout} {view} {ready} onskip={skip} {curriculum} loadDeck={async (deckId) => (await loaders[deckId]?.())?.deck} />

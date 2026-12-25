@@ -128,6 +128,13 @@ describe('pathSheet', () => {
 		expect(highlighted(sheet(view, 'p', 'skill:c'))).toEqual(['skill:b']);
 	});
 
+	it('offers no Review for a locked skill that is owed, tapped or not', () => {
+		const owed = skill('c', 'practicing', { owed: true, lockedBy: [{ id: 'z', title: 'Z' }] });
+		const view = viewOf([path('p', [skill('a', 'mastered'), owed])]);
+		expect(sheet(view).primary.label).toBe('Practice');
+		expect(sheet(view, 'p', 'skill:c').primary.label).toBe('Practice');
+	});
+
 	it("offers 'I know this' only on an open skill the curriculum marks skippable", () => {
 		const primer = (state: SkillState, opts: SkillOpts = {}) => skill('read-binary', state, { skippable: true, ...opts });
 		expect(sheet(viewOf([path('p', [primer('unexplored')])])).skip).toEqual({ kind: 'skill', id: 'read-binary' });

@@ -14,8 +14,6 @@ questions:
       ages = [row.split(",")[1] for row in rows]
       print(max(ages))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`8`"
@@ -73,8 +71,6 @@ questions:
           totals[name] += int(n)
       print(totals["cy"], len(totals))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`9 3`"
@@ -208,8 +204,6 @@ questions:
       }
       print(data["members"][1]["skills"][-1])
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`py`"

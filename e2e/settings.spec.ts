@@ -4,7 +4,7 @@ import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { createAccount, serverState, signIn } from './account';
-import { deck } from './helpers';
+import { cutRing, deck } from './helpers';
 import {
 	URL as LESSON_URL,
 	current,
@@ -186,13 +186,53 @@ test.describe('settings view', () => {
 		await expect(page).toHaveURL('/');
 	});
 
-	test('is reached from the tree header', async ({ page }) => {
-		await page.goto('/');
-		await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
-		await page.getByRole('link', { name: 'Settings' }).click();
-		await expect(page).toHaveURL('/settings');
-		await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
-	});
+	for (const screen of SCREENS) {
+		test(`${screen.name}: every focused control shows its whole ring`, async ({ page }) => {
+			await seedFlag(page);
+			const dialog = await openSettings(page, screen);
+			// A key press first: the ring shows only for the keyboard.
+			await page.keyboard.press('Tab');
+			for (const name of [/^Depth/, /^Flagged questions/]) {
+				await dialog.getByRole('button', { name }).focus();
+				expect(await cutRing(page), String(name)).toEqual([]);
+			}
+			await page.keyboard.press('Enter');
+			await dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) }).focus();
+			expect(await cutRing(page), 'the only flagged question').toEqual([]);
+			if (screen.view === 'fullscreen') return;
+			await dialog.getByRole('button', { name: 'Back' }).press('Enter');
+			await dialog.getByRole('button', { name: /^Depth/ }).press('Enter');
+			for (const control of [dialog.getByRole('radio', { name: /Interview/ }), dialog.getByRole('button', { name: 'Save' })]) {
+				await control.focus();
+				expect(await cutRing(page), 'Depth').toEqual([]);
+			}
+		});
+
+		test(`${screen.name}: Escape in a nested view goes back to Settings, every time`, async ({ page }) => {
+			await seedFlag(page);
+			const dialog = await openSettings(page, screen);
+			const heading = dialog.getByRole('heading', { name: 'Settings', level: 2 });
+			// Chrome closes a dialog that refuses too many close requests, so once is not enough to check.
+			for (let round = 0; round < 4; round++) {
+				await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+				await expect(dialog.getByRole('heading', { name: 'Flagged questions', level: 2 })).toBeVisible();
+				await page.keyboard.press('Escape');
+				await expect(heading).toBeVisible();
+			}
+			// A flag's sheet answers its own Escape, back to the list.
+			await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+			await dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) }).click();
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('dialog', { name: flaggedTitle })).toBeHidden();
+			await expect(dialog.getByRole('heading', { name: 'Flagged questions', level: 2 })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(heading).toBeVisible();
+			await expect(page).toHaveURL('/settings');
+			// From Settings itself, it leaves.
+			await page.keyboard.press('Escape');
+			await expect(page).toHaveURL('/');
+		});
+	}
 });
 
 test.describe('preferences', () => {
@@ -343,6 +383,32 @@ test.describe('depth', () => {
 		await dialog.getByRole('button', { name: 'Back' }).click();
 		await expect(dialog.getByRole('heading', { name: 'Settings', level: 2 })).toBeVisible();
 		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');
+	});
+
+	test('Escape leaves Depth for Settings without saving, as on the phone', async ({ page }) => {
+		const dialog = await openSettings(page, SCREENS[1]);
+		await dialog.getByRole('button', { name: /^Depth/ }).click();
+		await dialog.getByRole('radio', { name: /Deeper fundamentals/ }).check();
+		await page.keyboard.press('Escape');
+		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');
+		await expect(page).toHaveURL('/settings');
+	});
+
+	// Safari does not focus a tapped button; a click from script leaves focus where it was in every engine.
+	test('focus returns to the row that opened a sheet, even when the tap never focused it', async ({ page }) => {
+		await seedFlag(page);
+		const dialog = await openSettings(page, SCREENS[0]);
+		const depth = dialog.getByRole('button', { name: /^Depth/ });
+		await depth.evaluate((row: HTMLButtonElement) => row.click());
+		await expect(page.getByRole('dialog', { name: 'Depth' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(depth).toBeFocused();
+		await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+		const flag = dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) });
+		await flag.evaluate((row: HTMLButtonElement) => row.click());
+		await expect(page.getByRole('dialog', { name: flaggedTitle })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(flag).toBeFocused();
 	});
 
 	test('the row and the choices follow the level the app applies, even when another tab changed it', async ({ page }) => {

@@ -5,7 +5,8 @@
 	zoom by steps, and tapping the minimap shows the whole tree again. 'Facet Learning' shows only at
 	the whole tree and fades as soon as the camera moves. Tapping a path opens it: the camera zooms to
 	it, its skills and checkpoint appear, and every other path dims to 30%. Tapping a branch zooms to
-	it. Escape or the minimap closes an open path.
+	it. What is open is in the browser's history (`layers.svelte.ts`): Back closes it and the camera returns
+	to where it was, and Escape, the close button or the open node again closes it and shows the whole tree.
 
 	Mouse and motion (Kyle, 2026-12-01): every wheel event zooms around the pointer, smoothly, and
 	never pans. A double click zooms in on the point clicked (Shift zooms out). A drag keeps its
@@ -32,9 +33,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
+	import { devicePixelRatio } from 'svelte/reactivity/window';
+	import type { Curriculum } from '#lib/content/curriculum.ts';
+	import type { Deck } from '#lib/content/schema.ts';
 	import type { TreeView } from '#lib/domain/mastery.ts';
 	import type { SkipTarget } from '#lib/storage/types.ts';
 	import { APP_NAME } from '#lib/config.ts';
+	import { closeLayer, layer, openLayer, selectRow } from '#lib/nav/layers.svelte.ts';
 	import { status } from '#lib/nav/status.svelte.ts';
 	import HomeNotices from './HomeNotices.svelte';
 	import Icon from './Icon.svelte';
@@ -82,6 +87,7 @@
 	import { treeScene, type SceneNode } from './treeScene';
 	import BranchPanel from './BranchPanel.svelte';
 	import PathPanel from './PathPanel.svelte';
+	import SettingsView from './SettingsView.svelte';
 	import { pathSheet } from './pathSheet';
 	import { CARD_GAP, cornerCard, placeCard } from './cardPlacement';
 
@@ -89,17 +95,19 @@
 		layout,
 		view,
 		ready,
-		open = $bindable(null),
-		onskip
+		onskip,
+		curriculum,
+		loadDeck
 	}: {
 		layout: TreeLayout;
 		view: TreeView;
 		/** False until the attempt log is read; the radar snaps to the first real values instead of springing. */
 		ready: boolean;
-		/** The open path's id. */
-		open?: string | null;
 		/** 'I know this' on the open path's sheet (#210): the page records the skip in the attempt log. */
 		onskip?: (target: SkipTarget) => void;
+		/** For Settings, which opens over the tree: the flagged questions' paths and text. */
+		curriculum: Curriculum;
+		loadDeck: (deckId: string) => Promise<Deck | undefined>;
 	} = $props();
 
 	let box = $state({ w: 0, h: 0 });
@@ -108,7 +116,9 @@
 	// The header (#209): Search opens the list view, Review shows what is due. On a phone a notice is
 	// a strip under the header, and the whole tree refits below it. `topH` is the header plus strip.
 	let searchButton = $state<HTMLButtonElement>();
-	let listOpen = $state(false);
+	const listOpen = $derived(ready && layer('list') !== undefined);
+	const settingsOpen = $derived(ready && layer('settings') !== undefined);
+	let settingsButton = $state<HTMLButtonElement>();
 	let topH = $state(0);
 	const noticeShown = $derived(signInNotice.failure !== null || noticeOpen());
 	const covered = $derived(screen === 'portrait' && noticeShown ? topH : 0);
@@ -121,9 +131,14 @@
 	let peek = $state<string | null>(null);
 	let moving = false;
 
+	// The open path or branch. History can hold one that the learner's level no longer shows.
+	const open = $derived(ready && layout.byKey.has(`path:${layer('path')?.id}`) ? layer('path')!.id : null);
+	const branchOpen = $derived(ready && layout.byKey.has(`branch:${layer('branch')?.id}`) ? layer('branch')!.id : null);
+	const openKey = $derived(open !== null ? `path:${open}` : branchOpen !== null ? `branch:${branchOpen}` : null);
+
 	// The open path's sheet. A locked path opens its prerequisite on the tree (E) and stays one
 	// bright node beside it; the ring marks the row the button acts on.
-	let selectedRow = $state<string | null>(null);
+	const selectedRow = $derived(layer('path')?.row ?? null);
 	const sheet = $derived(open ? pathSheet(view, open, selectedRow) : null);
 	const treeOpen = $derived(sheet ? sheet.opens : open);
 	const focus = $derived({ also: sheet?.needs ? open : null, ring: sheet?.ring ?? null });
@@ -167,6 +182,8 @@
 	let stopFly: (() => void) | null = null;
 	/** Where the running fly is headed. */
 	let flyingTo: TreeCamera | null = null;
+	/** Where a fly that a press stopped was headed. It goes on when the press lifts, unless it became a drag. */
+	let cutFly: TreeCamera | null = null;
 	/** A drag's momentum after release, in px a second. */
 	let glide: { vx: number; vy: number } | null = null;
 	/** A smooth wheel zoom: where it is headed (`raw` keeps counting past the limits), around `anchor`. */
@@ -177,6 +194,7 @@
 		stopFly?.();
 		stopFly = null;
 		flyingTo = null;
+		cutFly = null;
 		glide = null;
 		zoomGoal = null;
 		moving = false;
@@ -184,7 +202,8 @@
 
 	/** The camera is at home, or on its way there: `covered` is the top chrome it was fitted below. */
 	function restingAtHome(layoutNow: ScreenLayout, coveredNow: number): boolean {
-		return isHome(camera, layoutNow, coveredNow) || (flyingTo !== null && isHome(flyingTo, layoutNow, coveredNow));
+		const heading = flyingTo ?? cutFly;
+		return isHome(camera, layoutNow, coveredNow) || (heading !== null && isHome(heading, layoutNow, coveredNow));
 	}
 
 	/** Moves to `target`: a swooping fly with full effects, a cut with a short fade under Reduce effects. */
@@ -217,41 +236,74 @@
 		else fly(clampCamera(camera, bounds, screen, covered));
 	}
 
+	/** Shows the whole tree, closing an open path or branch. */
 	function goHome() {
-		open = null;
-		branchOpen = null;
-		selectedRow = null;
-		framed = null;
-		panelSize = { w: 0, h: 0 };
-		fly(homeCamera(screen, covered));
+		if (openKey === null) return fly(homeCamera(screen, covered));
+		homeward = true;
+		void closeLayer(open !== null ? 'path' : 'branch');
 	}
 
+	/** The path or branch open so far, by node key. */
+	let shownKey: string | null = null;
+	/** Where Back returns the camera from the open path or branch; none for the whole tree. */
+	let before: TreeCamera | undefined;
+	/** The open path or branch is closing to the whole tree. */
+	let homeward = false;
+	/** The page arrived with a path or branch open: the camera starts there instead of flying to it. */
+	let arriving = false;
+	let read = false;
+
+	// Every way to open or close a path or branch ends here, Back and Forward included.
+	$effect(() => {
+		const key = openKey;
+		if (!ready) return;
+		untrack(() => {
+			const first = !read;
+			read = true;
+			if (key === shownKey) return;
+			const closed = shownKey;
+			shownKey = key;
+			framed = null;
+			branchFramed = null;
+			peek = null;
+			if (key !== null) {
+				arriving = first;
+				before = (layer('path') ?? layer('branch'))?.from;
+				// The panel renders first: its size decides the framing. Focus moves into it.
+				focusPanel = open !== null;
+				focusBranch = branchOpen !== null;
+				// The branch's card is placed against the camera at rest on the branch, never the one before the fly.
+				if (branchOpen !== null) settledCamera = null;
+				return;
+			}
+			fly(before && !homeward ? clampCamera(before, bounds, screen, covered) : homeCamera(screen, covered));
+			homeward = false;
+			// The camera is on its way, so the node must not pull it back to itself.
+			revealing = false;
+			map.querySelector<HTMLElement>(`[data-key="${closed}"]`)?.focus();
+			revealing = true;
+		});
+	});
+
+	/** Moves to an opened path or branch, or starts there when the page arrived with it open. */
+	function frame(target: TreeCamera) {
+		if (!arriving) return fly(target);
+		arriving = false;
+		stopFlying();
+		camera = target;
+		settleSoon();
+	}
+
+	/** One zoom step, counted from where a running fly is headed, so quick presses add up. */
 	function zoomBy(factor: number) {
-		fly(zoomAt(camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
+		fly(zoomAt(flyingTo ?? camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
 	}
 
 	function select(node: TreeNode) {
-		if ((node.kind === 'path' && open === node.id) || (node.kind === 'branch' && branchOpen === node.id)) {
-			goHome();
-		} else if (node.kind === 'path') {
-			open = node.id;
-			peek = null;
-			branchOpen = null;
-			selectedRow = null;
-			framed = null;
-			panelSize = { w: 0, h: 0 };
-			// The panel renders first: its size decides the framing. Focus moves into it.
-			focusPanel = true;
-		} else {
-			// The branch bar or card (#208): the camera fits the branch once the panel has a size.
-			open = null;
-			selectedRow = null;
-			branchOpen = node.id;
-			branchFramed = null;
-			branchSize = { w: 0, h: 0 };
-			// The card is placed against the camera at rest on the branch, never the one before the fly.
-			settledCamera = null;
-			focusBranch = true;
+		if (openKey === node.key) goHome();
+		else {
+			const from = restingAtHome(screen, covered) ? undefined : clampCamera(flyingTo ?? cutFly ?? camera, bounds, screen, covered);
+			void openLayer({ kind: node.kind === 'path' ? 'path' : 'branch', id: node.id, from });
 		}
 	}
 
@@ -260,7 +312,6 @@
 
 	// ---------- a tapped branch's bar or card (#208) ----------
 
-	let branchOpen = $state<string | null>(null);
 	let branchRef = $state<{ focus: () => void } | null>(null);
 	let branchSize = $state({ w: 0, h: 0 });
 	let branchFramed: string | null = null;
@@ -276,7 +327,7 @@
 		if (branchFramed === key) return;
 		branchFramed = key;
 		const target = untrack(() => branchCamera(layout, branchOpen!, box, covered, bottom));
-		if (target) fly(target);
+		if (target) frame(target);
 		else settleSoon();
 	});
 
@@ -306,14 +357,6 @@
 		focusBranch = false;
 		void tick().then(() => branchRef?.focus());
 	});
-
-	function closeBranch() {
-		const id = branchOpen;
-		goHome();
-		revealing = false;
-		map.querySelector<HTMLElement>(`[data-key="branch:${id}"]`)?.focus();
-		revealing = true;
-	}
 
 	// ---------- the open path's panel ----------
 
@@ -350,8 +393,7 @@
 		if (framed === key) return;
 		framed = key;
 		const target = untrack(openCamera);
-		if (!target) return;
-		fly(target);
+		if (target) frame(target);
 	});
 
 	const SAFE = 16;
@@ -398,14 +440,6 @@
 		focusPanel = false;
 		void tick().then(() => panelRef?.focus());
 	});
-
-	function closePanel() {
-		const id = open;
-		goHome();
-		revealing = false;
-		map.querySelector<HTMLElement>(`[data-key="path:${id}"]`)?.focus();
-		revealing = true;
-	}
 
 	// The first real size puts the camera home; after a rotation or resize, a camera at home stays home.
 	let homed = false;
@@ -466,11 +500,16 @@
 		if (event.button !== 0 || (event.target as Element).closest('.chrome')) return;
 		const at = localPoint(event);
 		pointers.set(event.pointerId, at);
+		const heading = flyingTo ?? cutFly;
 		stopFlying();
+		cutFly = heading;
 		samples = [{ t: event.timeStamp, at }];
 		cancelHold();
-		if (pointers.size === 2) pinch = pinchOf();
-		else if (pointers.size === 1 && !effects.reduced) {
+		if (pointers.size === 2) {
+			// A second finger turns a held node back into a pinch.
+			tug = null;
+			pinch = pinchOf();
+		} else if (pointers.size === 1 && !effects.reduced) {
 			const hit = hitAt(at);
 			if (hit?.kind === 'node') {
 				const id = event.pointerId;
@@ -513,6 +552,7 @@
 			moved = stretchZoom(moved, box, next.mid, next.distance / Math.max(pinch.distance, 1), bounds, screen, covered);
 			camera = moved;
 			pinch = next;
+			cutFly = null;
 			dragged = true;
 			moving = true;
 			samples = [];
@@ -530,6 +570,7 @@
 			}
 			dragging = true;
 		}
+		cutFly = null;
 		dragged = true;
 		moving = true;
 		camera = stretchPan(camera, at[0] - last[0], at[1] - last[1], bounds, screen, covered);
@@ -547,32 +588,39 @@
 	}
 
 	function onpointerup(event: PointerEvent) {
-		pointers.delete(event.pointerId);
+		// A press on a control never started a gesture, so it ends none.
+		if (!pointers.delete(event.pointerId)) return;
 		cancelHold();
-		if (tug && pointers.size === 0) {
-			// Let go: the spring brings the node home.
-			tug = null;
-			return;
+		// With a third finger still down, the pinch goes on from the two that are left.
+		pinch = pointers.size >= 2 ? pinchOf() : null;
+		if (pointers.size > 0) return;
+		// Let go of a tugged node: the spring brings it home.
+		tug = null;
+		dragging = false;
+		// A fly that began under the press (an opened path, a notice) or a wheel zoom settles by itself.
+		if (stopFly || zoomGoal) return;
+		const velocity = moving && event.type === 'pointerup' ? releaseVelocity(event.timeStamp) : null;
+		moving = false;
+		if (cutFly) fly(cutFly);
+		else if (!effects.reduced && velocity && Math.hypot(velocity.vx, velocity.vy) > 120 && inLimits(camera, bounds, screen, covered)) {
+			glide = { vx: Math.max(-4000, Math.min(4000, velocity.vx)), vy: Math.max(-4000, Math.min(4000, velocity.vy)) };
+			moving = true;
 		}
-		if (pointers.size < 2) pinch = null;
-		if (pointers.size === 0) {
-			dragging = false;
-			if (moving) {
-				moving = false;
-				const velocity = event.type === 'pointerup' ? releaseVelocity(event.timeStamp) : null;
-				if (!effects.reduced && velocity && Math.hypot(velocity.vx, velocity.vy) > 120 && inLimits(camera, bounds, screen, covered)) {
-					glide = { vx: Math.max(-4000, Math.min(4000, velocity.vx)), vy: Math.max(-4000, Math.min(4000, velocity.vy)) };
-					moving = true;
-				} else settleBack();
-			}
-		}
+		// Also after a press that only stopped a glide: the map settles where it stopped.
+		else settleBack();
 	}
+
+	/** The first click of a double click was on a node or a control, which may have moved or closed under the pointer since. */
+	let pressedControl = false;
 
 	// A drag that ends on a node must not also press it, and neither must the second click of a
 	// double click: it would close what the first opened.
 	function onclickcapture(event: MouseEvent) {
-		if (dragged || (event.detail > 1 && (event.target as Element).closest('.node'))) {
-			dragged = false;
+		if (event.detail <= 1) pressedControl = (event.target as Element).closest('.chrome, .node') !== null;
+		// A touch drag ends without a click, so the next one may be Enter on a control, which counts 0 clicks.
+		const swallow = event.detail > 0 && (dragged || (event.detail > 1 && (event.target as Element).closest('.node')));
+		dragged = false;
+		if (swallow) {
 			event.stopPropagation();
 			event.preventDefault();
 		}
@@ -580,7 +628,7 @@
 
 	/** A double click zooms in, centering the point clicked; with Shift it zooms out. */
 	function ondblclick(event: MouseEvent) {
-		if ((event.target as Element).closest('.chrome, .node')) return;
+		if (pressedControl || (event.target as Element).closest('.chrome, .node')) return;
 		const [x, y] = toWorld(camera, box, localPoint(event));
 		const zoom = camera.zoom * (event.shiftKey ? 1 / DOUBLE_CLICK_ZOOM : DOUBLE_CLICK_ZOOM);
 		fly(clampCamera({ x, y, zoom }, bounds, screen, covered));
@@ -605,6 +653,7 @@
 		stopFly?.();
 		stopFly = null;
 		flyingTo = null;
+		cutFly = null;
 		glide = null;
 		if (effects.reduced) {
 			camera = zoomAt(camera, box, at, factor, bounds, screen, covered);
@@ -655,12 +704,11 @@
 
 	// Escape closes an open path wherever focus is, even before focus has moved into its panel.
 	function onwindowkeydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || (open === null && branchOpen === null) || event.defaultPrevented) return;
+		if (event.key !== 'Escape' || openKey === null || event.defaultPrevented) return;
 		// Escape in the list view or another dialog closes that, not the panel under it.
 		if (listOpen || (event.target instanceof Element && event.target.closest('dialog[open]'))) return;
 		event.preventDefault();
-		if (open !== null) closePanel();
-		else closeBranch();
+		goHome();
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -748,7 +796,7 @@
 			minimapDragged = false;
 			return;
 		}
-		if (event.detail === 0 || open !== null || branchOpen !== null) return goHome();
+		if (event.detail === 0 || openKey !== null) return goHome();
 		const { size, fit } = minimapGeometry();
 		const at = minimapPoint(event);
 		const box_ = minimapView(fit, size, camera, box);
@@ -1279,6 +1327,8 @@
 		void box.w;
 		void box.h;
 		void minimapSize;
+		// The window can move to a sharper or a softer screen at the same size.
+		void devicePixelRatio.current;
 		if (canvas) resizeCanvases();
 	});
 
@@ -1308,7 +1358,8 @@
 			const dt = Math.min(1 / 30, (now - last) / 1000);
 			const time = now / 1000;
 			last = now;
-			if (box.w > 0) {
+			// A phone's list or Settings covers the whole map: nothing to step or draw until it closes.
+			if (box.w > 0 && !(screen === 'portrait' && (listOpen || settingsOpen))) {
 				stepCamera(dt, now);
 				let springing = false;
 				for (const spring of springs.values()) springing = spring.step(dt) || springing;
@@ -1391,7 +1442,7 @@
 			{/if}
 			<!-- The sign-in notice owns the slot while it shows, so a ghost would have nothing to reopen. -->
 			{#if !signInNotice.failure}<OfflineGhost />{/if}
-			<button type="button" class="control chrome" bind:this={searchButton} aria-label="Search" title="Search paths and skills" aria-haspopup="dialog" onclick={() => (listOpen = true)}>
+			<button type="button" class="control chrome" bind:this={searchButton} aria-label="Search" title="Search paths and skills" aria-haspopup="dialog" onclick={() => void openLayer({ kind: 'list' })}>
 				<Icon name="search" />
 			</button>
 			{#if dueCount === null}
@@ -1492,7 +1543,7 @@
 	<div class="chrome stack" data-chrome>
 		<button type="button" class="control" aria-label="Zoom in" title="Zoom in" disabled={zoomedIn} onclick={() => zoomBy(ZOOM_STEP)}><Icon name="plus" /></button>
 		<button type="button" class="control" aria-label="Zoom out" title="Zoom out" disabled={zoomedOut} onclick={() => zoomBy(1 / ZOOM_STEP)}><Icon name="minus" /></button>
-		<a class="control" href={resolve('/settings')} aria-label="Settings" title="Open settings"><Icon name="settings" /></a>
+		<button type="button" class="control" bind:this={settingsButton} aria-label="Settings" title="Open settings" aria-haspopup="dialog" onclick={() => void openLayer({ kind: 'settings' })}><Icon name="settings" /></button>
 	</div>
 
 	{#if branchOpen}
@@ -1510,7 +1561,7 @@
 				mode={branchMode}
 				bind:height={branchSize.h}
 				bind:width={branchSize.w}
-				onclose={closeBranch}
+				onclose={goHome}
 			/>
 			{/key}
 		</div>
@@ -1530,8 +1581,8 @@
 				mode={panelMode}
 				bind:height={panelSize.h}
 				bind:width={panelSize.w}
-				onclose={closePanel}
-				onselect={(key) => (selectedRow = key)}
+				onclose={goHome}
+				onselect={(key) => void selectRow(key)}
 				{onskip}
 			/>
 		</div>
@@ -1539,7 +1590,8 @@
 </section>
 
 <!-- Outside the map: its pointer and wheel handlers would pan the tree behind the list. -->
-<ListView tree={view} opener={searchButton} bind:open={listOpen} />
+<ListView tree={view} opener={searchButton} bind:open={() => listOpen, (value) => void (value || closeLayer('list'))} />
+<SettingsView {curriculum} {loadDeck} opener={settingsButton} bind:open={() => settingsOpen, (value) => void (value || closeLayer('settings'))} />
 
 <style>
 	.map {
@@ -1677,6 +1729,8 @@
 		background: var(--color-surface-card);
 		box-shadow: inset 0 1px 0 var(--color-card-edge);
 		color: var(--color-text-primary);
+		/* Review is a link while something is due. */
+		text-decoration: none;
 		cursor: pointer;
 		transition:
 			background-color var(--dur-state) var(--ease),

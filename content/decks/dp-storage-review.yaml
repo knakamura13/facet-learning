@@ -216,9 +216,9 @@ questions:
     format: step-trace
     heading: Predict each step
     prompt: >-
-      A climber takes 1 or 2 stairs at a time and cannot stand on a broken stair (`1` in the
-      list). `a` and `b` should count the ways to reach the two stairs before `i`. This version
-      splits the update into two lines. Predict each step.
+      A climber takes 1 or 2 stairs at a time and cannot stand on a broken stair (`1` in the list).
+      `a` and `b` should count the ways to reach the two stairs before `i`. This version splits the
+      update into two lines.
     code: |
       def count(broken):
           a, b = 1, 1

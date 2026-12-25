@@ -6,27 +6,27 @@
 	import { resolve } from '$app/paths';
 	import { APP_NAME } from '#lib/config.ts';
 	import type { Deck } from '#lib/content/schema.ts';
+	import { closeLayer } from '#lib/nav/layers.svelte.ts';
 	import SettingsView from '#lib/ui/SettingsView.svelte';
 
 	async function loadDeck(deckId: string): Promise<Deck | undefined> {
 		return (await loaders[deckId]?.())?.deck;
 	}
 
-	// Until the tree's header opens this view (#209), the route shows it open, and closing it leaves.
+	// The tree opens Settings in place. This route serves direct links: it shows the view open, and closing it leaves.
 	let open = $state(false);
-	let opened = false;
 	onMount(() => {
-		opened = true;
 		open = true;
 	});
-	$effect(() => {
-		// Reads `open` first, so a close after opening always reruns it.
-		if (!open && opened) void goto(resolve('/'));
-	});
+	async function leave() {
+		// Depth or a flag may be open in it. The tree then takes this page's place, so Back does not reopen Settings.
+		await Promise.all((['depth', 'flags'] as const).map(closeLayer));
+		await goto(resolve('/'), { replace: true });
+	}
 </script>
 
 <svelte:head>
 	<title>Settings · {APP_NAME}</title>
 </svelte:head>
 
-<SettingsView {curriculum} {loadDeck} opener={undefined} bind:open />
+<SettingsView {curriculum} {loadDeck} opener={undefined} bind:open={() => open, (value) => { open = value; if (!value) void leave(); }} />

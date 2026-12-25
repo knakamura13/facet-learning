@@ -182,8 +182,6 @@ questions:
                \
                 W
       ```
-
-      Which nodes are leaves?
     options:
       - id: bottom-row
         text: S, T, U and W
@@ -273,8 +271,6 @@ questions:
        / \
       3   8
       ```
-
-      What is in `out` afterward?
     options:
       - id: preorder
         text: "`[5, 3, 8]`"
@@ -434,8 +430,6 @@ questions:
              /
             8
       ```
-
-      What is in `out` afterward?
     options:
       - id: preorder
         text: "`[5, 2, 9, 4, 8, 7, 6]`"
@@ -829,8 +823,7 @@ questions:
 
       Tree P is a chain of 5,000 nodes: each node has only a right child. Tree Q also holds 5,000
       nodes, with every level full except the last, so its height is 13. `p` and `q` are their
-      roots. Count only calls on real nodes, not calls on `None`. Which runs stop with
-      RecursionError?
+      roots. Count only calls on real nodes, not calls on `None`.
     options:
       - id: only-p
         text: Only `height(p)`

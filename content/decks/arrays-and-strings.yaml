@@ -133,7 +133,7 @@ questions:
     prompt: |-
       An empty string or list counts as false in an `if`, and any other string or list counts as
       true. The line below must not crash when `s` is empty, and must still read the last
-      character of any other string. Which guard works?
+      character of any other string.
 
       ```python
       if ???:
@@ -579,7 +579,7 @@ questions:
     prompt: |-
       A string can't be changed once it is made: `s[0] = "b"` raises `TypeError`. `list(s)`
       builds a new list holding the characters of `s`, and `"".join(chars)` glues the strings in
-      a list into one string. What does this print?
+      a list into one string.
 
       ```python
       s = "cat"

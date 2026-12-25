@@ -127,7 +127,8 @@ describe('registerServiceWorker', () => {
 		const back = navigation('/', { type: 'popstate' });
 		leaveForNewBuild(back.event);
 		expect(back.cancel).not.toHaveBeenCalled();
-		expect(page.location.href).toBe('http://localhost/');
+		// A reload, not a new visit: the history entry holds the path that was open.
+		expect(page.reload).toHaveBeenCalledTimes(1);
 	});
 
 	it.each(['/play/binary-search', '/exam/trace-two-pointer-edit/review'])('reloads %s at once, where a reload loses nothing saved', async (path) => {

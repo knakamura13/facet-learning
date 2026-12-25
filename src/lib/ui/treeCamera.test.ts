@@ -44,7 +44,7 @@ describe('tree camera', () => {
 		expect(isHome({ x: 0, y: 0, zoom: 0.4 }, 'portrait')).toBe(false);
 	});
 
-	it('refits below a phone strip at 0.88 of the whole-tree zoom, centered in what the strip leaves', () => {
+	it('refits below a phone strip at a little under the whole-tree zoom, centered in what the strip leaves', () => {
 		const covered = 117;
 		const camera = homeCamera('portrait', covered);
 		expect(camera.zoom).toBeCloseTo(HOME_ZOOM * STRIP_FIT);

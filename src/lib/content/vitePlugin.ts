@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { examItemKeys } from './curriculum.ts';
+import { examItemKeys, skipOfItems } from './curriculum.ts';
 import { depthMap } from './depth.ts';
 import { curriculumFiles, examsFile, loadCurriculum } from './loadCurriculum.ts';
 import { deckFiles, loadDecks } from './loadDecks.ts';
@@ -16,6 +16,7 @@ import type { Deck, DeckSummary } from './schema.ts';
  *   virtual:curriculum    the mastery map (branches, skills, checkpoints, drill decisions)
  *   virtual:depths        question id to depth for questions deeper than the default (deck-shaped views at a level)
  *   virtual:exam-items    the exam items' card keys, which Review leaves out (#218)
+ *   virtual:skip-of       card key to the 'I know this' skip that covers it (#210)
  *
  * Validation happens here, so `pnpm dev`, `pnpm build`, and the test run all
  * fail with a file-and-path error when a deck breaks the content rules. The
@@ -28,10 +29,11 @@ const ALL = 'virtual:decks';
 const CURRICULUM = 'virtual:curriculum';
 const DEPTHS = 'virtual:depths';
 const EXAMS = 'virtual:exam-items';
+const SKIPS = 'virtual:skip-of';
 const DECK_PREFIX = 'virtual:deck/';
 
 const isVirtual = (id: string) =>
-	id === INDEX || id === LOADERS || id === ALL || id === CURRICULUM || id === DEPTHS || id === EXAMS || id.startsWith(DECK_PREFIX);
+	id === INDEX || id === LOADERS || id === ALL || id === CURRICULUM || id === DEPTHS || id === EXAMS || id === SKIPS || id.startsWith(DECK_PREFIX);
 
 /**
  * A data module as `JSON.parse` of a string. A browser reads a JSON string faster than the same data
@@ -73,11 +75,12 @@ export function decksPlugin(contentDir = 'content/decks', curriculumContentDir =
 		load(id) {
 			if (!id.startsWith('\0virtual:')) return undefined;
 			const name = id.slice(1);
-			if (name === CURRICULUM || name === DEPTHS || name === EXAMS) {
+			if (name === CURRICULUM || name === DEPTHS || name === EXAMS || name === SKIPS) {
 				for (const file of [...curriculumFiles(curriculumDir), examsFile(curriculumDir)]) this.addWatchFile(file);
 				const curriculum = loadCurriculum(curriculumDir, dir);
 				if (name === DEPTHS) return dataModule('depths', depthMap(curriculum));
 				if (name === EXAMS) return dataModule('examItems', examItemKeys(curriculum));
+				if (name === SKIPS) return dataModule('skipOf', skipOfItems(curriculum));
 				return dataModule('curriculum', curriculum);
 			}
 			for (const file of deckFiles(dir)) this.addWatchFile(file);
@@ -115,6 +118,7 @@ export function decksPlugin(contentDir = 'content/decks', curriculumContentDir =
 					CURRICULUM,
 					DEPTHS,
 					EXAMS,
+					SKIPS,
 					...(parsed ?? []).map((deck) => DECK_PREFIX + deck.id)
 				];
 				parsed = null;

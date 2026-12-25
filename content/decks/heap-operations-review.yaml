@@ -91,8 +91,6 @@ questions:
       heappop(h)
       print(h)
       ```
-
-      What does this print?
     options:
       - id: sifted
         text: "`[4, 5, 7, 9, 6]`"
@@ -166,8 +164,6 @@ questions:
       heapify(x)
       print(x)
       ```
-
-      What does this print?
     options:
       - id: bottom-up
         text: "`[2, 4, 8, 5, 9]`"
@@ -273,8 +269,7 @@ questions:
     prompt: >-
       Up to `n` tasks wait at once. Each new arrival must be added so the worker's next serve finds
       the smallest. A teammate proposes appending each arrival to the list and calling
-      `heapify(waiting)` again, because `heapify` is O(n) while `n` pushes are O(n log n). What is
-      the problem?
+      `heapify(waiting)` again, because `heapify` is O(n) while `n` pushes are O(n log n).
     options:
       - id: per-arrival
         text: Each `heapify` visits every parent again, O(n) per arrival, where a push is O(log n)
@@ -350,7 +345,7 @@ questions:
       print(heappop(jobs))
       ```
 
-      Strings compare letter by letter from the left, so `'ant' < 'bee'`. What does this print?
+      Strings compare letter by letter from the left, so `'ant' < 'bee'`.
     options:
       - id: third-field
         text: "`(2, 'build', 3)`"
@@ -584,7 +579,7 @@ questions:
       ```
 
       Each `task` is a dict, and dicts have no `<`. Two different tasks with priority 2 are added to
-      the same heap. What happens?
+      the same heap.
     options:
       - id: reset
         text: "`TypeError`: each call makes a new counter, so both entries get 0"

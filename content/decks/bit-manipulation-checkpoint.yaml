@@ -70,8 +70,7 @@ questions:
     prompt: >-
       A site has 60 interest tags, numbered 0 to 59, and stores each user's tags as one int, with
       bit `j` set when the user has tag `j`. It checks millions of times whether two users `a` and
-      `b` share at least one tag, so each check must run with no loop over the tags. Which check
-      fits?
+      `b` share at least one tag, so each check must run with no loop over the tags.
     options:
       - id: and
         text: "`(a & b) != 0`"
@@ -181,8 +180,6 @@ questions:
       m ^= m >> 2
       print(m)
       ```
-
-      What does this print?
     options:
       - id: eight
         text: "`8`"

@@ -52,6 +52,23 @@
 			? glyphShapes('checkpoint', 12, 12, 7, row.state as CheckpointState, hue)
 			: glyphShapes('skill', 12, 12, 10, row.state as NodeState, hue);
 
+	// More rows than the panel has room for scroll. The bottom edge fades while some are still below, and a
+	// list with no button in it (a locked path) takes focus itself, so the keyboard can scroll it.
+	let list: HTMLUListElement;
+	let listHeight = $state(0);
+	let scrolls = $state(false);
+	let more = $state(false);
+	function measure() {
+		scrolls = list.scrollHeight > list.clientHeight + 1;
+		more = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
+	}
+	$effect(() => {
+		void listHeight;
+		void sheet.rows;
+		measure();
+	});
+	const keyScroll = $derived(scrolls && !sheet.rows.some((row) => row.selectable));
+
 	let announcement = $state('');
 
 	/**
@@ -68,22 +85,16 @@
 	}
 
 	// A long path scrolls its rows, so the row to act on, or the one that says what comes next, is
-	// brought into view. Only the list scrolls: `scrollIntoView` would move the map under the panel too.
-	let list: HTMLUListElement;
+	// brought into view, clear of the fade. Only the list scrolls: `scrollIntoView` would move the map
+	// under the panel too.
+	const FADE = 32;
 	const shownKey = $derived((sheet.rows.find((row) => row.highlighted) ?? sheet.rows.find((row) => row.line))?.key);
 	$effect(() => {
 		const row = list.children[sheet.rows.findIndex((one) => one.key === shownKey)]?.getBoundingClientRect();
 		if (!row) return;
 		const box = list.getBoundingClientRect();
 		if (row.top < box.top) list.scrollTop -= box.top - row.top;
-		else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
-	});
-
-	// The rows of a locked path take no focus, so when they scroll the list does, and the keyboard can scroll it.
-	let listHeight = $state(0);
-	let scrolls = $state(false);
-	$effect(() => {
-		scrolls = listHeight > 0 && !sheet.rows.some((row) => row.selectable) && list.scrollHeight > listHeight;
+		else if (row.bottom > box.bottom - FADE) list.scrollTop += row.bottom - box.bottom + FADE;
 	});
 
 	/** Focus moves into the panel when it opens, so the keyboard reaches its rows next. */
@@ -117,7 +128,15 @@
 	<div class="visually-hidden" role="status" aria-live="polite">{announcement}</div>
 
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<ul class="rows" bind:this={list} bind:clientHeight={listHeight} tabindex={scrolls ? 0 : undefined}>
+	<ul
+		class="rows"
+		class:more
+		bind:this={list}
+		bind:clientHeight={listHeight}
+		onscroll={measure}
+		tabindex={keyScroll ? 0 : undefined}
+		aria-label={keyScroll ? 'Skills and checkpoints' : undefined}
+	>
 		{#each sheet.rows as row (row.key)}
 			<li>
 				{#if row.selectable}
@@ -252,11 +271,28 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		margin: 12px 0 0;
-		padding: 0;
+		/* 4px of room for a row's focus ring, which the scroll box would clip, taken back by the margin. */
+		margin: 8px -4px -4px;
+		padding: 4px;
 		list-style: none;
 		overflow-y: auto;
+		/* A row that takes focus scrolls clear of the edges, with its ring: 4px above, the 32px fade below. */
+		scroll-padding: 4px 0 36px;
 		min-height: 0;
+	}
+
+	/* More rows below: the last one in sight fades into the panel, so the cut reads as a cut. */
+	.rows.more::after {
+		content: '';
+		position: sticky;
+		bottom: -4px;
+		z-index: 1;
+		flex: none;
+		height: 32px;
+		/* Its height and the row gap, so the fade adds nothing to scroll. */
+		margin-top: -36px;
+		background: linear-gradient(to bottom, transparent, var(--color-surface-card));
+		pointer-events: none;
 	}
 
 	.row {

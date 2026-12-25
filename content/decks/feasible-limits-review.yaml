@@ -234,7 +234,9 @@ questions:
   - id: skip-past-d-review
     format: tap-cell
     heading: Tap the smallest feasible limit
-    prompt: "`needs[i]` is the number of sessions at limit `9 + i`, and `d = 4`. Tap the entry for the smallest feasible limit."
+    prompt: >-
+      `needs[i]` is the number of sessions at limit `9 + i`, and `d = 4`. Tap the entry for the
+      smallest feasible limit.
     code: |
       sizes = [3, 9, 3, 2, 7, 5]
       d = 4
@@ -444,8 +446,8 @@ questions:
     format: step-trace
     heading: Predict each step
     prompt: >-
-      With `d = 1`, only a limit that holds every file at once is feasible. The cells are the limits from
-      `max(sizes)` to `sum(sizes)`. Predict each step before it is shown.
+      With `d = 1`, only a limit that holds every file at once is feasible. The cells are the limits
+      from `max(sizes)` to `sum(sizes)`.
     code: |
       sizes, d = [7, 20], 1
       lo, hi = max(sizes), sum(sizes)

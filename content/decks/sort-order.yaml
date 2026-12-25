@@ -27,8 +27,6 @@ questions:
       ```python
       print(sorted([12, 7, 30, 4], key=lambda n: n % 10))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[30, 12, 4, 7]`"
@@ -105,10 +103,9 @@ questions:
       3. The first characters already differ, so they decide: the result is `['Cow', 'bat']`, though
          b comes before c in the alphabet.
     prompt: >-
-      With no key, `sorted` compares strings one character at a time from the left, and the
-      first pair of characters that differ decides (a string that runs out first sorts first).
-      Every capital letter A to Z sorts before every lowercase letter a to z. Tap the word that
-      the code below prints.
+      With no key, `sorted` compares strings one character at a time from the left, and the first
+      pair of characters that differ decides (a string that runs out first sorts first). Every
+      capital letter A to Z sorts before every lowercase letter a to z.
     code: |
       words = ["mango", "Pear", "apple", "Kiwi"]
       print(sorted(words)[0])
@@ -153,8 +150,6 @@ questions:
       pairs = [(3, 1), (1, 5), (3, 0), (1, 2)]
       print(sorted(pairs))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[(1, 2), (1, 5), (3, 0), (3, 1)]`"
@@ -476,8 +471,6 @@ questions:
       res = nums.sort()
       print(nums, res)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[1, 2, 3] None`"
