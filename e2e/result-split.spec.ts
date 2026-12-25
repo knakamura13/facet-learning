@@ -45,7 +45,7 @@ async function settle(page: Page) {
 }
 
 /** The column, footer and title as the frame places them, and every label inside the tree's box. */
-async function expectSplit(page: Page, size: Size, title: string, score: string, count: number, buttons: string[]) {
+async function expectSplit(page: Page, size: Size, title: string, score: string, count: number, buttons: string[], note?: string) {
 	await expect(heading(page)).toBeFocused();
 	await expect(heading(page)).toHaveAccessibleName(`${title} ${score} right the first time`);
 	await settle(page);
@@ -61,8 +61,12 @@ async function expectSplit(page: Page, size: Size, title: string, score: string,
 	const first = (await cards(page).first().boundingBox())!;
 	expect(first.x).toBeCloseTo(size.column.x, 0);
 	expect(first.width).toBeCloseTo(size.column.w, 0);
-	// 16 under the title.
-	expect(first.y - (titleBox.y + titleBox.height)).toBeCloseTo(16, 0);
+	// 16 under the title, or under the line below it that says why an exam did not pass.
+	if (note) await expect(page.locator('.column .note')).toHaveText(note);
+	else await expect(page.locator('.column .note')).toHaveCount(0);
+	const above = note ? (await page.locator('.column .note').boundingBox())! : titleBox;
+	expect(above.y - titleBox.y).toBeCloseTo(note ? titleBox.height + 8 : 0, 0);
+	expect(first.y - (above.y + above.height)).toBeCloseTo(16, 0);
 	await expect(cards(page).first()).toHaveCSS('border-radius', '16px');
 	await expect(cards(page).first()).toHaveCSS('padding-left', '17px');
 
@@ -203,7 +207,7 @@ for (const size of SIZES) {
 
 		test('Exam not passed: the path zoomed, its route, Review then Done', async ({ page }) => {
 			await sitExam(page, (index) => index < 2);
-			await expectSplit(page, size, 'Exam not passed', '3 of 5', 5, ['Review', 'Done']);
+			await expectSplit(page, size, 'Exam not passed', '3 of 5', 5, ['Review', 'Done'], 'You missed 2, and passing allows 1.');
 			await expectLabeled(page, [`path:${EXAM_PATH.id}`]);
 			// Nothing opens: no other path is lit.
 			for (const path of opens) await expect(tree(page)).not.toHaveAccessibleName(new RegExp(path.title));
