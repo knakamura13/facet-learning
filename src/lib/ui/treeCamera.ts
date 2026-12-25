@@ -94,11 +94,6 @@ export function zoomAt(camera: TreeCamera, box: Size, at: Point, factor: number,
 	return clampCamera({ x: wx - (at[0] - box.w / 2) / zoom, y: wy - (at[1] - box.h / 2) / zoom, zoom }, bounds, screen, covered);
 }
 
-/** Moves the camera so the drawing follows a drag of (`dx`, `dy`) px. */
-export function panBy(camera: TreeCamera, dx: number, dy: number, bounds: Bounds, screen: ScreenLayout, covered = 0): TreeCamera {
-	return clampCamera({ x: camera.x - dx / camera.zoom, y: camera.y - dy / camera.zoom, zoom: camera.zoom }, bounds, screen, covered);
-}
-
 /** An open path: centered on the path and its fan of skills, at `PATH_ZOOM`. */
 export function pathCamera(layout: TreeLayout, pathId: string): TreeCamera | null {
 	const items = layout.nodes.filter((node) => node.pathId === pathId);

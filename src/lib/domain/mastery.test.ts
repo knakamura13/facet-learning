@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Curriculum, CurriculumDrill, Disposition } from '#lib/content/curriculum.ts';
+import type { Curriculum, CurriculumDrill } from '#lib/content/curriculum.ts';
 import type { Attempt, Skip, SkipTarget } from '#lib/storage/types.ts';
 import {
-	dispositionLabel,
 	drillsOfSkill,
 	drillsToReview,
 	examDrills,
@@ -159,13 +158,6 @@ describe('missed skills and a failed sitting (#207)', () => {
 		expect(view.checkpoints[0]!.failedToday).toBe(true);
 		expect([...view.checkpoints[0]!.retest].sort()).toEqual([...all].sort());
 		expect(projectCurriculum(twoItems, left, 'deep', new Map(), '2026-02-04').branches[1]!.paths[0]!.checkpoints[0]!.failedToday).toBe(false);
-	});
-});
-
-describe('labels', () => {
-	it('names each disposition', () => {
-		const names: Disposition[] = ['keep', 'rewrite', 'exam', 'retire'];
-		expect(names.map(dispositionLabel)).toEqual(['Keep', 'Rewrite', 'Exam', 'Retire']);
 	});
 });
 

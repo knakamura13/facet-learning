@@ -1,6 +1,6 @@
 <!--
 	Renders `Shape[]` geometry (glyphs.ts, branchIcons.ts) as inline SVG, so HTML rows show exactly
-	what the canvas draws. Used by StatusIcon and BranchIcon; reach for those instead.
+	what the canvas draws. BranchIcon wraps it for a branch's icon.
 -->
 <script lang="ts">
 	import { svgPath, type Shape } from './glyphs';

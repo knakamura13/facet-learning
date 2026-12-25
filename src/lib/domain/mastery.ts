@@ -3,12 +3,12 @@ import type { Depth } from '#lib/content/depth.ts';
 import { compareAttempts } from '#lib/storage/guards.ts';
 import { isAnswer, isSkip, type Attempt, type LogEntry } from '#lib/storage/types.ts';
 import { checkpointPassed, curriculumAt } from './depth';
-import { failedToday, PASS_RULE, sittingSize } from './exam';
+import { failedToday, sittingSize } from './exam';
 import { cardKey, countedAttempts, dueCards, replay } from './srs';
 
 /**
  * PLACEHOLDER mastery, until curriculum design settles a threshold.
- * Change `skillState`, `pairInOrder`, and the two strings below together.
+ * Change `skillState`, `pairInOrder` and this comment together.
  *
  * Keep and rewrite drills are the teaching sequence. Exam drills are reserved
  * for checkpoints. Retired drills count toward neither. A drill whose mapping
@@ -37,19 +37,16 @@ import { cardKey, countedAttempts, dueCards, replay } from './srs';
  * locks an exam that has not been passed. A passed exam stays passed
  * (`examGate`). Quizzes (#20) are not a node and not a disposition. Keep and rewrite drills
  * are the only evidence that moves a skill.
- */
-export const MASTERY_RULE =
-	'Placeholder: a keep or rewrite drill counts toward the skill its mapping names, or toward a skill chosen by list order when it names none. A skill is mastered while the latest first-try-of-the-day answer on every paired drill was right, so a later miss drops it back to practicing. Exam and retired drills do not count, and a skill with no paired drill stays not started. A skipped skill counts as mastered until a later answer on its own drills lets the log decide again.';
-
-/**
+ *
  * The lock is the gate rule: every skill in `requires` must be mastered,
  * including skills from other paths. Passed is derived from the attempt log by
  * `examPassed` (see `exam.ts`): a full sitting of exam drills on one day with
  * at most one first-try miss, and every kind the checkpoint requires answered
  * right. A passed checkpoint stays passed: the gate only locks an exam that
- * has not been passed.
+ * has not been passed. A path the learner skipped counts as cleared until an
+ * answer on its exam says otherwise; an answer on one of its skills brings back
+ * only that skill.
  */
-export const EXAM_RULE = `An exam stays locked until every skill it lists is mastered, including skills from other paths that lead into it. ${PASS_RULE} A path the learner skipped counts as cleared until an answer on its exam says otherwise; an answer on one of its skills brings back only that skill.`;
 
 export type SkillState = 'mastered' | 'practicing' | 'unexplored';
 export type ExamState = 'locked' | 'available' | 'passed';
@@ -103,13 +100,6 @@ export function examLabel(gate: ExamGate): string {
 	return `Locked · ${count} still needed`;
 }
 
-export function dispositionLabel(disposition: Disposition): string {
-	if (disposition === 'keep') return 'Keep';
-	if (disposition === 'rewrite') return 'Rewrite';
-	if (disposition === 'exam') return 'Exam';
-	return 'Retire';
-}
-
 interface DrillRef {
 	deckId: string;
 	questionId: string;
@@ -126,7 +116,7 @@ function latestResults(drills: readonly DrillRef[], attempts: readonly Attempt[]
 	return latest;
 }
 
-/** Placeholder skill state. See `MASTERY_RULE`. */
+/** Placeholder skill state. See the rule at the top of this file. */
 export function skillState(drills: readonly DrillRef[], attempts: readonly Attempt[]): SkillState {
 	if (drills.length === 0) return 'unexplored';
 	const latest = latestResults(drills, attempts);
@@ -222,7 +212,6 @@ export interface DrillView {
 	deckId: string;
 	deckTitle: string;
 	disposition: Disposition;
-	dispositionLabel: string;
 }
 
 export interface SkillView {
@@ -372,8 +361,7 @@ function toDrillView(drill: CurriculumDrill, deckTitles: ReadonlyMap<string, str
 		questionId: drill.questionId,
 		deckId: drill.deckId,
 		deckTitle: deckTitles.get(drill.deckId) ?? drill.deckId,
-		disposition: drill.disposition,
-		dispositionLabel: dispositionLabel(drill.disposition)
+		disposition: drill.disposition
 	};
 }
 

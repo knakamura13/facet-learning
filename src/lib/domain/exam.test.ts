@@ -3,7 +3,7 @@ import type { CurriculumDrill } from '#lib/content/curriculum.ts';
 import type { Attempt } from '#lib/storage/types.ts';
 import { curriculum } from 'virtual:curriculum';
 import { examDrills, projectCurriculum } from './mastery';
-import { EXAM_SIZE, PASS_RULE, begunToday, drawExam, examPassed, failedToday, orderForReview, sittingPassed } from './exam';
+import { EXAM_SIZE, begunToday, drawExam, examPassed, failedToday, orderForReview, sittingPassed } from './exam';
 import { seededRng } from './shuffle';
 
 function drill(questionId: string, covers: string[] = []): CurriculumDrill {

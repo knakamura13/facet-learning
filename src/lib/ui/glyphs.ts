@@ -1,5 +1,5 @@
 /**
- * Every status shape in the app, ported from the tree mock's `drawGlyph`. Each shape is built once
+ * Every status shape in the app, ported from the tree mock. Each shape is built once
  * as plain geometry (`Shape[]`), then drawn to a canvas by `drawShapes` or turned into SVG path data
  * by `svgPath`, so the tree and the HTML rows show the same pixels.
  *
@@ -331,20 +331,6 @@ export function drawShapes(g: CanvasRenderingContext2D, shapes: readonly Shape[]
 			g.setLineDash([]);
 		}
 	}
-}
-
-/** Draws one glyph. The same arguments as `glyphShapes`, with the context first. */
-export function drawGlyph(
-	g: CanvasRenderingContext2D,
-	kind: GlyphKind,
-	x: number,
-	y: number,
-	r: number,
-	state: NodeState | CheckpointState,
-	color: string,
-	options: GlyphOptions = {}
-): void {
-	drawShapes(g, glyphShapes(kind as 'skill', x, y, r, state as NodeState, color, options));
 }
 
 const num = (n: number) => String(Math.round(n * 1000) / 1000);
