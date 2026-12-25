@@ -299,14 +299,13 @@
 		fly(zoomAt(flyingTo ?? camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
 	}
 
-	/** A second tap this soon is the end of a double tap. Safari counts it as a click of its own. */
 	const DOUBLE_TAP_MS = 400;
+	/** When a node was last opened. */
 	let openedAt = -DOUBLE_TAP_MS;
 
 	function select(node: TreeNode) {
-		if (openKey === node.key) {
-			if (performance.now() - openedAt >= DOUBLE_TAP_MS) goHome();
-		} else {
+		if (openKey === node.key) goHome();
+		else {
 			openedAt = performance.now();
 			const from = restingAtHome(screen, covered) ? undefined : clampCamera(flyingTo ?? cutFly ?? camera, bounds, screen, covered);
 			void openLayer({ kind: node.kind === 'path' ? 'path' : 'branch', id: node.id, from });
@@ -620,11 +619,13 @@
 	let pressedControl = false;
 
 	// A drag that ends on a node must not also press it, and neither must the second click of a
-	// double click: it would close what the first opened.
+	// double click: it would close what the first opened. Safari counts the second tap of a double tap
+	// as a first click, so the time since a node opened tells there. A key press always counts.
 	function onclickcapture(event: MouseEvent) {
 		if (event.detail <= 1) pressedControl = (event.target as Element).closest('.chrome, .node') !== null;
 		// A touch drag ends without a click, so the next one may be Enter on a control, which counts 0 clicks.
-		const swallow = event.detail > 0 && (dragged || (event.detail > 1 && (event.target as Element).closest('.node')));
+		const second = event.detail > 1 || performance.now() - openedAt < DOUBLE_TAP_MS;
+		const swallow = event.detail > 0 && (dragged || (second && (event.target as Element).closest('.node')));
 		dragged = false;
 		if (swallow) {
 			event.stopPropagation();
