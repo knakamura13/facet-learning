@@ -147,8 +147,6 @@ questions:
       def ends(s):
           return s[0] + s[-1]
       ```
-
-      Which call raises `IndexError`?
     options:
       - id: empty
         text: '`ends("")`'

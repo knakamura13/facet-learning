@@ -287,9 +287,7 @@ questions:
       2. With `i` at 2, `[2, 4]` starts at 2. The kept end is still 2, and `2 >= 2` holds, so `last`
          moves to 2 and `count` becomes 2.
       3. The loop ends there, so the call returns 2, for `[1, 2]` and `[2, 4]`.
-    prompt: >-
-      Below, the board shows `spans`
-      after the sort. Predict each step before it is shown.
+    prompt: Below, the board shows `spans` after the sort.
     code: |
       def most_meetings(spans):
           spans = sorted(spans, key=lambda iv: iv[1])

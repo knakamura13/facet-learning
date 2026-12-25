@@ -534,7 +534,7 @@ questions:
       A suggested solution should return the tasks in `todo` that are not in the set `done`, in
       order and with their repeats, in O(n) steps on average. `todo` is a list of `n` tasks, and
       `out.remove(t)` deletes the first item of `out` that equals `t`. Its answers are right, but
-      when most tasks are done it takes far more steps than that. Which line is wrong?
+      when most tasks are done it takes far more steps than that.
 
       ```python
       def pending(todo, done):

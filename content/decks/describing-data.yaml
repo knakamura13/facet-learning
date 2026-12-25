@@ -22,8 +22,6 @@ questions:
       ```python
       xs = [12, 7, 15, 9, 22]
       ```
-
-      What is the mean?
     options:
       - id: thirteen
         text: "13"

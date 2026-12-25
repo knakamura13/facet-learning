@@ -11,8 +11,6 @@ questions:
       seats = {12: "ana", 30: "bo"}
       print(seats.get(30), seats.get(31), "ana" in seats)
       ```
-
-      What does it print?
     options:
       - id: right
         text: '`bo None False`'
@@ -68,8 +66,6 @@ questions:
       s.add(2)
       print(len(s))
       ```
-
-      What does it print?
     options:
       - id: three
         text: '3'
@@ -688,8 +684,6 @@ questions:
                   odd.add(ch)
           return len(odd) <= 1
       ```
-
-      Which call returns `True`?
     options:
       - id: cocoa
         text: '`can_mirror("cocoa")`'

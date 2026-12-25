@@ -15,8 +15,6 @@ questions:
       heappop(x)
       print(x)
       ```
-
-      What does this print?
     options:
       - id: traced
         text: "`[5, 9, 6, 12, 15, 11]`"
@@ -202,8 +200,6 @@ questions:
           heappush(h, (-urgency, next(seq), name))
       print(heappop(h)[2])
       ```
-
-      What does this print?
     options:
       - id: fix
         text: "`fix`"

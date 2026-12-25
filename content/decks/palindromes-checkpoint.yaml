@@ -253,7 +253,7 @@ questions:
     prompt: >-
       A palindrome grows from a center: one index, as in `grow(s, i, i)`, or the gap between two
       neighbors, as in `grow(s, i, i + 1)`. Each step compares the next pair out and keeps going
-      while they match. The longest palindrome in `"cbaabd"` is `baab`. Which center grows it?
+      while they match. The longest palindrome in `"cbaabd"` is `baab`.
     options:
       - id: gap-two-three
         text: The gap between indices 2 and 3
