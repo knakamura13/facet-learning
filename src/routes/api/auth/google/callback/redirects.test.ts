@@ -9,9 +9,9 @@ vi.mock('#lib/server/googleOauth.ts', async (original) => ({ ...(await original<
 const { GET } = await import('./+server');
 
 /** Where a callback request with these cookies and query ends up. */
-async function landing(cookies: Record<string, string>, query: string) {
+async function landing(cookies: Record<string, string>, query: string, failing: Record<string, () => Promise<never>> = {}) {
 	const jar = { get: (name: string) => cookies[name], delete: vi.fn() };
-	const repo = { upsertUser: vi.fn(async () => ({ id: 1 })), createSession: vi.fn() };
+	const repo = { upsertUser: vi.fn(async () => ({ id: 1 })), createSession: vi.fn(), ...failing };
 	const thrown = await Promise.resolve()
 		.then(() => GET({ cookies: { ...jar, set: vi.fn() }, locals: { repo }, url: new URL(`https://facetlearning.app/api/auth/google/callback${query}`) } as never))
 		.catch((error: unknown) => error);
@@ -41,6 +41,14 @@ describe('GET /api/auth/google/callback lands on the home with a reason', () => 
 		expect(await landing(cookies, '?code=c&state=s')).toBe('/?auth=denied');
 		exchange.mockResolvedValue({ sub: 'x', email: 'me@example.com', emailVerified: false, name: null });
 		expect(await landing(cookies, '?code=c&state=s')).toBe('/?auth=denied');
+	});
+
+	it.each(['upsertUser', 'createSession'])('sends a database that fails in %s to the failed message, and logs why', async (call) => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		exchange.mockResolvedValue({ sub: 'x', email: 'me@example.com', emailVerified: true, name: null });
+		expect(await landing(cookies, '?code=c&state=s', { [call]: () => Promise.reject(new Error('connect ECONNREFUSED')) })).toBe('/?auth=failed');
+		expect(log).toHaveBeenCalledWith(expect.any(String), 'connect ECONNREFUSED');
+		log.mockRestore();
 	});
 
 	it('signs an allowed account in and goes home', async () => {

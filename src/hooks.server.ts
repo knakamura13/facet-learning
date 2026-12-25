@@ -41,7 +41,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 			}
 		}
 
-		const token = event.cookies.get(SESSION_COOKIE);
+		// Signing in reads no session. Looking one up for a browser that still holds an old cookie would
+		// let a database failure end on a bare error page, before the callback can answer with a reason.
+		const token = url.pathname.startsWith('/api/auth/google') ? undefined : event.cookies.get(SESSION_COOKIE);
 		if (token && event.locals.repo) {
 			const hash = hashSessionToken(token);
 			const now = new Date();
