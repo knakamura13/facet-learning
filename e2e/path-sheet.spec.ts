@@ -254,6 +254,17 @@ test.describe('path sheet states', () => {
 	});
 });
 
+test('at 400 percent zoom the path card is all on screen, and scrolls to its last row', async ({ page }) => {
+	// A 1280x1024 window at 400 percent.
+	await page.setViewportSize({ width: 320, height: 256 });
+	await openPath(page);
+	await expect(panel(page)).toBeInViewport({ ratio: 1 });
+	await panel(page).getByRole('listitem').last().scrollIntoViewIfNeeded();
+	await expect(panel(page).getByRole('listitem').last()).toBeInViewport();
+	await panel(page).getByRole('button', { name: 'Close' }).click();
+	await expect(panel(page)).toHaveCount(0);
+});
+
 test.describe('opening paths one after another', () => {
 	test.use({ viewport: { width: 1440, height: 900 } });
 

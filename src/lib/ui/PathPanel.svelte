@@ -211,8 +211,9 @@
 		top: 0;
 		left: 0;
 		width: max-content;
-		min-width: 362px;
-		max-width: 400px;
+		/* 16px clear on each side of a window zoomed to 400 percent. */
+		min-width: min(362px, calc(100vw - 32px));
+		max-width: min(400px, calc(100vw - 32px));
 		border-radius: 16px;
 		padding: 16px;
 	}

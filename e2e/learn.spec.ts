@@ -121,7 +121,7 @@ test('a heading that holds code shows it as code, and as plain words in names an
 	const question = (await reach(page, 'feasible-limits', 'upper-bound')) as ChoiceQuestion;
 	expect(question.heading).toBe('Which `hi` is safe?');
 	const heading = page.getByRole('heading', { level: 1 });
-	await expect(heading).toHaveText('Which hi is safe?');
+	await expect(heading).toHaveText(/^Question \d+ of \d+: Which hi is safe\?$/);
 	await expect(heading.locator('code')).toHaveText('hi');
 	await expect(page.getByRole('group', { name: 'Which hi is safe?' })).toBeVisible();
 	await page.getByRole('button', { name: 'More options' }).click();
@@ -849,7 +849,7 @@ test.describe('drag the pointers', () => {
 		await cellButton(page, 5).click();
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 5');
 		await expect(tab(page, 'lo')).toHaveAttribute('aria-pressed', 'false');
-		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 5.' })).toHaveCount(1);
+		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 5, 30.' })).toHaveCount(1);
 		await expect(primary(page)).toBeEnabled();
 		expect(Math.abs((await center(tab(page, 'lo'))) - (await center(cellButton(page, 5))))).toBeLessThan(2);
 		expect(await violations(page)).toEqual([]);
@@ -863,6 +863,7 @@ test.describe('drag the pointers', () => {
 		await expect(tab(page, 'lo')).toBeFocused();
 		await page.keyboard.press('End');
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 7');
+		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 7, past the end.' })).toHaveCount(1);
 		await page.keyboard.press('Home');
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 0');
 	});

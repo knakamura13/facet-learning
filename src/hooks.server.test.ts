@@ -30,8 +30,8 @@ describe('the session on an API request', () => {
 	});
 
 	/** Runs one request through the hook. Returns who it ran as and the cookies it set. */
-	async function request() {
-		const url = new URL('http://localhost/api/me');
+	async function request(path = '/api/me') {
+		const url = new URL(path, 'http://localhost');
 		const set = vi.fn();
 		const event = {
 			url,
@@ -50,6 +50,13 @@ describe('the session on an API request', () => {
 		expect(user?.email).toBe('me@example.com');
 		expect(set).toHaveBeenCalledOnce();
 		expect(await daysLeft()).toBe(30);
+	});
+
+	// A learner whose old session cookie is still there must reach the callback, which answers with a reason.
+	it.each(['/api/auth/google', '/api/auth/google/callback?code=c&state=s'])('leaves the session alone on %s, so a database failure does not stop sign-in', async (path) => {
+		repo.userForSession = () => Promise.reject(new Error('connect ECONNREFUSED'));
+		expect(await request(path)).toMatchObject({ user: null, hash: null });
+		await expect(request()).rejects.toThrow('ECONNREFUSED');
 	});
 
 	it.each([

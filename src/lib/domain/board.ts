@@ -66,3 +66,8 @@ export function sequenceModel(input: SequenceInput): SequenceModel {
 		cells
 	};
 }
+
+/** What a cell holds, in words: how a screen reader names the cell and hears a pointer land on it. */
+export function cellContent({ value, pastEnd }: Pick<SequenceCell, 'value' | 'pastEnd'>): string {
+	return pastEnd ? 'past the end' : value || 'empty';
+}

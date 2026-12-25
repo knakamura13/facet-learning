@@ -74,7 +74,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<main class="body" bind:clientHeight={bodyHeight} tabindex={bodyScrolls ? 0 : undefined}>
 		<div class="content" bind:offsetHeight={contentHeight}>
-			<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>{right} of {results.length} right the first time</h1>
+			<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>{title} {right} of {results.length} right the first time</h1>
 			<svg class="ring" width={r * 2} height={r * 2} viewBox="{-r} {-r} {r * 2} {r * 2}" aria-hidden="true">
 				<circle class="core" r={ring - RING} />
 				{#each arcs as arc, index (index)}<path

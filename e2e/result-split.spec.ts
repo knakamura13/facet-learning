@@ -233,6 +233,14 @@ for (const size of SIZES) {
 			const total = decks.find((deck) => deck.id === LESSON_DECK)!.questions.length;
 			await expectSplit(page, size, 'Lesson complete!', `${total - 1} of ${total}`, total, ['Done', 'Retry']);
 			await expectLabeled(page, [`path:${lessonPath}`]);
+			if (size.viewport.width < 1024) {
+				// A 1280x1024 window at 400 percent zoom: the column fits, and scrolls to its last card.
+				await page.setViewportSize({ width: 320, height: 256 });
+				await expect(page.locator('h1 .title')).toBeInViewport({ ratio: 1 });
+				await cards(page).last().scrollIntoViewIfNeeded();
+				await expect(cards(page).last()).toBeInViewport({ ratio: 1 });
+				for (const name of ['Done', 'Retry']) await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+			}
 			await page.getByRole('button', { name: 'Retry', exact: true }).click();
 			await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
 		});

@@ -56,9 +56,17 @@
 
 	// The last Sign out did not reach the server or failed there, so the account is still signed in.
 	let signOutFailed = $state(false);
+	let signedOutLine = $state<HTMLElement>();
 	async function leaveAccount() {
 		signOutFailed = false;
+		const before = document.activeElement;
 		signOutFailed = !(await signOut());
+		if (signOutFailed) return;
+		// The Sign out button is gone, so focus goes to the line that says so, which reads it out. Focus
+		// the learner moved elsewhere while waiting stays there.
+		await tick();
+		const now = document.activeElement;
+		if (now === before || now === document.body) signedOutLine?.focus();
 	}
 
 	const title = $derived(view === 'flags' ? 'Flagged questions' : view === 'depth' && !portrait ? 'Depth' : 'Settings');
@@ -252,7 +260,7 @@
 							<p class="who">{account.user?.email}</p>
 							<button type="button" class="link text-link" title="Sign out on this device" onclick={() => void leaveAccount()}>Sign out</button>
 						{:else}
-							<p class="who">Progress is on this device only</p>
+							<p class="who" tabindex="-1" bind:this={signedOutLine}>Progress is on this device only</p>
 							{#if account.offline}
 								<!-- The hop below would end on the browser's own error page. -->
 								<span class="link" role="link" aria-disabled="true">Sign in</span>
@@ -372,6 +380,10 @@
 		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+
+	.who:focus {
+		outline: none;
 	}
 
 	/* 'Sign in' and 'Sign out' sit at the row's right end as underlined text, a 44px target. */
