@@ -254,6 +254,20 @@ test.describe('320 wide', () => {
 	});
 });
 
+// Played, not opened on the card: Safari kept the scroll position of the answer before, so the heading
+// could open under the top bar.
+test.describe('desktop 1440x900, played from the first card', () => {
+	test.use({ viewport: { width: 1440, height: 900 } });
+
+	test('a card that follows a scrolled answer starts at the top', async ({ page }) => {
+		await page.goto(`/play/${deck.id}`);
+		for (let question = await onScreen(page, deck.questions); question.id !== questions[0]!.id; question = await onScreen(page, deck.questions)) await answerRight(page, question);
+		await settled(page);
+		await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+		expect(await page.evaluate(() => window.scrollY)).toBe(0);
+	});
+});
+
 test.describe('phone 390x844', () => {
 	test.use({ viewport: { width: 390, height: 844 } });
 
