@@ -49,7 +49,9 @@ async function server() {
 			if (state.dropResponses) return { kind: 'failed' };
 			return { kind: 'ok', response };
 		},
-		async signOut() {}
+		async signOut() {
+			return true;
+		}
 	};
 	/** Signs this browser into another account, as after a sign-out and sign-in. */
 	async function signInAs(sub: string) {

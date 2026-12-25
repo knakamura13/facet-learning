@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { PREFERENCES_KEY } from '../src/lib/preferences/preferences.ts';
 
 // The outline list and its search (UI build slice 9): the keyboard and screen-reader alternative to the tree.

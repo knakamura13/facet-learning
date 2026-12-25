@@ -28,8 +28,6 @@ questions:
       top = stack.pop()
       print(top, stack)
       ```
-
-      What does this print?
     options:
       - id: last-in
         text: "`[ ['(']`"
@@ -96,8 +94,6 @@ questions:
       top = stack[-1]
       print(top, len(stack))
       ```
-
-      What does this print?
     options:
       - id: read-only
         text: "`{ 3`"
@@ -107,8 +103,8 @@ questions:
       - id: removes
         text: "`{ 2`"
         explanation: >-
-          The `{` is the right item, but indexing only reads. Only `pop()` takes an item off, so
-          the list keeps all three items.
+          The `{` is the right item, but reading it by index does not change the list, so all three
+          items are still there.
       - id: first
         text: "`[ 3`"
         explanation: >-
@@ -122,18 +118,18 @@ questions:
     correct: read-only
     followUps:
       removes:
-        prompt: Which of these takes the top item off `stack`?
+        prompt: Suppose `top = stack[-1]` were changed to `top = stack.pop()`. What would the code print?
         options:
-          - id: pop
-            text: "`stack.pop()`"
-          - id: index
-            text: "`stack[-1]`"
-          - id: both
-            text: Both of them
-        correct: pop
+          - id: popped
+            text: "`{ 2`"
+          - id: unchanged
+            text: "`{ 3`"
+          - id: next
+            text: "`( 2`"
+        correct: popped
         explanation: >-
-          `stack.pop()` returns the top and removes it. `stack[-1]` only reads it, so the list
-          keeps its length.
+          `pop()` takes the top item off and returns it, so `top` is `{` and two items are left. An
+          index only reads.
       first:
         prompt: In a list used as a stack, where is the top?
         options:
@@ -206,18 +202,19 @@ questions:
     correct: raises
     followUps:
       none:
-        prompt: What does `pop()` do on an empty list?
+        prompt: The stack might be empty when a line pops it. Which check keeps `pop()` from failing?
         options:
-          - id: error
-            text: Raises `IndexError`
-          - id: returns-none
-            text: Returns `None`
-          - id: returns-false
-            text: Returns `False`
-        correct: error
+          - id: before
+            text: "`if len(stack) > 0:`, tested before the pop"
+          - id: after
+            text: "`if second is None:`, tested after the pop"
+          - id: length
+            text: "`if len(stack) >= 0:`, tested before the pop"
+        correct: before
         explanation: >-
-          An empty pop is an error, not a quiet value. Code that might pop an empty stack has to
-          test for an empty stack first.
+          The error comes from the pop itself, so the test has to run first. `len(stack) > 0` is
+          false for an empty list, while `len(stack) >= 0` is true even then. With an empty stack, a
+          test placed after the pop is never reached.
       again:
         prompt: After `first = stack.pop()`, what is `stack`?
         options:
@@ -581,13 +578,13 @@ questions:
       3. The extra `+` is read while `op` is `'-'`, so the 1 is pushed as -1. `stack` is
          `[2, -1]`, and `sum(stack)` prints 1.
     prompt: >-
-      This calculator reads one-digit numbers and the operators `+ - * /`, with no brackets, and
-      `*` and `/` go before `+` and `-`. Every division here comes out exact, and `//` divides and
+      This calculator reads one-digit numbers and the operators `+ - * /`, with no brackets, and `*`
+      and `/` go before `+` and `-`. Every division here comes out exact, and `//` divides and
       rounds down. `stack` holds signed terms that `sum` adds at the end. When the loop reads an
       operator, it stores `num` by `op`, the operator before `num`: `+` pushes it, `-` pushes it
-      negated, and `*` or `/` pops the top term and pushes it combined with `num`. `s` is
-      `'3+2*2'` with an extra `+` at the end, so the last number is stored too. `ch` marks the
-      character read, and after index 2, `stack` is `[3]`. Predict each step.
+      negated, and `*` or `/` pops the top term and pushes it combined with `num`. `s` is `'3+2*2'`
+      with an extra `+` at the end, so the last number is stored too. `ch` marks the character read,
+      and after index 2, `stack` is `[3]`.
     code: |
       stack = []
       op = '+'
@@ -757,18 +754,18 @@ questions:
           Every closer needs an earlier opener that is still unmatched. An empty stack means there
           is none, so the answer is already `False`.
       last-line:
-        prompt: Where does `balanced('())')` return?
+        prompt: Which string does `balanced` reject at its last line, not inside the loop?
         options:
-          - id: in-loop
-            text: Inside the loop, at the second `)`
-          - id: at-end
-            text: At the last line, after the third character
-          - id: first
-            text: Inside the loop, at the first `)`
-        correct: in-loop
+          - id: left-over
+            text: "`(()`"
+          - id: closer-first
+            text: "`)(`"
+          - id: wrong-type
+            text: "`(]`"
+        correct: left-over
         explanation: >-
-          The first `)` matches the `(`, so the loop goes on. The second `)` finds the stack empty,
-          and the closer line returns `False` before the loop ends.
+          A closer that fails returns `False` inside the loop. In `(()` no closer fails, so the loop
+          ends with one `(` on the stack, and `return not stack` gives `False`.
 
   - format: tap-cell
     id: unmatched-opener
@@ -826,24 +823,18 @@ questions:
     id: asteroid-survivors
     heading: Which rocks remain?
     workedExample: |-
-      Consider `rocks = [1, 4, -2, -9]`. A left-moving rock meets the top of `stack` while that top
-      moves right: a smaller top is popped and the rock moves on, and a larger top destroys the
-      rock.
+      Consider `rocks = [1, 4, -2, -9]`. A left-moving rock pops smaller tops, and a larger top
+      destroys it.
 
-      1. The 1 and the 4 move right, so both are pushed, and `stack` is `[1, 4]`.
-      2. The -2 meets the 4. The 4 is larger than 2, so the -2 is destroyed, and `stack` stays
-         `[1, 4]`.
-      3. The -9 meets the 4 and then the 1. Both are smaller than 9, so both are popped, and with
-         `stack` empty the -9 is pushed. `stack` ends as `[-9]`.
+      1. The 1 and the 4 move right, so `stack` is `[1, 4]`.
+      2. The 4 is larger than 2, so the -2 is destroyed and `stack` stays `[1, 4]`.
+      3. The -9 pops the 4 and the 1, then is pushed. `stack` ends as `[-9]`.
     prompt: >-
-      Each value in `rocks` is a rock: a positive value moves right, a negative one moves left, and
-      `abs(rock)` is its size. `stack` holds the rocks still flying, left to right. Only a
-      left-moving rock with a right-moving rock on top of `stack` collides. A smaller top is
-      popped, and the rock goes on to the next top. An equal top is popped, and the rock is
-      destroyed too. A larger top destroys the rock. A rock that is not destroyed is pushed.
-      `stack[-1]` reads the top without removing it, and `and` stops at its first false test, so
-      `stack[-1]` is read only when `stack` is not empty. `rock`
-      marks the rock arriving, and `top` the rock on top of `stack`. Predict each step.
+      In `rocks`, positive values move right and negative ones move left, and `abs(rock)` is the
+      size. `stack` holds the rocks still flying. When a left-moving rock meets a right-moving top,
+      the smaller one is destroyed, or both if they are equal. A rock that wins meets the next top,
+      and a rock that is not destroyed is pushed. `rock` marks the rock arriving, and `top` the top
+      of `stack`. Predict each step.
     code: |
       stack = []
       for rock in rocks:
@@ -868,91 +859,65 @@ questions:
       - { name: top, at: 2 }
     steps:
       - line: 4
-        ask: The -3 at index 3 arrives with `stack` at `[4, 5, 2]`. Which rock is on top once it is handled? Tap it.
+        ask: The -3 arrives with `stack` at `[4, 5, 2]`. Which rock is on top afterwards?
         pointer: top
         correct: 1
-        explanation: >-
-          The 2 is smaller than 3, so it is popped, and the -3 goes on to the 5. The 5 is larger,
-          so the -3 is destroyed and never pushed, and the 5 is left on top.
+        explanation: The 2 is popped, then the larger 5 destroys the -3.
         misses:
           - index: 0
-            explanation: >-
-              The -3 never reaches the 4. The 5 above it is larger than 3, so the 5 destroys the
-              -3 first, and the loop stops.
+            explanation: The -3 never reaches the 4. The 5 destroys it first.
           - index: 2
-            explanation: >-
-              The 2 is smaller than the -3's size, 3, so it is popped. A smaller top never stops a
-              rock.
+            explanation: The 2 is smaller than 3, so it is popped.
           - index: 3
-            explanation: >-
-              The -3 reaches the 5, which is larger than 3, so the -3 is destroyed. Only a rock
-              that survives every top is pushed.
-        elsewhere: The -3 pops the 2 and is destroyed by the 5, so the 5 is on top.
+            explanation: The 5 destroys the -3, so it is never pushed.
+        elsewhere: That rock has not arrived yet. The 5 is on top.
         also:
           - { name: rock, at: 4 }
       - line: 4
-        ask: The -5 at index 4 arrives with `stack` at `[4, 5]`. What is `stack` once the -5 is handled?
+        ask: The -5 arrives with `stack` at `[4, 5]`. What is `stack` afterwards?
         options:
           - id: both-gone
             text: '`[4]`'
             explanation: >-
-              The top, 5, equals the -5's size, so the 5 is popped and the -5 is destroyed too.
-              That leaves `[4]`, and the 4 is never compared, since the loop stops once the rock
-              is gone.
+              Equal sizes: the 5 is popped and the -5 is destroyed. The 4 is never compared.
           - id: rock-lives
             text: '`[-5]`'
-            explanation: >-
-              This lets the -5 go on past the equal 5, so it pops the 4 too and is pushed. An
-              equal top is popped, but the rock is destroyed with it, so it never reaches the 4.
+            explanation: The equal 5 destroys the -5 too, so it never reaches the 4.
           - id: top-stays
             text: '`[4, 5]`'
-            explanation: >-
-              That is what a larger top does. The 5 is equal in size to the -5, and an equal top is
-              popped as well.
+            explanation: Only a larger top stays. An equal one is popped.
         correct: both-gone
         also:
           - { name: rock, at: 5 }
           - { name: top, at: 0 }
       - line: 4
-        ask: The -6 at index 5 arrives with `stack` at `[4]`. What is `stack` once it is handled?
+        ask: The -6 arrives with `stack` at `[4]`. What is `stack` afterwards?
         options:
           - id: pushed
             text: '`[-6]`'
-            explanation: >-
-              The 4 is smaller than 6, so it is popped. `stack` is then empty, so the loop stops
-              with the -6 still alive, and it is pushed.
+            explanation: The 4 is popped. Nothing is left to stop the -6, so it is pushed.
           - id: empty
             text: '`[]`'
-            explanation: >-
-              The -6 is destroyed only by an equal or larger top. Popping every top leaves it
-              alive, so the last `if` pushes it.
+            explanation: Nothing destroyed the -6, so it is pushed.
           - id: signed
             text: '`[4]`'
-            explanation: >-
-              This compares the 4 with -6 itself. The code compares it with `abs(rock)`, the size
-              6, and 4 is smaller, so the 4 is popped.
+            explanation: The code compares the 4 with `abs(rock)`, 6, so the 4 is popped.
         correct: pushed
         also:
           - { name: rock, at: 6 }
           - { name: top, at: 5 }
       - line: 14
-        ask: The 1 at index 6 is handled last. What does the last line print?
+        ask: The 1 arrives last. What does the last line print?
         options:
           - id: apart
             text: '`[-6, 1]`'
-            explanation: >-
-              The 1 moves right, so `rock < 0` is false and the loop never runs. The -6 moves left,
-              away from it, and both stay, listed left to right.
+            explanation: The 1 moves right, so the loop never runs, and the -6 moves away from it.
           - id: collide
             text: '`[-6]`'
-            explanation: >-
-              Only a left-moving rock with a right-moving top collides. Here the newcomer moves
-              right and the -6 moves left, away from it, so neither is destroyed.
+            explanation: Only a left-moving arrival collides. The 1 moves right.
           - id: top-first
             text: '`[1, -6]`'
-            explanation: >-
-              Both rocks stay, but `print` lists `stack` from index 0, the bottom, so the -6 pushed
-              earlier comes first.
+            explanation: '`print` lists `stack` from the bottom, so the -6 comes first.'
         correct: apart
         also:
           - { name: top, at: 6 }

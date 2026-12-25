@@ -7,10 +7,10 @@ questions:
   - id: tables-exam-colored-slabs
     heading: Which plan is right?
     prompt: >-
-      A path of length `n` is paved from left to right with no gaps. A slab of length 1 comes in
-      red or blue, and a slab of length 2 comes only in gray. Two pavings differ when any slab's
-      color or position differs, so red-blue and blue-red are different. Let `w[i]` be the number
-      of ways to pave a path of length `i`. Which plan is right?
+      A path of length `n` is paved from left to right with no gaps. A slab of length 1 comes in red
+      or blue, and a slab of length 2 comes only in gray. Two pavings differ when any slab's color
+      or position differs, so red-blue and blue-red are different. Let `w[i]` be the number of ways
+      to pave a path of length `i`.
     options:
       - id: right
         text: "`w[i] = 2 * w[i-1] + w[i-2]`, with `w[0] = 1` and `w[1] = 2`"
@@ -192,7 +192,7 @@ questions:
       A room has `n` time slots in a row. Slot `i` has a value `v[i]` that is never negative. Two
       neighboring slots cannot both be booked, because the room needs a reset between them. Book
       slots so the total value is as large as possible. Let `best[i]` be the best total using only
-      slots 0 to `i`, and read any index below 0 as 0. Which plan is right?
+      slots 0 to `i`, and read any index below 0 as 0.
     options:
       - id: largest-first
         text: Repeatedly book the highest-value free slot and block its two neighbors

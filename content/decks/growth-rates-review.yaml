@@ -13,8 +13,6 @@ questions:
           steps += 1
       print(steps)
       ```
-
-      What does it print?
     options:
       - id: right
         text: '4'
@@ -213,8 +211,6 @@ questions:
           steps += 1
       print(steps, n)
       ```
-
-      What does it print?
     options:
       - id: right
         text: '`3 -1`'
@@ -402,9 +398,7 @@ questions:
   - id: trace-step-two-review
     format: step-trace
     heading: Predict each step
-    prompt: >-
-      The row shows the indices 0 to 6. Step through the loop and predict each step before it is
-      shown.
+    prompt: The row shows the indices 0 to 6.
     code: |
       n = 6
       steps = 0
@@ -518,8 +512,8 @@ questions:
             text: '`50 * n` pulls ahead again'
         correct: square-ahead
         explanation: >-
-          Past `n = 50`, each extra 1 in `n` adds `n` steps to the square and only 50 to the other
-          count, so the square never falls behind again.
+          Past `n = 50`, each extra 1 in `n` adds more than 100 steps to the square and only 50 to
+          the other count, so the square never falls behind again.
       n-log-n:
         prompt: At `n = 10000`, which is larger, log2(n) or `n`?
         options:

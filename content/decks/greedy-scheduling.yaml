@@ -287,9 +287,7 @@ questions:
       2. With `i` at 2, `[2, 4]` starts at 2. The kept end is still 2, and `2 >= 2` holds, so `last`
          moves to 2 and `count` becomes 2.
       3. The loop ends there, so the call returns 2, for `[1, 2]` and `[2, 4]`.
-    prompt: >-
-      Below, the board shows `spans`
-      after the sort. Predict each step before it is shown.
+    prompt: Below, the board shows `spans` after the sort.
     code: |
       def most_meetings(spans):
           spans = sorted(spans, key=lambda iv: iv[1])
@@ -422,15 +420,16 @@ questions:
     correct: earliest-finish
     followUps:
       another-best:
-        prompt: Both `[3, 6]` and `[4, 7]` fit after `[2, 3]`. Which does the loop keep, and why?
+        prompt: Suppose the list also held `[3, 4]`. Which meeting would the loop keep right after `[2, 3]`?
         options:
-          - { id: three-six, text: "`[3, 6]`. It ends first, so it is read first" }
+          - { id: three-four, text: "`[3, 4]`. It ends first, at 4" }
+          - { id: three-six, text: "`[3, 6]`. It starts at 3 and fills more time" }
           - { id: four-seven, text: "`[4, 7]`. It starts later, so it wastes less" }
-          - { id: both, text: "Both. Each one fits after `[2, 3]`" }
-        correct: three-six
+        correct: three-four
         explanation: >-
-          The loop reads in end order and keeps the first interval that fits. A list can have
-          several best schedules, and the loop always builds the one whose picks end soonest.
+          `[3, 4]` starts at the kept end, 3, and ends before `[3, 6]` and `[4, 7]`, so the loop
+          reads it before them and keeps it. A list can have several best schedules, and the loop
+          always builds the one whose picks end soonest.
       earliest-start:
         prompt: Why does sorting by start keep only 2 here?
         options:

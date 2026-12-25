@@ -30,7 +30,7 @@
 	import { curriculumAt } from '#lib/domain/depth.ts';
 	import type { AnsweredQuestion, MissedQuestion, Summary } from '#lib/domain/lesson.ts';
 	import { projectCurriculum } from '#lib/domain/mastery.ts';
-	import { plainText } from '#lib/markdown/render.ts';
+	import { plainText, renderInline } from '#lib/markdown/render.ts';
 	import { today } from '#lib/nav/today.svelte.ts';
 	import { learnerDepth } from '#lib/preferences/store.svelte.ts';
 	import { getRepository } from '#lib/storage/index.ts';
@@ -159,8 +159,12 @@
 						{#if miss}
 							<MissRow {miss} {where} />
 						{:else}
+							<!-- renderInline escapes HTML first, so the output is safe to inject. -->
 							<p class="right">
-								<Icon name="correct" /><span><span class="visually-hidden">Right:</span> {card.heading ?? plainText(card.prompt, 90)}</span>
+								<Icon name="correct" /><span
+									><span class="visually-hidden">Right:</span>
+									{#if card.heading}{@html renderInline(card.heading)}{:else}{plainText(card.prompt, 90)}{/if}</span
+								>
 							</p>
 						{/if}
 					</li>
@@ -329,6 +333,17 @@
 		padding: 10px 0;
 		font-size: 14px;
 		line-height: 22px;
+	}
+
+	.right :global(code) {
+		font-family: var(--font-mono);
+		font-size: 0.9375em;
+		white-space: nowrap;
+	}
+
+	.right :global(code.long) {
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 
 	.right :global(svg) {

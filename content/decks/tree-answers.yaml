@@ -284,7 +284,7 @@ questions:
             explanation: 6 is `8 - 2`, which skips the 3. The call on 3 took its value off before passing the target down.
         correct: three
       - line: 7
-        ask: The call on 2 returns `False`. Which node's call returns `True`?
+        ask: The call on 2 returns `False`. Which node's call is the first to return `True`?
         pointer: call
         correct: 4
         explanation: >-

@@ -1,13 +1,19 @@
 <!--
 	The ghost cloud button (issue #222): what is left once the offline notice is closed. A 44px target,
-	no fill or border, the cloud in Mist (8:1 on Midnight). It shows the slashed cloud offline and the
-	"!" cloud after a failed sync, and tapping it reopens the notice. Drop it in a header, left of the
-	screen's other buttons; it renders nothing otherwise.
+	no fill or border, the cloud in Mist (8:1 on Midnight). It shows the slashed cloud offline, and the
+	"!" cloud after a failed sync or when storage is full. Tapping it reopens the notice. Drop it in a
+	header, left of the screen's other buttons; it renders nothing otherwise.
 -->
 <script lang="ts">
 	import Icon from './Icon.svelte';
-	import { ghostShown, keepFocus, noticeKind, offlineNotice, reopenNotice } from './noticeState.svelte';
+	import { ghostShown, keepFocus, noticeKind, offlineNotice, reopenNotice, type NoticeKind } from './noticeState.svelte';
 
+	const LABEL: Record<NoticeKind, string> = {
+		full: 'Show the storage notice',
+		offline: 'Show the offline notice',
+		failed: 'Show the sync notice'
+	};
+	const kind = $derived(noticeKind());
 	let button: HTMLButtonElement | undefined = $state();
 
 	// Closing the notice moves focus here, since the control that was focused is gone.
@@ -19,19 +25,19 @@
 	});
 
 	$effect.pre(() => {
-		if (noticeKind() === null) keepFocus(button);
+		if (kind === null) keepFocus(button);
 	});
 </script>
 
-{#if ghostShown()}
+{#if kind && ghostShown()}
 	<button
 		type="button"
 		class="ghost"
 		bind:this={button}
-		aria-label={noticeKind() === 'offline' ? 'Show the offline notice' : 'Show the sync notice'}
+		aria-label={LABEL[kind]}
 		onclick={reopenNotice}
 	>
-		<Icon name={noticeKind() === 'offline' ? 'cloud-off' : 'cloud-alert'} />
+		<Icon name={kind === 'offline' ? 'cloud-off' : 'cloud-alert'} />
 	</button>
 {/if}
 

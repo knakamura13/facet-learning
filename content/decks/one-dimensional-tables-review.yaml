@@ -239,17 +239,18 @@ questions:
       - id: three
         text: 3, since `ways[1] = 1` already covers the empty start
         explanation: >-
-          A 4-step from step 0 reads `ways[0]`, not `ways[1]`. That entry is 0 here, so the order
-          `4` is lost, and so is every order that starts with it.
+          `ways[1] = 1` counts the order `1`, which has already moved one step, so it does not stand
+          in for the empty start. One of the 3 orders goes uncounted.
       - id: two-lost-one-four
         text: 2, and the order lost is `1+4`
         explanation: >-
-          `1+4` ends with a 4-step from step 1, so it reads `ways[1]`, which is 1. It is counted.
-          The order that reads the 0 in `ways[0]` is the one that starts with a 4.
+          `count(5)` does return 2, but `1+4` is not the order lost. It opens with a 1-step, which
+          the setup counts. The order lost is the one that opens with a 4-step.
       - id: one
         text: 1, since only `1+1+1+1+1` is counted
         explanation: >-
-          `ways[5] = ways[4] + ways[1]`, and both are 1 here. `1+4` is counted through `ways[1]`.
+          `1+4` is counted as well: it opens with a 1-step, which the setup counts. Only the order
+          that opens with a 4-step is lost.
     correct: two-lost-four-one
     followUps:
       three:
@@ -358,8 +359,6 @@ questions:
                       most[i] = max(most[i], 1 + most[i - p])
           return most[n]
       ```
-
-      Which setup is right?
     options:
       - id: minus-inf
         text: "`most = [-inf] * (n + 1)`, then `most[0] = 0`"
@@ -370,8 +369,8 @@ questions:
       - id: minus-one
         text: "`most = [-1] * (n + 1)`, then `most[0] = 0`"
         explanation: >-
-          -1 is too close to a real count. `most[5]` becomes 1 + -1, which is 0, and reads like an
-          empty playlist. `most_songs(13)` returns 2, though no playlist fills 13 minutes.
+          -1 is too close to a real count, since adding a song to an impossible length moves it off
+          -1. `most_songs(13)` returns 2, though no playlist fills 13 minutes.
       - id: zeros
         text: "`most = [0] * (n + 1)`"
         explanation: >-
@@ -380,8 +379,8 @@ questions:
       - id: nones
         text: "`most = [None] * (n + 1)`, then `most[0] = 0`"
         explanation: >-
-          `max` cannot compare `None` with a number. The first time a song fits, at 4 minutes,
-          `max(None, 1)` raises `TypeError` in Python 3.
+          `None` says the entry is empty, but the loop needs a number to compare. At 4 minutes,
+          where a song first fits, it calls `max(None, 1)`.
     correct: minus-inf
     followUps:
       minus-one:
@@ -635,9 +634,9 @@ questions:
     heading: Predict each step
     prompt: >-
       A frog starts on stone 0, hops 1 or 3 stones forward, and pays `cost[i]` for each stone it
-      lands on. `None` marks a missing stone. The passes up to `i = 2` have run: `best` starts
-      `[3, 4, 12]`, and the route to stone 2 came from stone 1 (`src`). The pass with `i` at 3
-      skips the missing stone. Predict each step before it is shown.
+      lands on. `None` marks a missing stone. The passes up to `i = 2` have run: `best` starts `[3,
+      4, 12]`, and the route to stone 2 came from stone 1 (`src`). The pass with `i` at 3 skips the
+      missing stone.
     code: |
       inf = float('inf')
 

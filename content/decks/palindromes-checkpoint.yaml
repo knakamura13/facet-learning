@@ -30,7 +30,7 @@ questions:
         text: "`False`, because the `1` is compared with an `o`"
         explanation: >-
           The spaces are skipped, and `S` matches `s` once lowered. `t`, `e` and `p` match their
-          partners too. Then the `1` meets the `o` of `on`. A digit is `isalnum()`, so it is
+          partners too. Then the `1` meets the `o` of `no`. A digit is `isalnum()`, so it is
           compared like a letter, and the call returns `False`.
       - id: digits-skipped
         text: "`True`, because only the letters are compared"
@@ -253,7 +253,7 @@ questions:
     prompt: >-
       A palindrome grows from a center: one index, as in `grow(s, i, i)`, or the gap between two
       neighbors, as in `grow(s, i, i + 1)`. Each step compares the next pair out and keeps going
-      while they match. The longest palindrome in `"cbaabd"` is `baab`. Which center grows it?
+      while they match. The longest palindrome in `"cbaabd"` is `baab`.
     options:
       - id: gap-two-three
         text: The gap between indices 2 and 3
@@ -345,17 +345,18 @@ questions:
       - id: needs-left
         text: "`almost(\"adbccba\")`"
         explanation: >-
-          At the first pair that differs, `d` and `b`, leaving out the `d` leaves `bccb`, a
-          palindrome. The code tries exactly that and returns `True`, which is right.
+          The call returns `True`, which is right: deleting one character is enough here, and the
+          code finds that.
       - id: already
         text: "`almost(\"abccba\")`"
         explanation: >-
-          Every mirrored pair matches, so the loop finishes and returns `True`, which is right.
+          The call returns `True`, which is right: `abccba` is already a palindrome, and "at most
+          one" allows deleting none.
       - id: two-needed
         text: "`almost(\"abcdeba\")`"
         explanation: >-
-          `c` and `e` differ, and leaving out either one still leaves a pair that differs. So the
-          right answer is `False`, and the code returns `False` too.
+          The code tries only one of the two deletions at `c` and `e`, but the other one gives the
+          same result, so this call is right.
     correct: needs-right
     followUps:
       needs-left:

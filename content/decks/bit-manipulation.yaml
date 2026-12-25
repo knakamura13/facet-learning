@@ -20,7 +20,6 @@ questions:
     prompt: >-
       In binary each digit is a bit, and `0b` marks a binary number. Bits are numbered from the
       right, starting at 0, and bit `j` is worth `2 ** j`. The cells show `x`, highest bit first.
-      Tap the bit worth 32.
     code: |
       x = 0b10100110
     sequence:
@@ -74,8 +73,6 @@ questions:
       ```python
       print(0b11010)
       ```
-
-      What does this print?
     options:
       - id: twenty-six
         text: "`26`"
@@ -152,8 +149,6 @@ questions:
       ```python
       print(12 & 10, 12 | 10)
       ```
-
-      What does this print?
     options:
       - id: eight-fourteen
         text: "`8 14`"
@@ -225,8 +220,6 @@ questions:
       ```python
       print(12 ^ 10)
       ```
-
-      What does this print?
     options:
       - id: six
         text: "`6`"
@@ -352,8 +345,6 @@ questions:
       ```python
       print(45 >> 2)
       ```
-
-      What does this print?
     options:
       - id: eleven
         text: "`11`"
@@ -479,7 +470,7 @@ questions:
     prompt: >-
       `n &= n - 1` means `n = n & (n - 1)`, which clears the lowest set bit of `n`. Below, the cells
       show the starting `n`, highest bit first, and they do not change as `n` does. `low` marks the
-      lowest set bit still in `n`. Predict each step before it is shown.
+      lowest set bit still in `n`.
     code: |
       def count_ones(n):
           count = 0
@@ -794,8 +785,6 @@ questions:
       m ^= 1 << 2
       print(m)
       ```
-
-      What does this print?
     options:
       - id: nine
         text: "`9`"
@@ -872,8 +861,6 @@ questions:
           acc ^= v
       print(acc)
       ```
-
-      What does this print?
     options:
       - id: two
         text: "`2`"

@@ -10,8 +10,6 @@ questions:
       ```python
       print(sorted([-7, 3, -1, 5], key=abs))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[-1, 3, 5, -7]`"
@@ -111,8 +109,6 @@ questions:
       words = ["beta", "Alpha", "gamma", "Delta"]
       print(sorted(words, key=lambda w: w.lower()))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`['Alpha', 'beta', 'Delta', 'gamma']`"
@@ -125,7 +121,7 @@ questions:
           That is the plain sort, where every capital A to Z comes before every lowercase a to z.
           With the key, beta is compared as beta and Delta as delta, so beta goes first.
       - id: keys
-        text: That order, but with every word in lowercase
+        text: All four words in lowercase, in A to Z order
         explanation: >-
           The order is right, but lowercase words are the keys. The sort compares the lowercased words and
           hands back the original ones, capitals and all.
@@ -242,8 +238,6 @@ questions:
       words = ["kiwi", "fig", "banana", "grape"]
       print(sorted(words, key=len, reverse=True))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`['banana', 'grape', 'kiwi', 'fig']`"
@@ -316,8 +310,6 @@ questions:
       rows.sort(key=lambda r: r[1])
       print([name for name, group in rows])
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`['cy', 'eve', 'al', 'bo']`"
@@ -375,8 +367,6 @@ questions:
       a.sort(reverse=True)
       print(b, c)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[7, 5, 2] [2, 5, 7]`"
@@ -433,8 +423,6 @@ questions:
       letters = sorted(word)
       print(word, letters)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`tide ['d', 'e', 'i', 't']`"
@@ -444,13 +432,13 @@ questions:
       - id: in-place
         text: "`deit ['d', 'e', 'i', 't']`"
         explanation: >-
-          That changes `word` itself. `sorted` never changes its input, and a string cannot be
-          changed in place anyway.
+          `letters` is right, but `word` is not. Printing `deit` would mean line 2 had changed
+          `word` itself.
       - id: none
         text: "`tide None`"
         explanation: >-
-          `word` is right, but `None` is what the method `.sort()` returns. The function `sorted`
-          returns the new list, and `letters` holds it.
+          `word` is right, but `letters` is not. `sorted` is a function, not the list method
+          `.sort()`, and the two hand back different things.
     correct: right
     followUps:
       in-place:

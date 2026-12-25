@@ -241,8 +241,8 @@ questions:
       - id: rates-tie
         text: "`pack([(2, 8), (4, 16)], 3)`"
         explanation: >-
-          Both loads are worth 4 per kg, so every kg taken adds 4 whichever load it comes from. It
-          returns 12.0, which is right.
+          Sorting by value puts the load worth 16 first, and 3 of its 4 kg give 12.0. No other
+          choice of 3 kg is worth more, so the call is right.
     correct: rate-beats-value
     followUps:
       orders-agree:

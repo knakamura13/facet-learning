@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BranchView, CheckpointView, PathView, SkillState, SkillView, TreeView } from '#lib/domain/mastery.ts';
 import { pathSheet, practiceHref } from './pathSheet';
 
-type SkillOpts = Partial<Pick<SkillView, 'missed' | 'lockedBy' | 'skipped' | 'skippable'>> & { deck?: string };
+type SkillOpts = Partial<Pick<SkillView, 'missed' | 'owed' | 'lockedBy' | 'skipped' | 'skippable'>> & { deck?: string };
 const skill = (id: string, state: SkillState, opts: SkillOpts = {}) =>
 	({ id, title: id.toUpperCase(), state, due: 0, missed: false, lockedBy: [], decks: [{ deckId: opts.deck ?? `${id}-deck`, deckTitle: '' }], ...opts }) as unknown as SkillView;
 const gate = (id: string, state: CheckpointView['state'], extra: Partial<CheckpointView> = {}) =>
@@ -124,6 +124,13 @@ describe('pathSheet', () => {
 		expect(sheet(view, 'p', 'skill:a').primary).toEqual({ label: 'Continue', href: '/play/a-deck' });
 		expect(highlighted(sheet(view, 'p', 'skill:a'))).toEqual(['skill:a']);
 		expect(highlighted(sheet(view, 'p', 'skill:c'))).toEqual(['skill:b']);
+	});
+
+	it('offers no Review for a locked skill that is owed, tapped or not', () => {
+		const owed = skill('c', 'practicing', { owed: true, lockedBy: [{ id: 'z', title: 'Z' }] });
+		const view = viewOf([path('p', [skill('a', 'mastered'), owed])]);
+		expect(sheet(view).primary.label).toBe('Practice');
+		expect(sheet(view, 'p', 'skill:c').primary.label).toBe('Practice');
 	});
 
 	it("offers 'I know this' only on an open skill the curriculum marks skippable", () => {

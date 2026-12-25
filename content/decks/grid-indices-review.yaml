@@ -153,8 +153,6 @@ questions:
       zero_out(grid)
       print(grid)
       ```
-
-      What does it print?
     options:
       - id: spread
         text: "`[[6, 0, 0], [0, 0, 0], [0, 0, 0]]`"

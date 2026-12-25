@@ -187,8 +187,6 @@ questions:
       zero_out(grid)
       print(grid)
       ```
-
-      What does it print?
     options:
       - id: marked
         text: "`[[4, 7, 0, 9], [0, 0, 0, 0], [8, 1, 0, 2]]`"
@@ -283,8 +281,6 @@ questions:
       transpose(m)
       print(m)
       ```
-
-      What does this print?
     options:
       - id: unchanged
         text: "`[[1, 2, 3], [4, 5, 6], [7, 8, 9]]`"

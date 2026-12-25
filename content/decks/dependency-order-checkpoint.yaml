@@ -339,8 +339,8 @@ questions:
             text: Every task that starts a pair
         correct: only-zero
         explanation: >-
-          Tasks 1 and 2 each end a pair, so only 0 is free at the start. A call can expose the bug
-          only if some task other than 0 has in-degree 0.
+          Tasks 1 and 2 each end a pair, so only 0 is free at the start. The bug shows whenever the
+          tasks with in-degree 0 are anything other than task 0 alone.
       fan-out:
         prompt: Why is starting with task 0 alone enough here?
         options:

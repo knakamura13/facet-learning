@@ -158,7 +158,8 @@ questions:
             text: A read-only view of `row`
         correct: new-list
         explanation: >-
-          A full slice copies every item into a new list. Later writes to `row` do not reach it.
+          A full slice builds a new list with cells of its own, so assigning to `row[2]` later does
+          not change `saved`.
       one-based:
         prompt: Which cell of `[4, 4, 4]` does `row[2] = 1` replace?
         options:
@@ -240,8 +241,6 @@ questions:
       z.append(0)
       print(x, y)
       ```
-
-      What does this print?
     options:
       - id: z-is-y
         text: "`[1, 2] [3, 0]`"
@@ -321,8 +320,6 @@ questions:
       wipe(b)
       print(a, b)
       ```
-
-      What does this print?
     options:
       - id: only-b
         text: "`[1, 2] []`"
@@ -332,8 +329,7 @@ questions:
       - id: both-empty
         text: "`[] []`"
         explanation: >-
-          `log = []` moves only the local name. `a` still refers to the list it had, which nothing
-          changed.
+          That has `reset` emptying `a`'s list. Check whether its one line changes a list or a name.
       - id: neither
         text: "`[1, 2] [1, 2]`"
         explanation: >-
@@ -482,8 +478,6 @@ questions:
       t += "b"
       print(a, s)
       ```
-
-      What does this print?
     options:
       - id: list-only
         text: "`[1, 2] a`"
@@ -650,8 +644,6 @@ questions:
       copy[1] = [9, 9]
       print(table)
       ```
-
-      What does this print?
     options:
       - id: shares-rows
         text: "`[[1, 0], [0, 0], [0, 0]]`"
@@ -726,8 +718,6 @@ questions:
       r.append(5)
       print(g)
       ```
-
-      What does this print?
     options:
       - id: all-shared
         text: "`[[1, 2, 5], [1, 2, 5]]`"

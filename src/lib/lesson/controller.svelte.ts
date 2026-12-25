@@ -6,11 +6,14 @@ import {
 	isPristine,
 	select,
 	summarize,
+	unrecorded,
 	view,
+	type Completed,
 	type LessonState
 } from '#lib/domain/lesson.ts';
 import { movePointer } from '#lib/domain/drag.ts';
 import type { Rng } from '#lib/domain/shuffle.ts';
+import { plainText } from '#lib/markdown/render.ts';
 import { getRepository, type Flag } from '#lib/storage/index.ts';
 import { account, syncSoon } from '#lib/sync/store.svelte.ts';
 
@@ -36,6 +39,11 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 	let sessionFlags = $state.raw<Flag[]>([]);
 	/** Bumps on every save or removal here, so `saved` reads storage again. */
 	let saves = $state(0);
+
+	/** The place in the plan of the last answer saved, so one answer is never saved twice. */
+	let recordedAt: number | null = null;
+	/** When the answer on screen was marked. It is saved with this time, even if the learner leaves days later. */
+	let markedAt = new Date();
 
 	const screen = $derived(view(state));
 	const finished = $derived(isFinished(state));
@@ -79,6 +87,21 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		return ref !== null && getRepository().saves().some((save) => save.deckId === ref.deckId && save.questionId === ref.questionId);
 	});
 
+	/** Takes the state after a pick or a check, and notes the time when that marked the answer. */
+	function answer(next: LessonState) {
+		if (next.checked && !state.checked) markedAt = new Date();
+		state = next;
+	}
+
+	function record(answered: Completed, at: number) {
+		if (recordedAt === at) return;
+		recordedAt = at;
+		const repository = getRepository();
+		repository.recordAttempt(answered, markedAt);
+		if (source.clearsSaves && repository.unsave(answered)) saves += 1;
+		syncSoon();
+	}
+
 	return {
 		get screen() {
 			return screen;
@@ -112,7 +135,7 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 			const planned = state.plan[state.cursor];
 			if (!planned || state.stage === 'question' || !isChoiceQuestion(planned.question)) return 'The main question';
 			const picked = planned.question.options.find((option) => option.id === state.mainPick);
-			return `The follow-up shown after picking "${picked?.text ?? 'an option'}"`;
+			return `The follow-up shown after picking "${plainText(picked?.text ?? 'an option')}"`;
 		},
 		/** Whether the current screen was flagged before, here or on another device. */
 		get flagged() {
@@ -143,7 +166,7 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		},
 		/** `atOnce`: whether this pick is also the answer (Check on tap, or a format that always answers on tap). */
 		select(optionId: string, atOnce: boolean) {
-			state = select(state, optionId, atOnce);
+			answer(select(state, optionId, atOnce));
 		},
 		/** Moves one pointer of a drag question. The answer is every pointer's cell, checked on Check. */
 		place(name: string, at: number) {
@@ -153,21 +176,24 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 			if (pick !== null) state = select(state, pick);
 		},
 		check() {
-			state = check(state);
+			answer(check(state));
 		},
 		advance() {
-			const before = state.completed.length;
+			const { completed, cursor } = state;
 			state = advance(state);
-			if (state.completed.length > before) {
-				const repository = getRepository();
-				const answered = state.completed[state.completed.length - 1];
-				repository.recordAttempt(answered);
-				if (source.clearsSaves && repository.unsave(answered)) saves += 1;
-				syncSoon();
-			}
+			if (state.completed.length > completed.length) record(state.completed.at(-1)!, cursor);
+		},
+		/**
+		 * The learner is leaving: saves an answer already marked on screen. The lesson can still go on
+		 * afterwards, since the browser may bring a left page back; Continue then does not save it again.
+		 */
+		leave() {
+			const answered = unrecorded(state);
+			if (answered) record(answered, state.cursor);
 		},
 		restart() {
 			state = source.create(rng);
+			recordedAt = null;
 			sessionFlags = [];
 		},
 		flag(note: string): Flag | null {

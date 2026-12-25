@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { deck } from './helpers.ts';
 
 // The error and 404 pages (UI build slice 21) at the three screens the design covers.

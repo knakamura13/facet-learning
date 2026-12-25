@@ -754,7 +754,7 @@ questions:
               `used[0]` is True, since that 3 is already in `path`. The first `continue` skips it.
           - index: 2
             explanation: >-
-              The second 3 is not skipped here. Its left neighbour is in `path`, so `not used[0]`
+              The second 3 is not skipped here. Its left neighbor is in `path`, so `not used[0]`
               is False and the test lets it through.
         elsewhere: The first unused item that passes the skip test is index 1.
       - line: 14
@@ -780,7 +780,7 @@ questions:
         pointer: i
         correct: 0
         explanation: >-
-          Index 0 is unused and has no left neighbour, so it is taken. `path` becomes `[7, 3]`.
+          Index 0 is unused and has no left neighbor, so it is taken. `path` becomes `[7, 3]`.
         misses:
           - index: 1
             explanation: >-

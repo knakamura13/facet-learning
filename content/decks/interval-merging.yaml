@@ -341,13 +341,13 @@ questions:
       - id: bridge
         text: Extend the current interval to `[2, 9]`
         explanation: >-
-          That claims 7, which no interval covers. An interval merges only when it starts at or
-          before the current end, and 8 does not.
+          An interval merges only when it starts at or before the current end, and 8 does not. Look
+          at what `[2, 9]` would claim between 6 and 8.
       - id: skip
         text: Skip `[8, 9]`, since it overlaps nothing
         explanation: >-
-          Skipping it drops `[8, 9]` from the answer. An interval that overlaps nothing is still
-          covered time, so it belongs in the output.
+          That leaves the points from 8 to 9 out of the answer, though an input interval covers
+          them.
       - id: replace
         text: Replace `[2, 6]` with `[8, 9]` as the current interval
         explanation: >-
@@ -426,8 +426,6 @@ questions:
       ```
 
       `if out and ...` is false while `out` is empty, so the first interval is always appended.
-
-      What does it print?
     options:
       - id: right
         text: "`[[6, 8]]`"
@@ -486,9 +484,7 @@ questions:
       2. After step 1, `out = [[1, 8]]`. At `i = 2`, `[10, 12]` starts at 10, and `10 <= 8` is
          `False`, so line 8 appends it as a new interval.
       3. So `out` ends as `[[1, 8], [10, 12]]`.
-    prompt: >-
-      The intervals are sorted by start, and touching intervals merge. Step through the scan below
-      and predict each step before it is shown.
+    prompt: The intervals are sorted by start, and touching intervals merge.
     code: |
       spans = [[1, 7], [2, 4], [5, 6], [9, 11], [10, 12]]
       out = [list(spans[0])]

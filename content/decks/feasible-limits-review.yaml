@@ -234,7 +234,9 @@ questions:
   - id: skip-past-d-review
     format: tap-cell
     heading: Tap the smallest feasible limit
-    prompt: "`needs[i]` is the number of sessions at limit `9 + i`, and `d = 4`. Tap the entry for the smallest feasible limit."
+    prompt: >-
+      `needs[i]` is the number of sessions at limit `9 + i`, and `d = 4`. Tap the entry for the
+      smallest feasible limit.
     code: |
       sizes = [3, 9, 3, 2, 7, 5]
       d = 4
@@ -444,8 +446,8 @@ questions:
     format: step-trace
     heading: Predict each step
     prompt: >-
-      With `d = 1`, only a limit that holds every file at once is feasible. The cells are the limits from
-      `max(sizes)` to `sum(sizes)`. Predict each step before it is shown.
+      With `d = 1`, only a limit that holds every file at once is feasible. The cells are the limits
+      from `max(sizes)` to `sum(sizes)`.
     code: |
       sizes, d = [7, 20], 1
       lo, hi = max(sizes), sum(sizes)
@@ -607,8 +609,7 @@ questions:
       - id: exactly
         text: "`if sessions(sizes, mid) == d:`"
         explanation: >-
-          The first probe is 20, which needs 2 sessions, so the test says no and `lo` moves up to
-          21, away from 15. The call returns 31.
+          The first probe is 20, which needs 2 sessions, so `== d` says no although 20 is feasible.
       - id: minus-one
         text: "`return lo - 1`"
         explanation: >-
@@ -617,8 +618,8 @@ questions:
       - id: hi-minus
         text: "`hi = mid - 1`"
         explanation: >-
-          The test still rejects a limit that needs exactly 3 sessions, so 15 still fails and the
-          call still returns 16.
+          The call still returns 16. Check what the `if` line says for 15, which needs exactly 3
+          sessions.
     correct: at-most
     followUps:
       exactly:

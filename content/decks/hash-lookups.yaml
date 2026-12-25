@@ -26,8 +26,6 @@ questions:
       stock = {"pen": 4, "cup": 0}
       print(stock.get("cup", 9), stock.get("ink", 9))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`0 9`"
@@ -65,18 +63,18 @@ questions:
           The default stands in for a missing key and nothing else. A stored 0 is a real value,
           so `get` returns it.
       none-missing:
-        prompt: '`"ink"` is not a key of `stock`. What does `stock.get("ink", 9)` return?'
+        prompt: '`"hat"` is not a key of `stock`. Which call returns `None`?'
         options:
-          - id: default
-            text: 9, the default that was passed
-          - id: none
-            text: '`None`, since the key is missing'
-          - id: zero
-            text: 0, the value stored under `"cup"`
-        correct: default
+          - id: no-default
+            text: '`stock.get("hat")`'
+          - id: zero-default
+            text: '`stock.get("hat", 0)`'
+          - id: stored
+            text: '`stock.get("cup")`'
+        correct: no-default
         explanation: >-
-          A missing key gives the second argument of `get`. `None` comes back only when that
-          argument is left out.
+          `"hat"` is missing and no default is passed, so `get` returns `None`. A default of 0 would
+          be returned instead, and `"cup"` is a key, so its call returns the stored 0.
       get-raises:
         prompt: Which of these raises `KeyError` when `"ink"` is not a key of `stock`?
         options:
@@ -549,12 +547,12 @@ questions:
       3. With the start test `if x - 1 not in s`, only 1 starts a walk, since 0 is missing and 1
          and 2 are present. The total is 2: each of 2 and 3 is stepped onto once.
     prompt: >-
-      To find the longest run of consecutive numbers, a walk starts at a value `x` and runs
-      `y += 1` while `y + 1` is in the set, so each `y += 1` steps onto the next value. With the
-      start test `if x - 1 not in s`, only a run's first value starts a walk, so when no value
-      repeats in the list, each value is stepped onto at most once in all. The version below has
-      no start test, so every value starts a walk. The pass with `i` at 0 has run: 10 is not in
-      `s`, so the walk from 9 took no steps. Predict each step before it is shown.
+      To find the longest run of consecutive numbers, a walk starts at a value `x` and runs `y += 1`
+      while `y + 1` is in the set, so each `y += 1` steps onto the next value. With the start test
+      `if x - 1 not in s`, only a run's first value starts a walk, so when no value repeats in the
+      list, each value is stepped onto at most once in all. The version below has no start test, so
+      every value starts a walk. The pass with `i` at 0 has run: 10 is not in `s`, so the walk from
+      9 took no steps.
     code: |
       def count_steps(nums):
           s = set(nums)
@@ -665,10 +663,10 @@ questions:
       3. 3 is not in `s`, so the test on line 4 fails, and the call returns 3, the smallest
          positive whole number missing from the list.
     prompt: >-
-      `first_missing` returns the smallest positive whole number (1, 2, 3 and so on) that is not
-      in `nums`. It puts the values in a set, then walks `x` up from 1 while `x` is in the set, so
-      the first value the walk cannot find is the answer. The cells show the values 1 to 7, and
-      `x` is drawn at 1, where line 3 starts it. Predict each step before it is shown.
+      `first_missing` returns the smallest positive whole number (1, 2, 3 and so on) that is not in
+      `nums`. It puts the values in a set, then walks `x` up from 1 while `x` is in the set, so the
+      first value the walk cannot find is the answer. The cells show the values 1 to 7, and `x` is
+      drawn at 1, where line 3 starts it.
     code: |
       def first_missing(nums):
           s = set(nums)
@@ -920,11 +918,10 @@ questions:
          ways.
     prompt: >-
       A palindrome reads the same forwards and backwards. A word's letters can be rearranged into
-      one exactly when at most one letter appears an odd number of times: the other letters pair
-      off around the middle, and one odd letter can sit in the middle. `can_mirror` keeps `odd`,
-      the set of letters seen an odd number of times so far. `odd.remove(ch)` takes `ch` out of
-      the set. The passes with `i` at 0 and 1 have run, so `odd` holds `m` and `a`. Predict each
-      step before it is shown.
+      one exactly when at most one letter appears an odd number of times: the other letters pair off
+      around the middle, and one odd letter can sit in the middle. `can_mirror` keeps `odd`, the set
+      of letters seen an odd number of times so far. `odd.remove(ch)` takes `ch` out of the set. The
+      passes with `i` at 0 and 1 have run, so `odd` holds `m` and `a`.
     code: |
       def can_mirror(word):
           odd = set()

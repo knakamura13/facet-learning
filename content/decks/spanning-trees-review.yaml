@@ -207,8 +207,8 @@ questions:
     heading: Which node joins next?
     prompt: >-
       Prim's algorithm grows one tree from `S` and adds the cheapest edge with exactly one end in
-      the tree. Edges can be walked both ways. The tree holds `S`, `C` and `E`, joined by `S-C`
-      and `C-E`. Which node joins next? Tap it.
+      the tree. Edges can be walked both ways. The tree holds `S`, `C` and `E`, joined by `S-C` and
+      `C-E`. Tap the node.
     code: |
       edges = [("S", "C", 2), ("C", "E", 1), ("S", "A", 6),
                ("C", "B", 7), ("E", "B", 5), ("E", "D", 8),
@@ -254,8 +254,8 @@ questions:
       - id: a-b
         text: '`A-B`'
         explanation: >-
-          `A-B` is in the minimum spanning tree but not in Dijkstra's tree. No cheapest route from
-          `S` arrives by it: `A` is reached for 3 by `S-A`, and `B` for 4 by `S-B`.
+          No cheapest route from `S` arrives by `A-B`: `A` is reached for 3 by `S-A`, and `B` for 4
+          by `S-B`. The question asks for an edge that Dijkstra's tree does keep.
       - id: b-c
         text: '`B-C`'
         explanation: >-

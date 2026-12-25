@@ -171,7 +171,7 @@ questions:
     prompt: >-
       A walker starts on stair 0 or 1, climbs 1 or 2 stairs at a time, and pays the cost of every
       stair it stands on. `a` and `b` hold the cheapest totals for the two stairs before `i`. Two
-      variables that slide along the table like this are rolling variables. Predict each step.
+      variables that slide along the table like this are rolling variables.
     code: |
       def cheapest(cost):
           a, b = cost[0], cost[1]
@@ -524,7 +524,8 @@ questions:
         text: Either direction gives 5, since the sum does not depend on the order it is built in
         explanation: >-
           The direction decides which version of `dp[a - c]` is read, not just the order of the
-          additions. High to low returns 1 here, counting only `1 + 5`.
+          additions. One version already counts ways that use coin `c` and the other does not, so
+          the results differ.
       - id: two-rows
         text: Neither works with one row; unlimited coins need a row per coin
         explanation: >-

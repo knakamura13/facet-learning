@@ -24,8 +24,6 @@ questions:
           steps += 1
       print(steps)
       ```
-
-      What does it print?
     options:
       - id: right
         text: '3'
@@ -74,8 +72,8 @@ questions:
         correct: excluded
         explanation: >-
           A range keeps producing values while they are below the stop, and the stop itself is never
-          produced. `range(1, 9, 3)` never even lands on 9. Only `range(stop)`, which starts at 0
-          with a step of 1, has exactly `stop` values.
+          produced. `range(1, 9, 3)` never even lands on 9. The stop is not a count either:
+          `range(3, 9)` has 6 values.
       one-past:
         prompt: The values so far are 1, 4 and 7. Why is there no pass with `i = 10`?
         options:
@@ -102,9 +100,8 @@ questions:
       2. 2 is still more than 1, so it halves again: `2 // 2` is 1. That is the second halving.
       3. The pile is now 1, so halving stops. Getting from 4 chips to 1 took 2 halvings.
     prompt: >-
-      The loop below keeps half of a pile of 16 chips on each pass until one chip is left, and
-      `n // 2` divides by 2 and rounds down. The row shows the pile sizes in order, not a Python
-      list. Predict each step before it is shown.
+      The loop below keeps half of a pile of 16 chips on each pass until one chip is left, and `n //
+      2` divides by 2 and rounds down. The row shows the pile sizes in order, not a Python list.
     code: |
       n = 16
       halvings = 0
@@ -196,8 +193,6 @@ questions:
               steps += 1
       print(steps)
       ```
-
-      What does it print?
     options:
       - id: right
         text: '10'
@@ -521,10 +516,10 @@ questions:
       3. So `6 * n + 40` steps is O(n), the same name as one loop over `n` items.
     prompt: >-
       Big-O names how a step count grows with `n`. Keep only the term that dominates, the one that
-      grows fastest and outweighs the rest once `n` is large, and drop its constant factor. So
-      `3 * n + 10` steps is O(n). A count that stays the same at every `n` is O(1), and `n` passes
-      that each take about log n steps are O(n log n). `pairs` takes `n * (n - 1) // 2` steps,
-      which equals `(n * n - n) / 2`. What is its Big-O?
+      grows fastest and outweighs the rest once `n` is large, and drop its constant factor. So `3 *
+      n + 10` steps is O(n). A count that stays the same at every `n` is O(1), and `n` passes that
+      each take about log n steps are O(n log n). `pairs` takes `n * (n - 1) // 2` steps, which
+      equals `(n * n - n) / 2`.
     options:
       - id: quadratic
         text: O(n²)
@@ -635,8 +630,8 @@ questions:
       - id: constant
         text: O(1)
         explanation: >-
-          10 passes is few, but the count still grows: 2048 needs 11 and a million needs 19. O(1)
-          is for a count that stays the same at every `n`.
+          10 passes is few, but the count still grows: a million needs 19. O(1) is for a count that
+          stays the same at every `n`.
     correct: log
     followUps:
       linear:

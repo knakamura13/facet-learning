@@ -2,8 +2,8 @@ import { examItems } from 'virtual:exam-items';
 import type { CurriculumDrill } from '#lib/content/curriculum.ts';
 import type { Deck, DeckSummary } from '#lib/content/schema.ts';
 import type { LessonEntry } from '#lib/domain/lesson.ts';
-import { missedQuestions } from '#lib/domain/mastery.ts';
-import { cardKey, dueCards, replay } from '#lib/domain/srs.ts';
+import { missedQuestions, owedQuestions } from '#lib/domain/mastery.ts';
+import { cardKey, countedByQuestion, dueCards, replay } from '#lib/domain/srs.ts';
 import type { Attempt, QuestionRef } from '#lib/storage/types.ts';
 
 /** Questions in an exam's targeted review. Review itself runs every saved, due and missed question. */
@@ -32,6 +32,7 @@ const EXAM_ITEMS = new Set(examItems);
  * next sitting holds: the saved questions, the cards due today and the missed
  * questions that are not due yet, each listed once. A missed question is always
  * due (#217: weak spots fold into Review), so a miss comes back the same day.
+ * One put right the same day comes back the next (`owedQuestions`).
  * The lesson shuffles the sitting, so this order only keeps the output stable.
  */
 function scheduled(
@@ -46,7 +47,7 @@ function scheduled(
 	const cards = [...replay(attempts).values()].filter((card) => known.has(cardKey(card.deckId, card.questionId)));
 	const queue: QuestionRef[] = [];
 	const queued = new Set<string>();
-	const missed = missedQuestions(attempts);
+	const missed = new Set([...missedQuestions(attempts), ...owedQuestions(countedByQuestion(attempts), today)]);
 	const missedCards = cards.filter((card) => missed.has(cardKey(card.deckId, card.questionId)));
 	for (const ref of [...saved, ...dueCards(cards, today), ...missedCards]) {
 		const key = cardKey(ref.deckId, ref.questionId);

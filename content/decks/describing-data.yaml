@@ -22,8 +22,6 @@ questions:
       ```python
       xs = [12, 7, 15, 9, 22]
       ```
-
-      What is the mean?
     options:
       - id: thirteen
         text: "13"
@@ -222,13 +220,13 @@ questions:
     id: trace-variance
     heading: Follow the computation
     workedExample: |-
-      Consider `xs = [7, 1, 9, 7]`. A deviation is a value minus the mean, and this variance is
+      Consider `xs = [20, 4, 16, 16]`. A deviation is a value minus the mean, and this variance is
       the mean of the squared deviations.
 
-      1. The values add to 24, and there are 4 of them, so the mean is 6.
-      2. The deviations are 1, -5, 3 and 1. Squared, they are 1, 25, 9 and 1, which total 36.
-      3. Dividing 36 by the count, 4, gives a variance of 9. Since 3 times 3 is 9, the standard
-         deviation is 3.
+      1. The values add to 56, and there are 4 of them, so the mean is 14.
+      2. The deviations are 6, -10, 2 and 2. Squared, they are 36, 100, 4 and 4, which total 144.
+      3. Dividing 144 by the count, 4, gives a variance of 36. Since 6 times 6 is 36, the standard
+         deviation is 6.
     prompt: >-
       The variance measures how far values spread from their mean. A value's deviation is the
       value minus the mean. This code's variance is the mean of the squared deviations: it

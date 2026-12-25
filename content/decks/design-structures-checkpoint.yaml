@@ -7,10 +7,11 @@ questions:
   - id: checkpoint-lru-pair
     heading: Which design meets every cost?
     prompt: >-
-      A cache must look up a key and store a key, each in O(1) on average, and every lookup or
-      store counts as a use of that key. When it is full, it must evict the least recently used key
-      in O(1). Removing an item from the middle of a Python list moves every later item. Which
-      design meets every cost?
+      A cache must look up a key and store a key, each in O(1) on average, and every lookup or store
+      counts as a use of that key. When it is full, it must evict the least recently used key in
+      O(1). In a linked-list design, each cached key has exactly one node, a dict maps the key to
+      that node, and a node's key never changes. Removing an item from the middle of a Python list
+      moves every later item.
     options:
       - id: dict-doubly
         text: A dict from key to node, and a doubly linked list in order of use
@@ -81,7 +82,6 @@ questions:
       A set of numbers must add a number, remove a number and return a random member, each in O(1)
       on average. `random.choice(seq)` picks a random item of a list in O(1), but it cannot take a
       set, which has no indices. Removing an item from the middle of a list moves every later item.
-      Which design meets every cost?
     options:
       - id: list-and-index
         text: A list of the numbers, and a dict from each number to its index
@@ -90,20 +90,20 @@ questions:
           copies the last number into that index, pops the end and updates the moved number's
           index, all O(1) on average. `random.choice` works on the list.
       - id: set-alone
-        text: A Python set of the numbers
+        text: A set of the numbers, copied into a list for each random pick
         explanation: >-
           Adding and removing are O(1) on average, but `random.choice` cannot take a set. Copying
           it into a list for each pick is O(n).
       - id: list-alone
-        text: A list of the numbers
+        text: A list of the numbers, using `list.remove` to delete one
         explanation: >-
           Adding and picking are O(1), but removing needs a scan to find the number and then moves
           every later item, so it is O(n).
       - id: sorted-list
-        text: A sorted list of the numbers
+        text: A sorted list of the numbers, with halving to find one to remove
         explanation: >-
-          Keeping it sorted means each add goes to its place in order and moves every later item,
-          which is O(n). Removing has the same cost.
+          Halving can find a place quickly, but adding or removing a number in a sorted list is
+          still O(n).
     correct: list-and-index
     followUps:
       set-alone:
@@ -149,8 +149,7 @@ questions:
   - id: checkpoint-min-queue-design
     heading: Which design meets every cost?
     prompt: >-
-      A queue must push, pop the oldest item, and report its smallest value, each in amortized
-      O(1). Which design meets every cost?
+      A queue must push, pop the oldest item, and report its smallest value, each in amortized O(1).
     options:
       - id: two-stacks-pairs
         text: Two stacks, `inbox` and `outbox`, each holding `(value, smallest so far)` pairs
@@ -306,9 +305,9 @@ questions:
     prompt: >-
       A stream takes in items one at a time and must report the earliest item that has arrived
       exactly once so far. Adding an item and reporting must each cost O(1) on average. A set or a
-      dict finds, adds or deletes a key in O(1) on average. An `OrderedDict` also deletes any key in O(1) on average, and
-      `next(iter(od))` reads its first key in O(1). Removing an item from the middle of a list
-      moves every later item. Which design meets every cost?
+      dict finds, adds or deletes a key in O(1) on average. An `OrderedDict` also deletes any key in
+      O(1) on average, and `next(iter(od))` reads its first key in O(1). Removing an item from the
+      middle of a list moves every later item.
     options:
       - id: ordered
         text: An `OrderedDict` of items seen once, and a set of items seen more than once

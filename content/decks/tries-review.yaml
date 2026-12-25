@@ -103,8 +103,7 @@ questions:
     prompt: |-
       The trie holds only `"stone"`. `starts_with` follows one link per letter and returns `True`
       once every letter is found. `search` follows the same links but returns `node.is_word` at
-      the end. Both return `False` at the first letter that is not a key. Which call returns
-      `True`?
+      the end. Both return `False` at the first letter that is not a key.
     options:
       - id: starts-sto
         text: "`starts_with(root, \"sto\")`"
@@ -119,13 +118,12 @@ questions:
       - id: search-stones
         text: "`search(root, \"stones\")`"
         explanation: >-
-          The walk reaches `"stone"`, but that node has no children, so `'s'` is not a key and the
-          call returns `False`.
+          The walk reaches `"stone"` with one letter, `'s'`, still to test, and this call returns
+          `False` there.
       - id: starts-stun
         text: "`starts_with(root, \"stun\")`"
         explanation: >-
-          The one key of the `"st"` node is `'o'`, so `'u'` is not a key and the call returns
-          `False`.
+          `'s'` and `'t'` are found, but the walk stops at `'u'`, so the call returns `False`.
     correct: starts-sto
     followUps:
       search-sto:

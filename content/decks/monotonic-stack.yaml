@@ -153,7 +153,8 @@ questions:
          with index 0 on top, and index 3 is pushed above it.
     prompt: >-
       Each arrival pops while the value on top of `stack` is smaller than it, and is then pushed.
-      `top` marks the top of `stack`, which is `[0, 1, 2]` after index 2. Predict each step.
+      `top` marks the top of `stack` but moves only when a step is revealed, so it can lag behind.
+      After index 2, `stack` is `[0, 1, 2]`. Predict each step.
     code: |
       nums = [5, 3, 1, 2, 6, 4, 2, 3]
       out = [-1] * len(nums)
@@ -424,8 +425,6 @@ questions:
           stack.append(i)
       print(stack, out)
       ```
-
-      What does this print?
     options:
       - id: both-wait
         text: "`[0, 1] [-1, -1, -1]`"
@@ -692,7 +691,7 @@ questions:
       ```
 
       Each index is pushed once and popped at most once, so a run over `n` values makes at most
-      `n` pops. What does this print?
+      `n` pops.
     options:
       - id: five
         text: "`5 [1, 6]`"
@@ -942,11 +941,11 @@ questions:
          since `2 <= 5`, so `dq` is `[3]` and `out` ends as `[8, 8, 5]`.
     prompt: >-
       The loop keeps `dq`, a deque of indices whose values fall from front to back: `dq[0]` reads
-      its front and `dq[-1]` its back, `popleft()` removes the item at the front, `pop()` removes the
-      item at the back, and `append` adds at the back. Each window is the `k` neighboring values
+      its front and `dq[-1]` its back, `popleft()` removes the item at the front, `pop()` removes
+      the item at the back, and `append` adds at the back. Each window is the `k` neighboring values
       that end at index `i`. For each index, the front leaves once it is at most `i - k`, the back
       pops while its value is at most `x`, and from index `k - 1` on, `out` gets the value at the
-      front. `front` marks `dq[0]`, which is index 0 after index 2. Predict each step.
+      front. `front` marks `dq[0]`, which is index 0 after index 2.
     code: |
       from collections import deque
       nums = [6, 2, 4, 1, 9, 5, 7, 3]

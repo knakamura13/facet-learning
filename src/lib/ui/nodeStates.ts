@@ -13,6 +13,9 @@
 import type { CheckpointView, PathView, SkillView } from '#lib/domain/mastery.ts';
 import type { CheckpointState, NodeState } from './glyphs';
 
+/** Every skill of a path: the main line, then each fork. */
+export const skillsOf = (path: PathView): SkillView[] => [...path.main, ...path.forks.flatMap((fork) => fork.skills)];
+
 /** The skills a sitting failed today tests, across the path's checkpoints. */
 export function retestSkills(path: PathView): Set<string> {
 	return new Set(path.checkpoints.flatMap((checkpoint) => (checkpoint.failedToday ? checkpoint.retest : [])));
@@ -52,6 +55,20 @@ export function checkpointNodeState(checkpoint: CheckpointView, pathLocked: bool
  */
 export function examReviewHref(checkpointId: string, skills: readonly string[]): string {
 	return `/exam/${checkpointId}/review${skills.length > 0 ? `?skills=${skills.join(',')}` : ''}`;
+}
+
+/** The failed sitting's review, without a skill list when it retests the whole path (as the exam's result screen links it). */
+export function retestHref(checkpoint: CheckpointView, path: PathView): string {
+	return examReviewHref(checkpoint.id, checkpoint.retest.length === skillsOf(path).length ? [] : checkpoint.retest);
+}
+
+/**
+ * Where a missed or owed skill is put right: the review of the sitting failed today that tests it,
+ * else its own Review. Never its lesson, which may not hold the question.
+ */
+export function missedSkillHref(skill: SkillView, path: PathView): string {
+	const failed = path.checkpoints.find((one) => one.failedToday && one.retest.includes(skill.id));
+	return failed ? retestHref(failed, path) : `/review?skill=${skill.id}`;
 }
 
 /**

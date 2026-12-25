@@ -360,9 +360,8 @@ questions:
     format: step-trace
     heading: Predict each step
     prompt: >-
-      `a = "canoe"`, `b = "danger"` and `i = 5`, so `a[i - 1]` is `e`. The board is `prev`, row 4
-      of the table. The passes with `j` at 1 and 2 have run, so `cur` starts `[0, 0, 1]`. Predict
-      each step.
+      `a = "canoe"`, `b = "danger"` and `i = 5`, so `a[i - 1]` is `e`. The board is `prev`, row 4 of
+      the table. The passes with `j` at 1 and 2 have run, so `cur` starts `[0, 0, 1]`.
     code: |
       cur = [0] * (len(b) + 1)
       for j in range(1, len(b) + 1):
@@ -560,9 +559,8 @@ questions:
     prompt: >-
       Edit distance is the fewest edits that turn one string into another, where an edit inserts,
       deletes or replaces one letter. `dp[i][j]` is the edit distance from `a[:i]` to `b[:j]`. Here
-      `a = "wheel"`, `b = "eagle"` and `i = 5`, so `a[i - 1]` is `l`. The board is `prev`, row 4
-      of the edit distance table. The passes with `j` at 1 and 2 have run, so `cur` starts
-      `[5, 4, 4]`. Predict each step.
+      `a = "wheel"`, `b = "eagle"` and `i = 5`, so `a[i - 1]` is `l`. The board is `prev`, row 4 of
+      the edit distance table. The passes with `j` at 1 and 2 have run, so `cur` starts `[5, 4, 4]`.
     code: |
       cur = [i] + [0] * len(b)
       for j in range(1, len(b) + 1):

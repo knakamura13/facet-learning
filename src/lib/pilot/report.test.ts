@@ -46,7 +46,8 @@ const flag = (id: string, at: string, note: string, removed = false): Flag => ({
 
 // Day 1: the lesson, missing the first card, which is answered again the same day (not counted).
 // Day 2: the miss answered right, and every variant in Review: every skill mastered, the exam opens.
-// Day 4: a sitting with two misses. Day 5: a sitting that passes. Day 6: a lesson card missed.
+// Day 4: a sitting with two misses. Day 5: a sitting that passes. Day 6: a lesson card missed and left
+// before its follow-up.
 const [first, ...rest] = teaching;
 const lapsed = teaching.find((drill) => drill.skillId !== first!.skillId)!;
 const log: LogEntry[] = [
@@ -57,7 +58,7 @@ const log: LogEntry[] = [
 	...variants.map((drill) => answer(drill, '2026-12-02', true, { reviewOf: { deckId: first!.deckId, questionId: first!.questionId } })),
 	...exam.map((drill, index) => answer(drill, '2026-12-04', index > 1)),
 	...exam.map((drill) => answer(drill, '2026-12-05', true)),
-	answer(lapsed, '2026-12-06', false),
+	answer(lapsed, '2026-12-06', false, { followUp: undefined }),
 	{ id: 's1', at: localNoon('2026-12-06'), skip: { kind: 'path', id: 'growth-rates' } }
 ];
 
@@ -110,7 +111,7 @@ describe('pilotReport', () => {
 		expect(missedSkill).toMatchObject({ path: path.title, firstSeen: '2026-12-01', masteredOn: '2026-12-02', daysToMaster: 1, slips: 0, misses: 1, followUpsRight: 1, followUps: 1 });
 		expect(missedSkill.answered).toBe(missedSkill.drills);
 		const lapsedSkill = report.skills.find((row) => row.skill === titleOf(lapsed.skillId!))!;
-		expect(lapsedSkill).toMatchObject({ masteredOn: '2026-12-02', slips: 1, state: 'Practicing' });
+		expect(lapsedSkill).toMatchObject({ masteredOn: '2026-12-02', slips: 1, state: 'Practicing', misses: 1, followUpsRight: 0, followUps: 0 });
 		// Growth rates was skipped, so it is listed though nothing on it was answered.
 		expect(report.skills.filter((row) => row.path === 'Growth rates').every((row) => row.state === 'Skipped' && row.firstTries === 0)).toBe(true);
 	});

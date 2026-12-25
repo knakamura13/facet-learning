@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { deck } from './helpers';
 import { playThrough } from './learn-helpers';
 import { history, seed } from './seed';
@@ -16,6 +16,8 @@ const nothingDue = (page: Page) => page.getByRole('button', { name: 'Review, not
 
 test.describe('spaced review', () => {
 	test('retaking a deck on the same day leaves the schedule alone, and a miss stays due until answered right', async ({ page }) => {
+		// Plays the deck more than once, and the lesson takes no click for 400 ms after each screen change.
+		test.slow();
 		// Answered right three days ago, so every question is due today.
 		await seed(page, history(3, true));
 		await openHome(page);

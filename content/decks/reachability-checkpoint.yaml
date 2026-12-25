@@ -194,8 +194,8 @@ questions:
       - id: none
         text: None, the first fill marked every land cell
         explanation: >-
-          The first fill joins `(1, 1)`, but `(2, 2)` and `(1, 3)` touch it only at corners. They
-          stay unmarked.
+          The first fill marks `(0, 0)`, `(0, 1)` and `(1, 1)` only. `(1, 3)` and `(2, 2)` are land
+          too, but no move up, down, left or right from those three reaches them.
     correct: row-order
     followUps:
       column-order:

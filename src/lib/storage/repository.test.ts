@@ -90,6 +90,98 @@ describe('attempts', () => {
 		expect(attempts.at(-1)!.questionId).toBe(`q${MAX_ATTEMPTS + 4}`);
 	});
 
+	it('never trims an answer to an exam item, so a passed exam stays passed', () => {
+		const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, 0, i)).toISOString();
+		const sitting = Array.from({ length: 5 }, (_, i) => remote(`e${i}`, at(i), `exam-${i}`));
+		const old = Array.from({ length: MAX_ATTEMPTS }, (_, i) => remote(`r${String(i).padStart(6, '0')}`, at(i + 10), `q${i}`));
+		const store = memoryStore({ [KEYS.attempts]: JSON.stringify([...sitting, ...old]) });
+		const repo = new Repository(store, fixedNow, counter(), undefined, new Set(sitting.map((item) => cardKey(item.deckId, item.questionId))));
+		const added = repo.recordAttempt(attempt('new'));
+		const kept = repo.attempts();
+		expect(kept.slice(0, 5)).toEqual(sitting);
+		expect(kept.at(-1)).toEqual(added);
+		// The cap still holds for everything else.
+		expect(kept).toHaveLength(MAX_ATTEMPTS + 5);
+		expect(kept[5]!.questionId).toBe('q1');
+	});
+
+	it('dates an answer after the held one to the same question, when that was written with the clock ahead', () => {
+		let now = new Date(2027, 9, 10, 12);
+		const repo = new Repository(memoryStore(), () => now, counter());
+		const ahead = repo.recordAttempt(attempt('q1', false));
+		now = fixedNow();
+		const next = repo.recordAttempt(attempt('q1'));
+		expect(next).toMatchObject({ at: new Date(Date.parse(ahead.at) + 1).toISOString(), day: '2026-10-10' });
+		expect(repo.attempts().at(-1)).toEqual(next);
+		// The same question through a fresh variant, in either direction.
+		const variant = repo.recordAttempt({ ...attempt('fresh'), reviewOf: { deckId: 'deck', questionId: 'q1' } });
+		expect(variant.at > next.at).toBe(true);
+		expect(repo.recordAttempt(attempt('q1')).at > variant.at).toBe(true);
+	});
+
+	it('keeps the real time on other questions, so devices that hold a future-dated answer still merge in order', () => {
+		const ahead = remote('ahead', '2027-10-10T12:00:00.000Z', 'other');
+		const device = (day: number, prefix: string) => {
+			const store = memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) });
+			return new Repository(store, () => new Date(2026, 9, day, 12), counter(prefix));
+		};
+		const laptop = device(9, 'l');
+		laptop.recordAttempt(attempt('q2'));
+		const miss = laptop.recordAttempt(attempt('q1', false));
+		const phone = device(10, 'p');
+		const right = phone.recordAttempt(attempt('q1'));
+		phone.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: [miss], flags: [] });
+		expect(phone.attempts().filter((entry) => entry.questionId === 'q1')).toEqual([miss, right]);
+	});
+
+	it('dates an answer to an exam item after every held one, since a sitting is judged on the day of its last answer', () => {
+		const ahead = { ...remote('ahead', '2027-10-10T12:00:00.000Z', 'e1'), day: '2027-10-10' };
+		const store = memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) });
+		const repo = new Repository(store, fixedNow, counter(), undefined, new Set(['deck/e1', 'deck/e2']));
+		const sat = repo.recordAttempt(attempt('e2'));
+		expect(repo.attempts().at(-1)).toEqual(sat);
+	});
+
+	describe('marked yesterday and saved today', () => {
+		const marked = new Date(2026, 9, 9, 21);
+		const own = { at: marked.toISOString(), day: '2026-10-09' };
+		/** Written while the clock ran a year ahead. */
+		const ahead = { ...remote('ahead', '2027-10-10T12:00:00.000Z'), day: '2027-10-10' };
+		const afterAhead = '2027-10-10T12:00:00.001Z';
+		const bring = (repo: Repository, attempts: Attempt[]) => repo.applySync({ sentFlags: [], sent: [], cursor: 1, attempts, flags: [] });
+
+		it('keeps the time and day it was marked, before a later answer that a sync brought in since', () => {
+			const repo = new Repository(memoryStore(), fixedNow, counter());
+			const earlier = repo.recordAttempt(attempt('q1'), new Date(2026, 9, 8, 21));
+			const later = remote('later', new Date(2026, 9, 10, 8).toISOString());
+			bring(repo, [later]);
+			const saved = repo.recordAttempt(attempt('q1', false), marked);
+			expect(saved).toMatchObject(own);
+			expect(repo.attempts()).toEqual([earlier, saved, later]);
+		});
+
+		it('is dated after an answer the clock wrote ahead, on the day it was marked', () => {
+			const repo = new Repository(memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) }), fixedNow, counter());
+			const saved = repo.recordAttempt(attempt('q1', false), marked);
+			expect(saved).toMatchObject({ at: afterAhead, day: own.day });
+			expect(repo.attempts()).toEqual([ahead, saved]);
+		});
+
+		it('does not pass a later answer from a device that had dated it after the clock-ahead one', () => {
+			const repo = new Repository(memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) }), fixedNow, counter());
+			const later = remote('later', afterAhead);
+			bring(repo, [later]);
+			const saved = repo.recordAttempt(attempt('q1', false), marked);
+			expect(saved).toMatchObject(own);
+			expect(repo.attempts()).toEqual([saved, ahead, later]);
+		});
+
+		it('takes the time it is saved when the clock that marked it ran ahead and was set back', () => {
+			const repo = new Repository(memoryStore(), fixedNow, counter());
+			expect(repo.recordAttempt(attempt('q1'), new Date(2027, 9, 10, 12))).toMatchObject({ at: AT, day: '2026-10-10' });
+		});
+	});
+
 	it('ignores corrupted JSON and malformed entries', () => {
 		const good = remote('g1');
 		const badFollowUp = { ...good, id: 'g2', followUp: { pickedId: 1 } };
@@ -116,6 +208,9 @@ describe('attempts', () => {
 describe('skips (#210)', () => {
 	const target = { kind: 'skill', id: 'read-binary' } as const;
 	const remoteSkip = (id: string, at = AT): Skip => ({ id, at, skip: target });
+	/** The skip above covers `deck/q1`. */
+	const covered = (store: KeyValueStore, now: () => Date, prefix?: string) =>
+		new Repository(store, now, counter(prefix), undefined, undefined, { 'deck/q1': 'skill:read-binary' });
 
 	it('records a skip as its own event: in the log, never among the answers', () => {
 		const repo = new Repository(memoryStore(), fixedNow, counter());
@@ -134,6 +229,36 @@ describe('skips (#210)', () => {
 		repo.recordAttempt(attempt('q1'));
 		expect(new Repository(store).log().filter(isSkip).map((skip) => skip.skip)).toEqual([{ kind: 'path', id: 'growth-rates' }]);
 		expect(new Repository(store).attempts()).toHaveLength(1);
+	});
+
+	it('dates a skip and the answer that undoes it in the order they were made, with the clock ahead', () => {
+		let now = new Date(fixedNow().getTime() + 90_000);
+		const repo = covered(memoryStore(), () => now);
+		const early = repo.recordAttempt(attempt('q1'));
+		now = fixedNow();
+		const skip = repo.recordSkip(target);
+		const undo = repo.recordAttempt(attempt('q1', false));
+		expect(skip.at > early.at).toBe(true);
+		expect(undo.at > skip.at).toBe(true);
+		// Skipped again after the undo, the latest skip counts.
+		expect(repo.recordSkip(target).at > undo.at).toBe(true);
+	});
+
+	it('keeps the real time on what a skip does not cover, so a future-dated one does not put other answers out of order', () => {
+		const ahead = remote('ahead', '2027-10-10T12:00:00.000Z');
+		const device = (day: number, prefix: string) =>
+			covered(memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) }), () => new Date(2026, 9, day, 12), prefix);
+		const laptop = device(9, 'l');
+		const unrelated = laptop.recordSkip({ kind: 'skill', id: 'push-pop-recent' });
+		expect(unrelated.at).toBe(new Date(2026, 9, 9, 12).toISOString());
+		const skip = laptop.recordSkip(target);
+		expect(skip.at > ahead.at).toBe(true);
+		const miss = laptop.recordAttempt(attempt('q2', false));
+		const phone = device(10, 'p');
+		const right = phone.recordAttempt(attempt('q2'));
+		phone.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: [unrelated, skip, miss], flags: [] });
+		expect(phone.attempts().filter((entry) => entry.questionId === 'q2')).toEqual([miss, right]);
+		expect(phone.recordAttempt(attempt('q1')).at > skip.at).toBe(true);
 	});
 
 	it('never trims a skip, however many answers follow it', () => {
@@ -612,5 +737,223 @@ describe('without usable storage', () => {
 		repo.upsertFlag({ deckId: 'd', questionId: 'q', stage: 'question', note: '' });
 		expect(repo.attempts()).toHaveLength(1);
 		expect(repo.flags()).toHaveLength(1);
+	});
+});
+
+/** Storage with a quota in characters, keys included, like the browser's. */
+function limitedStore(limit: number) {
+	const store = memoryStore();
+	const room = { limit };
+	return Object.assign(store, {
+		room,
+		used: () => [...store.data].reduce((sum, [key, value]) => sum + key.length + value.length, 0),
+		setItem(key: string, value: string) {
+			const others = [...store.data].filter(([held]) => held !== key).reduce((sum, [held, text]) => sum + held.length + text.length, 0);
+			if (others + key.length + value.length > room.limit) throw new DOMException('full', 'QuotaExceededError');
+			store.data.set(key, value);
+		}
+	});
+}
+
+describe('when storage is full', () => {
+	const PLENTY = 1_000_000;
+	const synced = (attempts: Attempt[], cursor: number) => ({ sent: [], sentFlags: [], cursor, attempts, flags: [] });
+
+	it('keeps new answers, flags and saves for the session, beside the history already stored', () => {
+		const store = limitedStore(PLENTY);
+		const repo = new Repository(store, fixedNow, counter());
+		repo.recordAttempt(attempt('q1'));
+		repo.upsertFlag({ deckId: 'd', questionId: 'q1', stage: 'question', note: 'old' });
+		store.room.limit = store.used();
+		repo.recordAttempt(attempt('q2'));
+		repo.recordAttempt(attempt('q3'));
+		repo.upsertFlag({ deckId: 'd', questionId: 'q1', stage: 'question', note: 'a longer note' });
+		repo.save({ deckId: 'd', questionId: 'q1' });
+		expect(repo.attempts().map((one) => one.questionId)).toEqual(['q1', 'q2', 'q3']);
+		expect(repo.flags().map((flag) => flag.note)).toEqual(['a longer note']);
+		expect(repo.saves()).toHaveLength(1);
+		// The stored copy is untouched, so a reload still has the old history.
+		expect(new Repository(store, fixedNow).attempts().map((one) => one.questionId)).toEqual(['q1']);
+	});
+
+	it('stores what was waiting with the next answer once there is room', () => {
+		const store = limitedStore(0);
+		const repo = new Repository(store, fixedNow, counter());
+		repo.recordAttempt(attempt('q1'));
+		store.room.limit = PLENTY;
+		repo.recordAttempt(attempt('q2'));
+		expect(new Repository(store, fixedNow).attempts().map((one) => one.questionId)).toEqual(['q1', 'q2']);
+	});
+
+	it('does not write over an answer another tab stored while this one was waiting for room', () => {
+		const store = limitedStore(0);
+		const repo = new Repository(store, fixedNow, counter('a'));
+		repo.recordAttempt(attempt('q1'));
+		store.room.limit = PLENTY;
+		new Repository(store, fixedNow, counter('b')).recordAttempt(attempt('q2'));
+		repo.recordAttempt(attempt('q3'));
+		expect(new Repository(store, fixedNow).attempts().map((one) => one.questionId)).toEqual(['q1', 'q3', 'q2']);
+	});
+
+	it.each<[string, (repo: Repository) => unknown]>([
+		['a save', (repo) => repo.save({ deckId: 'deck', questionId: 'q1' })],
+		['an answer', (repo) => repo.recordAttempt(attempt('q3'))],
+		['a sync', (repo) => repo.applySync(synced([], 5))]
+	])('keeps and still sends what another tab stored when %s stores what was waiting', (_name, act) => {
+		const store = limitedStore(PLENTY);
+		const repo = new Repository(store, fixedNow, counter('a'));
+		repo.adoptAccount(1);
+		store.room.limit = store.used();
+		const mine = repo.recordAttempt(attempt('q1'));
+		store.room.limit = PLENTY;
+		const theirs = new Repository(store, fixedNow, counter('b')).recordAttempt(attempt('q2'));
+		act(repo);
+		const reloaded = new Repository(store, fixedNow);
+		expect(reloaded.attempts()).toEqual(expect.arrayContaining([mine, theirs]));
+		expect(reloaded.pendingAttempts(10)).toEqual(expect.arrayContaining([mine, theirs]));
+	});
+
+	it('still sends a flag and a save that were stored while an answer was not', () => {
+		const store = limitedStore(PLENTY);
+		const repo = new Repository(store, fixedNow, counter());
+		repo.adoptAccount(1);
+		const flag = repo.upsertFlag({ deckId: 'deck', questionId: 'q1', stage: 'question', note: 'a note' });
+		repo.save({ deckId: 'deck', questionId: 'q1' });
+		repo.applySync({ ...synced([remote('r1')], 5), sentFlags: repo.pendingFlags(), sentSaves: repo.pendingSaves() });
+		// Room for the two deletions, not for the answer.
+		store.room.limit = store.used() + 100;
+		repo.recordAttempt(attempt('q2'));
+		repo.removeFlag(flag.id);
+		repo.unsave({ deckId: 'deck', questionId: 'q1' });
+		const reloaded = new Repository(store, fixedNow);
+		expect(reloaded.attempts()).toEqual([remote('r1')]);
+		expect(reloaded.pendingFlags()).toMatchObject([{ id: flag.id, removed: true }]);
+		expect(reloaded.pendingSaves()).toMatchObject([{ id: 'deck/q1', removed: true }]);
+		expect(reloaded.syncState()).toMatchObject({ account: 1, cursor: 5 });
+	});
+
+	it('says when it runs out of room, and when everything is stored again', () => {
+		const store = limitedStore(0);
+		const heard: boolean[] = [];
+		const repo = new Repository(store, fixedNow, counter(), (full) => heard.push(full));
+		repo.recordAttempt(attempt('q1'));
+		repo.recordAttempt(attempt('q2'));
+		repo.save({ deckId: 'd', questionId: 'q1' });
+		expect(heard).toEqual([true]);
+		store.room.limit = PLENTY;
+		// The next write of anything stores all that was waiting.
+		repo.save({ deckId: 'd', questionId: 'q2' });
+		expect(heard).toEqual([true, false]);
+		const reloaded = new Repository(store, fixedNow);
+		expect(reloaded.attempts()).toHaveLength(2);
+		expect(reloaded.saves()).toHaveLength(2);
+	});
+
+	it('asks the server again for answers it could not store', () => {
+		// Room for the sync state, not for the answers.
+		const store = limitedStore(400);
+		const repo = new Repository(store, fixedNow);
+		repo.adoptAccount(1);
+		repo.applySync(synced(Array.from({ length: 20 }, (_, i) => remote(`r${i}`)), 20));
+		// This session has them and goes on from there.
+		expect(repo.attempts()).toHaveLength(20);
+		expect(repo.syncState().cursor).toBe(20);
+		// The next one starts from what was stored.
+		const reloaded = new Repository(store, fixedNow);
+		expect(reloaded.attempts()).toEqual([]);
+		expect(reloaded.syncState().cursor).toBe(0);
+
+		store.room.limit = PLENTY;
+		reloaded.applySync(synced(Array.from({ length: 20 }, (_, i) => remote(`r${i}`)), 20));
+		expect(new Repository(store, fixedNow).attempts()).toHaveLength(20);
+		expect(new Repository(store, fixedNow).syncState().cursor).toBe(20);
+	});
+
+	it('asks the server again for its own answer that it sent but could not store', () => {
+		const store = limitedStore(PLENTY);
+		const repo = new Repository(store, fixedNow, counter());
+		repo.adoptAccount(1);
+		// Room for one more id in the sync state, not for the answer.
+		store.room.limit = store.used() + 40;
+		const mine = repo.recordAttempt(attempt('q1'));
+		expect(repo.pendingAttempts(10)).toEqual([mine]);
+		repo.applySync({ ...synced([mine], 1), sent: [mine.id] });
+		expect(repo.pendingAttempts(10)).toEqual([]);
+		expect(new Repository(store, fixedNow).syncState().cursor).toBe(0);
+	});
+
+	it('stores the answers with the sync state once a sync finds room', () => {
+		const store = limitedStore(400);
+		const repo = new Repository(store, fixedNow);
+		repo.adoptAccount(1);
+		repo.applySync(synced(Array.from({ length: 20 }, (_, i) => remote(`r${i}`)), 20));
+		store.room.limit = PLENTY;
+		repo.applySync(synced([], 20));
+		const reloaded = new Repository(store, fixedNow);
+		expect(reloaded.attempts()).toHaveLength(20);
+		expect(reloaded.syncState().cursor).toBe(20);
+	});
+
+	describe('at the answer cap', () => {
+		const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, 0, i)).toISOString();
+		const exam = remote('exam', at(0), 'e1');
+		const old = Array.from({ length: MAX_ATTEMPTS }, (_, i) => remote(`r${String(i).padStart(6, '0')}`, at(i + 1), `q${i}`));
+		const ids = (repo: Repository) => new Set(repo.log().map((entry) => entry.id));
+		const open = (store: KeyValueStore, prefix: string) => new Repository(store, fixedNow, counter(prefix), undefined, new Set(['deck/e1']));
+
+		/** A signed-in device at the cap that has sent everything but its oldest entry, an exam answer. */
+		function capped() {
+			const store = limitedStore(PLENTY * 10);
+			store.data.set(KEYS.attempts, JSON.stringify([exam, ...old]));
+			const repo = open(store, 'a');
+			repo.adoptAccount(1);
+			repo.applySync({ ...synced([], 5), sent: old.map((entry) => entry.id) });
+			return { store, repo };
+		}
+
+		it('keeps the exam answer, a late save and what a sync brings in, and trims the oldest others once there is room', () => {
+			const { store, repo } = capped();
+			store.room.limit = 0;
+			const mine = repo.recordAttempt(attempt('new'), new Date(2026, 9, 9, 21));
+			const later = remote('later', AT, 'new');
+			repo.applySync(synced([later], 6));
+			expect(repo.attempts().slice(-2)).toEqual([mine, later]);
+			expect(repo.pendingAttempts(10)).toEqual([exam, mine]);
+			// Nothing was stored, so a reload has the old history and asks for the later answer again.
+			expect(ids(open(store, 'b'))).toEqual(new Set([exam.id, ...old.map((entry) => entry.id)]));
+			expect(open(store, 'b').syncState().cursor).toBe(5);
+
+			store.room.limit = PLENTY * 10;
+			const next = repo.recordAttempt(attempt('next'));
+			const reloaded = open(store, 'b');
+			expect(ids(reloaded)).toEqual(new Set([exam, ...old.slice(3), mine, later, next].map((entry) => entry.id)));
+			expect(reloaded.pendingAttempts(10)).toEqual([exam, mine, next]);
+			expect(reloaded.syncState().cursor).toBe(6);
+		});
+
+		it('keeps and still sends the exam answer and the unsent answers of two tabs, with a sync in between', () => {
+			const { store, repo } = capped();
+			store.room.limit = 0;
+			const mine = repo.recordAttempt(attempt('mine'));
+			store.room.limit = PLENTY * 10;
+			const theirs = open(store, 'b').recordAttempt(attempt('theirs'));
+			const later = remote('later', new Date(fixedNow().getTime() + 1000).toISOString(), 'mine');
+			repo.applySync(synced([later], 6));
+			const next = repo.recordAttempt(attempt('next'));
+			const reloaded = open(store, 'c');
+			expect(ids(reloaded)).toEqual(new Set([exam, ...old.slice(4), mine, theirs, next, later].map((entry) => entry.id)));
+			expect(reloaded.pendingAttempts(10)).toEqual([exam, mine, next, theirs]);
+		});
+	});
+
+	it('still forgets the account on sign-out', () => {
+		const store = limitedStore(PLENTY);
+		const repo = new Repository(store, fixedNow, counter());
+		repo.adoptAccount(1);
+		repo.applySync(synced([], 5));
+		store.room.limit = store.used();
+		repo.recordAttempt(attempt('q1'));
+		repo.resetSync();
+		expect(new Repository(store, fixedNow).syncState()).toMatchObject({ account: null, cursor: 0 });
 	});
 });

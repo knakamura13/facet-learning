@@ -175,18 +175,19 @@ questions:
           search answers "where would it go", not "is it there". To test membership,
           check `a[i] == x` after the search, guarding `i < len(a)`.
       one-left:
-        prompt: With `hi` starting at `len(a)`, which cells has the loop still to read?
+        prompt: With `hi` starting at `len(a)`, which cells can the loop still read?
         options:
           - id: half-open
-            text: "Indices from `lo` up to `hi - 1`; `hi` itself is never read"
+            text: "Indices from `lo` up to `hi - 1`, both included"
           - id: closed
             text: "Indices from `lo` up to `hi`, both included"
           - id: lo-only
             text: Only index `lo`
         correct: half-open
         explanation: >-
-          `hi` is either `len(a)` or an index already known to qualify, so it is never read. That
-          leaves `hi - lo` cells to read, and when `lo == hi` that is zero.
+          `hi` is either `len(a)`, which is not a cell, or an index already read and known to
+          qualify, so no later pass reads it. That leaves `hi - lo` unchecked cells, and when
+          `lo == hi` that is zero.
       largest-below:
         prompt: Which index holds the last value below 10, and where is the first value of at least 10?
         options:
@@ -345,8 +346,6 @@ questions:
       a = [3, 8, 8, 14, 14, 14, 20]
       print(bisect_left(a, 14), bisect_right(a, 14))
       ```
-
-      What does it print?
     options:
       - id: three-six
         text: "`3 6`"
@@ -476,7 +475,7 @@ questions:
     heading: Predict each step
     prompt: >-
       This search for 3 runs on a rotated list. On every pass it first decides which part is in
-      order. Predict each step before it is shown.
+      order.
     code: |
       a = [11, 16, 22, 27, 35, 41, 48, 3]
       t = 3

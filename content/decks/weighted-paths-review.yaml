@@ -167,7 +167,7 @@ questions:
       print(cost(["S", "B", "A", "T"]))
       ```
 
-      `graph[u][v]` is the weight of the one-way edge `u -> v`. What does this print?
+      `graph[u][v]` is the weight of the one-way edge `u -> v`.
     options:
       - id: four
         text: '`4`'
@@ -584,8 +584,6 @@ questions:
       edges = [("S", "A", 2), ("A", "B", 3), ("B", "A", -3),
                ("C", "D", 1), ("D", "C", -4), ("D", "B", 1)]
       ```
-
-      Does pass V lower a distance?
     options:
       - id: unreachable
         text: No. The only negative cycle cannot be reached from `S`
