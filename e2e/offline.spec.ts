@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { createAccount, signIn } from './account';
+import { createAccount, serverState, signIn } from './account';
 import { URL, answerRight, onScreen, seenEveryDeck, violations } from './learn-helpers.ts';
 import { ATTEMPTS_KEY } from './seed.ts';
 
@@ -169,6 +169,107 @@ test.describe('offline on the lesson', () => {
 });
 
 // The Settings 'Offline' card is checked with the rest of Settings, at each screen size (settings.spec.ts).
+
+test.describe('full storage', () => {
+	const FULL = "Storage is full, so new answers aren't saved on this device.";
+	const FILLER = 'filler';
+
+	/** Fills what is left of the browser's storage, to the character. */
+	const fill = (page: Page) =>
+		page.evaluate((key) => {
+			let text = '';
+			for (let size = 8 * 1024 * 1024; size >= 1; size = Math.floor(size / 2)) {
+				for (;;) {
+					try {
+						localStorage.setItem(key, text + 'x'.repeat(size));
+						text += 'x'.repeat(size);
+					} catch {
+						break;
+					}
+				}
+			}
+		}, FILLER);
+
+	test('says that answers are not saved, still syncs them, and saves them once there is room', async ({ page, request, baseURL }) => {
+		const account = await createAccount(request);
+		await signIn(page.context(), account, baseURL!);
+		await openLesson(page);
+		const onServer = async () => (await serverState(request, account, baseURL!)).attempts.length;
+		const saved = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]').length as number, ATTEMPTS_KEY);
+		const before = await saved();
+		await expect.poll(onServer).toBe(before);
+		await fill(page);
+		await expect(notice(page)).toHaveCount(0);
+
+		await answerRight(page, await onScreen(page));
+		await expect(notice(page)).toHaveText(FULL);
+		await expect(announced(page)).toHaveCount(0);
+		expect(await violations(page)).toEqual([]);
+		expect(await saved()).toBe(before);
+		await expect.poll(onServer).toBe(before + 1);
+
+		await close(page).click();
+		const ghost = page.getByRole('button', { name: 'Show the storage notice' });
+		await expect(ghost).toBeFocused();
+
+		// With room again, the next answer takes the waiting one with it.
+		await page.evaluate((key) => localStorage.removeItem(key), FILLER);
+		await answerRight(page, await onScreen(page));
+		expect(await saved()).toBe(before + 2);
+		await expect(ghost).toHaveCount(0);
+		await expect(notice(page)).toHaveCount(0);
+	});
+
+	test('an answer that was only synced comes back after a reload', async ({ page, request, baseURL }) => {
+		const account = await createAccount(request);
+		await signIn(page.context(), account, baseURL!);
+		await openLesson(page);
+		const onServer = async () => (await serverState(request, account, baseURL!)).attempts.length;
+		const saved = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]').length as number, ATTEMPTS_KEY);
+		const before = await saved();
+		await expect.poll(onServer).toBe(before);
+		await fill(page);
+		await answerRight(page, await onScreen(page));
+		await expect.poll(onServer).toBe(before + 1);
+		// Leaving the app loses what was only in memory.
+		await page.evaluate((key) => localStorage.removeItem(key), FILLER);
+		await page.goto('/settings');
+		await expect.poll(saved).toBe(before + 1);
+	});
+
+	test('the quit sheet and the Offline card in Settings do not say that answers are saved', async ({ page }) => {
+		await openLesson(page);
+		await fill(page);
+		await answerRight(page, await onScreen(page));
+		await expect(notice(page)).toHaveText(FULL);
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Quit this lesson?' });
+		await expect(sheet.locator('p')).toHaveText("The lesson won't count as finished.");
+		await sheet.getByRole('button', { name: 'Quit', exact: true }).click();
+
+		await page.getByRole('link', { name: 'Settings', exact: true }).click();
+		const card = page.getByRole('region', { name: 'Offline', exact: true });
+		await expect(async () => {
+			await goOffline(page);
+			await expect(card).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await expect(card.locator('p')).toHaveText(`${FULL} Keep the app open until you reconnect, so they can sync.`);
+	});
+
+	test('what is already stored can still be read', async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem(
+				'facet:v1:flags',
+				JSON.stringify([{ id: 'deck/q/question', at: '2026-01-01T12:00:00.000Z', deckId: 'deck', questionId: 'q', stage: 'question', note: 'My old note' }])
+			);
+		});
+		await page.goto('/settings');
+		await fill(page);
+		await page.reload();
+		await page.getByRole('button', { name: 'Flagged questions' }).click();
+		await expect(page.getByText('My old note')).toBeVisible();
+	});
+});
 
 test.describe('sync failed', () => {
 	/** Fails every sync and counts the requests, so a test can wait for each failure to land. */

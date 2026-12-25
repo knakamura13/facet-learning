@@ -20,6 +20,7 @@
 	import { playAnswerSound, vibrateAnswer } from '#lib/preferences/feedback.ts';
 	import { initPreferences, markHintSeen, preferences } from '#lib/preferences/store.svelte.ts';
 	import { shortcuts } from '#lib/settings/shortcuts.svelte.ts';
+	import { storage } from '#lib/storage/full.svelte.ts';
 	import type { QuestionRef } from '#lib/storage/types.ts';
 	import { firstSync } from '#lib/sync/store.svelte.ts';
 	import AnswerTiles from './AnswerTiles.svelte';
@@ -58,7 +59,7 @@
 		result,
 		workedExamples = true,
 		reviewLater = true,
-		quitSheet = { title: 'Quit this lesson?', body: "Your answers so far are saved on this device. The lesson won't count as finished." }
+		quitSheet
 	}: {
 		title: string;
 		branch: BranchId | null;
@@ -78,6 +79,13 @@
 		/** What quitting partway means here: an exam's sitting ends for the day (#218). */
 		quitSheet?: { title: string; body: string };
 	} = $props();
+
+	const quitText = $derived(
+		quitSheet ?? {
+			title: 'Quit this lesson?',
+			body: `${storage.full ? '' : 'Your answers so far are saved on this device. '}The lesson won't count as finished.`
+		}
+	);
 
 	// Child effects run before the layout's, and the hint rules read the saved choices.
 	initPreferences();
@@ -483,8 +491,8 @@
 	{/if}
 </div>
 
-<Sheet bind:open={quitOpen} title={quitSheet.title}>
-	<p>{quitSheet.body}</p>
+<Sheet bind:open={quitOpen} title={quitText.title}>
+	<p>{quitText.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>
 		<Button variant="secondary" onclick={leave}>Quit</Button>

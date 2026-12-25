@@ -12,7 +12,8 @@ export type SyncResult = { kind: 'ok'; response: SyncResponse } | { kind: 'unaut
 export interface SyncApi {
 	me(): Promise<MeResult>;
 	sync(request: SyncRequest): Promise<SyncResult>;
-	signOut(): Promise<void>;
+	/** Whether the server ended the session. When it did not, the browser still holds the cookie. */
+	signOut(): Promise<boolean>;
 }
 
 /** The browser side of the account API. Never throws: failures come back as results. */
@@ -47,9 +48,9 @@ export function createSyncApi(fetchFn: typeof fetch = (...args) => fetch(...args
 
 		async signOut() {
 			try {
-				await fetchFn('/api/auth/logout', { method: 'POST' });
+				return (await fetchFn('/api/auth/logout', { method: 'POST' })).ok;
 			} catch {
-				// Offline: the cookie stays, and the next sign-out attempt clears it.
+				return false;
 			}
 		}
 	};

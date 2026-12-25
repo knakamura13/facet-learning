@@ -74,7 +74,9 @@ function routeApi(repo: Repo, user: SessionUser): SyncApi {
 			const res = await callSync(repo, user, request);
 			return res.ok ? { kind: 'ok', response: await res.json() } : { kind: 'failed' };
 		},
-		async signOut() {}
+		async signOut() {
+			return true;
+		}
 	};
 }
 
