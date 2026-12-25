@@ -145,7 +145,7 @@
 	<fieldset class="levels">
 		<legend class="visually-hidden">Depth</legend>
 		{#each DEPTH_LEVELS as choice (choice.id)}
-			<label class="level">
+			<label class="level" class:pressable={draft !== choice.id}>
 				<input type="radio" name="depth" value={choice.id} checked={draft === choice.id} onchange={() => (draft = choice.id)} />
 				<span class="dot" aria-hidden="true"></span>
 				<span class="copy">
@@ -166,7 +166,7 @@
 				<ul class="rows">
 					{#each entries as entry (entry.flag.id)}
 						<li>
-							<button type="button" class="flag" onclick={(event) => openFlag(entry, event.currentTarget)}>
+							<button type="button" class="flag pressable list-row" onclick={(event) => openFlag(entry, event.currentTarget)}>
 								<span class="question">{entry.title}</span>
 								{#if entry.pathTitle}
 									<span class="path" style:color="var(--branch-{entry.branchId})">{entry.pathTitle}</span>
@@ -233,12 +233,12 @@
 
 			<section aria-labelledby="content-heading">
 				<h3 id="content-heading">Content</h3>
-				<button type="button" class="nav" bind:this={depthRow} onclick={openDepth}>
+				<button type="button" class="nav pressable list-row" bind:this={depthRow} onclick={openDepth}>
 					<span class="name">Depth</span>
 					<span class="value">{depthTitle(level)}</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
 				</button>
-				<button type="button" class="nav" onclick={() => (view = 'flags')}>
+				<button type="button" class="nav pressable list-row" onclick={() => (view = 'flags')}>
 					<span class="name">Flagged questions</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
 				</button>
@@ -250,7 +250,7 @@
 					<div class="account">
 						{#if account.status === 'signedIn'}
 							<p class="who">{account.user?.email}</p>
-							<button type="button" class="link" onclick={() => void leaveAccount()}>Sign out</button>
+							<button type="button" class="link text-link" onclick={() => void leaveAccount()}>Sign out</button>
 						{:else}
 							<p class="who">Progress is on this device only</p>
 							{#if account.offline}
@@ -258,7 +258,7 @@
 								<span class="link" role="link" aria-disabled="true">Sign in</span>
 							{:else}
 								<!-- A full navigation: the sign-in hop leaves the app for Google and returns. -->
-								<a class="link" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
+								<a class="link text-link" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
 							{/if}
 						{/if}
 					</div>
@@ -307,7 +307,8 @@
 	}
 
 	h3 {
-		margin-bottom: var(--space-1);
+		/* Clear of the fill of the row under it. */
+		margin-bottom: var(--space-2);
 		color: var(--color-text-secondary);
 		font-size: var(--text-caption-size);
 		line-height: var(--text-caption-line);
@@ -340,7 +341,6 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
-		width: 100%;
 		min-height: 56px;
 		text-align: left;
 	}
@@ -380,14 +380,11 @@
 		flex: none;
 		align-items: center;
 		min-height: 44px;
-		text-decoration: underline;
-		text-underline-offset: 3px;
 		font-weight: var(--text-label-weight);
 	}
 
 	.link[aria-disabled] {
 		color: var(--color-text-secondary);
-		text-decoration: none;
 	}
 
 	/* The Depth choices: two squared cards with a radio, a title and one line. */
@@ -471,6 +468,11 @@
 		list-style: none;
 	}
 
+	/* A row's fill keeps 8px clear of the dividers. */
+	.rows li {
+		padding-block: var(--space-2);
+	}
+
 	.rows li + li {
 		border-top: 1px solid var(--color-border-default);
 	}
@@ -479,8 +481,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		width: 100%;
-		padding: var(--space-3) 0;
+		padding-block: var(--space-2);
 		text-align: left;
 	}
 
