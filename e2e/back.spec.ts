@@ -345,9 +345,11 @@ test('fast repeated Back closes each thing once and then leaves', async ({ page 
 	await gear(page).click();
 	await settings(page).getByRole('button', { name: /^Depth/ }).click();
 	await expect(page.getByRole('radio', { name: /Interview/ })).toBeVisible();
+	// Not in the same instant: Safari makes two calls at once into one step back, on any page.
 	const twice = () =>
-		page.evaluate(() => {
+		page.evaluate(async () => {
 			window.history.back();
+			await new Promise((done) => setTimeout(done, 20));
 			window.history.back();
 		});
 	await twice();
