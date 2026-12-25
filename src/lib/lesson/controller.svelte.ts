@@ -42,7 +42,7 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 
 	/** The place in the plan of the last answer saved, so one answer is never saved twice. */
 	let recordedAt: number | null = null;
-	/** When the answer on screen was marked. It is saved with this time, even if the learner leaves days later. */
+	/** When the question's answer was marked. It is saved with this time, however late its follow-up or Continue comes. */
 	let markedAt = new Date();
 
 	const screen = $derived(view(state));
@@ -87,9 +87,9 @@ export function createLessonController(source: LessonSource, rng: Rng = Math.ran
 		return ref !== null && getRepository().saves().some((save) => save.deckId === ref.deckId && save.questionId === ref.questionId);
 	});
 
-	/** Takes the state after a pick or a check, and notes the time when that marked the answer. */
+	/** Takes the state after a pick or a check, and notes the time when that marked the question's answer. */
 	function answer(next: LessonState) {
-		if (next.checked && !state.checked) markedAt = new Date();
+		if (next.checked && !state.checked && state.stage === 'question') markedAt = new Date();
 		state = next;
 	}
 
