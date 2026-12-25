@@ -144,7 +144,8 @@ export function examRecordYaml(record: ExamRecord): string {
 				...(one.from ? [`from: ${one.from}`] : []),
 				...(one.depth === DEFAULT_DEPTH ? [] : [`depth: ${one.depth}`]),
 				...(one.mix.length > 0 ? [`mix: ${list(one.mix)}`] : []),
-				'items:'
+				// A key with nothing under it reads back as null.
+				one.items.length > 0 ? 'items:' : 'items: []'
 			];
 			fields.forEach((field, index) => lines.push(`${index === 0 ? '  - ' : '    '}${field}`));
 			for (const item of one.items) lines.push(`      - { deck: ${item.deck}, id: ${item.id}${item.covers.length > 0 ? `, covers: ${list(item.covers)}` : ''}${deep(item.depth)} }`);
