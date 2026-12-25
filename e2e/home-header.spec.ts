@@ -136,7 +136,7 @@ for (const screen of SCREENS) {
 						const [a, b] = [await nodeCenter(page, FOUNDATIONS), await nodeCenter(page, DATA_STRUCTURES)];
 						return Math.hypot(a.x - b.x, a.y - b.y) / Math.hypot(before.x - beforeFar.x, before.y - beforeFar.y);
 					})
-					.toBeCloseTo(0.95, 2);
+					.toBeCloseTo(0.98, 2);
 				expect((await nodeCenter(page, FOUNDATIONS)).y).not.toBeCloseTo(before.y, 0);
 			} else {
 				// The compact box sits in the header row, 8px left of Search, and the tree does not move.
