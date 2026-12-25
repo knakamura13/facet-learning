@@ -524,7 +524,8 @@ questions:
         text: Either direction gives 5, since the sum does not depend on the order it is built in
         explanation: >-
           The direction decides which version of `dp[a - c]` is read, not just the order of the
-          additions. High to low returns 1 here, counting only `1 + 5`.
+          additions. One version already counts ways that use coin `c` and the other does not, so
+          the results differ.
       - id: two-rows
         text: Neither works with one row; unlimited coins need a row per coin
         explanation: >-

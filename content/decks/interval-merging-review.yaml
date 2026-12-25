@@ -448,8 +448,8 @@ questions:
             text: It replaces the last interval
         correct: right
         explanation: >-
-          The else branch adds it to `out`. Every input interval ends up inside some output interval,
-          even when the merge is wrong.
+          The else branch adds it to `out`, so no interval is skipped. A wrong merge can still lose
+          points: here `[2, 12]` ends up as `[2, 5]`.
 
   - id: count-ranges-review
     heading: How many intervals?

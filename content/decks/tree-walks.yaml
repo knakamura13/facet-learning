@@ -188,8 +188,8 @@ questions:
       - id: bottom-row
         text: S, T, U and W
         explanation: >-
-          T is drawn on the same level as S and U, but it has a right child, W. A leaf is defined by
-          its links, not by how low it is drawn.
+          S, T and U are drawn on one level, but a leaf is defined by its links, not by how low it is
+          drawn. Check both of T's links.
       - id: right
         text: S, U and W
         explanation: >-
@@ -290,8 +290,8 @@ questions:
       - id: postorder
         text: "`[3, 8, 5]`"
         explanation: >-
-          That is the postorder list, which needs the append after both calls. Here the call on 5
-          records 5 as soon as its left call returns, before it starts the call on 8.
+          That is the postorder list, which needs the append after both calls. This `walk` does not
+          put it there.
     correct: inorder
     followUps:
       preorder:

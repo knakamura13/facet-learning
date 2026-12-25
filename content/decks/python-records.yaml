@@ -48,8 +48,7 @@ questions:
       - id: separators
         text: "`['2026-03-04', ',', 'north', ',', '1250']`"
         explanation: >-
-          That keeps each comma as an item of its own. `split` drops the separator and returns
-          only the text between them.
+          Two commas cut `line` into three pieces, so `fields` has three items, not five.
     correct: right
     followUps:
       number:

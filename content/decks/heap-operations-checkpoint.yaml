@@ -364,18 +364,16 @@ questions:
       - id: right-smaller
         text: "`h = [9, 5, 2]`"
         explanation: >-
-          Both children are smaller than 9, and the right one, 2, is checked last, so it ends up as
-          `small`. It is also the smaller child, so `h` becomes `[2, 5, 9]`, which is right.
+          This list comes out right: after the swap, neither child is smaller than the root.
       - id: one-smaller
         text: "`h = [6, 8, 1]`"
         explanation: >-
-          Only the right child, 1, is smaller than 6, so it is the only one that can become
-          `small`. `h` becomes `[1, 8, 6]`, which is right.
+          This list comes out right: `h` becomes `[1, 8, 6]`, with the smallest value on top.
       - id: two-swaps
         text: "`h = [7, 3, 8, 4]`"
         explanation: >-
-          At each step only one child is smaller than the 7: first the 3, then the 4. `h` becomes
-          `[3, 4, 8, 7]`, which is right.
+          This list comes out right: `h` becomes `[3, 4, 8, 7]`, where no parent is larger than a
+          child.
     correct: left-smaller
     followUps:
       right-smaller:

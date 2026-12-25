@@ -341,13 +341,13 @@ questions:
       - id: bridge
         text: Extend the current interval to `[2, 9]`
         explanation: >-
-          That claims 7, which no interval covers. An interval merges only when it starts at or
-          before the current end, and 8 does not.
+          An interval merges only when it starts at or before the current end, and 8 does not. Look
+          at what `[2, 9]` would claim between 6 and 8.
       - id: skip
         text: Skip `[8, 9]`, since it overlaps nothing
         explanation: >-
-          Skipping it drops `[8, 9]` from the answer. An interval that overlaps nothing is still
-          covered time, so it belongs in the output.
+          That leaves the points from 8 to 9 out of the answer, though an input interval covers
+          them.
       - id: replace
         text: Replace `[2, 6]` with `[8, 9]` as the current interval
         explanation: >-

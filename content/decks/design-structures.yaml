@@ -72,8 +72,8 @@ questions:
           - id: own-value
             text: '`(9, 9)`'
             explanation: >-
-              9 is the smallest only when the stack is empty. Here line 4 compares 9 with the top's
-              smallest so far, 4.
+              9 would be the smallest so far only if nothing smaller were below it. Line 4 compares 9
+              with the top's smallest so far, 4, and keeps the 4.
           - id: first-low
             text: '`(9, 6)`'
             explanation: >-

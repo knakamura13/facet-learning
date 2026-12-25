@@ -586,8 +586,8 @@ questions:
       - id: quadratic
         text: O(n²), since every pair of numbers is compared
         explanation: >-
-          A loop over every pair would be quadratic. After sorting, equal values sit side by side,
-          so comparing each item with the one before it is enough.
+          A loop over every pair would be quadratic. This loop makes only `n - 1` comparisons, one per
+          neighboring pair.
     correct: n-log-n
     followUps:
       linear:

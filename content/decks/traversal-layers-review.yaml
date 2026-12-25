@@ -82,7 +82,7 @@ questions:
           - id: either
             text: Either, since both are one move further out
         correct: e
-        explanation: A queue is first in, first out. Only `pop()` on a list takes the item added last.
+        explanation: A queue is first in, first out, so E leaves before F. Taking the item added last, as `pop()` does, would make it a stack.
 
   - id: traversal-review-layer-label
     prompt: >-

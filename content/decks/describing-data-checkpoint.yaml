@@ -143,11 +143,11 @@ questions:
         prompt: What does the variance divide the total of 26 by here?
         options:
           - id: three
-            text: 3, one less than the count of shops
+            text: 3, one less than the number of shops counted
           - id: none
             text: Nothing, the total is already the variance
           - id: four
-            text: 4, the count of shops
+            text: 4, the number of shops counted
         correct: three
         explanation: >-
           The variance is an average of squared deviations, so the total is divided by a count.

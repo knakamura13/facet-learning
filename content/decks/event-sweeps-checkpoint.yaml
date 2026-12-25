@@ -297,13 +297,13 @@ questions:
       - id: same-start
         text: "`studios([[5, 25], [5, 15]])`"
         explanation: >-
-          Both events at 5 are starts, so their order cannot change the count: `active` reaches 2
-          either way. The call returns 2, which is right.
+          The call returns 2, which is right: the two sessions overlap from minute 5 to minute 15,
+          so each needs its own studio.
       - id: same-end
         text: "`studios([[10, 40], [20, 40]])`"
         explanation: >-
-          Both events at 40 are ends, and `active` reached 2 at minute 20, before either of them.
-          The call returns 2, which is right.
+          The call returns 2, which is right: the two sessions overlap, so each needs its own
+          studio. Sharing an end minute does no harm.
     correct: touching
     followUps:
       apart:

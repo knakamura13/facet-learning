@@ -72,13 +72,14 @@ questions:
   - id: one-in-place-write
     heading: What does this print?
     workedExample: |-
-      Consider `x = [4, 5, 6]` followed by `y = x[0:2]`. A slice builds a new list, and the new
-      list holds copies of the items, not a link back to `x`.
+      Consider `x = [4, 5, 6]` followed by `y = x[0:2]`. A slice builds a new list, not a link
+      back to `x`. Each cell of the new list refers to the same object as the cell it was copied
+      from.
 
       1. `x[0:2]` builds a new list, `[4, 5]`, and `y` names it. `x` keeps its own list.
       2. `y[0] = 8` writes into index 0 of the list `y` names, which by step 1 is the new list.
-      3. So `y` is `[8, 5]` and `x` is still `[4, 5, 6]`: a write into a slice never reaches the
-         list it came from.
+      3. So `y` is `[8, 5]` and `x` is still `[4, 5, 6]`: assigning to a cell of a slice never
+         changes the list it came from.
     prompt: |-
       Line 2 gives `a`'s list a second name, and line 3 builds a slice. Then one write goes
       through each name. What does this print?
@@ -125,8 +126,8 @@ questions:
             text: Yes, until something is written into `c`
         correct: separate
         explanation: >-
-          Slicing a list copies the chosen items into a new list, so a write to one never reaches
-          the other.
+          Slicing a list builds a new list with cells of its own, so assigning to a cell of one never
+          changes the other.
       neither-reach:
         prompt: After `b = a`, how many lists do `a` and `b` name?
         options:
@@ -315,8 +316,8 @@ questions:
               `b` onto that new list.
           - index: 1
             explanation: >-
-              A name never goes back to an object it used to refer to. `b` moves onto the new list
-              that `b + [8]` builds.
+              List B is where `b` pointed before line 3, and nothing on line 5 points it back there.
+              `b` moves onto the new list that `b + [8]` builds.
         elsewhere: '`b + [8]` builds list C, and `b` moves onto it.'
       - line: 6
         ask: Line 6 runs. What prints?

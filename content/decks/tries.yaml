@@ -476,18 +476,18 @@ questions:
       - id: set-member
         text: "`\"ca\" in words`"
         explanation: >-
-          A set test is quick, but it asks whether `"ca"` itself is one of the words. With
-          `"cat"` stored and no `"ca"`, it returns `False`.
+          A set test is quick, but it asks whether `"ca"` itself is one of the words, not whether
+          some word starts with it.
       - id: scan
         text: "`any(w.startswith(\"ca\") for w in words)`"
         explanation: >-
-          That gives the right answer, but it checks the words one at a time. When no word starts
-          with `"ca"`, it checks all `n` of them, so its cost grows with `n`.
+          That gives the right answer, but it checks the words one at a time, so its cost grows
+          with `n`.
       - id: search-word
         text: "`search(root, \"ca\")`"
         explanation: >-
-          It walks the same two links, but it returns `is_word` on the `"ca"` node. With `"cat"`
-          stored and no `"ca"`, the walk succeeds and it still returns `False`.
+          It walks the same two links, but then returns `is_word` on the `"ca"` node, which says
+          whether `"ca"` itself is a stored word.
     correct: walk
     followUps:
       set-member:

@@ -79,8 +79,8 @@ questions:
       - id: one-child
         text: L, M, P, Q and R
         explanation: >-
-          L and M each have one `None` link, but L's right link points to N and M's points to P.
-          One child is enough to make a node not a leaf.
+          One `None` link does not make a leaf, because both links must be `None`. Check both links
+          of L and of M.
     correct: right
     followUps:
       lowest:
@@ -151,8 +151,8 @@ questions:
           - { id: p-node, text: "P, the root" }
         correct: r-node
         explanation: >-
-          The expression `root.right` is evaluated before the call, so the call receives R. A call
-          handles its own node first or last, but it always handles it.
+          The expression `root.right` is evaluated before the call, so the call receives R. This
+          `walk` handles the node it receives, then calls itself on that node's children.
       no-grandchild:
         prompt: When the call on T runs, which calls does it make?
         options:

@@ -475,13 +475,12 @@ questions:
       - id: prev
         text: Use `prices[i] - prices[i - 1]` in place of `prices[i] - min(prices[:i])`
         explanation: >-
-          That buys only on the day before. On `[1, 3, 6]` the original returns 6 - 1, which is 5,
-          but this version returns 3.
+          That buys only on the day before the sale. Check it on `[1, 3, 6]`, where the lowest price
+          comes two days before the best sale.
       - id: first
         text: Use `prices[i] - prices[0]` in place of `prices[i] - min(prices[:i])`
         explanation: >-
-          That always buys on day 0. On `[5, 1, 4]` the original returns 4 - 1, which is 3, but
-          every sale here is below 5, so this version returns 0.
+          That always buys on day 0. Check it on `[5, 1, 4]`, where the price drops after day 0.
     correct: carry
     followUps:
       hoist:
@@ -501,7 +500,7 @@ questions:
         prompt: On `[1, 3, 6]`, what do the original and the `prices[i - 1]` version return?
         options:
           - id: differ
-            text: 5 and 3, since the best buy is day 0, two days before the sale
+            text: 5 and 3
           - id: same-five
             text: 5 and 5
           - id: same-three
@@ -514,7 +513,7 @@ questions:
         prompt: On `[5, 1, 4]`, what do the original and the `prices[0]` version return?
         options:
           - id: differ
-            text: 3 and 0, since the best buy is the 1 on day 1
+            text: 3 and 0
           - id: same-three
             text: 3 and 3
           - id: same-zero

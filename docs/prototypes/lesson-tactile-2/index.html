@@ -1,0 +1,1452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Two pointers, tactile, second version | Facet Learning prototype</title>
+<style>
+/* Values copied from src/lib/ui/tokens.css (branch: sequences-and-search). Sizes are in rem and the media
+ * queries in em, so a larger text size in the browser does exactly what page zoom does. */
+:root {
+	color-scheme: dark;
+	--page: #08080A; --card: #141517; --hover: #1E1F21; --pressed: #2A2B2E;
+	--line: #2A2B2E; --line-strong: #424244; --muted: #68696B; --quiet: #8A8B8F; --text-2: #A4A4A7; --frost: #D7D7D9; --text: #F1F2F4;
+	--accent: #F3B957; --accent-tint: #2F291F; --accent-border: #624E2D; --accent-ambient: #110F0D;
+	--rose: #F87584; --rose-border: #7B4048; --rose-tint: #2A1B1E;
+	--sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+	--ease: cubic-bezier(.2, 0, 0, 1);
+	--state: 150ms; --slide: 260ms; --travel: 260ms;
+	--shift: 1;
+	/* Sizes. Every one is fixed for a viewport, so the list never moves, whatever the display shows. */
+	--side: 1rem; --gap: .5rem;
+	--goal-h: 2rem; --goal-size: 1.375rem; --goal-line: 1.75rem;
+	--main-h: 6.5rem; --row-h: 1.1875rem; --because-h: 2.125rem;
+	--big: 2.75rem; --off: 1.25rem; --row-size: .9375rem; --label: 1rem; --label-line: 1.25rem;
+	--bar-h: 3rem; --bar-top: 1.5rem; --axis: 2.25rem; --marker-h: 2.5rem; --marker-size: 1.125rem; --try-size: .8125rem;
+	--cell-h: 3.5rem; --rail-top: .75rem; --rail-h: 3.25rem;
+}
+@media (prefers-reduced-motion: reduce) { :root { --slide: 0ms; --travel: 0ms; --shift: 0; } }
+/* Numbers that can glide. Everything a display draws is worked out from these, so its parts stay together. */
+@property --a { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --b { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --na { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --nb { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --x { syntax: '<number>'; inherits: true; initial-value: 0; }
+/* How far a handle that is sliding in takes the number line's pointer with it. */
+@property --lean { syntax: '<length>'; inherits: true; initial-value: 0px; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+body {
+	display: flex; flex-direction: column; min-height: 100dvh; color: var(--text); font: 400 1rem/1.5rem var(--sans); -webkit-font-smoothing: antialiased; text-wrap: balance;
+	background: radial-gradient(120% 60% at 50% 0%, var(--accent-ambient) 0%, var(--page) 70%) no-repeat, var(--page);
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button[aria-disabled] { cursor: default; }
+code { padding: 1px .3125rem; border-radius: .25rem; background: var(--pressed); font: 500 .9375em var(--mono); font-variant-ligatures: none; white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- Prototype chrome: picks the display. It is not part of the lesson.
+ * Here and in the header the fill is 4px inside the 44px target, so two fills never come within 8px. */
+.proto { flex: none; display: flex; justify-content: center; height: 2.8125rem; border-bottom: 1px solid var(--line); background: #040405; }
+.proto button { position: relative; min-width: 2.75rem; height: 2.75rem; padding: 0 .75rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; color: var(--text-2); font-size: .8125rem; line-height: 1.25rem; transition: color var(--state) var(--ease), background-color var(--state) var(--ease); }
+.proto button::after { content: ''; position: absolute; left: .75rem; right: .75rem; bottom: 0; height: 2px; background: transparent; transition: background-color var(--state) var(--ease); }
+.proto [aria-pressed='true'] { color: var(--text); }
+.proto [aria-pressed='true']::after { background: var(--text-2); }
+.proto :focus-visible, .icon-button:focus-visible { outline-offset: -.25rem; }
+
+/* ---- Frame: one centred column. The question opens in the room kept for it under the board. */
+.app {
+	flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 42rem; margin: 0 auto;
+	padding: env(safe-area-inset-top) max(var(--side), env(safe-area-inset-right)) max(.375rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left));
+}
+header { flex: none; display: flex; align-items: center; gap: .5rem; height: 3rem; }
+.icon-button { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; color: var(--text-2); transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+.icon-button svg { width: 1.375rem; height: 1.375rem; }
+#shortcuts { visibility: hidden; }
+#shortcuts .off { opacity: 0; }
+#shortcuts[aria-pressed='false'] .off { opacity: 1; }
+.keyed #shortcuts { visibility: visible; }
+.segments { flex: 1; display: flex; gap: .25rem; }
+.segments span { flex: 1; height: .25rem; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size var(--travel) var(--ease); }
+.segments .done { background-size: 100% 100%; }
+/* 41.625rem is the whole page at its tallest: the main board with an explanation and No pair under it. */
+main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; padding-top: clamp(0px, 100dvh - 41.625rem, 5.5rem); }
+#goal { display: grid; align-items: center; min-height: var(--goal-h); font-size: var(--goal-size); line-height: var(--goal-line); font-weight: 600; letter-spacing: -.01em; text-align: center; }
+
+/* ---- Display: the sum now, and under it the reason that a value went out, under its own line of words.
+ * The room for the reason is always there, so the sum never moves. */
+.show { --live: var(--frost); --dim: var(--quiet); height: calc(var(--main-h) + 5 * var(--row-h) + var(--because-h) + .625rem); margin-top: .875rem; user-select: none; -webkit-user-select: none; }
+.show.found { --live: var(--accent); }
+.pic { position: relative; width: 100%; }
+.because { position: relative; z-index: 3; display: grid; align-items: end; padding-bottom: .25rem; justify-content: center; height: var(--because-h); }
+.because > span { padding: 0 .5rem; font: 400 .9375rem/1.25rem var(--sans); background: var(--page); animation: enter var(--state) var(--ease); }
+.new { animation: enter var(--state) var(--ease); }
+.wait { visibility: hidden; }
+@keyframes enter { from { opacity: 0; translate: 0 calc(.375rem * var(--shift)); } }
+/* The first try is the proof: the closest partner, and it still misses. The others only miss by more. */
+.try { --live: var(--dim); height: var(--row-h); color: var(--text-2); }
+.try.first { --live: var(--frost); color: var(--text); }
+/* More partners than there is room for: the proof keeps its row, and the rest share the space as thin bars. */
+.packed .try:not(.first) { height: calc(4 * var(--row-h) / (var(--rows) - 1)); }
+.packed .try:not(.first) :is(.num, .say) { display: none; }
+.off b, .half b, .goal b { font: 600 1.0625em/1 var(--mono); }
+
+/* Equation: the sum, the target under it digit for digit, and the difference between the two. */
+.eq { --half-h: calc(var(--main-h) / 2); display: grid; justify-content: center; align-items: center; grid-template: repeat(2, var(--half-h)) / var(--chip) 1.7ch var(--chip) 1.7ch calc(var(--sum) * 1ch) auto auto; --chip: calc(var(--digits) * 1ch + .42em); font: 600 calc(var(--big) * var(--shrink))/1 var(--mono); }
+.eq .chip { display: grid; place-items: center; height: calc(var(--half-h) - .25rem); border-radius: .5rem; background: var(--live); color: var(--page); transition: background-color var(--state) var(--ease); }
+.eq .op { justify-self: center; color: var(--text-2); font-weight: 400; }
+.eq .total { justify-self: end; font-weight: 600; transition: color var(--state) var(--ease); }
+.found .eq .total { color: var(--accent); }
+.eq .word { grid-column: 1 / 5; justify-self: end; margin-right: .5rem; color: var(--accent); font: 500 var(--off)/1 var(--sans); }
+.eq .goal { justify-self: end; color: var(--accent); }
+.eq .brace { grid-area: 1 / 6 / 3 / 7; width: .625rem; height: 50%; margin-left: .625rem; border: 2px solid var(--muted); border-left: 0; border-radius: 0 .25rem .25rem 0; }
+.eq .off { grid-area: 1 / 7 / 3 / 8; width: 5.8em; margin-left: .625rem; font: 500 var(--off)/1.25 var(--sans); white-space: nowrap; }
+.eq .off .of { display: block; color: var(--text-2); }
+.eq .off svg { display: block; width: 1.75rem; height: 1.75rem; color: var(--accent); }
+.eq .blank { visibility: hidden; }
+/* As wide as the rows under it, from the first value to the last difference, so the caption is centred on them. */
+.eq .because { --tail: calc(1.875rem + var(--miss, 3) * 1ch); grid-column: 1 / 6; justify-self: end; width: calc(var(--say, 12) * 1ch + var(--tail)); margin-right: calc(-1 * var(--tail)); font: 500 var(--row-size)/var(--row-h) var(--mono); white-space: nowrap; }
+.eq .try { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; font: 500 var(--row-size)/var(--row-h) var(--mono); white-space: pre; }
+.eq .try.first { font-weight: 600; }
+.eq .try .say { grid-column: 1 / 6; justify-self: end; }
+.eq .try .miss { grid-column: 6 / 8; margin-left: 1.875rem; }
+
+/* Blocks: both values end to end on one scale, against an upright line at the target. */
+.blocks { --unit: calc(100% / var(--max)); transition: --a var(--travel) var(--ease), --b var(--travel) var(--ease), --na var(--travel) var(--ease), --nb var(--travel) var(--ease); }
+.blocks .main { position: relative; height: var(--main-h); }
+.blocks .goal { position: absolute; top: 0; left: clamp(2.625rem, var(--t) * var(--unit), 100% - 2.625rem); translate: -50% 0; color: var(--accent); font: 500 var(--label)/var(--label-line) var(--sans); white-space: nowrap; }
+.blocks .track { position: absolute; top: var(--bar-top); left: 0; right: 0; height: var(--bar-h); border-radius: .5rem; overflow: hidden; }
+.blocks .block { position: absolute; top: 0; bottom: 0; background: var(--live); transition: background-color var(--state) var(--ease); }
+.blocks .a { left: 0; width: calc(var(--a) * var(--unit)); }
+.blocks .b { left: calc(var(--a) * var(--unit)); width: calc(var(--b) * var(--unit)); border-radius: 0 .5rem .5rem 0; box-shadow: inset 2px 0 0 var(--page); }
+/* Past the target the block keeps its frame, so it still reads as one block that goes over the line. */
+.blocks .past { position: absolute; top: 2px; bottom: 2px; left: calc(var(--t) * var(--unit)); width: calc(max(0px, (var(--a) + var(--b) - var(--t)) * var(--unit) - 2px)); border-radius: 0 .375rem .375rem 0; background: repeating-linear-gradient(135deg, transparent 0 .25rem, var(--page) .25rem .5rem); }
+.blocks .short { position: absolute; top: 0; bottom: 0; left: calc((var(--a) + var(--b)) * var(--unit)); width: calc(max(0, var(--t) - var(--a) - var(--b)) * var(--unit)); border: 2px solid var(--muted); border-left: 0; border-right: 0; }
+.blocks .num { position: absolute; top: calc(var(--bar-top) + var(--bar-h) / 2); z-index: 3; translate: -50% -50%; padding: 2px; border-radius: .25rem; background: var(--live); color: var(--page); font: 600 1.25rem/1.5rem var(--mono); transition: background-color var(--state) var(--ease); }
+.blocks .num.above { top: calc(var(--label-line) / 2 + 1px); padding: 0; background: none; color: var(--live); font-size: 1rem; line-height: var(--label-line); }
+.blocks .num.after { padding: 0; background: none; color: var(--live); left: calc((var(--a) + var(--b)) * var(--unit) + .6875rem); }
+.blocks .na { left: calc(var(--na) * var(--unit)); }
+.blocks .nb:not(.after) { left: calc(var(--nb) * var(--unit)); }
+.blocks .rule { position: absolute; z-index: 2; top: calc(var(--bar-top) - 3px); height: calc(var(--bar-h) + .375rem); left: calc(var(--t) * var(--unit)); width: 3px; translate: -50% 0; border-radius: 1.5px; background: var(--accent); box-shadow: 0 0 0 2px var(--page); }
+.blocks.trying .rule { height: auto; bottom: 0; }
+.blocks .span { position: absolute; top: calc(var(--bar-top) + var(--bar-h) + .25rem); height: .3125rem; left: calc(min(var(--a) + var(--b), var(--t)) * var(--unit)); width: calc(max(var(--a) + var(--b) - var(--t), var(--t) - var(--a) - var(--b)) * var(--unit)); border: 2px solid var(--text-2); border-top: 0; }
+.blocks .off { position: absolute; z-index: 3; top: calc(var(--bar-top) + var(--bar-h) + .625rem); left: clamp(5.2em, (var(--a) + var(--b) + var(--t)) / 2 * var(--unit), 100% - 5.2em); translate: -50% 0; padding: 0 .375rem; background: var(--page); font: 500 var(--label)/var(--label-line) var(--sans); white-space: nowrap; }
+.blocks .veil { position: absolute; top: var(--bar-top); left: 0; height: var(--bar-h); padding-left: 1rem; display: grid; align-items: center; font: 600 1.25rem/1.5rem var(--mono); }
+.blocks .try { position: relative; }
+.blocks .try > div { position: absolute; top: 1px; left: 0; right: 0; height: calc(100% - 3px); }
+.blocks .try .num { top: 50%; padding: 0 2px; font: 600 var(--try-size)/1.08 var(--mono); }
+.blocks .try .a { border-radius: 3px 0 0 3px; } .blocks .try .b { border-radius: 0 3px 3px 0; }
+.blocks .try .past { top: 1px; bottom: 1px; border-radius: 0 2px 2px 0; }
+
+/* Number line: the target is the centre, and the sum moves along it, one tick for each 1. */
+.nl { --reach: calc(50% - .875rem); --from: calc(var(--x) * var(--reach) + var(--lean)); --at: calc(50% + var(--from)); transition: --x var(--travel) var(--ease); }
+.nl .main { position: relative; height: var(--main-h); }
+.nl .goal, .nl .half { position: absolute; top: 0; translate: -50% 0; font: 500 var(--label)/var(--label-line) var(--sans); white-space: nowrap; }
+.nl .goal { left: 50%; color: var(--accent); }
+.nl .half { color: var(--quiet); transition: color var(--state) var(--ease); }
+.nl .half.on { color: var(--text); }
+.nl .low { left: 20%; } .nl .high { left: 80%; }
+.nl .axis { position: absolute; top: calc(var(--axis) + 1px); left: 0; right: 0; height: 2px; border-radius: 1px; background: var(--muted); }
+.nl .axis i { position: absolute; top: -3px; height: .5rem; width: 1px; margin-left: -.5px; background: var(--muted); }
+.nl .miss { position: absolute; top: calc(var(--axis) - 2px); height: .5rem; border-radius: 2px; background: var(--live); left: calc(50% + min(0px, var(--from))); width: max(var(--from), -1 * var(--from)); }
+.nl .rule { position: absolute; z-index: 1; top: calc(var(--label-line) + 2px); bottom: 0; left: 50%; width: 3px; translate: -50% 0; border-radius: 1.5px; background: var(--accent); }
+.nl .rule.brief { bottom: auto; height: calc(var(--axis) - var(--label-line) + .875rem); }
+.nl .marker, .nl .tip { translate: -50% 0; background: var(--live); transition: background-color var(--state) var(--ease); }
+.nl .tip { position: absolute; z-index: 2; top: calc(var(--axis) + .5625rem); left: var(--at); width: 1.25rem; height: .9375rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.nl .marker { position: absolute; z-index: 2; top: calc(var(--axis) + 1.4375rem); left: clamp(var(--half), var(--at), 100% - var(--half)); --half: calc(var(--chars) * .5ch + .75rem); width: calc(var(--chars) * 1ch + 1.5rem); height: var(--marker-h); display: grid; place-items: center; border-radius: .5rem; color: var(--page); font: 600 var(--marker-size)/1.5rem var(--mono); white-space: pre; }
+/* The sum is not known yet, so its marker takes the whole line and no place on it. */
+.nl .marker.open { left: 50%; width: 100%; background: var(--card); color: var(--text); box-shadow: inset 0 0 0 2px var(--line-strong); }
+.nl .try { position: relative; font: 500 var(--row-size)/var(--row-h) var(--mono); white-space: pre; }
+.nl .try.first { font-weight: 600; }
+.nl .try .bar { position: absolute; top: 20%; bottom: 20%; border-radius: 2px; background: var(--live); width: calc(var(--f) * var(--reach)); }
+.nl .try .say { position: absolute; }
+.nl .big .bar { left: 50%; } .nl .big .say { right: calc(50% + .75rem); }
+.nl .small .bar { right: 50%; } .nl .small .say { left: calc(50% + .75rem); }
+
+.eq .total .ask, .veil .ask, .marker .ask { color: var(--rose); }
+
+/* ---- Board: the cells, and a rail under them where l and r slide. */
+.board { position: relative; }
+.cells { list-style: none; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
+.cell {
+	position: relative; display: grid; place-items: center; height: var(--cell-h); border: 1px solid var(--line); border-radius: .5rem; background: var(--card);
+	font: 500 1.25rem/1.5rem var(--mono); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+	transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), box-shadow var(--state) var(--ease);
+}
+.cell > .value { position: relative; z-index: 1; pointer-events: none; transition: translate var(--slide) var(--ease); }
+.cell.live { border-color: var(--frost); background: var(--frost); color: var(--page); font-weight: 600; }
+.cell.pair { border-color: var(--accent); background: var(--accent); color: var(--page); font-weight: 600; }
+.cell.out { border-color: transparent; background: transparent; color: var(--quiet); }
+.cell.out > .value { translate: 0 calc(.375rem * var(--shift)); }
+.cell.landing { box-shadow: 0 0 0 2px var(--text); }
+/* The partner that decides it: even this one misses. */
+.cell.proof { box-shadow: 0 0 0 2px var(--page), 0 0 0 .25rem var(--text); }
+.cell.bad, .cell.bad .pick { border-color: var(--rose); box-shadow: 0 0 0 1px var(--rose); }
+/* A value that is out is one tall button, over its cell and the empty place under it. */
+.why { position: absolute; z-index: 1; top: -1px; left: -1px; right: -1px; height: calc(var(--cell-h) + var(--rail-top) + var(--rail-h)); display: grid; justify-items: center; align-items: end; padding-bottom: calc((var(--rail-h) - 1.75rem) / 2); border-radius: .5rem; color: var(--text-2); font: 500 .8125rem/1.25rem var(--sans); }
+.why span { padding: .25rem; border-radius: .375rem; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+.why[aria-pressed='true'] span { background: var(--pressed); color: var(--text); }
+/* On the check, every value can be tapped. */
+.pick { position: absolute; inset: -1px; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--hover); transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease); }
+.live .pick { border-color: var(--frost); background: var(--frost); }
+.pair .pick { border-color: var(--accent); background: var(--accent); }
+.out .pick { visibility: hidden; }
+.badge { position: absolute; z-index: 2; top: -.5625rem; right: -.3125rem; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--rose); color: var(--page); pointer-events: none; }
+.rail { position: relative; height: var(--rail-h); margin-top: var(--rail-top); pointer-events: none; }
+.rail > * { pointer-events: auto; }
+/* A wrong 'No pair' or 'None yet' is a claim about every value still in, so its mark goes round them all. */
+.rail .claim { position: absolute; z-index: 2; top: calc(-.375rem - var(--cell-h) - var(--rail-top)); height: calc(var(--cell-h) + .75rem); left: calc(var(--l) * (100% + var(--gap)) / var(--n) - .375rem); right: calc(100% - (var(--r) + 1) * (100% + var(--gap)) / var(--n) + var(--gap) - .375rem); border: 2px solid var(--rose); border-radius: .75rem; pointer-events: none; }
+.claim .badge { right: .375rem; }
+.rail .groove { position: absolute; top: 50%; height: 2px; translate: 0 -50%; border-radius: 1px; background: var(--line-strong); pointer-events: none; left: calc((var(--l) + .5) * (100% + var(--gap)) / var(--n)); right: calc(100% - (var(--r) + .5) * (100% + var(--gap)) / var(--n)); transition: left var(--slide) var(--ease), right var(--slide) var(--ease); }
+.tab {
+	position: absolute; top: 0; left: 0; z-index: 1; width: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)); height: var(--rail-h);
+	transform: translateX(calc(var(--at) * (100% + var(--gap)) + var(--drag, 0px)));
+	display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--muted); border-radius: .5rem; background: var(--pressed);
+	font: 600 1.125rem/1.25rem var(--mono); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --caret: var(--frost);
+	transition: transform var(--slide) var(--ease), background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), scale var(--state) var(--ease), box-shadow var(--state) var(--ease);
+}
+.tab::before { content: ''; position: absolute; top: calc(1px - var(--rail-top)); left: 50%; width: 1rem; height: calc(var(--rail-top) - 2px); translate: -50% 0; background: var(--caret); clip-path: polygon(50% 0, 100% 100%, 0 100%); transition: background-color var(--state) var(--ease); }
+/* The handle itself is always what a finger holds. WebKit drops a drag whose touched node leaves the page. */
+.tab > * { pointer-events: none; }
+.tab .way { display: flex; align-items: center; gap: .375rem; }
+.tab .end-name { color: var(--text-2); font: 500 .75rem/.9375rem var(--sans); white-space: nowrap; }
+.tab svg { flex: none; width: 1rem; height: 1rem; color: var(--frost); transition: translate var(--state) var(--ease); }
+.tab.held { z-index: 3; cursor: grabbing; transition-property: background-color, border-color, scale, box-shadow; box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .5); }
+.tab.armed { background: var(--text); color: var(--page); }
+.tab.good { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); --caret: var(--accent); }
+.tab.bad { border-color: var(--rose); background: var(--rose-tint); color: var(--rose); --caret: var(--rose); }
+.tab:is(.good, .bad, .armed) :is(svg, .end-name) { color: inherit; }
+.badge svg { width: .75rem; height: .75rem; }
+.tab.demo { animation: demo 700ms var(--ease); }
+.tab.nudge { animation: demo 260ms var(--ease); --by: .5rem; }
+@keyframes demo { 45%, 55% { translate: calc(var(--way) * var(--by, 1.875rem) * var(--shift)) 0; } }
+/* The same movement, for the pointer on the number line. */
+.show { transition: --lean var(--slide) var(--ease); }
+.show.led { transition: none; }
+.show.demo { animation: lean 700ms var(--ease); }
+.show.nudge { animation: lean 260ms var(--ease); --by: .5rem; }
+@keyframes lean { 45%, 55% { --lean: calc(var(--way) * var(--by, 1.875rem) * var(--shift)); } }
+.both { position: absolute; top: 0; height: var(--rail-h); left: calc((var(--l) + 1) * (100% + var(--gap)) / var(--n)); width: calc((var(--r) - var(--l) - 1) * (100% + var(--gap)) / var(--n) - var(--gap)); display: grid; place-items: center; color: var(--frost); font: 500 .875rem/1.25rem var(--sans); transition: left var(--slide) var(--ease), width var(--slide) var(--ease); }
+.both span { padding: .3125rem .625rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--card); white-space: nowrap; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.both.tight span { padding-inline: .25rem; font-size: .8125rem; }
+.both.bad span { border-color: var(--rose); background: var(--rose-tint); color: var(--rose); }
+
+/* ---- Panel: one control, a question, or a short reason. */
+#panel { min-width: 0; margin-top: 1rem; display: flex; flex-direction: column; gap: .625rem; }
+#hint { text-align: center; color: var(--text-2); }
+#panel h2 { font-size: 1rem; line-height: 1.5rem; font-weight: 500; text-align: center; border-radius: 2px; }
+#panel h2:focus-visible { outline-offset: .25rem; }
+.given { display: block; color: var(--text-2); font-weight: 400; }
+.stem { display: block; }
+.options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; }
+.tile { display: flex; align-items: center; gap: .625rem; min-height: 3.25rem; padding: .5rem .875rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--card); font-size: .9375rem; line-height: 1.25rem; text-align: start; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.tile > span:first-child { flex: 1; min-width: 0; }
+.tile svg { flex: none; width: 1rem; height: 1rem; }
+.tile code { padding: 0; background: none; }
+.tile.right { border-color: var(--accent-border); background: var(--accent-tint); color: var(--accent); }
+.tile.wrong { border-color: var(--rose-border); } .tile.wrong svg { color: var(--rose); }
+.explain { text-align: center; }
+.quiet { align-self: center; display: flex; align-items: center; justify-content: center; gap: .625rem; min-width: 10rem; min-height: 2.875rem; padding: 0 1rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--card); font-weight: 500; line-height: 1.25rem; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.go { align-self: center; min-width: min(12.5rem, 100%); min-height: 3rem; padding: 0 1.25rem; border-radius: .5rem; background: var(--text); color: var(--page); font-weight: 600; line-height: 1.25rem; transition: background-color var(--state) var(--ease), scale var(--state) var(--ease); }
+kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem; padding: 0 .3125rem; border: 1px solid var(--line-strong); border-radius: .25rem; font: 500 .75rem/1rem var(--mono); color: var(--text-2); }
+.keyed kbd { display: inline-grid; }
+.mute kbd { display: none !important; }
+.enter > * { animation: enter var(--state) var(--ease); }
+.shake { animation: shake 240ms var(--ease); }
+@keyframes shake { 25% { translate: calc(-.25rem * var(--shift)) 0; } 60% { translate: calc(.25rem * var(--shift)) 0; } }
+
+.end { align-self: center; display: flex; flex-direction: column; gap: .75rem; padding-top: 12dvh; text-align: center; }
+.end h2 { font-size: 1.625rem; line-height: 2rem; font-weight: 600; letter-spacing: -.02em; }
+.end p { color: var(--frost); }
+.end .go { margin-top: .75rem; }
+
+/* Forced colors drop backgrounds and shadows, so state moves to borders and outlines. */
+@media (forced-colors: active) {
+	.cell.live, .cell.pair, .tab.good, .tile.right { border: 3px solid Highlight; }
+	.cell.landing, .cell.proof, .tab.armed { outline: 3px solid Highlight; }
+	.tab.bad, .tile.wrong { border: 3px dashed CanvasText; }
+	.block, .num, .past, .rule, .miss, .bar, .tip { forced-color-adjust: none; }
+	.marker, .eq .chip { border: 2px solid CanvasText; }
+}
+
+/* ---- Hover, then pressed. The order matters: a mouse that presses a control also hovers it. */
+@media (hover: hover) {
+	:is(.proto button, .icon-button):hover { background-color: var(--hover); color: var(--text); }
+	.tab:not(.still, .held, .good, .bad):hover { background: var(--line-strong); border-color: var(--frost); }
+	.tab:not(.still, .held):hover svg { translate: calc(var(--way) * 2px * var(--shift)) 0; }
+	.both:not([aria-disabled]):hover span { background: var(--pressed); border-color: var(--text-2); }
+	.why:hover span { background: var(--hover); color: var(--text); }
+	.why:hover ~ .value { color: var(--text); }
+	.pick:not([aria-disabled]):hover { background: var(--pressed); border-color: var(--text-2); }
+	.live .pick:not([aria-disabled]):hover { background: var(--text); border-color: var(--text); }
+	button.tile:hover { background: var(--hover); border-color: var(--text-2); }
+	.quiet:hover { background: var(--pressed); border-color: var(--text-2); }
+	.go:hover { background: var(--frost); }
+}
+:is(.proto button, .icon-button):active { background-color: var(--line-strong); color: var(--text); }
+.tab:not(.still, .good, .bad):active, .tab.held:not(.armed) { background: var(--muted); border-color: var(--text); }
+.tab:not(.still):active, .tab.held { scale: calc(1 - .04 * var(--shift)); }
+.both:not([aria-disabled]):active span { background: var(--line-strong); border-color: var(--text); scale: calc(1 - .06 * var(--shift)) 1; }
+.why:active span { background: var(--line-strong); color: var(--text); }
+.pick:not([aria-disabled]):active { background: var(--line-strong); border-color: var(--text); }
+.live .pick:not([aria-disabled]):active { background: var(--text-2); border-color: var(--text); }
+button.tile:active { background: var(--pressed); border-color: var(--text); scale: calc(1 - .02 * var(--shift)); }
+.quiet:active { background: var(--line-strong); border-color: var(--text); scale: calc(1 - .02 * var(--shift)); }
+.go:active { background: var(--text-2); scale: calc(1 - .02 * var(--shift)); }
+
+@media (hover: hover) and (pointer: fine) {
+	kbd { display: inline-grid; }
+	#shortcuts { visibility: visible; }
+}
+
+/* A phone held upright: two title lines and stacked answers. */
+@media (max-width: 37.4375em) {
+	:root { --goal-h: 3.5rem; --big: 2.125rem; --off: 1rem; }
+	main { padding-top: clamp(0px, 100dvh - 49.75rem, 5.5rem); }
+	.options { grid-auto-flow: row; }
+	.tile { min-height: 3rem; }
+}
+@media (max-width: 22.4375em) {
+	:root { --side: .5rem; }
+}
+/* A low window on a desktop. */
+@media (min-width: 37.5em) and (min-height: 33.8125em) and (max-height: 41.875em) {
+	:root { --row-h: .9375rem; --row-size: .8125rem; --try-size: .6875rem; --because-h: 1.625rem; --cell-h: 3rem; --rail-h: 2.875rem; }
+}
+/* A short phone, or one with the browser's bars showing, or one on its side. */
+@media (max-width: 37.4375em) and (max-height: 49.6875em), (min-width: 37.5em) and (max-height: 33.75em) {
+	:root {
+		--main-h: 5.5rem; --row-h: .875rem; --because-h: 1.25rem; --row-size: .75rem; --label: .875rem; --label-line: 1.125rem;
+		--bar-h: 2.25rem; --bar-top: 1.3125rem; --axis: 1.75rem; --marker-h: 2.1875rem; --marker-size: 1rem; --try-size: .6875rem;
+		--cell-h: 2.75rem; --rail-top: .5625rem; --rail-h: 2.75rem;
+	}
+	header { height: 2.75rem; }
+	main { padding-top: 0; }
+	.show { margin-top: 3px; height: calc(var(--main-h) + 5 * var(--row-h) + var(--because-h) + .375rem); }
+	.because > span { font-size: .875rem; line-height: 1.125rem; }
+	#panel { margin-top: .5rem; gap: .5rem; }
+	#panel h2, .explain, #hint { font-size: .9375rem; line-height: 1.1875rem; }
+	.tile { min-height: 2.75rem; padding-block: .25rem; }
+	.quiet, .go { min-height: 2.75rem; }
+}
+@media (max-width: 37.4375em) and (max-height: 49.6875em) {
+	:root { --goal-h: 2.875rem; --goal-size: 1.1875rem; --goal-line: 1.4375rem; --big: 1.8125rem; --off: .9375rem; }
+	.app { padding-bottom: max(2px, env(safe-area-inset-bottom)); }
+}
+/* A phone on its side: the task and the question on the left, the board on the right. */
+@media (min-width: 37.5em) and (max-height: 33.75em) {
+	:root { --goal-h: 3.75rem; --goal-size: 1.25rem; --goal-line: 1.625rem; --big: 2.125rem; --off: 1rem; }
+	.app { max-width: 60rem; }
+	main { grid-template: 'goal show' auto 'panel show' minmax(0, 1fr) 'panel board' auto / minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 2rem; }
+	#goal { grid-area: goal; justify-items: start; text-align: start; }
+	.show { grid-area: show; }
+	.board { grid-area: board; }
+	#panel { grid-area: panel; }
+	#panel h2, .explain, #hint { text-align: start; }
+	.options { grid-auto-flow: row; }
+	.quiet, .go { align-self: start; }
+	.end { grid-column: 1 / -1; padding-top: 4dvh; }
+}
+/* A phone at 200% zoom or text size. The list keeps 44px targets and scrolls sideways on its own. */
+@media (max-width: 18.6875em) {
+	:root { --main-h: 7rem; --big: 1.5rem; --axis: 3rem; --because-h: 2.625rem; --row-size: .59375rem; }
+	.proto button { min-width: min-content; padding: 0 1px; font-size: .75rem; line-height: .875rem; }
+	.proto button::after { left: 1px; right: 1px; }
+	.eq { --half-h: calc(var(--main-h) * .36); grid-template-rows: repeat(2, var(--half-h)) calc(var(--main-h) * .28); }
+	.eq .brace { display: none; }
+	.eq .off { grid-area: 3 / 1 / 4 / -1; justify-self: center; width: auto; margin: 0; }
+	.eq .off .of { display: inline; }
+	.eq .off svg { width: 1.25rem; height: 1.25rem; }
+	/* No room to centre it on the rows, so it wraps and ends where they end. */
+	.eq .because { width: auto; margin-right: 0; justify-content: end; text-align: end; white-space: normal; }
+	.eq .because > span { padding-right: 0; }
+	.eq .try .say { grid-column: 1 / 5; }
+	.eq .try .miss { grid-column: 5 / 6; justify-self: end; margin: 0; }
+	.nl .big .say { right: calc(50% + .375rem); } .nl .small .say { left: calc(50% + .375rem); }
+	.nl .half { top: calc(var(--label-line) + 2px); }
+	.board { overflow-x: auto; margin-top: -.75rem; padding: .75rem .375rem .25rem; }
+	.cells, .rail { min-width: calc(var(--n) * 2.75rem + (var(--n) - 1) * var(--gap)); }
+}
+</style>
+</head>
+<body>
+<nav class="proto" id="views" aria-label="Prototype: choose a display">
+	<button type="button" data-view="equation" title="Show the sum as an equation">Equation</button>
+	<button type="button" data-view="blocks" title="Show the values as blocks">Blocks</button>
+	<button type="button" data-view="line" title="Show the sum on a number line">Number line</button>
+</nav>
+<div class="app">
+	<header>
+		<button type="button" class="icon-button" id="shortcuts" aria-label="Keyboard shortcuts" aria-pressed="true" title="Turn keyboard shortcuts off">
+			<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5.5" width="18" height="11" rx="2"/><path d="M5.5 9 H5.6 M9 9 H9.1 M12.5 9 H12.6 M16 9 H16.1 M7.5 13 H14.5"/><path class="off" d="M3.5 19 L18.5 3"/></svg>
+		</button>
+		<h1 class="hidden-text">Two pointers</h1>
+		<div class="segments" id="progress" role="progressbar" aria-label="Lesson progress" aria-valuemin="0"></div>
+		<button type="button" class="icon-button" id="restart" aria-label="Start the lesson over" title="Start the lesson over">
+			<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 7.5 A6.5 6.5 0 1 1 3.5 10.5 M4 3.5 V7.7 H8.2"/></svg>
+		</button>
+	</header>
+	<main id="main"></main>
+	<p class="hidden-text" id="say" role="status"></p>
+</div>
+
+<!-- Every board in the lesson. The sums, moves, reasons, questions and end screen are all worked out from this.
+     Lists rise strictly and stay above zero: Blocks draws a value as a length, and one question says a move can only raise the sum. -->
+<script type="application/json" id="boards">
+{
+	"lesson": [
+		{ "id": "first-touch", "list": [2, 6, 7, 12], "target": 13, "firstTouch": true },
+		{ "id": "main", "list": [2, 11, 15, 23, 25, 26], "target": 34, "check": { "list": [3, 7, 12, 18, 20], "target": 25, "sums": [[12, 18], [3, 20]] } },
+		{ "id": "transfer", "list": [2, 4, 8, 12, 15, 28], "target": 23, "alone": true }
+	],
+	"small": {
+		"both-over": { "list": [1, 5, 9, 16], "target": 10 },
+		"both-under": { "list": [1, 5, 9, 16], "target": 21 },
+		"stop-over": { "list": [1, 4, 6, 7, 11], "target": 10 },
+		"stop-under": { "list": [1, 4, 6, 8, 11], "target": 15 },
+		"none-yet": { "list": [1, 4, 9, 11], "target": 12 },
+		"out": { "list": [1, 4, 9, 11], "target": 15 }
+	}
+}
+</script>
+
+<script>
+'use strict';
+const DATA = JSON.parse(document.getElementById('boards').textContent);
+
+/* ==== 1. Rules. Pure functions of a board and a position: no DOM, no state. ==== */
+
+const sumAt = (board, l, r) => board.list[l] + board.list[r];
+
+/** The one safe move: a sum that is too big rules out the value at r, one that is too small the value at l. */
+function rightMove(board, l, r) {
+	const total = sumAt(board, l, r);
+	return total === board.target ? 'found' : total > board.target ? 'move-r' : 'move-l';
+}
+const moved = (move, l, r) => (move === 'move-l' ? [l + 1, r] : move === 'move-r' ? [l, r - 1] : move === 'move-both' ? [l + 1, r - 1] : [l, r]);
+
+/** Every position on the way to the pair. */
+function scan(board) {
+	const steps = [];
+	for (let l = 0, r = board.list.length - 1; l < r; ) {
+		const move = rightMove(board, l, r);
+		steps.push({ l, r, sum: sumAt(board, l, r), move });
+		if (move === 'found') break;
+		[l, r] = moved(move, l, r);
+	}
+	return steps;
+}
+
+/** The value at `i` with each of its partners, nearest miss first. The first one is what proves the value out. */
+function partners(list, target, i, from, to) {
+	const rows = [];
+	for (let j = from; j <= to; j++) if (j !== i) rows.push({ j, sum: list[i] + list[j], gap: list[i] + list[j] - target });
+	return rows.sort((one, two) => Math.abs(one.gap) - Math.abs(two.gap));
+}
+
+/** The index that one sum rules out, or null. A sum that is too big rules out its bigger value only when
+ * the other one is the smallest in the list, and the other way round. With any other partner, a closer one is untested. */
+function ruledOut({ list, target }, i, j) {
+	const gap = list[i] + list[j] - target;
+	return gap > 0 && i === 0 ? j : gap < 0 && j === list.length - 1 ? i : null;
+}
+
+const size = (gap) => (gap > 0 ? 'too big' : 'too small');
+const option = (id, text, right = false) => ({ id, text, right });
+
+/** The question behind a wrong move. The explanation never names the move to make, because the learner still has to make it. */
+function moveQuestion(board, l, r, move) {
+	const over = sumAt(board, l, r) > board.target;
+	if (move === 'move-l' || move === 'move-r') {
+		const up = move === 'move-l';
+		return {
+			idea: 'direction',
+			stem: `What can moving \`${up ? 'l' : 'r'}\` ${up ? 'right' : 'left'} do to the sum?`,
+			options: [option('raise', 'Only raise it', up), option('lower', 'Only lower it', !up), option('either', 'Raise or lower it')],
+			// The second half is what the move would have lost.
+			explain: `Values to the ${up ? 'right are bigger' : 'left are smaller'}. \`${board.list[up ? l : r]}\` still has ${r - l > 2 ? 'untested partners' : 'an untested partner'}.`
+		};
+	}
+	const both = move === 'move-both';
+	const small = DATA.small[`${both ? 'both' : 'stop'}-${over ? 'over' : 'under'}`];
+	const [low, high] = [small.list[0], small.list.at(-1)];
+	const [out, open] = over ? [high, low] : [low, high];
+	const pair = scan(small).at(-1);
+	const works = `\`${small.list[pair.l]} + ${small.list[pair.r]}\``;
+	return {
+		idea: both ? 'one-end' : 'whole-list',
+		given: given(small, low, high),
+		stem: both ? `Can \`${open}\` still be in a pair?` : 'Which pairs does that rule out?',
+		options: both
+			? [option('still-open', `Yes, with \`${small.target - open}\``, true), option('used-up', 'No, it already missed'), option('too-far', `No, it is too ${over ? 'small' : 'big'}`)]
+			: [option('with-out', `Only pairs with \`${out}\``, true), option('everything', 'Every pair'), option('with-open', `Only pairs with \`${open}\``)],
+		explain: `\`${out}\` is ${over ? 'too big' : 'too small'} with every partner. ${works} still works.`
+	};
+}
+const given = ({ list, target }, a, b) => `On \`[${list.join(', ')}]\` with target\u00a0\`${target}\`, \`${a} + ${b}\` is ${size(a + b - target)}.`;
+
+/** The question behind a wrong tap on the check: a value dropped too soon, or a value that is out and was missed. */
+function checkQuestion(answer) {
+	const small = DATA.small[answer === null ? 'none-yet' : 'out'];
+	const [least, next, more, most] = small.list;
+	return answer === null
+		? {
+			idea: 'why',
+			given: given(small, next, most),
+			stem: `Is \`${most}\` out?`,
+			options: [option('untested', `No, \`${least} + ${most}\` is untested`, true), option('one-miss', 'Yes, one miss is enough'), option('biggest', 'Yes, it is the biggest')],
+			explain: `\`${least} + ${most}\` is \`${least + most}\`, so \`${most}\` stays in.`
+		}
+		: {
+			idea: 'why',
+			given: given(small, least, most),
+			stem: `Is \`${least}\` out?`,
+			options: [option('closest', `Yes, \`${most}\` is the biggest`, true), option('untested', `No, \`${least} + ${more}\` is untested`), option('other-end', `No, \`${most}\` is out`)],
+			explain: `\`${least}\` is too small even with \`${most}\`.`
+		};
+}
+
+const IDEAS = {
+	direction: ['Which way the sum moves', 'Moving `l` right raises it. Moving `r` left lowers it.'],
+	'one-end': ['One miss, one value out', 'The other value may still have a partner.'],
+	'whole-list': ['One miss, one value out', 'Every other pair is still open.'],
+	why: ['What proves a value out', 'Even its closest partner misses.']
+};
+
+/* ==== 2. The attempt log, and what is read from it. ====
+ * One board is one question and writes one Attempt (src/lib/storage/types.ts) when the learner is done
+ * with it. It is right only if every move was right first time. `pickedId` holds the moves up to the
+ * first wrong one, such as `r,l`, and for the check what was tapped, such as `none,3`. The answer
+ * to that move's question goes in `followUp`. The shape is the one the first version used. */
+
+let log = [];
+const MOVES = { l: 'move-l', r: 'move-r', both: 'move-both', none: 'give-up' };
+
+/** The belief behind a miss, read back from what was picked. */
+function ideaOf(entry) {
+	if (entry.questionId.endsWith('-why')) return 'why';
+	const from = DATA.lesson.find((one) => one.id === entry.questionId);
+	const moves = entry.pickedId.split(',');
+	const at = scan(from)[moves.length - 1];
+	return moveQuestion(from, at.l, at.r, MOVES[moves.at(-1)]).idea;
+}
+/** The idea to work on, or null. A wrong answer to the question behind a miss weighs as much as the miss. */
+function slipped(entries) {
+	const weight = new Map();
+	for (const entry of entries) if (!entry.correct) weight.set(ideaOf(entry), (weight.get(ideaOf(entry)) ?? 0) + (entry.followUp?.correct ? 1 : 2));
+	return [...weight.keys()].sort((a, b) => weight.get(b) - weight.get(a))[0] ?? null;
+}
+
+/* ==== 3. Small helpers. ==== */
+
+const $ = (id) => document.getElementById(id);
+/** Text with `code` marks, as nodes. */
+const rich = (text) => text.split('`').flatMap((part, index) => (part === '' ? [] : index % 2 ? make('code', {}, part) : part));
+function make(tag, props = {}, ...children) {
+	const node = document.createElement(tag);
+	for (const [key, value] of Object.entries(props)) {
+		if (value === undefined || value === false) continue;
+		if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+		else if (key === 'vars') setVars(node, value);
+		else node.setAttribute(key, value === true ? '' : value);
+	}
+	node.append(...children.flat());
+	return node;
+}
+function setVars(node, vars) {
+	for (const [name, value] of Object.entries(vars)) node.style.setProperty(name, value);
+}
+const ICONS = { check: 'M2.5 6.5 L5 9 L9.5 3.5', bang: 'M6 2.5 V6.8 M6 9.4 V9.5', right: 'M1.5 6 H10 M6.8 2.8 L10 6 L6.8 9.2', left: 'M10.5 6 H2 M5.2 2.8 L2 6 L5.2 9.2' };
+function icon(name, side = 14) {
+	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	for (const [key, value] of Object.entries({ width: side, height: side, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(key, value);
+	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	path.setAttribute('d', ICONS[name]);
+	svg.append(path);
+	return svg;
+}
+/** Restarts a one-shot CSS animation class. */
+function pulse(node, name) {
+	node.classList.remove(name);
+	void node.offsetWidth;
+	node.classList.add(name);
+	const end = (event) => {
+		if (event.target !== node) return; // an animation inside it ended
+		node.classList.remove(name);
+		node.removeEventListener('animationend', end);
+	};
+	node.addEventListener('animationend', end);
+}
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function say(text) {
+	$('say').textContent = '';
+	requestAnimationFrame(() => ($('say').textContent = text.replaceAll('`', '')));
+}
+const focus = (node) => node?.focus({ preventScroll: true });
+const buzz = (ms) => { if (!calm()) navigator.vibrate?.(ms); };
+function shuffled(items) {
+	const copy = [...items];
+	for (let i = copy.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[copy[i], copy[j]] = [copy[j], copy[i]];
+	}
+	return copy;
+}
+
+/* The timeline. The state changes at once and only the picture follows, so nothing here makes the
+ * learner wait: the next move finishes whatever is still playing. */
+let queue = [];
+let timer = 0;
+function play(...steps) {
+	flush();
+	queue = steps;
+	tick();
+}
+function tick() {
+	clearTimeout(timer);
+	if (!queue.length) return;
+	const [wait, run] = queue[0];
+	timer = setTimeout(() => { queue.shift(); run(); tick(); }, wait);
+}
+function flush() {
+	clearTimeout(timer);
+	while (queue.length) queue.shift()[1]();
+}
+
+/* ==== 4. State. `S` is the whole picture, and draw() paints it. Nothing else is remembered on screen. ==== */
+
+let index = 0; // which lesson board; past the end means the end screen
+let S = null;
+let run = null; // this question: the moves up to the first wrong one, and that miss
+let ui = {};
+let view = 'equation';
+let drag = null;
+let idle = []; // the timers behind the opening demonstration
+let lastMoveAt = -Infinity;
+let trigger = null; // the move made last, to tell a double tap from two moves
+let shortcuts = true;
+let current = null; // the open question: { question, tiles, options, choose }
+let byKey = false; // the last thing the learner used was the keyboard
+let slid = false; // the press in progress became a drag, so its click is not a tap
+let slidTimer = 0;
+let pressedOn = null; // the picture that the press in progress started on
+let openedAt = 0; // when this board opened, and when its panel last changed
+let filledAt = 0;
+
+const fresh = (board) => ({
+	board,
+	phase: 'move', // move | check | ask | done | end
+	l: 0, r: board.list.length - 1, // where the pointers are. On the check, the two values in the sum
+	pl: 0, pr: board.list.length - 1, // where they are drawn: a wrong move is drawn, then taken back
+	playing: false, // the dropped value is still trying its other partners
+	hidden: false, // the sum is a question mark until its question is answered
+	wrong: '', // l | r | both | none | pick
+	reason: null, // { i, rows, shown, fresh }: why the value at i is out. It stays until the next move or tap
+	drops: {}, // for each value that is out: where the pointers were when it went
+	over: false, // the board is done and its reason is shown, so Continue is there
+	check: null // { round, answer, picked, out, stays }
+});
+
+function record(questionId, pickedId, correct, followUp) {
+	const now = new Date();
+	const pad = (value) => String(value).padStart(2, '0');
+	log.push({ id: `${now.getTime()}-${log.length}`, at: now.toISOString(), day: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, deckId: 'lesson-tactile-2', questionId, pickedId, correct, ...(followUp ? { followUp } : {}) });
+}
+/** Notes a checked move. Only the moves up to the first wrong one reach the log. */
+function note(picked, correct) {
+	if (!run.miss) run.picks.push(picked);
+	if (correct || run.miss) return null;
+	return (run.miss = {});
+}
+const finish = () => record(run.id, run.picks.join(','), !run.miss, run.miss?.followUp);
+
+function open(next) {
+	clear();
+	S = fresh(next);
+	run = { id: next.id, picks: [], miss: null };
+	build();
+	if (next.firstTouch) {
+		// Show what the handles do: each one slides in a little and back.
+		const show = (name) => () => slideIn(name, 'demo');
+		idle = [[700, show('l')], [1500, show('r')], [6400, show('l')], [7200, show('r')]].map(([wait, run]) => setTimeout(run, wait));
+	}
+	if (byKey) focus(ui.l);
+}
+function clear() {
+	clearTimeout(timer);
+	idle.forEach(clearTimeout);
+	queue = [];
+	current = null;
+	trigger = null;
+	openedAt = performance.now();
+}
+
+function progress() {
+	const total = DATA.lesson.length;
+	const bar = $('progress');
+	if (bar.children.length !== total) bar.replaceChildren(...DATA.lesson.map(() => make('span')));
+	[...bar.children].forEach((segment, i) => segment.classList.toggle('done', i < index));
+	bar.setAttribute('aria-valuemax', total);
+	bar.setAttribute('aria-valuenow', index);
+	bar.setAttribute('aria-valuetext', `${index} of ${total} boards done`);
+}
+
+/** Everything a display needs for this moment. */
+function moment() {
+	const { board: { list, target } } = S;
+	const { pl: l, pr: r } = S;
+	return { a: list[l], b: list[r], target, sum: S.hidden ? null : list[l] + list[r] };
+}
+
+/* ---- 4a. The three displays. Each one builds its nodes once, then draws a moment and the tries under it. ---- */
+
+const sumText = (m) => `${m.a} + ${m.b} = ${m.sum}`;
+const text = (m) => (m.sum === null ? [`${m.a} + ${m.b} = `, make('span', { class: 'ask' }, '?')] : [sumText(m)]);
+const amount = (gap) => [make('b', {}, String(Math.abs(gap))), ` ${size(gap)}`];
+const longest = (...values) => Math.max(...values.map((value) => String(value).length));
+/** Every sum on this board, to size what holds one. */
+const sums = ({ list }) => list.flatMap((a, i) => list.slice(i + 1).map((b) => ({ a, b, sum: a + b })));
+/** The rows of a reason. `one(row, k)` makes what is inside. In list order, unless the display wants the dropped value first. */
+function rowsOf(one) {
+	const { rows, shown, fresh } = S.reason;
+	return rows.map((row, k) => {
+		const node = one(row, S.board.list[Math.min(row.j, S.reason.i)], S.board.list[Math.max(row.j, S.reason.i)]);
+		node.classList.add('try');
+		node.classList.toggle('first', k === 0);
+		node.classList.toggle('wait', k >= shown);
+		node.classList.toggle('new', fresh && k === shown - 1);
+		return node;
+	});
+}
+const ROOM = 5; // rows
+function fillTries(nodes) {
+	ui.tries.classList.toggle('packed', nodes.length > ROOM);
+	setVars(ui.tries, { '--rows': nodes.length });
+	ui.tries.replaceChildren(...nodes);
+}
+
+const VIEWS = {
+	equation: {
+		build() {
+			const { list, target } = S.board;
+			const part = (name, ...children) => (ui[name] = make('span', { class: name }, ...children));
+			ui.a = make('span', { class: 'chip a' }, make('span'));
+			ui.b = make('span', { class: 'chip b' }, make('span'));
+			// Longer numbers get wider places and smaller type, so the line stays as long as it is with two digits.
+			const digits = Math.max(2, longest(...list));
+			const sum = Math.max(2, longest(target, ...sums(S.board).map((one) => one.sum)));
+			const shrink = Math.min(1, 6.48 / (2 * (.6 * digits + .42) + 2.04 + .6 * sum));
+			ui.pic = make('div', { class: 'pic eq', vars: { '--digits': digits, '--sum': sum, '--shrink': shrink } }, ui.a, make('span', { class: 'op' }, '+'), ui.b, make('span', { class: 'op' }, '='), part('total'),
+				part('brace'), part('off'), make('span', { class: 'word' }, 'target'), part('goal'), ui.because);
+			return ui.pic;
+		},
+		draw(m) {
+			ui.a.firstChild.textContent = m.a;
+			ui.b.firstChild.textContent = m.b;
+			ui.total.replaceChildren(m.sum === null ? make('span', { class: 'ask' }, '?') : String(m.sum));
+			ui.goal.textContent = m.target;
+			const gap = m.sum === null ? null : m.sum - m.target;
+			ui.brace.classList.toggle('blank', !gap);
+			ui.off.replaceChildren(...(gap === null || S.board.alone ? [] : gap === 0 ? [icon('check', 28)] : [make('span', { class: 'of' }, 'sum is '), ...amount(gap)]));
+			ui.brace.hidden = ui.off.hidden = Boolean(S.board.alone);
+		},
+		tries() {
+			ui.pic.querySelectorAll('.try').forEach((node) => node.remove());
+			if (!S.reason) return;
+			const rows = rowsOf(({ sum, gap }, a, b) => make('div', {},
+				make('span', { class: 'say' }, `${String(a).padStart(2)} + ${String(b).padStart(2)} = ${sum}`), make('span', { class: 'miss' }, `${gap > 0 ? '+' : '\u2212'}${Math.abs(gap)}`))).slice(0, ROOM);
+			const wide = (part) => longest(...rows.map((row) => row.querySelector(part).textContent.trim()));
+			setVars(ui.because, { '--say': wide('.say'), '--miss': wide('.miss') });
+			ui.pic.append(...rows);
+		}
+	},
+
+	blocks: {
+		build() {
+			const { list } = S.board;
+			ui.max = list.at(-1) + list.at(-2);
+			const part = (name, extra = '') => (ui[name] = make('span', { class: name + extra }));
+			ui.goal = make('span', { class: 'goal' });
+			ui.track = make('div', { class: 'track' }, make('div', { class: 'block a' }), make('div', { class: 'block b' }), make('div', { class: 'past' }), (ui.short = make('div', { class: 'short' })));
+			ui.main = make('div', { class: 'main' }, ui.goal, ui.track, part('na', ' num'), part('nb', ' num'), part('span'), part('off'), part('veil'));
+			ui.tries = make('div', { class: 'tries' });
+			ui.pic = make('div', { class: 'pic blocks', vars: { '--max': ui.max } }, ui.main, make('span', { class: 'rule' }), ui.because, ui.tries);
+			return ui.pic;
+		},
+		/** Where a block's number goes: in the middle of its plain side of the target line, or of the side past it when
+		 * the plain one is too short. When neither will do, the first block's goes above and the second one's after its end. */
+		seat(from, to, digits, font) {
+			const { target } = S.board;
+			const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+			const sides = from < target && to > target ? [[from, target], [target, to]] : [[from, to]];
+			const fit = sides.find(([low, high]) => (high - low) * ui.pic.clientWidth / ui.max >= (digits * font * .6 + 7) * rem);
+			const [low, high] = fit ?? sides[0];
+			return { at: (low + high) / 2, fits: Boolean(fit) };
+		},
+		draw(m) {
+			const hide = m.sum === null;
+			const gap = hide ? null : m.sum - m.target;
+			setVars(ui.pic, { '--t': m.target });
+			ui.pic.classList.toggle('trying', Boolean(S.reason));
+			if (!hide) {
+				const one = this.seat(0, m.a, longest(m.a), 20);
+				const two = this.seat(m.a, m.a + m.b, longest(m.b), 20);
+				setVars(ui.pic, { '--a': m.a, '--b': m.b, '--na': one.at, '--nb': two.at });
+				ui.na.classList.toggle('above', !one.fits);
+				ui.nb.classList.toggle('after', !two.fits);
+			}
+			ui.goal.replaceChildren('target ', make('b', {}, String(m.target)));
+			ui.na.textContent = m.a;
+			ui.nb.textContent = m.b;
+			ui.track.querySelectorAll('div').forEach((node) => (node.hidden = hide));
+			ui.na.hidden = ui.nb.hidden = ui.off.hidden = hide;
+			ui.span.hidden = !gap;
+			ui.off.replaceChildren('sum ', make('b', {}, String(m.sum)), ...(gap ? [' is ', ...amount(gap)] : []));
+			ui.veil.hidden = !hide;
+			ui.veil.replaceChildren(...(hide ? [make('span', {}, ...text(m))] : []));
+		},
+		/** The dropped value stays at the left edge of every row, and only its partner changes. */
+		tries() {
+			const { list } = S.board;
+			fillTries(!S.reason ? [] : rowsOf(({ j, sum }) => {
+				const [a, b] = [list[S.reason.i], list[j]];
+				const one = this.seat(0, a, longest(a), 12);
+				const two = this.seat(a, sum, longest(b), 12);
+				return make('div', {}, make('div', { vars: { '--a': a, '--b': b, '--na': one.at, '--nb': two.at } },
+					make('div', { class: 'block a' }), make('div', { class: 'block b' }), make('div', { class: 'past' }),
+					make('span', { class: 'num na' }, String(a)), make('span', { class: `num nb${two.fits ? '' : ' after'}` }, String(b))));
+			}));
+		}
+	},
+
+	line: {
+		build() {
+			const { board } = S;
+			// The widest miss this board can show reaches the end of the line.
+			ui.widest = Math.max(...sums(board).map(({ sum }) => Math.abs(sum - board.target)));
+			const chars = longest(...sums(board).map(sumText));
+			ui.brief = chars > 16; // too long for a marker, so it holds the sum alone
+			const part = (name) => (ui[name] = make('span', { class: name }));
+			ui.goal = make('span', { class: 'goal' });
+			ui.low = make('span', { class: 'half low' });
+			ui.high = make('span', { class: 'half high' });
+			const ticks = ui.widest > 40 ? [] : Array.from({ length: 2 * ui.widest + 1 }, (_, k) => make('i', { vars: { left: `calc(50% + ${(k / ui.widest - 1).toFixed(5)} * var(--reach))` } }));
+			ui.main = make('div', { class: 'main' }, ui.low, ui.goal, ui.high, make('span', { class: 'axis' }, ticks), part('miss'), part('tip'), part('marker'));
+			ui.tries = make('div', { class: 'tries' });
+			ui.pic = make('div', { class: 'pic nl', vars: { '--chars': ui.brief ? longest(...sums(board).map(({ sum }) => sum)) : chars } }, (ui.rule = make('span', { class: 'rule' })), ui.main, ui.because, ui.tries);
+			return ui.pic;
+		},
+		draw(m) {
+			const gap = m.sum === null ? null : m.sum - m.target;
+			ui.goal.replaceChildren('target ', make('b', {}, String(m.target)));
+			ui.low.replaceChildren(...(gap < 0 ? amount(gap) : ['too small']));
+			ui.high.replaceChildren(...(gap > 0 ? amount(gap) : ['too big']));
+			ui.low.classList.toggle('on', gap < 0);
+			ui.high.classList.toggle('on', gap > 0);
+			if (gap !== null) setVars(ui.pic, { '--x': gap / ui.widest });
+			ui.miss.hidden = ui.tip.hidden = gap === null;
+			ui.marker.classList.toggle('open', gap === null);
+			ui.marker.replaceChildren(make('span', {}, ...(ui.brief ? [String(m.sum ?? '?')] : text(m))));
+			ui.rule.classList.toggle('brief', !S.reason);
+		},
+		tries() {
+			fillTries(!S.reason ? [] : rowsOf(({ sum, gap }, a, b) => make('div', { class: gap > 0 ? 'big' : 'small', vars: { '--f': Math.abs(gap) / ui.widest } },
+				make('span', { class: 'say' }, `${String(a).padStart(2)} + ${String(b).padStart(2)} = ${sum}`), make('span', { class: 'bar' }))));
+		}
+	}
+};
+/** On your own, every display is the same plain sum over the target. A picture would give the answer away. */
+const painter = () => VIEWS[S.board.alone ? 'equation' : view];
+
+/* ---- 4b. The board ---- */
+
+function build() {
+	ui = {};
+	const { board, check } = S;
+	const { list } = board;
+	ui.cells = list.map((value, i) => {
+		const cell = make('li', { class: 'cell' });
+		if (check) cell.append(make('button', { type: 'button', class: 'pick', 'aria-label': `Rule out ${value}`, onclick: () => pick(i) }));
+		cell.append(make('span', { class: 'value' }, String(value)), make('span', { class: 'hidden-text' }));
+		if (!check) cell.addEventListener('click', (event) => { if (!event.target.closest('.why')) poke(); });
+		return cell;
+	});
+	const rail = make('div', { class: 'rail' });
+	if (!check) {
+		ui.l = handle('l', 1);
+		ui.r = handle('r', -1);
+		ui.both = make('button', { type: 'button', class: 'both', 'aria-label': 'Both in: move l right and r left', 'aria-keyshortcuts': 'B', onclick: () => act('move-both') }, make('span', {}, 'both in'));
+		rail.append(make('span', { class: 'groove' }), ...(board.firstTouch ? [] : [ui.both]), ui.l, ui.r);
+	}
+	ui.show = make('div', { class: 'show', id: 'show', role: 'img', onclick: poke });
+	ui.claim = make('div', { class: 'claim', hidden: true }, badge());
+	rail.append(ui.claim);
+	ui.board = make('div', { class: 'board', vars: { '--n': list.length } }, make('ol', { class: 'cells', 'aria-label': 'Sorted list' }, ui.cells), rail);
+	$('main').replaceChildren(
+		make('h2', { id: 'goal' }, make('span', {}, check ? 'Tap the value this sum rules out' : 'Find two values that sum to the target')),
+		ui.show, ui.board, make('section', { id: 'panel', 'aria-label': 'Moves and questions' }));
+	stage();
+	controls();
+	progress();
+}
+/** Puts the chosen display into its region. Only this runs when the display is switched. */
+function stage() {
+	const kept = Object.fromEntries(['cells', 'l', 'r', 'both', 'show', 'claim', 'board'].map((name) => [name, ui[name]]));
+	ui = { ...kept, because: make('p', { class: 'because', hidden: true }) };
+	ui.show.replaceChildren(painter().build());
+	draw();
+}
+const badge = () => make('span', { class: 'badge', 'aria-hidden': 'true' }, icon('bang', 12));
+
+/** A handle. On the first board it also says which end it is, and which value a move brings in. */
+function handle(name, way) {
+	const next = S.board.firstTouch ? [make('span', { class: 'to' })] : [];
+	const parts = [name, icon(way > 0 ? 'right' : 'left', 16), ...next];
+	const node = make('button', { type: 'button', class: 'tab', id: 'tab-' + name, 'aria-keyshortcuts': way > 0 ? 'ArrowRight' : 'ArrowLeft', vars: { '--way': way } },
+		make('span', { class: 'way' }, way > 0 ? parts : parts.reverse()), S.board.firstTouch ? make('span', { class: 'end-name' }, way > 0 ? 'left end' : 'right end') : []);
+	node.addEventListener('pointerdown', (event) => grab(event, node, name, way));
+	node.addEventListener('click', (event) => {
+		// A double tap on one handle is one move, not two. Keys (detail 0) are never held back.
+		if (event.detail && trigger === 'move-' + name && performance.now() - lastMoveAt < 260) return;
+		act('move-' + name);
+	});
+	return node;
+}
+/** While a question is open, a control on the board does nothing, and says why. */
+function able(node, yes, title) {
+	node.title = yes ? title : S.phase === 'ask' ? 'Answer the question first' : 'This board is done';
+	if (yes) node.removeAttribute('aria-disabled');
+	else node.setAttribute('aria-disabled', 'true');
+}
+
+function draw() {
+	const { board: { list, alone }, phase, pl, pr, wrong, reason, check } = S;
+	const m = moment();
+	const found = m.sum === m.target;
+	ui.show.classList.toggle('found', found);
+	painter().draw(m);
+	painter().tries();
+	const because = reason ? spokenReason(reason, '`') : check?.stays ?? '';
+	if (ui.because.dataset.text !== because) {
+		ui.because.dataset.text = because;
+		ui.because.replaceChildren(...(because ? [make('span', {}, rich(because))] : []));
+		ui.because.hidden = !because;
+	}
+	ui.show.setAttribute('aria-label', m.sum === null ? `${m.a} plus ${m.b}. Target ${m.target}.` : spoken(m));
+
+	const lit = [pl, pr];
+	ui.claim.hidden = wrong !== 'none';
+	ui.cells.forEach((cell, i) => {
+		const live = lit.includes(i);
+		const out = check ? check.out === i : !live && (i < pl || i > pr);
+		const bad = (wrong === 'l' && i === pl) || (wrong === 'r' && i === pr) || (wrong === 'both' && live) || (wrong === 'pick' && i === check.picked);
+		cell.className = ['cell', out ? 'out' : live ? (found ? 'pair' : 'live') : '', reason?.rows[0].j === i ? 'proof' : '', bad ? 'bad' : ''].filter(Boolean).join(' ');
+		cell.querySelector('.badge')?.remove();
+		if (wrong === 'pick' && bad) cell.append(badge());
+		cell.querySelector(':scope > .hidden-text').textContent = check ? (out ? ', out' : live ? ', in the sum' : '') : i < pl || i > pr ? ', out' : i === pl ? ', l is here' : i === pr ? ', r is here' : '';
+		if (check) able(cell.querySelector('.pick'), phase === 'check', `Rule out ${list[i]}`);
+		// Any value that is out can show its reason again.
+		let why = cell.querySelector('.why');
+		const offer = out && S.drops[i] && !alone;
+		if (offer && !why) {
+			why = make('button', { type: 'button', class: 'why', 'aria-label': `Why is ${list[i]} out?`, title: `See why ${list[i]} is out`, onclick: () => replay(i) }, make('span', {}, 'why?'));
+			cell.prepend(why);
+		} else if (!offer) why?.remove();
+		if (offer) why.setAttribute('aria-pressed', reason?.i === i);
+	});
+	setVars(ui.board, { '--l': pl, '--r': pr });
+	if (reason) reason.fresh = false;
+	if (check) return;
+
+	for (const name of ['l', 'r']) {
+		const node = ui[name];
+		const at = name === 'l' ? pl : pr;
+		const bad = wrong === name || wrong === 'both';
+		setVars(node, { '--at': at });
+		node.classList.toggle('good', found);
+		node.classList.toggle('bad', bad);
+		node.classList.toggle('still', phase !== 'move');
+		node.querySelector('.badge')?.remove();
+		if (bad) node.append(badge());
+		const next = list[S[name] + (name === 'l' ? 1 : -1)];
+		const move = `Move ${name} ${name === 'l' ? 'right' : 'left'} to ${next}`;
+		able(node, phase === 'move', move);
+		// While a wrong move is still drawn, the handle is not where its next move starts from.
+		const ready = phase === 'move' && at === S[name];
+		node.setAttribute('aria-label', `${name}, on ${list[at]}${ready ? `. ${move}` : ''}`);
+		const to = node.querySelector('.to');
+		if (to) {
+			to.hidden = !ready;
+			to.textContent = next;
+		}
+	}
+	ui.both.hidden = phase === 'done' || pr - pl < 2;
+	ui.both.classList.toggle('bad', wrong === 'both');
+	ui.both.classList.toggle('tight', pr - pl === 2);
+	ui.both.firstChild.textContent = pr - pl === 2 ? 'both' : 'both in';
+	able(ui.both, phase === 'move', 'Move both ends in one cell');
+}
+
+const spoken = (m) => `${m.a} plus ${m.b} is ${m.sum}. ${S.board.alone || m.sum === m.target ? `Target ${m.target}` : `That is ${Math.abs(m.sum - m.target)} ${size(m.sum - m.target)}. Target ${m.target}`}.`;
+/** Names the partner that decides it. "With the rest" would be false: values that went out earlier may fit. */
+const spokenReason = ({ i, rows }, mark = '') => `${mark}${S.board.list[i]}${mark} is out: ${size(rows[0].gap)} even with ${mark}${S.board.list[rows[0].j]}${mark}`;
+
+/** A number travels from its cell into the equation, so it is plain where it came from. */
+function travel(from, to) {
+	if (calm() || !from || !to?.offsetWidth) return;
+	const [one, two] = [from.getBoundingClientRect(), to.getBoundingClientRect()];
+	to.animate([{ translate: `${one.left + one.width / 2 - two.left - two.width / 2}px ${one.top + one.height / 2 - two.top - two.height / 2}px`, color: '#F1F2F4', offset: 0 }, { color: '#F1F2F4', offset: .8 }, { translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.2, 0, 0, 1)' });
+}
+
+/** The learner's move is the answer. */
+function act(move) {
+	if (S.phase !== 'move') return refuse();
+	settle();
+	lastMoveAt = performance.now();
+	trigger = move;
+	const { board, l, r } = S;
+	const correct = move === rightMove(board, l, r);
+	const miss = note(Object.keys(MOVES).find((token) => MOVES[token] === move), correct);
+	const [nl, nr] = moved(move, l, r);
+	if (!correct) return missed(move, miss, nl, nr);
+
+	const name = move === 'move-l' ? 'l' : 'r';
+	const i = S[name];
+	S.drops[i] = { l, r };
+	Object.assign(S, { l: nl, r: nr, pl: nl, pr: nr });
+	const found = rightMove(board, nl, nr) === 'found';
+	if (found) {
+		S.phase = 'done';
+		finish();
+	}
+	buzz(found ? 20 : 10);
+	const reason = board.alone ? null : reasonFor(i);
+	say(`${name} moved to ${board.list[S[name]]}. ${reason ? `${spokenReason(reason)}. ` : ''}${spoken(moment())}${found ? ' Pair found.' : ''}`);
+	// The new sum comes with the handle. The dropped value tries its other partners under it.
+	explain(reason);
+	if (painter() === VIEWS.equation) travel(ui.cells[S[name]].querySelector('.value'), ui[name === 'l' ? 'a' : 'b'].firstChild);
+	if (!S.over) refocus(ui[name]);
+	if (found && board.alone) play([700, advance]);
+}
+
+/** Why the value at `i` could go: its partners at that moment, nearest miss first. */
+function reasonFor(i) {
+	const { board: { list, target }, drops } = S;
+	return { i, rows: partners(list, target, i, drops[i].l, drops[i].r), shown: 1, fresh: true };
+}
+/** Plays a reason, then settles the board. The reason stays there to be read until the next move or tap. */
+function explain(reason) {
+	const arrive = () => {
+		S.playing = false;
+		S.over = S.phase === 'done';
+		if (S.check && reason) S.check.out = reason.i;
+		draw();
+		controls();
+		if (S.over) refocus($('go'));
+	};
+	S.reason = reason;
+	if (!reason) return arrive();
+	// With reduced motion the whole picture is there at once.
+	if (calm()) {
+		reason.shown = reason.rows.length;
+		return arrive();
+	}
+	S.playing = true;
+	controls();
+	draw();
+	play(...rowsIn(reason, 300, 160), [500, arrive]);
+}
+const rowsIn = (reason, first, step) => reason.rows.slice(1).map((_, k) => [k ? step : first, () => { reason.shown = k + 2; reason.fresh = true; draw(); }]);
+
+/** A value that is out shows its reason again, and keeps it until the next move or tap. */
+function replay(i) {
+	if (S.phase === 'ask') return refuse();
+	const again = S.reason?.i === i;
+	settle();
+	if (again) return;
+	const reason = reasonFor(i);
+	S.reason = reason;
+	if (calm()) reason.shown = reason.rows.length;
+	draw();
+	say(`${spokenReason(reason)}. ${reason.rows.map((row) => `${S.board.list[i]} plus ${S.board.list[row.j]} is ${row.sum}`).join(', ')}.`);
+	if (!calm()) play(...rowsIn(reason, 200, 160));
+}
+/** Finishes what is playing and closes a reason that was left open. */
+function settle() {
+	idle.forEach(clearTimeout);
+	flush();
+	if (S?.reason) { S.reason = null; draw(); }
+}
+
+function missed(move, miss, nl, nr) {
+	const { board, l, r } = S;
+	const wrong = move === 'move-l' ? 'l' : move === 'move-r' ? 'r' : move === 'move-both' ? 'both' : 'none';
+	const question = moveQuestion(board, l, r, move);
+	buzz([12, 40, 12]);
+	// Carry the move out. The new sum stays unknown, because the question is about it.
+	Object.assign(S, { phase: 'ask', wrong, pl: nl, pr: nr, hidden: wrong !== 'none' });
+	draw();
+	say(`${{ l: `l moved to ${board.list[nl]}`, r: `r moved to ${board.list[nr]}`, both: `l moved to ${board.list[nl]} and r to ${board.list[nr]}`, none: 'No pair' }[wrong]}. Not that move.`);
+	play([wrong === 'none' ? 0 : 320, () => ask(question, (picked) => {
+		if (miss) miss.followUp = { pickedId: picked.id, correct: picked.right };
+		S.phase = 'move';
+		S.hidden = false;
+		const one = wrong === 'l' || wrong === 'r';
+		explained(question, picked, `${one ? `${spoken(moment())} ` : ''}Back to ${board.list[l]} plus ${board.list[r]}. Move again.`);
+		const back = () => { Object.assign(S, { pl: S.l, pr: S.r, wrong: '' }); draw(); };
+		// The sum lands where the move sent it, then the move is taken back.
+		if (one) { draw(); play([1700, back]); } else back();
+		refocus(wrong === 'both' ? ui.both : wrong === 'none' ? $('no-pair') : ui[wrong]);
+	})]);
+}
+
+/* ---- 4c. The check after the main board: which value does this one sum rule out? Closing the gap is no help here,
+ * because the first sum is too big and still rules out nothing: a smaller partner is untested, and it fits. ---- */
+
+function openCheck(round) {
+	const { id, check } = DATA.lesson[index];
+	const board = { id, list: check.list, target: check.target };
+	const [l, r] = check.sums[round].map((value) => check.list.indexOf(value));
+	clear();
+	S = { ...fresh(board), phase: 'check', l, r, pl: l, pr: r, check: { round, answer: ruledOut(board, l, r), picked: null, out: null, stays: null } };
+	if (!round) run = { id: `${id}-why`, picks: [], miss: null };
+	build();
+	introduce();
+	if (byKey) focus(ui.board.querySelector('.pick'));
+}
+/** A tap on the value at `i`, or on None yet when `i` is null. */
+function pick(i) {
+	if (S.phase !== 'check') return refuse();
+	settle();
+	lastMoveAt = performance.now();
+	const { board: { list, target }, check: task, l, r } = S;
+	const correct = task.answer === i;
+	const miss = note(i === null ? 'none' : String(list[i]), correct);
+	task.picked = i;
+	if (correct) {
+		S.phase = 'done';
+		if (task.round === DATA.lesson[index].check.sums.length - 1) finish();
+		buzz(20);
+		if (i === null) {
+			// Nothing is out, and this untested pair is why: the value that looked out, with a partner that fits. A wrong tap
+			// never shows it, because it is the solved board.
+			const stays = list[l] + list[r] > target ? r : l;
+			const fits = [list.indexOf(target - list[stays]), stays].sort((a, b) => a - b);
+			task.stays = `\`${list[stays]}\` stays in: \`${list[fits[0]]} + ${list[fits[1]]}\` was untested`;
+			[S.pl, S.pr] = fits;
+			say(`${task.stays}. ${spoken(moment())}`);
+			return explain(null);
+		}
+		S.drops[i] = { l: 0, r: list.length - 1 };
+		const reason = reasonFor(i);
+		say(`${spokenReason(reason)}. ${spoken(moment())}`);
+		return explain(reason);
+	}
+	Object.assign(S, { phase: 'ask', wrong: i === null ? 'none' : 'pick' });
+	buzz([12, 40, 12]);
+	draw();
+	say(`${i === null ? 'None yet' : list[i]}. Not that one.`);
+	const question = checkQuestion(task.answer);
+	play([320, () => ask(question, (picked) => {
+		if (miss) miss.followUp = { pickedId: picked.id, correct: picked.right };
+		Object.assign(S, { phase: 'check', wrong: '' });
+		draw();
+		explained(question, picked, 'Tap again.');
+		refocus(i === null ? $('none-yet') : ui.cells[i].querySelector('.pick'));
+	})]);
+}
+
+/** A tap on the picture, or on a value that is still in, is not an answer. It points at what does move. */
+function poke() {
+	if (S.phase !== 'move') return refuse();
+	idle.forEach(clearTimeout);
+	flush();
+	// One after the other, because each one takes the number line's pointer its own way.
+	slideIn('l', 'nudge');
+	idle = [setTimeout(() => slideIn('r', 'nudge'), 300)];
+}
+/** Slides a handle in a little and back. The number line's pointer goes with it. */
+function slideIn(name, how) {
+	setVars(ui.show, { '--way': name === 'l' ? 1 : -1 });
+	pulse(ui[name], how);
+	pulse(ui.show, how);
+}
+/** The board is waiting for something in the panel, so point there. */
+function refuse() {
+	if (queue.length) return flush();
+	if ($('panel').querySelector('button.tile')) pulse($('panel'), 'shake');
+	else if (S.over) focus($('go'));
+}
+/** Keyboard focus follows the move. A touch leaves focus alone. */
+function refocus(node) {
+	if (byKey || document.activeElement === document.body || !document.activeElement) focus(node);
+}
+
+/* ---- 4d. Dragging. The finger is followed on the window, because WebKit can refuse pointer capture. A press
+ * that moves less than 6px is a tap. Letting go anywhere but the next cell puts the handle back and logs nothing. ---- */
+
+function grab(event, node, name, way) {
+	if (event.button > 0 || drag || S.phase !== 'move') return;
+	idle.forEach(clearTimeout);
+	flush();
+	const [x, y, id] = [event.clientX, event.clientY, event.pointerId];
+	const pitch = ui.cells[1].getBoundingClientRect().left - ui.cells[0].getBoundingClientRect().left;
+	const now = { armed: false, moved: false };
+	const lean = (value) => setVars(ui.show, { '--lean': `${value * 1.875}rem` });
+	const arm = (armed) => {
+		if (armed === now.armed) return;
+		now.armed = armed;
+		if (armed) buzz(8);
+		node.classList.toggle('armed', armed);
+		ui.cells[S[name] + way].classList.toggle('landing', armed);
+	};
+	const follow = (next) => {
+		if (next.pointerId !== id) return;
+		const [dx, dy] = [next.clientX - x, next.clientY - y];
+		if (!now.moved && Math.hypot(dx, dy) <= 6) return;
+		if (!now.moved) {
+			now.moved = slid = true;
+			drag = now;
+			for (const one of [node, ui.show]) one.classList.remove('demo', 'nudge');
+			ui.show.classList.add('led');
+			node.classList.add('held');
+		}
+		const inward = dx * way;
+		const shown = inward < 0 ? Math.max(-12, inward * .25) : inward > pitch ? pitch + Math.min(10, (inward - pitch) * .15) : inward;
+		setVars(node, { '--drag': shown * way + 'px' });
+		// On the number line the marker leans the way the pull will send it. It does not say how far.
+		lean(way * Math.max(0, Math.min(1, inward / pitch)));
+		arm(inward >= pitch * .45 && Math.abs(dy) < 64);
+	};
+	const done = (dropped) => {
+		for (const [type, run] of ends) window.removeEventListener(type, run);
+		if (!now.moved) return;
+		const landed = dropped && now.armed;
+		arm(false);
+		node.classList.remove('held');
+		ui.show.classList.remove('led');
+		setVars(node, { '--drag': '0px' });
+		lean(0);
+		drag = null;
+		if (landed) act('move-' + name);
+		else say('Put back. Nothing counted.');
+	};
+	const cancel = (next) => { if (next.pointerId === undefined || next.pointerId === id) done(false); };
+	// Turning the phone ends the drag. Safari's bars only change the height, and that does not.
+	const width = innerWidth;
+	const ends = [
+		['pointermove', follow],
+		['pointerup', (next) => { if (next.pointerId === id) { follow(next); done(true); } }],
+		['pointercancel', cancel], ['blur', cancel],
+		['resize', () => { if (innerWidth !== width) done(false); }],
+		['keydown', (next) => { if (next.key === 'Escape') { next.stopPropagation(); done(false); } }]
+	];
+	for (const [type, run] of ends) window.addEventListener(type, run);
+}
+
+/* ---- 4e. The panel: one control, a question, or a short reason ---- */
+
+function controls() {
+	const { phase, board, over, picks } = { ...S, picks: run.picks };
+	fill('controls', phase === 'done' ? (over && !board.alone ? [goOn()] : []) : phase === 'move' && board.firstTouch ? (picks.length ? [] : [hint()]) : claims());
+}
+const hint = () => make('p', { id: 'hint' }, rich('Tap or slide `l` or `r`'));
+const goOn = () => make('button', { type: 'button', class: 'go', id: 'go', title: 'Go on to the next task', onclick: next }, 'Continue');
+const quiet = (id, name, title, run) => make('button', { type: 'button', class: 'quiet', id, 'aria-keyshortcuts': 'N', title, onclick: run }, name, make('kbd', { 'aria-hidden': 'true' }, 'N'));
+/** The claim about the whole list, for a board that has one. */
+const claims = () => (S.check ? [quiet('none-yet', 'None yet', 'This sum rules out nothing yet', () => pick(null))]
+	: S.board.firstTouch ? [] : [quiet('no-pair', 'No pair', 'Stop: no two values reach the target', () => act('give-up'))]);
+function fill(show, nodes) {
+	const panel = $('panel');
+	// The same control again: leave it, so it keeps its focus.
+	if (show === 'controls' && panel.dataset.show === show && panel.firstElementChild?.id === nodes[0]?.id) return;
+	filledAt = performance.now();
+	panel.dataset.show = show;
+	panel.replaceChildren(...nodes);
+	panel.classList.remove('enter');
+	void panel.offsetWidth;
+	panel.classList.add('enter');
+}
+/** Opens a question under the board. `then` runs once with the option picked. */
+function ask(question, then) {
+	const options = shuffled(question.options);
+	const title = make('h2', { id: 'ask', tabindex: -1 }, question.given ? make('span', { class: 'given' }, rich(question.given)) : [], make('span', { class: 'stem' }, rich(question.stem)));
+	const choose = (picked) => {
+		if (!current) return;
+		current = null;
+		then(picked);
+	};
+	const tiles = options.map((one, i) => make('button', { type: 'button', class: 'tile', 'aria-keyshortcuts': i + 1, title: 'Choose this answer', onclick: () => choose(one) }, make('span', {}, rich(one.text)), make('kbd', { 'aria-hidden': 'true' }, String(i + 1))));
+	fill('question', [title, make('div', { class: 'options', role: 'group', 'aria-labelledby': 'ask' }, tiles)]);
+	current = { question, tiles, options, choose };
+	focus(title);
+	keepInView($('panel'));
+}
+/** The picked answer, the right one if they differ, and only now the reason. The next move, not a button, clears it. */
+function explained(question, picked, next) {
+	const right = question.options.find((one) => one.right);
+	const line = (one) => make('p', { class: `tile ${one.right ? 'right' : 'wrong'}` }, make('span', {}, rich(one.text)), icon(one.right ? 'check' : 'bang', 16), make('span', { class: 'hidden-text' }, one.right ? 'right answer' : 'your answer, not right'));
+	fill('explained', [make('div', { class: 'options' }, (picked.right ? [picked] : [picked, right]).map(line)), make('p', { class: 'explain' }, rich(question.explain)), ...claims()]);
+	say(`${picked.right ? 'Right.' : `Not that one. The answer is: ${right.text}.`} ${question.explain} ${next}`);
+}
+
+/** On a very short screen, scroll only as far as the panel needs. */
+function keepInView(node) {
+	requestAnimationFrame(() => { if (node.isConnected) node.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); });
+}
+
+/* ---- 4f. Moving on, and the end ---- */
+
+/** Continue: the check has two sums, and it follows the board that has one. */
+function next() {
+	const round = S.check ? S.check.round + 1 : 0;
+	if (DATA.lesson[index].check?.sums[round]) openCheck(round);
+	else advance();
+}
+function introduce() {
+	say(`${$('goal').textContent}. ${ui.show.getAttribute('aria-label')}`);
+}
+function advance() {
+	index = Math.min(index + 1, DATA.lesson.length);
+	if (index < DATA.lesson.length) {
+		open(DATA.lesson[index]);
+		introduce();
+	} else end();
+	window.scrollTo(0, 0);
+}
+function end() {
+	clear();
+	S = { phase: 'end' };
+	ui = {};
+	progress();
+	const idea = slipped(log);
+	const [title, line] = idea ? IDEAS[idea] : ['Nothing slipped', 'Every value you dropped was already ruled out.'];
+	const go = make('button', { type: 'button', class: 'go', title: 'Play the lesson again', onclick: restart }, 'Replay');
+	$('main').replaceChildren(make('section', { class: 'end', 'aria-labelledby': 'result' }, make('h2', { id: 'result' }, title), make('p', {}, rich(line)), go));
+	say(`${title}. ${line}`);
+	focus(go);
+}
+function restart() {
+	log = [];
+	index = 0;
+	open(DATA.lesson[0]);
+	introduce();
+	window.scrollTo(0, 0);
+}
+$('restart').addEventListener('click', restart);
+
+/* ---- 4g. The display switcher. It changes the picture and nothing else. ---- */
+
+function setView() {
+	const wanted = location.hash.slice(1);
+	view = VIEWS[wanted] ? wanted : 'equation';
+	for (const button of $('views').children) button.setAttribute('aria-pressed', button.dataset.view === view);
+	if (ui.show) stage();
+}
+$('views').addEventListener('click', (event) => {
+	const button = event.target.closest('button');
+	if (button) location.replace('#' + button.dataset.view);
+});
+addEventListener('hashchange', setView);
+// The blocks measure themselves to seat their numbers.
+addEventListener('resize', () => { if (ui.show) draw(); });
+
+/* ---- 4h. Keys. Each handle can only go one way, so the arrow names the handle: right moves l, left moves r. ---- */
+
+/** Single-key shortcuts can be switched off. Tab, Enter and Space always work. */
+function setShortcuts(on) {
+	shortcuts = on;
+	$('shortcuts').setAttribute('aria-pressed', on);
+	$('shortcuts').title = on ? 'Turn keyboard shortcuts off' : 'Turn keyboard shortcuts on';
+	document.documentElement.classList.toggle('mute', !on);
+	say(on ? 'Shortcuts on.' : 'Shortcuts off.');
+}
+$('shortcuts').addEventListener('click', () => setShortcuts(!shortcuts));
+
+document.addEventListener('pointerdown', () => {
+	byKey = false;
+	slid = false;
+	clearTimeout(slidTimer); // the end of the last drag must not end the guard of this one
+	pressedOn = ui.board;
+}, true);
+document.addEventListener('pointerup', () => { slidTimer = setTimeout(() => { slid = false; }, 350); }, true);
+// iOS shows pressed styles only on a page that listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+// While the last reason of a board still plays, a tap or a key skips to its end and does nothing else.
+const skipping = () => queue.length > 0 && S.phase === 'done';
+// One press is one action. A pointer's click is dropped when the press was a drag, when it began on
+// another board, when it lands on a control that appeared under it less than 350ms ago, or when it would
+// skip a reason that long after the move that started it. The second half of a double tap does all of these.
+// Clicks from keys have no `detail` and always count.
+document.addEventListener('click', (event) => {
+	const now = performance.now();
+	const { target } = event;
+	const chrome = target.closest('header, .proto');
+	const skip = skipping() && !chrome;
+	const stray = event.detail > 0 && (drag || slid || (!chrome && ((pressedOn && pressedOn !== ui.board)
+		|| now - openedAt < 350 || (skip && now - lastMoveAt < 350) || (now - filledAt < 350 && target.closest('#panel button')))));
+	pressedOn = null;
+	if (!stray && !skip) {
+		// A tap beside the board finishes a reason, and the next one puts it away.
+		if (!chrome && S.reason && !target.closest('button, .cell, .show')) queue.length ? flush() : settle();
+		return;
+	}
+	event.stopPropagation();
+	event.preventDefault();
+	if (!stray) flush();
+}, true);
+document.addEventListener('keydown', (event) => {
+	byKey = true;
+	document.documentElement.classList.add('keyed');
+	if (event.ctrlKey || event.metaKey || event.altKey || drag) return;
+	const name = event.key;
+	// Enter and Space belong to a focused button of the header or the switcher. Every other key still plays the board.
+	if (/^(Enter| )$/.test(name) && event.target.closest?.('header, .proto')) return;
+	// A key held down is one press: it must not answer twice.
+	if (event.repeat && /^(Enter|.)$/.test(name)) return event.preventDefault();
+	const take = (run) => { event.preventDefault(); run(); };
+	if (skipping()) { if (/^(Arrow|Enter$| $)/.test(name) && !event.repeat) take(flush); return; }
+	if (current) {
+		const { tiles, options, choose } = current;
+		const number = Number(name);
+		if (shortcuts && number >= 1 && number <= options.length) return take(() => choose(options[number - 1]));
+		if ((name === 'ArrowDown' || name === 'ArrowUp') && (shortcuts || tiles.includes(document.activeElement))) {
+			const from = tiles.indexOf(document.activeElement);
+			return take(() => focus(tiles[name === 'ArrowDown' ? (from + 1) % tiles.length : (from <= 0 ? tiles.length : from) - 1]));
+		}
+		return;
+	}
+	if (name === 'Escape' && S.reason) return take(settle);
+	if (S.phase === 'check') {
+		if (shortcuts && /^n$/i.test(name)) return take(() => pick(null));
+		const picks = [...ui.board.querySelectorAll('.pick')];
+		const from = picks.indexOf(document.activeElement);
+		if (name === 'ArrowRight' || name === 'ArrowLeft') take(() => focus(picks[(from + (name === 'ArrowRight' ? 1 : from < 0 ? 0 : -1) + picks.length) % picks.length]));
+		return;
+	}
+	if (S.phase !== 'move' || !shortcuts) return;
+	const move = { ArrowRight: 'move-l', ArrowLeft: 'move-r', ...(S.board.firstTouch ? {} : { b: 'move-both', B: 'move-both', n: 'give-up', N: 'give-up' }) }[name];
+	if (move === 'move-both' && ui.both.hidden) return;
+	if (move) take(() => { if (!event.repeat) act(move); });
+});
+
+setView();
+open(DATA.lesson[0]);
+openedAt = -Infinity; // nothing was on screen before this board, so its first tap always counts
+
+/* For check.mjs: the log, where the board stands, and the open question. */
+window.lesson = {
+	log: () => log,
+	made: () => ({ index, view, board: S.board?.id, phase: S.phase, l: S.l, r: S.r, round: S.check?.round ?? null, wrong: S.wrong, playing: Boolean(S.playing), over: S.over, reason: S.reason && { i: S.reason.i, shown: S.reason.shown, of: S.reason.rows.length }, picks: run?.picks }),
+	question: () => current && { idea: current.question.idea, stem: current.question.stem, right: current.options.findIndex((one) => one.right), ids: current.options.map((one) => one.id) }
+};
+</script>
+</body>
+</html>

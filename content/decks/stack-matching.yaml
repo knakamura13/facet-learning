@@ -107,8 +107,8 @@ questions:
       - id: removes
         text: "`{ 2`"
         explanation: >-
-          The `{` is the right item, but indexing only reads. Only `pop()` takes an item off, so
-          the list keeps all three items.
+          The `{` is the right item, but reading it by index does not change the list, so all three
+          items are still there.
       - id: first
         text: "`[ 3`"
         explanation: >-
@@ -122,18 +122,18 @@ questions:
     correct: read-only
     followUps:
       removes:
-        prompt: Which of these takes the top item off `stack`?
+        prompt: Suppose `top = stack[-1]` were changed to `top = stack.pop()`. What would the code print?
         options:
-          - id: pop
-            text: "`stack.pop()`"
-          - id: index
-            text: "`stack[-1]`"
-          - id: both
-            text: Both of them
-        correct: pop
+          - id: popped
+            text: "`{ 2`"
+          - id: unchanged
+            text: "`{ 3`"
+          - id: next
+            text: "`( 2`"
+        correct: popped
         explanation: >-
-          `stack.pop()` returns the top and removes it. `stack[-1]` only reads it, so the list
-          keeps its length.
+          `pop()` takes the top item off and returns it, so `top` is `{` and two items are left. An
+          index only reads.
       first:
         prompt: In a list used as a stack, where is the top?
         options:
@@ -206,18 +206,19 @@ questions:
     correct: raises
     followUps:
       none:
-        prompt: What does `pop()` do on an empty list?
+        prompt: The stack might be empty when a line pops it. Which check keeps `pop()` from failing?
         options:
-          - id: error
-            text: Raises `IndexError`
-          - id: returns-none
-            text: Returns `None`
-          - id: returns-false
-            text: Returns `False`
-        correct: error
+          - id: before
+            text: "`if len(stack) > 0:`, tested before the pop"
+          - id: after
+            text: "`if second is None:`, tested after the pop"
+          - id: length
+            text: "`if len(stack) >= 0:`, tested before the pop"
+        correct: before
         explanation: >-
-          An empty pop is an error, not a quiet value. Code that might pop an empty stack has to
-          test for an empty stack first.
+          The error comes from the pop itself, so the test has to run first. `len(stack) > 0` is
+          false for an empty list, while `len(stack) >= 0` is true even then. With an empty stack, a
+          test placed after the pop is never reached.
       again:
         prompt: After `first = stack.pop()`, what is `stack`?
         options:
@@ -757,18 +758,18 @@ questions:
           Every closer needs an earlier opener that is still unmatched. An empty stack means there
           is none, so the answer is already `False`.
       last-line:
-        prompt: Where does `balanced('())')` return?
+        prompt: Which string does `balanced` reject at its last line, not inside the loop?
         options:
-          - id: in-loop
-            text: Inside the loop, at the second `)`
-          - id: at-end
-            text: At the last line, after the third character
-          - id: first
-            text: Inside the loop, at the first `)`
-        correct: in-loop
+          - id: left-over
+            text: "`(()`"
+          - id: closer-first
+            text: "`)(`"
+          - id: wrong-type
+            text: "`(]`"
+        correct: left-over
         explanation: >-
-          The first `)` matches the `(`, so the loop goes on. The second `)` finds the stack empty,
-          and the closer line returns `False` before the loop ends.
+          A closer that fails returns `False` inside the loop. In `(()` no closer fails, so the loop
+          ends with one `(` on the stack, and `return not stack` gives `False`.
 
   - format: tap-cell
     id: unmatched-opener
