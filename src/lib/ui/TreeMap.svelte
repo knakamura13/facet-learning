@@ -45,7 +45,7 @@
 	import { noticeKind, noticeOpen, signInNotice } from './noticeState.svelte';
 	import OfflineGhost from './OfflineGhost.svelte';
 	import { effects } from './effects.svelte';
-	import type { Placement, Side } from './labelPlacement';
+	import { ALIGN, type Placement } from './labelPlacement';
 	import { tween } from './motion';
 	import { branchColor, hexA, ROLE } from './palette';
 	import { MOTION } from './tokens';
@@ -906,18 +906,6 @@
 		void open;
 		settleSoon();
 	});
-
-	const ALIGN: Record<Side, string> = {
-		right: 'left',
-		left: 'right',
-		below: 'center',
-		lower: 'center',
-		above: 'center',
-		upleft: 'right',
-		upright: 'left',
-		downleft: 'right',
-		downright: 'left'
-	};
 
 	// ---------- the living tree: hover, motion and effects ----------
 

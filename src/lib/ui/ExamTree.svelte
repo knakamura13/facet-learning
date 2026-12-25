@@ -8,7 +8,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { TreeView } from '#lib/domain/mastery.ts';
-	import type { Placement, Side } from './labelPlacement';
+	import { ALIGN, type Placement } from './labelPlacement';
 	import { branchColor } from './palette';
 	import { clearRoutes, examTreeCamera, examTreeScene } from './examTree';
 	import { placeTreeLabels, TREE_LABEL_FORMS, type TreeLabelForm } from './treeLabels';
@@ -91,18 +91,6 @@
 			first: [`path:${pathId}`]
 		});
 	});
-
-	const ALIGN: Record<Side, string> = {
-		right: 'left',
-		left: 'right',
-		below: 'center',
-		lower: 'center',
-		above: 'center',
-		upleft: 'right',
-		upright: 'left',
-		downleft: 'right',
-		downright: 'left'
-	};
 </script>
 
 <div class="tree" role="img" aria-label={description} bind:clientWidth={box.w} bind:clientHeight={box.h}>

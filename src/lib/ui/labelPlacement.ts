@@ -24,6 +24,19 @@ export interface Size {
  */
 export type Side = 'right' | 'left' | 'below' | 'lower' | 'above' | 'upleft' | 'upright' | 'downleft' | 'downright';
 
+/** Which way a label's text runs on each side, so a wrapped label hugs its node. */
+export const ALIGN: Record<Side, 'left' | 'center' | 'right'> = {
+	right: 'left',
+	left: 'right',
+	below: 'center',
+	lower: 'center',
+	above: 'center',
+	upleft: 'right',
+	upright: 'left',
+	downleft: 'right',
+	downright: 'left'
+};
+
 /** One way to set a label: its measured size, on one line or wrapped to `wrap` px, at full or smaller size. */
 export interface LabelForm extends Size {
 	wrap: number | null;

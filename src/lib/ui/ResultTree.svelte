@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Placement, Side } from './labelPlacement';
+	import { ALIGN, type Placement } from './labelPlacement';
 	import { branchColor } from './palette';
 	import { drawsRadar, LEVEL_OPACITY, placeResult, sceneAt, type PlacedResult, type ResultTree } from './resultTree';
 	import { TREE_LABEL_FORMS, toScreen, type TreeLabelForm } from './treeLabels';
@@ -141,18 +141,6 @@
 		);
 		paintTree(g, dimLayer, scene, camera, box, scale);
 	});
-
-	const ALIGN: Record<Side, string> = {
-		right: 'left',
-		left: 'right',
-		below: 'center',
-		lower: 'center',
-		above: 'center',
-		upleft: 'right',
-		upright: 'left',
-		downleft: 'right',
-		downright: 'left'
-	};
 
 	const labels = $derived([...(placed?.labels ?? [])].filter((entry): entry is [string, Placement] => entry[1] !== null));
 	/** A label is as bright as its node now: a lit node's stays at the route's 60% until its card lights it. */
