@@ -8,6 +8,7 @@
 	the close button both close it.
 -->
 <script lang="ts">
+	import HeaderButton from './HeaderButton.svelte';
 	import Icon from './Icon.svelte';
 	import { branchColor } from './palette';
 	import { branchPracticeHref } from './pathSheet';
@@ -49,15 +50,15 @@
 	bind:offsetWidth={width}
 >
 	{#if mode === 'bar'}
-		<button type="button" class="close" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
+		<HeaderButton label="Close" onclick={onclose}><Icon name="close" /></HeaderButton>
 		<h2 id={titleId} tabindex="-1" bind:this={heading}>{title}</h2>
-		<a class="practice" href={branchPracticeHref(branchId)}>Practice</a>
+		<a class="practice pressable hued" href={branchPracticeHref(branchId)}>Practice</a>
 	{:else}
 		<header>
 			<h2 id={titleId} tabindex="-1" bind:this={heading}>{title}</h2>
-			<button type="button" class="close" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
+			<HeaderButton label="Close" onclick={onclose}><Icon name="close" /></HeaderButton>
 		</header>
-		<a class="practice" href={branchPracticeHref(branchId)}>Practice</a>
+		<a class="practice pressable hued" href={branchPracticeHref(branchId)}>Practice</a>
 	{/if}
 </div>
 
@@ -115,19 +116,6 @@
 		white-space: nowrap;
 	}
 
-	.close {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		flex: none;
-		padding: 0;
-		border: 1px solid var(--color-border-default);
-		border-radius: 8px;
-		background: var(--color-surface-hover);
-		cursor: pointer;
-	}
-
 	.practice {
 		display: flex;
 		align-items: center;
@@ -135,8 +123,6 @@
 		min-height: 44px;
 		padding: 0 20px;
 		border-radius: 8px;
-		background: var(--hue);
-		color: var(--color-action-on-primary);
 		font-size: 16px;
 		line-height: 20px;
 		font-weight: 600;

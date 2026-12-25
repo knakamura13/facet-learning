@@ -13,6 +13,7 @@
 	the close button both close it.
 -->
 <script lang="ts">
+	import HeaderButton from './HeaderButton.svelte';
 	import Icon from './Icon.svelte';
 	import Shapes from './Shapes.svelte';
 	import { glyphShapes, statusLabel, type CheckpointState, type NodeState } from './glyphs';
@@ -109,7 +110,7 @@
 				<p class="needs">Needs <span style:color={branchColor(sheet.needs.branchId)}>{sheet.needs.title}</span></p>
 			{/if}
 		</div>
-		<button type="button" class="close" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
+		<HeaderButton label="Close" onclick={onclose}><Icon name="close" /></HeaderButton>
 	</header>
 
 	<div class="visually-hidden" role="status" aria-live="polite">{announcement}</div>
@@ -131,6 +132,7 @@
 						type="button"
 						class="row"
 						class:highlighted={row.highlighted}
+						class:pressable={!row.highlighted}
 						aria-current={row.highlighted ? 'true' : undefined}
 						onclick={() => onselect(row.key)}
 					>
@@ -149,9 +151,9 @@
 
 	<footer class:split={sheet.skip && onskip}>
 		{#if sheet.skip && onskip}
-			<button type="button" class="secondary" onclick={skip}>I know this</button>
+			<button type="button" class="secondary pressable" onclick={skip}>I know this</button>
 		{/if}
-		<a class="primary" href={sheet.primary.href}>{sheet.primary.label}</a>
+		<a class="primary pressable hued" href={sheet.primary.href}>{sheet.primary.label}</a>
 	</footer>
 </div>
 
@@ -240,23 +242,11 @@
 		letter-spacing: 0;
 	}
 
-	.close {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		flex: none;
-		padding: 0;
-		border: 1px solid var(--color-border-default);
-		border-radius: 8px;
-		background: var(--color-surface-hover);
-		cursor: pointer;
-	}
-
 	.rows {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		/* A row's fill keeps 8px clear of the highlighted row beside it. */
+		gap: 8px;
 		/* 4px of room for a row's focus ring, which the scroll box would clip, taken back by the margin. */
 		margin: 8px -4px -4px;
 		padding: 4px;
@@ -276,7 +266,7 @@
 		flex: none;
 		height: 32px;
 		/* Its height and the row gap, so the fade adds nothing to scroll. */
-		margin-top: -36px;
+		margin-top: -40px;
 		background: linear-gradient(to bottom, transparent, var(--color-surface-card));
 		pointer-events: none;
 	}
@@ -361,16 +351,9 @@
 		text-decoration: none;
 	}
 
-	/* The approved path sheet frames fill the button in the branch hue, with Midnight text. */
-	.primary {
-		background: var(--hue);
-		color: var(--color-action-on-primary);
-	}
-
 	.secondary {
 		border: 1px solid var(--color-border-default);
 		background: var(--color-surface-card);
 		color: var(--color-text-primary);
-		cursor: pointer;
 	}
 </style>

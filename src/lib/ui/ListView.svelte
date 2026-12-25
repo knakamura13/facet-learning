@@ -80,12 +80,12 @@
 		{#each list as item (item.node.key)}
 			<li class={item.node.kind} style:--hue="var(--branch-{item.node.branchId})">
 				{#if item.node.action === 'toggle'}
-					<button type="button" class="row" aria-expanded={item.expanded} onclick={() => toggle(item.node.key)}>
+					<button type="button" class="row pressable" aria-expanded={item.expanded} onclick={() => toggle(item.node.key)}>
 						{@render slot(item)}
 						<span class="text">{@render title(item)}</span>
 					</button>
 				{:else if item.node.action === 'link'}
-					<a class="row" class:next={item.next} href={item.node.href}>
+					<a class="row pressable" class:next={item.next} href={item.node.href}>
 						{@render slot(item)}
 						<span class="text">{@render title(item)}<span class="visually-hidden">, {item.node.status}{item.next ? ', next step' : ''}</span></span>
 					</a>
@@ -115,7 +115,7 @@
 			spellcheck="false"
 		/>
 		{#if query !== ''}
-			<button type="button" class="clear" aria-label="Clear search" onclick={() => field && clear(field)}><Icon name="close" /></button>
+			<button type="button" class="clear pressable icon-button on-dusk" aria-label="Clear search" title="Clear search" onclick={() => field && clear(field)}><Icon name="close" /></button>
 		{/if}
 	</div>
 {/snippet}
@@ -144,7 +144,8 @@
 		display: block;
 		width: 100%;
 		height: 44px;
-		padding: 0 44px 0 var(--space-3);
+		/* Text stops 8px before the fill of the Clear button. */
+		padding: 0 48px 0 var(--space-3);
 		border: 1px solid var(--color-border-default);
 		border-radius: var(--radius-control);
 		background: var(--color-surface-hover);
@@ -169,12 +170,6 @@
 	.clear {
 		position: absolute;
 		inset: 0 0 0 auto;
-		display: grid;
-		place-items: center;
-		width: 44px;
-		border: 0;
-		border-radius: var(--radius-control);
-		background: none;
 	}
 
 	.empty {
@@ -288,6 +283,8 @@
 	}
 
 	.next {
+		--hover-fill: color-mix(in srgb, var(--hue) 16%, transparent);
+		--pressed-fill: color-mix(in srgb, var(--hue) 24%, transparent);
 		background: color-mix(in srgb, var(--hue) 10%, transparent);
 		box-shadow: inset 3px 0 0 var(--hue);
 	}
@@ -299,16 +296,5 @@
 	.plus {
 		flex: none;
 		stroke: var(--color-text-secondary);
-	}
-
-	@media (hover: hover) {
-		button.row:hover,
-		a.row:hover {
-			background: var(--color-surface-hover);
-		}
-
-		a.row.next:hover {
-			background: color-mix(in srgb, var(--hue) 16%, transparent);
-		}
 	}
 </style>
