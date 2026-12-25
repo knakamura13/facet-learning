@@ -1,4 +1,5 @@
 import { examItems } from 'virtual:exam-items';
+import { skipOf } from 'virtual:skip-of';
 import { setStorageFull } from './full.svelte';
 import { Repository, type KeyValueStore } from './repository';
 
@@ -18,7 +19,7 @@ let repository: Repository | undefined;
 
 /** The browser-backed repository. Call from the client only. */
 export function getRepository(): Repository {
-	repository ??= new Repository(browserStore(), undefined, undefined, setStorageFull, new Set(examItems));
+	repository ??= new Repository(browserStore(), undefined, undefined, setStorageFull, new Set(examItems), skipOf);
 	return repository;
 }
 
