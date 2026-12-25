@@ -629,16 +629,16 @@ questions:
             text: Yes, until `missing` is tested again
         correct: short
         explanation: >-
-          The last removal is the one that breaks the window, so its length must not count.
+          The last removal is the one that breaks the window, so the window it leaves must not be recorded.
       record-once:
         prompt: >-
-          `xaaxb` covers `need = {"a": 2, "b": 1}`. Which shorter window ending at that `b` does
-          too?
+          `xaaxb` covers `need = {"a": 2, "b": 1}`. Which shorter window ending at the same `b`
+          does too?
         options:
           - id: drop-x
             text: '`aaxb`'
           - id: none
-            text: None of them
+            text: None
           - id: drop-two
             text: '`axb`'
         correct: drop-x

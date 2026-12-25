@@ -190,7 +190,7 @@ questions:
       2. At index 1, `min(3, 2) - 1 = 1`, so 1 unit sits there.
       3. At index 2, `min(3, 2) - 2 = 0`, since nothing to its right holds water in.
     prompt: >-
-      After rain, the water above bar `i` rises to the shorter of two walls: `left_max[i]`, the
+      `height` holds bars of width 1, side by side. After rain, the water above bar `i` rises to the shorter of two walls: `left_max[i]`, the
       tallest bar from the left end through `i`, and `right_max[i]`, the tallest from `i` through
       the right end. Both are built like prefix sums, but with `max`.
     code: |

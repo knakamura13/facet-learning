@@ -236,8 +236,8 @@ questions:
       2. Append 7 moves it again and copies 6, and append 10 copies 9.
       3. So 13 appends cause 4 + 6 + 9 = 19 copies. Every other append writes one spare slot.
     prompt: |-
-      When a list's block is full, `append` copies every item to a block half again as large: 8, 12,
-      18, 27 slots. Otherwise it writes one spare slot. The first 27 appends copy 8 + 12 + 18 = 38
+      Say that when a list's block is full, `append` copies every item to a block half again as
+      large: 8, 12, 18, 27 slots. Otherwise it writes one spare slot. The first 27 appends copy 8 + 12 + 18 = 38
       items.
 
       As the list grows to a million items, what happens to the average number of copies per append?
@@ -245,8 +245,8 @@ questions:
       - id: bounded
         text: It stays below a small constant
         explanation: >-
-          Each earlier move was smaller by a fixed fraction, so all of them together add up to at
-          most about 3 copies per append. This is called amortized O(1). Python's own lists grow by
+          Each move is bigger than the one before by a fixed fraction, so all of them together copy
+          at most about 3 items per append. This is called amortized O(1). Python's own lists grow by
           a smaller fraction, so their constant is larger.
       - id: grows-n
         text: It grows like n

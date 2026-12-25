@@ -225,7 +225,7 @@ questions:
           out the one after the last.
       hi-minus-one:
         prompt: >-
-          On `[2, 4, 4, 4, 9, 11]` with `x = 10`, a probe reads the 11 at index 5. Can 5 be the
+          On `[2, 4, 4, 4, 9, 11]` with `x = 10`, a probe reads the 11 at index 5. Can index 5 be the
           answer?
         options:
           - id: keep

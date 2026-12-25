@@ -123,7 +123,7 @@ questions:
           countdown(n - 1)
       ```
 
-      `countdown(2)` prints 2 and 1, then calls `countdown(0)`.
+      `countdown(2)` prints 2 and 1, then calls `countdown(0)`. What does that call do?
     options:
       - id: goes-negative
         text: Prints 0 and calls `countdown(-1)`

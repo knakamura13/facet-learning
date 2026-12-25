@@ -292,7 +292,9 @@ questions:
          enough, because the test is "at most `d`", not "fewer than `d`".
       3. Step 1 ruled out every smaller limit, so 23 is the first feasible limit. The smallest
          feasible limit is 23, at `needs[3]`.
-    prompt: Below, `needs[i]` is the count at limit `9 + i`, and `d = 4`.
+    prompt: >-
+      Below, `needs[i]` is the count at limit `9 + i`, and `d = 4`. Tap the entry for the smallest
+      feasible limit.
     code: |
       sizes = [3, 2, 6, 5, 9, 6]
       d = 4

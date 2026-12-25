@@ -524,7 +524,8 @@ questions:
       2. Skipping index 0 and taking index 1 goes through `(1, 2)` to `(2, 1)`.
       3. Both routes reach `(2, 1)`, so both face the same rest: total 1 from index 2 on.
     prompt: |-
-      `nums = [2, 3, 5, 7, 8]` has 3 subsets that total 10. Task A lists them, and task B counts them.
+      `nums = [2, 3, 5, 7, 8]` has 3 subsets that total 10, such as `[2, 8]`. Task A lists them,
+      and task B counts them.
 
       A take-or-skip search caches one result per state `(i, left)`: the next index and the total
       still needed. For which task can the cache keep the work from growing with the number of answers?
@@ -536,14 +537,13 @@ questions:
           137,846,528,820 subsets but at most 861 states.
       - id: list
         text: Task A, listing
-        explanation: The cache saves a second search, not the writing out.
+        explanation: What must a stored list hold when a state leads to many subsets?
       - id: both
         text: Both tasks
-        explanation: >-
-          Each body does run once per state in both tasks, but the bodies do not cost the same.
+        explanation: In task A, what must one body build from the lists it gets back?
       - id: neither
         text: Neither task
-        explanation: The count does cover every subset, but a cached state is not searched again.
+        explanation: When a body adds two counts, which subsets does it build?
     correct: count
     followUps:
       list:

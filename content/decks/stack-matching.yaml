@@ -870,7 +870,7 @@ questions:
             explanation: The 2 is smaller than 3, so it is popped.
           - index: 3
             explanation: The 5 destroys the -3, so it is never pushed.
-        elsewhere: That rock has not arrived yet.
+        elsewhere: That rock has not arrived yet. The 5 is on top.
         also:
           - { name: rock, at: 4 }
       - line: 4

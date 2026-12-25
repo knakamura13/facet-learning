@@ -235,7 +235,8 @@ questions:
     format: tap-cell
     heading: Tap the smallest feasible limit
     prompt: >-
-      `needs[i]` is the number of sessions at limit `9 + i`, and `d = 4`.
+      `needs[i]` is the number of sessions at limit `9 + i`, and `d = 4`. Tap the entry for the
+      smallest feasible limit.
     code: |
       sizes = [3, 9, 3, 2, 7, 5]
       d = 4
