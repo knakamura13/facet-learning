@@ -438,6 +438,7 @@ button.bx[aria-disabled='false']:active { background: var(--pressed); color: var
 	.split:has(.sheet) .dock .beside:has(+ .say, + .end) { display: none; } .running .sheet ~ .vars { min-height: 2.75rem; font-size: .8125rem; line-height: 1.375rem; }
 }
 @media (max-height: 30em) and (min-width: 40em) { .asking .sheet { --bx: 1.375rem; --tile-h: 1.875rem; } .asking:has(.sheet) .opt > span { font-size: .9375rem; } }
+.story:has(.sheet) .names { grid-template-columns: fit-content(52%) minmax(0, 1fr); } .story:has(.sheet) .names > * { overflow-wrap: anywhere; } .story:has(.sheet) .names code, .rules td code { white-space: normal; overflow-wrap: anywhere; }
 .looks td { font-family: var(--mono); font-size: .9375rem; }
 
 /* ---- Lines to put in order. Four places in the code, and the lines under it. A line brings its own indent. */
@@ -446,8 +447,8 @@ button.bx[aria-disabled='false']:active { background: var(--pressed); color: var
 .lineslot.next { border-color: var(--text); }
 .lineslot.full { border: 1px solid var(--line-strong); padding: 0 calc(.5rem + 1px); background: var(--pressed); } .lineslot svg { width: 1.125rem; height: 1.125rem; margin-left: auto; color: var(--accent); }
 .lineslot.right { background: var(--accent-tint); border-color: var(--accent-border); } .lineslot.wrong { background: var(--rose-tint); border-color: var(--rose); color: var(--rose); } .lineslot.wrong [class] { color: inherit; } .lineslot.wrong svg { color: var(--rose); }
-.lineslot.below { opacity: .5; }
-.tray.stacked { display: grid; justify-content: stretch; gap: .5rem; } .tray.stacked .piece { justify-items: start; padding: 0 .875rem; } .piece.flying:has(.own) { justify-items: start; padding: 0 .875rem; }
+.lineslot.below { background: transparent; color: var(--quiet); } .lineslot.below [class] { color: inherit; }
+.tray.stacked { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; } .tray.stacked .piece { justify-items: start; padding: 0 .875rem; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; } .piece.flying:has(.own) { justify-items: start; padding: 0 .875rem; }
 @media (hover: hover) { .lineslot:not(.right, .wrong, .below):hover { background: var(--hover); border-color: var(--text); } }
 .lineslot:not(.right, .wrong, .below):active { background: var(--pressed); }
 
