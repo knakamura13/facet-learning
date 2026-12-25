@@ -591,7 +591,7 @@ questions:
       print(has_cycle(Node(2, Node(6, Node(6, Node(1, Node(5)))))))
       ```
 
-      The list has no cycle. What does this print?
+      The list has no cycle.
     options:
       - id: reports-cycle
         text: "`True`"

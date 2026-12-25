@@ -10,8 +10,6 @@ questions:
       ```python
       print(sorted([-7, 3, -1, 5], key=abs))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[-1, 3, 5, -7]`"
@@ -111,8 +109,6 @@ questions:
       words = ["beta", "Alpha", "gamma", "Delta"]
       print(sorted(words, key=lambda w: w.lower()))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`['Alpha', 'beta', 'Delta', 'gamma']`"
@@ -242,8 +238,6 @@ questions:
       words = ["kiwi", "fig", "banana", "grape"]
       print(sorted(words, key=len, reverse=True))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`['banana', 'grape', 'kiwi', 'fig']`"
@@ -316,8 +310,6 @@ questions:
       rows.sort(key=lambda r: r[1])
       print([name for name, group in rows])
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`['cy', 'eve', 'al', 'bo']`"
@@ -375,8 +367,6 @@ questions:
       a.sort(reverse=True)
       print(b, c)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[7, 5, 2] [2, 5, 7]`"
@@ -433,8 +423,6 @@ questions:
       letters = sorted(word)
       print(word, letters)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`tide ['d', 'e', 'i', 't']`"

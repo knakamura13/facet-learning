@@ -87,8 +87,6 @@ questions:
       x.next = y
       print(z.next.next.val, y.next)
       ```
-
-      What does this print?
     options:
       - id: right
         text: "`2 None`"
@@ -165,8 +163,6 @@ questions:
       head = Node(5, Node(4, Node(2)))
       print(values_after(head))
       ```
-
-      What does this print?
     options:
       - id: right
         text: "`[4, 2]`"
@@ -241,8 +237,6 @@ questions:
       p.next = p.next.next
       print(values(head), gone.next.val)
       ```
-
-      What does this print?
     options:
       - id: right
         text: "`[3, 6, 8] 8`"
@@ -423,8 +417,6 @@ questions:
           cur = nxt
       print(values(prev), values(cur))
       ```
-
-      What does this print?
     options:
       - id: right
         text: "`[3, 9] [6, 2]`"
@@ -502,8 +494,6 @@ questions:
       rest = drop_first(nums)
       print(values(rest), values(nums))
       ```
-
-      What does this print?
     options:
       - id: right
         text: "`[9, 4] [3, 9, 4]`"
@@ -610,8 +600,6 @@ questions:
 
       print(values(remove_val(Node(6, Node(1)), 6)))
       ```
-
-      What does this print?
     options:
       - id: right
         text: "`[6, 1]`"

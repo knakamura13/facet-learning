@@ -241,8 +241,6 @@ questions:
       z.append(0)
       print(x, y)
       ```
-
-      What does this print?
     options:
       - id: z-is-y
         text: "`[1, 2] [3, 0]`"
@@ -322,8 +320,6 @@ questions:
       wipe(b)
       print(a, b)
       ```
-
-      What does this print?
     options:
       - id: only-b
         text: "`[1, 2] []`"
@@ -482,8 +478,6 @@ questions:
       t += "b"
       print(a, s)
       ```
-
-      What does this print?
     options:
       - id: list-only
         text: "`[1, 2] a`"
@@ -650,8 +644,6 @@ questions:
       copy[1] = [9, 9]
       print(table)
       ```
-
-      What does this print?
     options:
       - id: shares-rows
         text: "`[[1, 0], [0, 0], [0, 0]]`"
@@ -726,8 +718,6 @@ questions:
       r.append(5)
       print(g)
       ```
-
-      What does this print?
     options:
       - id: all-shared
         text: "`[[1, 2, 5], [1, 2, 5]]`"

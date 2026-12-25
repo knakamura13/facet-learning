@@ -592,7 +592,7 @@ questions:
       print(has_cycle(Node(3, Node(8, Node(1)))), has_cycle(Node(5)))
       ```
 
-      Neither list has a cycle. What does this print?
+      Neither list has a cycle.
     options:
       - id: true-false
         text: "`True False`"

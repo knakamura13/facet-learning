@@ -90,8 +90,6 @@ questions:
       xs = [12, 4, 15, 8, 6]
       statistics.pstdev(xs)
       ```
-
-      What does the call return?
     options:
       - id: four
         text: "4.0"
@@ -272,8 +270,6 @@ questions:
       ```python
       s = [6, 9, 13, 16, 20, 25, 27, 34]
       ```
-
-      What is the IQR?
     options:
       - id: fifteen
         text: "15"

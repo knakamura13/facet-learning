@@ -25,8 +25,6 @@ questions:
       log = ["plan", "test", "plan", "ship", "ship", "test", "ship"]
       count_valid(log, 2)
       ```
-
-      What does the call return?
     options:
       - id: right
         text: '18'
@@ -300,8 +298,6 @@ questions:
 
       anagram_starts("abbcbaba", "abb")
       ```
-
-      What does the call return?
     options:
       - id: right
         text: '`[0, 4]`'

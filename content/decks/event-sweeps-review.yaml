@@ -80,8 +80,6 @@ questions:
 
       print(rooms([[5, 8], [6, 9]]))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "0"
@@ -214,8 +212,6 @@ questions:
           peak = max(peak, active)
       print(peak)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "2"
@@ -336,7 +332,7 @@ questions:
     heading: Predict each step
     prompt: >-
       The cells are the sorted events of `[[1, 6], [2, 3], [3, 8], [5, 7]]`, written without spaces.
-      After the passes with `i` at 0 and 1, `active` is 2. Predict each step before it is shown.
+      After the passes with `i` at 0 and 1, `active` is 2.
     code: |
       events.sort()
       active = peak = 0
@@ -465,8 +461,6 @@ questions:
 
       print(rooms([[4, 9], [5, 7], [8, 10]]))
       ```
-
-      What does it print?
     options:
       - id: right
         text: "0"

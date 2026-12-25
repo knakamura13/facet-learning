@@ -517,71 +517,70 @@ questions:
   - id: list-or-count
     heading: Which task can the cache shrink?
     workedExample: |-
-      A search can decide each index in turn, taking or skipping its value, with the state
-      `(i, left)`: the next index to decide and the total still needed. Consider `nums = [1, 1, 1]`
-      and a total of 2, starting from `(0, 2)`.
+      Consider `nums = [1, 1, 1]` and a total of 2. The state `(i, left)` holds the next index and the
+      total still needed, so the search starts at `(0, 2)`.
 
-      1. Taking index 0 leads to `(1, 1)`, and skipping it leads to `(1, 2)`.
-      2. From `(1, 1)`, skipping index 1 leads to `(2, 1)`. From `(1, 2)`, taking index 1 also
-         leads to `(2, 1)`.
-      3. Two routes reach the same state. Whatever came before, both face the same rest of the
-         problem: total 1 from index 2 on.
+      1. Taking index 0 and skipping index 1 goes through `(1, 1)` to `(2, 1)`.
+      2. Skipping index 0 and taking index 1 goes through `(1, 2)` to `(2, 1)`.
+      3. Both routes reach `(2, 1)`, so both face the same rest: total 1 from index 2 on.
     prompt: |-
-      A subset is any choice of a list's items. `nums = [2, 3, 5, 7, 8]` has 3 subsets that total
-      10: `[2, 3, 5]`, `[2, 8]` and `[3, 7]`. Task A lists those subsets, and task B counts them.
+      `nums = [2, 3, 5, 7, 8]` has 3 subsets that total 10, such as `[2, 8]`. Task A lists them,
+      and task B counts them.
 
-      A take-or-skip search over the indices has the state `(i, left)`: the next index to decide
-      and the total still needed. A cache keyed by `(i, left)` runs each state's body once.
-
-      For which task can the cache keep the work from growing with the number of answers?
+      A take-or-skip search caches one result per state `(i, left)`: the next index and the total
+      still needed. For which task can the cache keep the work from growing with the number of answers?
     options:
       - id: count
-        text: Task B, since a state's result is one number, however many subsets it covers
+        text: Task B, counting
         explanation: >-
-          Every call that reaches `(i, left)` gets back one stored count, so the work is one body
-          per state. With 40 values of 1 and a total of 20 there are 137,846,528,820 subsets, yet
-          `i` runs from 0 to 40 and `left` from 0 to 20, so the count needs at most 861 bodies.
+          A stored count stays small however many subsets it covers. 40 ones with a total of 20 have
+          137,846,528,820 subsets but at most 861 states.
       - id: list
-        text: Task A, since each state's list of subsets is built once and reused
-        explanation: What does a stored list for a state hold when that state leads to many subsets?
+        text: Task A, listing
+        explanation: What must a stored list hold when a state leads to many subsets?
       - id: both
-        text: Both tasks, since each state's body runs only once in either one
-        explanation: In task A, what does one body have to build from the lists it gets back?
+        text: Both tasks
+        explanation: In task A, what must one body build from the lists it gets back?
       - id: neither
-        text: Neither task, since a count must still reach every subset it counts
+        text: Neither task
         explanation: When a body adds two counts, which subsets does it build?
     correct: count
     followUps:
       list:
-        prompt: A state leads to 1,000 subsets. What must its stored list hold?
+        prompt: In task A, a state leads to 1,000 subsets. What must its stored list hold?
         options:
-          - { id: all, text: 'All 1,000 subsets, so building it takes at least 1,000 steps' }
-          - { id: one, text: 'One subset, since the cache keeps one answer per state' }
-          - { id: count, text: 'The number 1,000, as a count would' }
+          - id: all
+            text: All 1,000 subsets
+          - id: one
+            text: One subset
+          - id: count
+            text: The number 1,000
         correct: all
         explanation: >-
-          Task A must hand back every subset, so a stored list is as long as the answers it covers.
-          Reusing it saves a second search, but the subsets still have to be written out once each.
+          Task A must hand back every subset, so building the list takes at least one step for each.
       both:
-        prompt: In task A, a body joins the lists from its take call and its skip call. What does that cost?
+        prompt: In task A, a body joins the lists from its two calls. What does that cost?
         options:
-          - { id: grows, text: 'At least one step per subset in the two lists' }
-          - { id: one, text: 'One step, the same as adding two counts' }
-          - { id: free, text: 'Nothing, since both lists come from the cache' }
+          - id: grows
+            text: At least one step per subset
+          - id: one
+            text: One step, like adding two counts
+          - id: free
+            text: Nothing, since the lists are cached
         correct: grows
         explanation: >-
-          Each subset in the result has to be put there, so joining costs as much as the lists are
-          long. In task B the same body adds two numbers in one step.
+          Every subset has to be placed in the result. Task B's body adds two numbers in one step.
       neither:
-        prompt: "A body of the count returns `count(i + 1, left - nums[i]) + count(i + 1, left)`. What does it build?"
+        prompt: What does task B build from `count(i + 1, left - nums[i]) + count(i + 1, left)`?
         options:
-          - { id: number, text: 'One number, the sum of two counts' }
-          - { id: subsets, text: 'Every subset that the two calls cover' }
-          - { id: lists, text: 'Two lists of subsets, one from each call' }
+          - id: number
+            text: One number
+          - id: subsets
+            text: Every subset the calls cover
+          - id: lists
+            text: Two lists of subsets
         correct: number
-        explanation: >-
-          The count adds what the two choices lead to and never writes a subset down. A cached
-          count of 1,000 is reused as one number, without visiting the 1,000 subsets again.
+        explanation: A cached count of 1,000 is reused without visiting the 1,000 subsets again.
 
   - id: bfs-or-dijkstra
     heading: Which method is fastest and right?
