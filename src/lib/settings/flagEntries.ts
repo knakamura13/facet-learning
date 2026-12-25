@@ -18,7 +18,7 @@ export interface FlagEntry {
 export function questionTitle(deck: Deck | undefined, questionId: string): string {
 	const question = deck?.questions.find((candidate) => candidate.id === questionId);
 	if (!question) return questionId;
-	return question.heading ?? plainText(question.prompt, 90);
+	return plainText(question.heading ?? question.prompt, 90);
 }
 
 /** The path and branch of a question, from the curriculum's mapping. */

@@ -607,8 +607,7 @@ questions:
       - id: exactly
         text: "`if sessions(sizes, mid) == d:`"
         explanation: >-
-          The first probe is 20, which needs 2 sessions, so the test says no and `lo` moves up to
-          21, away from 15. The call returns 31.
+          The first probe is 20, which needs 2 sessions, so `== d` says no although 20 is feasible.
       - id: minus-one
         text: "`return lo - 1`"
         explanation: >-
@@ -617,8 +616,8 @@ questions:
       - id: hi-minus
         text: "`hi = mid - 1`"
         explanation: >-
-          The test still rejects a limit that needs exactly 3 sessions, so 15 still fails and the
-          call still returns 16.
+          The call still returns 16. Check what the `if` line says for 15, which needs exactly 3
+          sessions.
     correct: at-most
     followUps:
       exactly:

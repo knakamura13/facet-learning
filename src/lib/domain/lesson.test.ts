@@ -14,6 +14,7 @@ import {
 	opensWorkedExample,
 	select,
 	summarize,
+	unrecorded,
 	view,
 	type LessonState
 } from './lesson';
@@ -913,6 +914,35 @@ describe('step-trace lessons', () => {
 		const wrong = view(select(second, 'ten', true))!;
 		expect(wrong.verdict).toMatchObject({ correct: false, correctText: '12', explanation: '4 + 8 is 12, not 10.' });
 		expect(isPristine(second)).toBe(false);
+	});
+});
+
+describe('unrecorded', () => {
+	const miss = { deckId: 'tiny', questionId: 'q1', pickedId: 'a', correct: false };
+
+	it('owes nothing for a pick that is not marked, or once the lesson is finished', () => {
+		expect(unrecorded(start())).toBeNull();
+		expect(unrecorded(select(start(), 'a'))).toBeNull();
+		expect(unrecorded(advance(answer(start(tapLesson()), '0')))).toBeNull();
+	});
+
+	it('owes the miss alone until its follow-up is checked, then both', () => {
+		const inFollowUp = advance(answer(start(), 'a'));
+		for (const state of [answer(start(), 'a'), inFollowUp, select(inFollowUp, 'fa-good')]) expect(unrecorded(state)).toEqual(miss);
+		expect(unrecorded(answer(inFollowUp, 'fa-good'))).toEqual({ ...miss, followUp: { pickedId: 'fa-good', correct: true } });
+	});
+
+	it('keeps the due drill a fresh example reviews', () => {
+		const reviewOf = { deckId: 'other', questionId: 'due' };
+		const state = createReviewLesson([{ deckId: 'tiny', reviewOf, question: tinyDeck().questions[0]! }], seededRng(1));
+		expect(unrecorded(answer(state, 'a'))).toEqual({ ...miss, reviewOf });
+	});
+
+	it('owes a trace only once its last step is marked', () => {
+		const first = select(start(traceLesson()), '3', true);
+		expect(unrecorded(first)).toBeNull();
+		expect(unrecorded(advance(first))).toBeNull();
+		expect(unrecorded(select(advance(first), 'twelve', true))).toMatchObject({ pickedId: '3,twelve', correct: false });
 	});
 });
 

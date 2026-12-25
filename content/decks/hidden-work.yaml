@@ -317,7 +317,8 @@ questions:
 
       1. The loop makes one pass for each item of `nums`, so it makes 5 passes.
       2. `max(nums)` sits in the body, so by the setup it runs on each of those passes.
-      3. So `max(nums)` runs 5 times, once per item.
+      3. So `max(nums)` runs 5 times, once per item. That count is for a call in the body. A call in
+         the header, before the colon, has to be counted on its own.
     prompt: |-
       Here `sorted(nums)` sits in the loop header, after `in`:
 

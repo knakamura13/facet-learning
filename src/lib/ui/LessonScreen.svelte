@@ -8,7 +8,7 @@
 	becomes the feedback panel, and a follow-up opens with a recap of the question. The quit control asks first once anything has been answered. Phone first; from 1024px the same parts sit in a 640px column.
 -->
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -16,10 +16,11 @@
 	import type { HintId } from '#lib/domain/hints.ts';
 	import type { LessonTrail } from '#lib/domain/trail.ts';
 	import { createLessonController, type LessonSource } from '#lib/lesson/controller.svelte.ts';
-	import { plainText } from '#lib/markdown/render.ts';
+	import { plainText, renderInline } from '#lib/markdown/render.ts';
 	import { playAnswerSound, vibrateAnswer } from '#lib/preferences/feedback.ts';
 	import { initPreferences, markHintSeen, preferences } from '#lib/preferences/store.svelte.ts';
 	import { shortcuts } from '#lib/settings/shortcuts.svelte.ts';
+	import { storage } from '#lib/storage/full.svelte.ts';
 	import type { QuestionRef } from '#lib/storage/types.ts';
 	import { firstSync } from '#lib/sync/store.svelte.ts';
 	import AnswerTiles from './AnswerTiles.svelte';
@@ -58,7 +59,7 @@
 		result,
 		workedExamples = true,
 		reviewLater = true,
-		quitSheet = { title: 'Quit this lesson?', body: "Your answers so far are saved on this device. The lesson won't count as finished." }
+		quitSheet
 	}: {
 		title: string;
 		branch: BranchId | null;
@@ -79,12 +80,24 @@
 		quitSheet?: { title: string; body: string };
 	} = $props();
 
+	const quitText = $derived(
+		quitSheet ?? {
+			title: 'Quit this lesson?',
+			body: `${storage.full ? '' : 'Your answers so far are saved on this device. '}The lesson won't count as finished.`
+		}
+	);
+
 	// Child effects run before the layout's, and the hint rules read the saved choices.
 	initPreferences();
 
 	// The route re-creates this component per lesson, so the initial value is the one that matters.
 	const lesson = createLessonController(untrack(() => source));
 	const view = $derived(lesson.screen);
+
+	// An answer is saved on Continue, so one marked but not continued is saved on the way out: before
+	// the next page reads the log, and on `pagehide` for a reload or a closed tab.
+	beforeNavigate(() => lesson.leave());
+
 	const segmentBranches = $derived(branchOf ? lesson.cards.map(branchOf) : undefined);
 
 	// The panel explains the pick (lesson Round 5 dropped the separate Why? step). A wrong
@@ -146,18 +159,25 @@
 	let quitOpen = $state(false);
 	let quitButton: HTMLButtonElement | undefined;
 	let exampleOpen = $state(false);
+	/** The learner opened the example from its link, so it no longer needs to open by itself. */
+	let exampleUsed = false;
 
 	// A signed-in device learns about answers made on another device only at its first sync. If the
 	// learner has not started by then, the lesson is planned again with them, since a deck plays its
 	// unanswered questions first. Likewise the first question's worked example opens by itself, once,
-	// only on a deck with no answers from any device. After that only the link opens it.
+	// only on a deck with no answers from any device. After that only the link opens it. On a slow
+	// connection the learner may have a dialog open by then: nothing opens over it, and the question it
+	// is about stays until it closes.
 	$effect(() => {
 		let live = true;
-		void firstSync().then(() => {
+		const plan = () => {
 			if (!live || !lesson.pristine) return;
+			const dialog = document.querySelector('dialog[open]');
+			if (dialog) return dialog.addEventListener('close', plan, { once: true });
 			if (source.outdated?.()) lesson.restart();
-			if (opensExample(view)) exampleOpen = true;
-		});
+			if (!exampleUsed && opensExample(view)) exampleOpen = true;
+		};
+		void firstSync().then(plan);
 		return () => {
 			live = false;
 		};
@@ -247,11 +267,32 @@
 		if (!first) void tick().then(() => (sameQuestion ? stepAsk : heading)?.focus({ preventScroll: !sameQuestion && landscape() }));
 	});
 
+	// The screen can change under a finger: Continue comes up where Check was, and the next step's
+	// answers where Next step was. The second tap of a double tap would press what arrived, so for a
+	// moment after each change the controls take no pointer. The keyboard is never held up.
+	const DOUBLE_TAP_MS = 400;
+	let settling = $state(false);
+	// Derived, so a pick, which changes the lesson but not the screen, never starts the pause.
+	const screenKey = $derived(`${lesson.stepKey}:${Boolean(view?.verdict)}`);
+	let opening = true;
+	$effect(() => {
+		void screenKey;
+		if (opening) return void (opening = false);
+		settling = true;
+		const timer = setTimeout(() => (settling = false), DOUBLE_TAP_MS);
+		return () => clearTimeout(timer);
+	});
+	/** That second tap lands beside the control, which must not take the focus from Continue. */
+	function holdFocus(event: MouseEvent) {
+		if (settling) event.preventDefault();
+	}
+
 	// Sound and haptics, as the settings ask, once per checked answer, whichever way it was answered.
 	let heard = '';
 	$effect(() => {
 		const verdict = view?.verdict;
-		if (!verdict) return;
+		// Cleared between answers: after Retry the same question at the same place is a new answer.
+		if (!verdict) return void (heard = '');
 		const token = `${lesson.stepKey}:${verdict.correct}`;
 		if (heard === token) return;
 		heard = token;
@@ -263,8 +304,11 @@
 	// shortcuts, so settings can switch them off (WCAG 2.1.4). After Check, focus is on Continue.
 	function onkeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-		if (!view || view.verdict || quitOpen || exampleOpen) return;
 		const target = event.target instanceof HTMLElement ? event.target : null;
+		// Enter held down repeats, and Continue takes focus as it appears: one long press would check the
+		// answer and skip its feedback.
+		if (event.repeat && event.key === 'Enter' && target?.closest('button')) return event.preventDefault();
+		if (!view || view.verdict || quitOpen || exampleOpen) return;
 		// Keys typed in the menu or in a dialog's field are not the lesson's shortcuts.
 		if (target?.closest('[role="menu"], dialog, textarea')) return;
 		if (shortcuts.enabled && /^[1-9]$/.test(event.key)) {
@@ -272,10 +316,15 @@
 			if (!option) return;
 			event.preventDefault();
 			lesson.select(option.id, atOnce);
-		} else if (event.key === 'Enter' && !atOnce && view.canCheck && !target?.closest('button, a')) {
+		} else if (event.key === 'Enter' && !atOnce && view.canCheck && !target?.closest('button, a, summary')) {
 			event.preventDefault();
 			lesson.check();
 		}
+	}
+
+	function openExample() {
+		exampleUsed = true;
+		exampleOpen = true;
 	}
 
 	function leave() {
@@ -290,9 +339,9 @@
 
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onpagehide={() => lesson.leave()} onmousedown={holdFocus} />
 
-<div class="lesson" class:playing={view}>
+<div class="lesson" class:playing={view} class:settling>
 	{#if view}
 		<div class="top" class:noticed={noticeOpen()} bind:offsetHeight={topHeight}>
 			<div class="column">
@@ -303,7 +352,7 @@
 							saved={lesson.saved}
 							onreview={reviewLater ? () => lesson.saveForReview() : undefined}
 							onremove={() => lesson.removeFromReview()}
-							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ?? lesson.flagLabel)}
+							subject={view.stage === 'followUp' ? lesson.flagLabel : (view.heading ? plainText(view.heading) : lesson.flagLabel)}
 							note={lesson.flagNote}
 							onflag={(note) => lesson.flag(note)}
 						/>
@@ -331,7 +380,8 @@
 						</h1>
 					{:else}
 						{#if view.heading}
-							<h1 class="heading" tabindex="-1" {@attach holdHeading}>{view.heading}</h1>
+							<!-- renderInline escapes HTML first, so the output is safe to inject. -->
+							<h1 class="heading" tabindex="-1" {@attach holdHeading}>{@html renderInline(view.heading)}</h1>
 						{:else}
 							<!-- Some decks have no heading: the prompt is the question. Screen readers still get a
 							     heading to land on, and the progress the screen shows only as segments. -->
@@ -342,7 +392,7 @@
 							<!-- Lesson Round 2, Example 10: a line under the prompt opens the worked example. -->
 							<p class="help">
 								Need help?
-								<button type="button" class="example-link" {@attach holdExampleLink} onclick={() => (exampleOpen = true)}>
+								<button type="button" class="example-link" {@attach holdExampleLink} onclick={openExample}>
 									Walk through a worked example
 								</button>
 							</p>
@@ -388,7 +438,7 @@
 					{:else}
 						<AnswerTiles
 							name="answer-{lesson.stepKey}"
-							label={view.stage === 'followUp' ? (view.followUpPrompt ?? 'Follow-up') : (view.heading ?? 'Answers')}
+							label={plainText((view.stage === 'followUp' ? view.followUpPrompt : view.heading) ?? 'Answers', 1000)}
 							options={view.options}
 							selectedId={lesson.selectedId}
 							checked={Boolean(view.verdict)}
@@ -445,8 +495,8 @@
 
 <!-- Focus goes back to the control by hand in both sheets: Safari never focuses a tapped button, so the
      dialog alone would return it to the page. -->
-<Sheet bind:open={quitOpen} title={quitSheet.title} onclose={() => quitButton?.focus()}>
-	<p>{quitSheet.body}</p>
+<Sheet bind:open={quitOpen} title={quitText.title} onclose={() => quitButton?.focus()}>
+	<p>{quitText.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>
 		<Button variant="secondary" onclick={leave}>Quit</Button>
@@ -468,6 +518,11 @@
 		background: var(--color-surface-page);
 		color: var(--color-text-primary);
 		font-family: var(--font-sans);
+	}
+
+	/* The controls only: a finger can still scroll the page or a column. */
+	.settling :global(:is(a, button, input, label, summary)) {
+		pointer-events: none;
 	}
 
 	.column {
@@ -537,6 +592,17 @@
 		font-weight: var(--text-title-weight);
 		letter-spacing: var(--text-title-tracking);
 		text-wrap: balance;
+	}
+
+	.heading :global(code) {
+		font-family: var(--font-mono);
+		font-size: 0.9375em;
+		white-space: nowrap;
+	}
+
+	.heading :global(code.long) {
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 
 	.label {
@@ -718,9 +784,9 @@
 		padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
 	}
 
+	/* The footer lines up with the answers. The feedback panel keeps its own side padding: it is filled. */
 	:global([data-layout='landscape']) .playing .foot > :global(*),
 	:global([data-layout='landscape']) .playing .foot :global(.footer),
-	:global([data-layout='landscape']) .playing .foot :global(.panel),
 	:global([data-layout='landscape']) .playing .foot :global(.hint) {
 		padding-left: 0;
 		padding-right: 0;

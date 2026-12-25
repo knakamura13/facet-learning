@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 // The service worker would serve the app's scripts from its cache, past page.route.
 test.use({ serviceWorkers: 'block' });

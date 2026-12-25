@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './fixtures';
 import { isCellStep, isDragPointersQuestion, isStepTraceQuestion } from '../src/lib/content/schema.ts';
 import { cutRing } from './helpers.ts';
 import { answerRight, cell, deck, decks, onScreen, optionLabel, panel, pick, placePointer, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
@@ -62,6 +62,10 @@ test.describe('landscape 844x390', () => {
 		const sheet = await box(panel(page));
 		const right = await box(answer(page));
 		expect(Math.abs(sheet.x - (right.x + 4))).toBeLessThan(1);
+		// The panel is filled, so its text and Continue stand clear of its edges.
+		const button = await box(primary(page));
+		expect(button.x - sheet.x).toBeCloseTo(16, 0);
+		expect(sheet.x + sheet.width - (button.x + button.width)).toBeCloseTo(16, 0);
 		// The footer ends at the bottom edge; a panel taller than its room scrolls to Continue.
 		expect((await box(page.locator('.foot'))).y + (await box(page.locator('.foot'))).height).toBeLessThanOrEqual(390 + 0.5);
 		await primary(page).scrollIntoViewIfNeeded();
@@ -269,6 +273,54 @@ test.describe('320 wide', () => {
 
 test.describe('phone 390x844', () => {
 	test.use({ viewport: { width: 390, height: 844 } });
+
+	test('a title that fits between the controls is not cut, and gives way only to the offline button', async ({ page }) => {
+		await page.goto('/play/arrays-and-strings-checkpoint');
+		const title = page.getByRole('banner').getByText('Arrays and strings: checkpoint', { exact: true });
+		const cut = () => title.evaluate((node) => node.scrollWidth > node.clientWidth);
+		await expect(title).toBeVisible();
+		expect(await cut()).toBe(false);
+		const close = page.getByRole('button', { name: 'Close the notice' });
+		await expect(async () => {
+			await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+			await expect(close).toBeVisible({ timeout: 1000 });
+		}).toPass();
+		await close.click();
+		const ghost = await box(page.getByRole('button', { name: 'Show the offline notice' }));
+		const text = await box(title);
+		expect(text.x + text.width).toBeLessThanOrEqual(ghost.x);
+	});
+
+	/** Which edges of the scroller around `content` show that it goes on. */
+	const fades = (scroller: Locator) =>
+		scroller.locator('..').evaluate((wrap) => ({
+			before: getComputedStyle(wrap.querySelector('.fade.before')!).opacity,
+			after: getComputedStyle(wrap.querySelector('.fade.after')!).opacity
+		}));
+
+	test('code wider than the screen fades at the edge it goes on past, until the end of its scroll', async ({ page }) => {
+		await reach(page, 'arrays-and-strings-checkpoint', 'checkpoint-reverse-range');
+		const code = ask(page).getByLabel('Code');
+		expect(await code.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeGreaterThan(40);
+		await expect.poll(() => fades(code)).toEqual({ before: '0', after: '1' });
+		await code.evaluate((node) => node.scrollTo({ left: 40 }));
+		await expect.poll(() => fades(code)).toEqual({ before: '1', after: '1' });
+		await code.evaluate((node) => node.scrollTo({ left: node.scrollWidth }));
+		await expect.poll(() => fades(code)).toEqual({ before: '1', after: '0' });
+	});
+
+	test('a strip whose pointers start off screen shows that it goes on, and one that fits shows nothing', async ({ page }) => {
+		test.slow();
+		await reach(page, 'one-dimensional-tables-review', 'word-break-drag-review');
+		const strip = page.locator('main .scroller');
+		await expect.poll(() => fades(strip)).toEqual({ before: '0', after: '1' });
+		// Focusing a pointer brings it out from under the fade.
+		await page.locator('[data-pointer]').first().focus();
+		await expect.poll(() => fades(strip)).toMatchObject({ before: '1' });
+		await reach(page, 'boundary-search', 'all-equal-trace');
+		await expect.poll(() => strip.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+		await expect.poll(() => fades(strip)).toEqual({ before: '0', after: '0' });
+	});
 
 	// Check stays pinned over the bottom of the screen, and the browser's focus scrolling does not count
 	// it, so a pointer tab reached by Tab sat hidden under it (WCAG 2.4.11 Focus Not Obscured).

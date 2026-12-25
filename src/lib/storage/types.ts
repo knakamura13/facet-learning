@@ -4,13 +4,13 @@ export interface QuestionRef {
 }
 
 /**
- * One finished question, written when the learner moves past it. Attempts are
+ * One answered question, written when the learner moves past it or leaves it. Attempts are
  * immutable events: devices exchange them by id and never edit one.
  */
 export interface Attempt extends QuestionRef {
 	/** Unique across devices. Syncing the same attempt twice stores it once. */
 	id: string;
-	/** ISO timestamp. */
+	/** ISO timestamp of when the answer was marked. */
 	at: string;
 	/** The learner's calendar day (`YYYY-MM-DD`) when it happened. Stored so every device groups attempts identically. */
 	day: string;
@@ -22,7 +22,10 @@ export interface Attempt extends QuestionRef {
 	 */
 	pickedId: string;
 	correct: boolean;
-	/** Present only when a multiple-choice answer was wrong. A wrong tap has none. */
+	/**
+	 * Only on a wrong multiple-choice answer whose follow-up was checked. A wrong tap has none, nor does a
+	 * miss the learner left before checking its follow-up. Every reader treats such a miss as `again`.
+	 */
 	followUp?: { pickedId: string; correct: boolean };
 }
 

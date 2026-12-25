@@ -38,7 +38,9 @@ export interface Card extends QuestionRef {
 
 /**
  * Right first try is good. Wrong, then the follow-up right, is hard: the
- * learner got there but missed the first time. Wrong twice is again.
+ * learner got there but missed the first time. Wrong twice is again, and so is a
+ * miss with no follow-up: its format has none, or the learner left before
+ * checking it.
  */
 export function gradeOf(attempt: Pick<Attempt, 'correct' | 'followUp'>): Grade {
 	if (attempt.correct) return 'good';

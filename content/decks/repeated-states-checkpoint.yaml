@@ -348,20 +348,19 @@ questions:
       - id: four-two
         text: "`climbs(4, 2)`"
         explanation: >-
-          Its two hits, `ways(1, 1)` and `ways(2, 1)`, read values stored by calls with
-          `left == 2`. One move of 2 is enough for 1 or 2 steps, so the stored 1 and 2 are right
-          for them too. The call returns 5, which is right: `1+1+1+1`, `1+1+2`, `1+2+1`, `2+1+1`
-          and `2+2`.
+          The call returns 5, which is right: `1+1+1+1`, `1+1+2`, `1+2+1`, `2+1+1` and `2+2`. Each of
+          its two hits reads a value stored with more moves of 2 allowed. Check whether that changes
+          the count for so few steps.
       - id: three-one
         text: "`climbs(3, 1)`"
         explanation: >-
-          The one hit is `ways(1, 0)` reading the 1 stored by `ways(1, 1)`. One step can only be
-          `1`, whatever `left` is, so the hit is right and the call returns 3.
+          The call returns 3, which is right: `1+1+1`, `1+2` and `2+1`. Its one hit is `ways(1, 0)`
+          reading the value stored by `ways(1, 1)`. Compare the right answers for those two calls.
       - id: six-zero
         text: "`climbs(6, 0)`"
         explanation: >-
-          With `twos = 0`, `left` is 0 in every call, so each key is reached with one state only.
-          The call returns 1, which is right: six moves of 1.
+          The call returns 1, which is right: six moves of 1. A wrong answer needs two calls with
+          the same `k` but a different `left`.
     correct: four-one
     followUps:
       four-two:

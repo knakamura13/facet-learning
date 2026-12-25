@@ -328,8 +328,8 @@ questions:
         explanation: >-
           There are `n + 1` amounts, each computed once with `k` coin tries, in either version.
           The loop makes no calls. The recursion's first chain has about `n` live calls before
-          anything returns, so with coins 1, 7 and 10 it runs at `n = 998` and raises
-          `RecursionError` at `n = 1000`.
+          anything returns, so with coins 1, 7 and 10 it raises `RecursionError` at `n = 1000`,
+          while the table finishes.
     correct: both-nk-limit
     followUps:
       exponential-memo:

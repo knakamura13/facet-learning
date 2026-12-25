@@ -14,8 +14,8 @@
 <details class="recap">
 	<summary>
 		<span class="text">
-			<span class="question">{title}</span>
 			<!-- renderInline escapes HTML first, so the output is safe to inject. -->
+			<span class="question">{@html renderInline(title)}</span>
 			<span class="pick">You picked {@html renderInline(picked)}</span>
 		</span>
 		<span class="chevron"><Icon name="chevron-down" /></span>
@@ -63,13 +63,13 @@
 		color: var(--color-text-secondary);
 	}
 
-	.pick :global(code) {
+	.text :global(code) {
 		font-family: var(--font-mono);
 		white-space: nowrap;
 	}
 
 	/* Long expressions may wrap, so one cannot push the card wider than a phone. */
-	.pick :global(code.long) {
+	.text :global(code.long) {
 		white-space: normal;
 		overflow-wrap: anywhere;
 	}

@@ -125,7 +125,7 @@ questions:
           That is the plain sort, where every capital A to Z comes before every lowercase a to z.
           With the key, beta is compared as beta and Delta as delta, so beta goes first.
       - id: keys
-        text: That order, but with every word in lowercase
+        text: All four words in lowercase, in A to Z order
         explanation: >-
           The order is right, but lowercase words are the keys. The sort compares the lowercased words and
           hands back the original ones, capitals and all.
@@ -444,13 +444,13 @@ questions:
       - id: in-place
         text: "`deit ['d', 'e', 'i', 't']`"
         explanation: >-
-          That changes `word` itself. `sorted` never changes its input, and a string cannot be
-          changed in place anyway.
+          `letters` is right, but `word` is not. Printing `deit` would mean line 2 had changed
+          `word` itself.
       - id: none
         text: "`tide None`"
         explanation: >-
-          `word` is right, but `None` is what the method `.sort()` returns. The function `sorted`
-          returns the new list, and `letters` holds it.
+          `word` is right, but `letters` is not. `sorted` is a function, not the list method
+          `.sort()`, and the two hand back different things.
     correct: right
     followUps:
       in-place:

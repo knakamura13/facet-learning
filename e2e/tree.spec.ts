@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { pathNode } from './helpers';
 
 // The tree renderer and camera (UI build slice 4, #206) at the three screens the design covers.

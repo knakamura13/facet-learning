@@ -62,8 +62,8 @@ questions:
             text: "`(8, 8)` and `(5, 3)`"
         correct: just-eight
         explanation: >-
-          Three pops follow three of the four pushes, and each removes the newest entry. Only the
-          first push is left, and an entry knows nothing about values pushed after it.
+          Each of the three pops removes the newest entry on the stack. Only the first push is left,
+          and an entry knows nothing about values pushed after it.
       one:
         prompt: When `push(1)` runs, which entry does it rest on, and what happens to it next?
         options:

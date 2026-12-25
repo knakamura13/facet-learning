@@ -54,9 +54,15 @@
 
 	.row {
 		display: grid;
-		grid-template-columns: 92px 1fr 92px;
+		/* Equal sides keep the title centered. */
+		grid-template-columns: 44px 1fr 44px;
 		align-items: center;
 		height: 24px;
+	}
+
+	/* Room for the ghost beside the screen's own action. */
+	.row:has(:global(.ghost)) {
+		grid-template-columns: 92px 1fr 92px;
 	}
 
 	/* A 44px touch target around the 24px icon, aligned to the screen edge. */

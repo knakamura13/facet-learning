@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { createAccount, serverState, signIn } from './account';
 import { allDecks, deck } from './helpers';
 import { URL as learnURL, deck as learnDeck, answerRight, onScreen, playThrough, seenEveryDeck, violations } from './learn-helpers';
@@ -247,6 +247,23 @@ test.describe('accounts and sync', () => {
 		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 		await expect(list.getByText(note)).toBeVisible();
 		await other.close();
+	});
+
+	test('a device with more unsent notes than one request holds still syncs them all', async ({ page, request, baseURL }) => {
+		const account = await createAccount(request);
+		// About 640 KB of flags: past the body limit of the production server (512 KiB).
+		const flags = Array.from({ length: 220 }, (_, index) => ({
+			id: `deck/q${index}/question`,
+			at: '2026-01-01T12:00:00.000Z',
+			deckId: 'deck',
+			questionId: `q${index}`,
+			stage: 'question',
+			note: 'あ'.repeat(900)
+		}));
+		await page.addInitScript((value) => localStorage.setItem('facet:v1:flags', value), JSON.stringify(flags));
+		await signIn(page.context(), account, baseURL!);
+		await page.goto('/settings');
+		await expect.poll(async () => (await serverState(request, account, baseURL!)).flags.length).toBe(flags.length);
 	});
 
 	test('signing out returns the device to local-only', async ({ page, request, baseURL }) => {

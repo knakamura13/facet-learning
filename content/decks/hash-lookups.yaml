@@ -65,18 +65,18 @@ questions:
           The default stands in for a missing key and nothing else. A stored 0 is a real value,
           so `get` returns it.
       none-missing:
-        prompt: '`"ink"` is not a key of `stock`. What does `stock.get("ink", 9)` return?'
+        prompt: '`"hat"` is not a key of `stock`. Which call returns `None`?'
         options:
-          - id: default
-            text: 9, the default that was passed
-          - id: none
-            text: '`None`, since the key is missing'
-          - id: zero
-            text: 0, the value stored under `"cup"`
-        correct: default
+          - id: no-default
+            text: '`stock.get("hat")`'
+          - id: zero-default
+            text: '`stock.get("hat", 0)`'
+          - id: stored
+            text: '`stock.get("cup")`'
+        correct: no-default
         explanation: >-
-          A missing key gives the second argument of `get`. `None` comes back only when that
-          argument is left out.
+          `"hat"` is missing and no default is passed, so `get` returns `None`. A default of 0 would
+          be returned instead, and `"cup"` is a key, so its call returns the stored 0.
       get-raises:
         prompt: Which of these raises `KeyError` when `"ink"` is not a key of `stock`?
         options:

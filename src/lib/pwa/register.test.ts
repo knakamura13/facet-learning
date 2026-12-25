@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('$app/env', () => ({ dev: false, version: 'build-2' }));
 
-const { registerServiceWorker } = await import('./register');
+const { leaveForNewBuild, registerServiceWorker } = await import('./register');
 const { VERSION_QUERY, VERSION_TIMEOUT_MS } = await import('./protocol');
 
 /** A worker that answers the version query with `build`, or never answers when `build` is undefined. */
@@ -14,19 +14,21 @@ function worker(build: string | undefined) {
 	};
 }
 
-/** A page whose service worker container starts with `controller`, plus a reload spy. */
-function browser(controller: ReturnType<typeof worker> | null) {
+/** A page at `pathname` whose service worker container starts with `controller`, plus a reload spy. */
+function browser(controller: ReturnType<typeof worker> | null, pathname = '/') {
 	const container = Object.assign(new EventTarget(), {
 		controller,
 		register: vi.fn(() => Promise.resolve({ update: vi.fn(() => Promise.resolve()) }))
 	});
 	const reload = vi.fn();
 	vi.stubGlobal('navigator', { serviceWorker: container });
-	vi.stubGlobal('location', { reload });
+	const location = { reload, pathname, href: `http://localhost${pathname}` };
+	vi.stubGlobal('location', location);
 	vi.stubGlobal('document', new EventTarget());
 	registerServiceWorker();
 	return {
 		reload,
+		location,
 		/** Hands the page to `next` and fires the event. */
 		takeOver(next: ReturnType<typeof worker> | null) {
 			container.controller = next;
@@ -86,6 +88,51 @@ describe('registerServiceWorker', () => {
 				throw new DOMException('The worker is redundant.', 'InvalidStateError');
 			})
 		});
+		await settle();
+		expect(page.reload).toHaveBeenCalledTimes(1);
+	});
+
+	/** A navigation inside the app to `path`, as Kit describes it before it starts. */
+	const navigation = (path: string, over: { type?: string; willUnload?: boolean } = {}) => {
+		const cancel = vi.fn();
+		const to = { url: new URL(path, 'http://localhost') };
+		return { cancel, event: { type: 'goto', willUnload: false, to, cancel, ...over } as unknown as Parameters<typeof leaveForNewBuild>[0] };
+	};
+
+	it('waits until the learner leaves an exam, then loads the next page from the new build', async () => {
+		const page = browser(worker('build-2'), '/exam/trace-two-pointer-edit');
+		const early = navigation('/');
+		leaveForNewBuild(early.event);
+		expect(early.cancel).not.toHaveBeenCalled();
+
+		page.takeOver(worker('build-3'));
+		await settle();
+		expect(page.reload).not.toHaveBeenCalled();
+
+		// The tab is closing or leaving the app: the browser does the full load itself.
+		const unload = navigation('/', { type: 'leave', willUnload: true });
+		leaveForNewBuild(unload.event);
+		expect(page.location.href).toBe('http://localhost/exam/trace-two-pointer-edit');
+
+		const leave = navigation('/exam/trace-two-pointer-edit/review?skills=a');
+		leaveForNewBuild(leave.event);
+		expect(page.location.href).toBe('http://localhost/exam/trace-two-pointer-edit/review?skills=a');
+		expect(leave.cancel).toHaveBeenCalledOnce();
+	});
+
+	it('does not cancel a Back that leaves the exam, since the browser has already moved', async () => {
+		const page = browser(worker('build-2'), '/exam/trace-two-pointer-edit');
+		page.takeOver(worker('build-3'));
+		await settle();
+		const back = navigation('/', { type: 'popstate' });
+		leaveForNewBuild(back.event);
+		expect(back.cancel).not.toHaveBeenCalled();
+		expect(page.location.href).toBe('http://localhost/');
+	});
+
+	it.each(['/play/binary-search', '/exam/trace-two-pointer-edit/review'])('reloads %s at once, where a reload loses nothing saved', async (path) => {
+		const page = browser(worker('build-2'), path);
+		page.takeOver(worker('build-3'));
 		await settle();
 		expect(page.reload).toHaveBeenCalledTimes(1);
 	});

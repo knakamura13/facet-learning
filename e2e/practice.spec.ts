@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { PREFERENCES_KEY } from '../src/lib/preferences/preferences.ts';
 import { PRACTICE_SIZE } from '../src/lib/review/practice.ts';

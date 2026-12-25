@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import type { Depth } from '../src/lib/content/depth.ts';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
@@ -89,6 +89,11 @@ test.describe('at the Interview level', () => {
 		}
 		await expect(summaryHeading(page)).toBeVisible();
 		expect([...seen].sort()).toEqual([...ids].sort());
+	});
+
+	test('a lesson with only deep questions sends the learner back to the tree', async ({ page }) => {
+		await page.goto('/play/bit-manipulation');
+		await expect(page).toHaveURL(/\/$/);
 	});
 
 	test('a checkpoint on a deep path sends the learner back to the tree', async ({ page }) => {

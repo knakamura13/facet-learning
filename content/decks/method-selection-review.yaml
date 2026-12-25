@@ -203,9 +203,10 @@ questions:
       - { name: right, at: 4 }
     correct: 3
     explanation: >-
-      On the second pass 6 + 4 = 10, over 6, so `right` drops the 4. That is safe only when every
-      value from `left` on is at least 6, and here the 2 sits to its left. A set of seen values
-      finds the pair when the 4 arrives, since the 2 is already in it.
+      On the second pass 6 + 4 = 10, over 6, so `right` drops the 4. On a sorted list a drop like
+      this is safe, since nothing from `left` on is smaller than the value at `left`. Here the 2
+      is smaller than the 6. A set of seen values finds the pair when the 4 arrives, since the 2
+      is already in it.
     misses:
       - index: 0
         explanation: >-
@@ -622,8 +623,8 @@ questions:
         text: '`[4, -3, 2]` with `k = 3`'
         explanation: >-
           The whole list totals 3. The window drops the 4 at once, since 4 is over 3, then sees
-          totals of -3 and -1 and returns `False`. The -3 after the 4 would have pulled the total
-          back to 3.
+          totals of -3 and -1 and returns `False`. Had the 4 stayed, the -3 would have brought the
+          total down to 1 and the 2 up to 3.
       - id: tail
         text: '`[1, 3, 2]` with `k = 5`'
         explanation: Does the window ever hold `3, 2`?

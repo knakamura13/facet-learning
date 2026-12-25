@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Deck } from '#lib/content/schema.ts';
 import { createLesson, createReviewLesson } from '#lib/domain/lesson.ts';
+import { gradeOf } from '#lib/domain/srs.ts';
 
 const deck: Deck = {
 	id: 'deck',
@@ -91,4 +92,111 @@ describe('Review later in the lesson controller', () => {
 		// The next question is still saved until it is answered too.
 		expect(lesson.saved).toBe(true);
 	});
+});
+
+describe('leaving a lesson partway', () => {
+	beforeEach(() => vi.stubGlobal('localStorage', memoryStorage()));
+	afterEach(() => vi.unstubAllGlobals());
+
+	async function open() {
+		const { createLessonController, repository } = await load();
+		return { repository, lesson: createLessonController({ create: () => createLesson(deck) }, () => 0) };
+	}
+
+	it('saves nothing until an answer is marked', async () => {
+		const { lesson, repository } = await open();
+		lesson.leave();
+		lesson.select('wrong', false);
+		lesson.leave();
+		expect(repository.attempts()).toEqual([]);
+	});
+
+	it('saves a marked miss, before or during its follow-up, as one attempt graded again', async () => {
+		for (const intoFollowUp of [false, true]) {
+			vi.stubGlobal('localStorage', memoryStorage());
+			const { lesson, repository } = await open();
+			lesson.select('wrong', true);
+			if (intoFollowUp) {
+				lesson.advance();
+				lesson.select('x', false);
+			}
+			lesson.leave();
+			lesson.leave();
+			const [attempt, ...more] = repository.attempts();
+			expect(more).toEqual([]);
+			expect(attempt).toMatchObject({ ...q1, pickedId: 'wrong', correct: false });
+			expect(attempt).not.toHaveProperty('followUp');
+			expect(gradeOf(attempt!)).toBe('again');
+		}
+	});
+
+	it('saves an answer that only waits for Continue in full', async () => {
+		const { lesson, repository } = await open();
+		lesson.select('wrong', true);
+		lesson.advance();
+		lesson.select('x', true);
+		lesson.leave();
+		expect(repository.attempts()).toMatchObject([{ ...q1, correct: false, followUp: { pickedId: 'x', correct: true } }]);
+	});
+
+	it('goes on after the browser brings the page back, without saving that answer twice', async () => {
+		const { lesson, repository } = await open();
+		lesson.select('wrong', true);
+		lesson.leave();
+		lesson.advance();
+		lesson.select('x', true);
+		lesson.advance();
+		expect(repository.attempts()).toHaveLength(1);
+		// The next question, and the same one after Retry, are answers of their own.
+		lesson.select('right', true);
+		lesson.advance();
+		expect(repository.attempts()).toHaveLength(2);
+		lesson.restart();
+		lesson.select('right', true);
+		lesson.leave();
+		expect(repository.attempts().map((attempt) => attempt.questionId).sort()).toEqual(['q1', 'q1', 'q2']);
+	});
+
+	it('dates an answer by when it was marked, not when the learner left or moved on', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			for (const go of ['leave', 'advance'] as const) {
+				vi.stubGlobal('localStorage', memoryStorage());
+				vi.setSystemTime(new Date(2026, 11, 24, 21));
+				const { lesson, repository } = await open();
+				lesson.select('right', false);
+				lesson.check();
+				const markedAt = new Date().toISOString();
+				vi.setSystemTime(new Date(2026, 11, 25, 9));
+				lesson.select('wrong', true);
+				lesson.check();
+				lesson[go]();
+				expect(repository.attempts()).toMatchObject([{ correct: true, at: markedAt, day: '2026-12-24' }]);
+			}
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('clears a save in Review once the saved question has a marked answer', async () => {
+		const { createLessonController, repository } = await load();
+		repository.save(q1);
+		const lesson = createLessonController({ create: (rng) => createReviewLesson([entries[0]!], rng), clearsSaves: true }, () => 0);
+		lesson.select('wrong', true);
+		lesson.leave();
+		expect(repository.saves()).toEqual([]);
+	});
+});
+
+it('names a follow-up by the pick that opened it, without the backticks of its code', async () => {
+	vi.stubGlobal('localStorage', memoryStorage());
+	const { createLessonController } = await load();
+	const [question] = deck.questions;
+	const options = [{ id: 'right', text: 'Right', explanation: 'e' }, { id: 'wrong', text: '`nums[-1]`', explanation: 'e' }];
+	const coded = { ...deck, questions: [{ ...question!, options }] } as Deck;
+	const lesson = createLessonController({ create: () => createLesson(coded) }, () => 0);
+	lesson.select('wrong', true);
+	lesson.advance();
+	expect(lesson.flagLabel).toBe('The follow-up shown after picking "nums[-1]"');
+	vi.unstubAllGlobals();
 });

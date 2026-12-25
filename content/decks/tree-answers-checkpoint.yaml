@@ -274,7 +274,7 @@ questions:
     correct: dip
     followUps:
       ties:
-        prompt: When does passing `node.val` instead of `high` change a count?
+        prompt: When can passing `node.val` instead of `high` change a count?
         options:
           - { id: smaller-parent, text: "When a node's parent is smaller than some node higher up" }
           - { id: equal-values, text: "When two nodes hold the same value" }

@@ -1,9 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { deck, firstWrongId } from './helpers';
 import { answerRight, answerWrong, current, next, optionLabel, panel, pick, primary, summaryHeading, violations } from './learn-helpers';
-import { ATTEMPTS_KEY } from './seed';
+import { ATTEMPTS_KEY, forgetAnswers } from './seed';
 
 // Follow-ups, the attempt log and follow-up flags on the lesson screen (/play/<deck>). The rest of the
 // loop is in learn.spec.ts, the '...' menu in lesson-menu.spec.ts.
@@ -32,6 +32,8 @@ test.describe('follow-ups', () => {
 		const wrongs = first.options.filter((option) => option.id !== first.correct);
 		const prompts = new Set<string>();
 		for (const option of wrongs) {
+			// The last round's miss was saved on the way out, and a lesson plays unanswered questions first.
+			await forgetAnswers(page);
 			await toFollowUp(page, option.id);
 			const heading = page.getByRole('heading', { level: 1 });
 			await expect(heading).toHaveText(text(first.followUps[option.id]!.prompt));
@@ -94,6 +96,46 @@ test('finishing records every attempt, with each miss and how its follow-up went
 	// Only a miss has a follow-up; one was answered right and one wrong.
 	for (const attempt of attempts) expect(Boolean(attempt.followUp)).toBe(!attempt.correct);
 	expect(attempts.filter((attempt) => attempt.followUp).map((attempt) => attempt.followUp!.correct).sort()).toEqual([false, true]);
+});
+
+const savedAttempts = (page: Page) =>
+	page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]') as { questionId: string; correct: boolean; followUp?: unknown }[], ATTEMPTS_KEY);
+
+test.describe('a marked answer is saved when the learner leaves before moving past it', () => {
+	const miss = { questionId: first.id, pickedId: firstWrongId(first), correct: false };
+
+	test('quitting in the follow-up saves the miss, and the home counts it for Review', async ({ page }) => {
+		await toFollowUp(page, miss.pickedId);
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		await page.getByRole('dialog', { name: 'Quit this lesson?' }).getByRole('button', { name: 'Quit' }).click();
+		await expect(page).toHaveURL(/\/$/);
+		expect(await savedAttempts(page)).toMatchObject([miss]);
+		expect((await savedAttempts(page))[0]).not.toHaveProperty('followUp');
+		// Read from the log as the home opens, so the miss was saved before that.
+		await expect(page.getByRole('link', { name: 'Review, 1 due' })).toBeVisible();
+	});
+
+	test('a reload on the feedback saves the miss, once', async ({ page }) => {
+		await page.goto(URL);
+		await pick(page, optionLabel(await current(page, pool), miss.pickedId));
+		await primary(page).click();
+		await expect(panel(page)).toHaveAccessibleName('Not quite');
+		await page.reload();
+		await current(page, pool);
+		expect(await savedAttempts(page)).toMatchObject([miss]);
+	});
+
+	test('a page the browser brings back goes on without saving the answer twice', async ({ page }) => {
+		await toFollowUp(page, miss.pickedId);
+		await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+		expect(await savedAttempts(page)).toMatchObject([miss]);
+		const followUp = first.followUps[miss.pickedId]!;
+		await pick(page, text(followUp.options.find((option) => option.id === followUp.correct)!.text));
+		await primary(page).click();
+		await next(page);
+		await expect(progress(page)).toHaveAttribute('aria-valuenow', '1');
+		expect(await savedAttempts(page)).toHaveLength(1);
+	});
 });
 
 test('a follow-up is flagged apart from its question, and Settings lists both', async ({ page }) => {

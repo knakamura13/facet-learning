@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
@@ -18,7 +18,7 @@ import {
 	seenEveryDeck,
 	violations
 } from './learn-helpers';
-import { seed } from './seed';
+import { history, seed } from './seed';
 
 // Settings (UI build 19, #221): the view, its switches, the Depth row and sheet, the Flagged questions
 // list and sheet, and the Account row. The Offline card is #222's; it is checked here in place.
@@ -147,9 +147,15 @@ test.describe('settings view', () => {
 			await expect(card).toContainText('Answers are saved on this device and sync when you reconnect.');
 			// The first row: nothing in the settings column comes before it.
 			expect(await dialog.locator('.settings > section').first().getAttribute('aria-labelledby')).toBe('offline-heading');
+			// Sign in leaves the app, which offline would end on the browser's error page.
+			const signInLink = dialog.getByRole('link', { name: 'Sign in', exact: true });
+			await expect(signInLink).toBeDisabled();
+			await expect(signInLink).not.toHaveAttribute('href');
 			await expectNoViolations(page);
 			await goOnline(page);
 			await expect(card).toHaveCount(0);
+			await expect(signInLink).toBeEnabled();
+			await expect(signInLink).toHaveAttribute('href', '/api/auth/google');
 		});
 
 		test(`${screen.name}: the Flagged questions list and the flag sheet pass axe`, async ({ page }) => {
@@ -303,6 +309,28 @@ test.describe('preferences', () => {
 		await expect
 			.poll(() => page.evaluate(() => (window as unknown as Window & { __vibrations: number }).__vibrations))
 			.toBeGreaterThan(0);
+	});
+
+	test('each answer to a one-question Review has its own cue, after Retry too', async ({ page }) => {
+		await page.addInitScript(() => {
+			localStorage.setItem('facet:v1:preferences', JSON.stringify({ sound: false, haptics: true, checkOnTap: false }));
+			const target = window as unknown as Window & { __vibrations: number };
+			target.__vibrations = 0;
+			navigator.vibrate = () => {
+				target.__vibrations += 1;
+				return true;
+			};
+		});
+		await seed(page, history(3).slice(0, 1));
+		await page.goto('/review');
+		for (let round = 1; round <= 3; round++) {
+			const question = await current(page, choices);
+			await pick(page, optionLabel(question, question.correct));
+			await primary(page).click();
+			await expect.poll(() => page.evaluate(() => (window as unknown as Window & { __vibrations: number }).__vibrations)).toBe(round);
+			await primary(page).click();
+			await page.getByRole('button', { name: 'Retry' }).click();
+		}
 	});
 
 	test('check on tap checks the pick and still requires the follow-up', async ({ page }) => {
@@ -495,6 +523,24 @@ test.describe('account', () => {
 		await dialog.getByRole('button', { name: 'Sign out', exact: true }).click();
 		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
 		await expect(dialog.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+	});
+
+	test('Sign out says when it did not finish, and keeps the account signed in', async ({ page, request, baseURL }) => {
+		const account = await createAccount(request);
+		await signIn(page.context(), account, baseURL!);
+		await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 500 }));
+		const dialog = await openSettings(page);
+		const signOut = dialog.getByRole('button', { name: 'Sign out', exact: true });
+		await signOut.click();
+		const message = dialog.getByRole('alert');
+		await expect(message).toHaveText(/^Sign-out didn't finish/);
+		await expect(dialog.getByText(account.email)).toBeVisible();
+		await expectNoViolations(page);
+
+		await page.unroute('**/api/auth/logout');
+		await signOut.click();
+		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
+		await expect(message).toHaveCount(0);
 	});
 });
 

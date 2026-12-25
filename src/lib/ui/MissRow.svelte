@@ -13,9 +13,9 @@
 </script>
 
 <div class="row">
-	<p class="question">{miss.heading ?? plainText(miss.prompt, 90)}</p>
-	{#if where}<p class="place">{where.title}</p>{/if}
 	<!-- renderInline escapes HTML first, so the output is safe to inject. -->
+	<p class="question">{#if miss.heading}{@html renderInline(miss.heading)}{:else}{plainText(miss.prompt, 90)}{/if}</p>
+	{#if where}<p class="place">{where.title}</p>{/if}
 	<p class="line">
 		<Icon name="missed" /><span><span class="visually-hidden">You picked:</span>{' '}{@html renderInline(miss.pickedText)}</span>
 	</p>
@@ -66,13 +66,13 @@
 		margin-top: 3px;
 	}
 
-	.line :global(code) {
+	.row :global(code) {
 		font-family: var(--font-mono);
 		font-size: 0.9375em;
 		white-space: nowrap;
 	}
 
-	.line :global(code.long) {
+	.row :global(code.long) {
 		white-space: normal;
 		overflow-wrap: anywhere;
 	}
