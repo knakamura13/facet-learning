@@ -179,10 +179,12 @@ test.describe('path sheet states', () => {
 		const list = panel(page).getByRole('list');
 		await expect(list).toHaveClass(/\bmore\b/);
 		const rows = list.locator('button.row');
-		await rows.first().focus();
 		const count = await rows.count();
-		const seen = async (index: number) => {
-			await expect(rows.nth(index)).toBeFocused();
+		// A key press first: the ring shows only for the keyboard. Then focus by script, because WebKit's Tab skips buttons.
+		await page.keyboard.press('Tab');
+		const down = Array.from({ length: count }, (_, index) => index);
+		for (const index of [...down, ...down.toReversed()]) {
+			await rows.nth(index).focus();
 			expect(await cutRing(page), `row ${index + 1}`).toEqual([]);
 			// The fade is a 32px pseudo-element at the bottom edge, there only while rows remain below.
 			const covered = () =>
@@ -191,14 +193,6 @@ test.describe('path sheet states', () => {
 					return Math.max(0, row.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + (box.matches('.more') ? 32 : 0));
 				});
 			await expect.poll(covered, { message: `row ${index + 1} under the fade` }).toBe(0);
-		};
-		for (let index = 1; index < count; index++) {
-			await page.keyboard.press('Tab');
-			await seen(index);
-		}
-		for (let index = count - 2; index >= 0; index--) {
-			await page.keyboard.press('Shift+Tab');
-			await seen(index);
 		}
 	});
 
