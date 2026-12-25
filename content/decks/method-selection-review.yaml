@@ -382,7 +382,7 @@ questions:
     heading: Predict each step
     prompt: >-
       The search below finds the smallest truck capacity that ships parcels `2, 4, 1, 5`, in the
-      order given, within `D = 2` days. The cells are the capacities 5 to 12. Predict each step.
+      order given, within `D = 2` days. The cells are the capacities 5 to 12.
     code: |
       def days_needed(parcels, cap):
           days, load = 1, 0
@@ -537,7 +537,6 @@ questions:
     prompt: >-
       A batch of `b` jobs at rate `r` takes `(b + r - 1) // r` hours, which rounds up. Batches `6,
       1, 8, 5` must finish within 6 hours, one batch at a time. The cells are the rates 1 to 8.
-      Predict each step.
     code: |
       def hours_needed(batches, rate):
           return sum((b + rate - 1) // rate for b in batches)
@@ -670,8 +669,8 @@ questions:
   - id: justify-review-pick-pair
     heading: Which method fits?
     prompt: >-
-      A list of `n` prices is not sorted. Find whether two of them total exactly the budget `b`,
-      in O(n) time on average. Which method fits?
+      A list of `n` prices is not sorted. Find whether two of them total exactly the budget `b`, in
+      O(n) time on average.
     options:
       - id: set
         text: Keep a set of prices seen so far and look for `b - price`

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { layer } from '#lib/nav/layers.svelte.ts';
 	import { refreshStatus } from '#lib/nav/status.svelte.ts';
 	import { today } from '#lib/nav/today.svelte.ts';
 	import { curriculum } from 'virtual:curriculum';
@@ -20,8 +21,7 @@
 	let ready = $state(false);
 	// Prerendered at the default level; the learner's level is read on the device (#155).
 	let level = $state(DEFAULT_LEVEL);
-	let open = $state<string | null>(null);
-	let settingsOpen = $state(false);
+	const settingsOpen = $derived(layer('settings') !== undefined);
 
 	// The map itself is static. Progress is read on the device, again when a sync arrives, and again when
 	// Settings closes over the tree, which may have changed the level.
@@ -69,4 +69,4 @@
 	<title>{APP_NAME}</title>
 </svelte:head>
 
-<TreeMap {layout} {view} {ready} bind:open bind:settingsOpen onskip={skip} {curriculum} loadDeck={async (deckId) => (await loaders[deckId]?.())?.deck} />
+<TreeMap {layout} {view} {ready} onskip={skip} {curriculum} loadDeck={async (deckId) => (await loaders[deckId]?.())?.deck} />

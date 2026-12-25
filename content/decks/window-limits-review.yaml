@@ -9,8 +9,7 @@ questions:
     heading: Predict each step
     prompt: >-
       The longest-subarray template runs with every value 0 or more and `S = 6`. The passes with
-      `right` at 0 to 2 have run, so `total` is 5 and `best` is 3. Predict each step before it is
-      shown.
+      `right` at 0 to 2 have run, so `total` is 5 and `best` is 3.
     code: |
       def longest(nums, S):
           best = total = left = 0
@@ -184,8 +183,6 @@ questions:
 
       shortest([0, 3, 0, 0, 4, 0, 2], 6)
       ```
-
-      What does the call return?
     options:
       - id: three
         text: '3'
@@ -333,7 +330,7 @@ questions:
     heading: Predict each step
     prompt: >-
       The longest-subarray template runs on a list with one negative value and `S = 8`. The pass
-      with `right` at 0 has run, so `total` is 4. Predict each step before it is shown.
+      with `right` at 0 has run, so `total` is 4.
     code: |
       def longest(nums, S):
           best = total = left = 0
@@ -482,10 +479,9 @@ questions:
   - id: limit-review-shift-trap
     heading: What went wrong?
     prompt: >-
-      To avoid the negative value in `[4, -3, 5]`, a teammate adds 3 to every value, getting
-      `[7, 0, 8]`, and runs the shortest-subarray template with `T = 6`. It returns 1. On the
-      original list the only subarray that reaches 6 is the whole list, of size 3. What went
-      wrong?
+      To avoid the negative value in `[4, -3, 5]`, a teammate adds 3 to every value, getting `[7, 0,
+      8]`, and runs the shortest-subarray template with `T = 6`. It returns 1. On the original list
+      the only subarray that reaches 6 is the whole list, of size 3.
     options:
       - id: right
         text: Each value gained 3, so a subarray's total grew by 3 times its length

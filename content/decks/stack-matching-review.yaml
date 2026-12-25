@@ -602,8 +602,7 @@ questions:
       print(leftover('{[()](['))
       ```
 
-      `''.join(stack)` glues the items of `stack` into one string, in list order. What does this
-      print?
+      `''.join(stack)` glues the items of `stack` into one string, in list order.
     options:
       - id: bottom-up
         text: "`{([`"

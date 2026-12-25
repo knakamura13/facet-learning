@@ -229,89 +229,77 @@ questions:
   - id: append-grows-block
     heading: What does an append cost?
     workedExample: |-
-      Consider a list whose first block holds 4 slots, where each new block is half again as
-      large: 4, 6, 9, 13 slots. A move copies every item into the new block, and a write into a
-      spare slot copies nothing.
+      Consider a list with a 4-slot block, where each new block is half again as large: 6, 9, 13
+      slots. Only a move copies items.
 
-      1. Appends 1 to 4 fill the 4 slots. Append 5 finds no spare slot, so the list moves to 6
-         slots and copies 4 items.
-      2. Append 7 moves the list to 9 slots and copies 6. Append 10 moves it to 13 slots and
-         copies 9. Every other append writes one spare slot.
-      3. So 13 appends cause 4 + 6 + 9 = 19 copies. The moves are rare, and each copies only what
-         the list holds at that moment.
+      1. Append 5 finds no spare slot, so the list moves and copies 4 items.
+      2. Append 7 moves it again and copies 6, and append 10 copies 9.
+      3. So 13 appends cause 4 + 6 + 9 = 19 copies. Every other append writes one spare slot.
     prompt: |-
-      A list keeps spare slots at the end of its block, so most appends write one slot. When none
-      is spare, the list moves to a bigger block and copies every item across. Say each new block
-      is half again as large as the old one: 8, 12, 18, 27 slots. Over the first 27 appends, the
-      moves copy 8 + 12 + 18 = 38 items.
+      Say that when a list's block is full, `append` copies every item to a block half again as
+      large: 8, 12, 18, 27 slots. Otherwise it writes one spare slot. The first 27 appends copy 8 + 12 + 18 = 38
+      items.
 
-      Divide the total number of items the moves have copied by the number of appends made. What
-      happens to that average as the list grows to a million items?
+      As the list grows to a million items, what happens to the average number of copies per append?
     options:
       - id: bounded
-        text: It stays below a small fixed number, so an append is O(1) on average over many appends
+        text: It stays below a small constant
         explanation: >-
-          Each move copies only the items the list holds, and each earlier move copied fewer by a
-          fixed fraction. So all the moves together copy at most a few times the list's length: 38
-          for 27 appends here, and fewer than 3 per append at any size. An average over a long run
-          of operations is called amortized, so `append` is amortized O(1). Python's own lists grow
-          by a smaller fraction, which raises the fixed number but not the argument.
+          Each move is bigger than the one before by a fixed fraction, so all of them together copy
+          at most about 3 items per append. This is called amortized O(1). Python's own lists grow by
+          a smaller fraction, so their constant is larger.
       - id: grows-n
-        text: It grows with the list, since a move copies every item, so the average append is O(n)
+        text: It grows like n
         explanation: >-
-          One append that moves the list does copy every item. But the next move waits until the
-          bigger block fills, so that cost is spread over many cheap appends.
+          One move does copy the whole list, but the next move waits until the bigger block is full.
       - id: grows-log
-        text: They grow like log n, since the list moves about log n times
-        explanation: >-
-          The list does move about log n times, but the moves are not the same size. Each one is a
-          fixed fraction bigger than the last, so their sizes, not their number, set the total.
+        text: It grows like log n
+        explanation: The list does move about log n times, but each move is bigger than the last.
       - id: falls
-        text: They fall toward zero, since the moves get rarer as the list grows
-        explanation: >-
-          The moves get rarer, but each one copies more items, by the same fraction. The two
-          balance, so the copies per append settle near a fixed number instead of vanishing.
+        text: It falls toward 0
+        explanation: Moves do get rarer, but they do not stay the same size.
     correct: bounded
     followUps:
       grows-n:
-        prompt: The 19th append copies 18 items. How many of the next 8 appends copy anything?
+        prompt: >-
+          Append 19 copies 18 items into a 27-slot block. How many of the next 8 appends copy
+          anything?
         options:
           - id: none
-            text: None of them, since the 27-slot block still has room for them
+            text: None
           - id: all
-            text: All 8, since each copies the list again
+            text: All 8
           - id: half
-            text: About half of them
+            text: About half
         correct: none
         explanation: >-
-          After a move, the block has room to spare, so the following appends write one slot each.
-          A rare big cost spread over many cheap operations is what amortized cost measures.
+          Appends 20 to 27 fill spare slots. One big cost spread over many cheap appends is what
+          amortized means.
       grows-log:
-        prompt: What sets the total number of copies over many appends?
+        prompt: What sets the total number of copies?
         options:
           - id: sizes
-            text: The sizes of the moves, which grow by a fixed fraction and add up to a few times n
+            text: The sizes of the moves, added up
           - id: count
-            text: The number of moves, about log n, each costing one step
+            text: The number of moves, about log n
           - id: appends
-            text: The appends that find a spare slot, each copying the whole list
+            text: The appends that find a spare slot
         correct: sizes
         explanation: >-
-          A move costs as many copies as the list holds. Sizes that each grow by a fixed fraction
-          add up to a fixed multiple of the last one, and the last one is at most `n`.
+          Sizes that grow by half each time add up to at most about 3 times the last one, which is
+          at most `n`.
       falls:
-        prompt: The moves get rarer as the list grows. What happens to their size?
+        prompt: Moves get rarer as the list grows. What happens to their size?
         options:
           - id: grow
-            text: Each move copies more items than the one before, by the same fraction
+            text: Each copies more than the last
           - id: same
-            text: Each move copies the same 8 items
+            text: Each copies 8 items
           - id: shrink
-            text: Each move copies fewer items, since the list is already large
+            text: Each copies fewer than the last
         correct: grow
         explanation: >-
-          Rarer and bigger moves cancel out, so the copies per append settle near a fixed number.
-          That is why the average stays constant rather than falling to zero.
+          Rarer and bigger cancel out. The average keeps moving between about 2 and 3 copies.
 
   - id: queue-pop-front
     heading: Which removal moves the rest?

@@ -274,8 +274,6 @@ questions:
       fb = [("A", "T", 1), ("S", "A", 1), ("S", "T", 5)]
       fc = [("S", "A", 1), ("A", "T", 9), ("S", "T", 5)]
       ```
-
-      Which call returns a wrong price?
     options:
       - id: fa-zero
         text: '`cheapest(cities, fa, "S", "T", 0)`'

@@ -198,8 +198,6 @@ questions:
 
       print(top3([14, 9, 17, 11, 16, 3]))
       ```
-
-      What does it print?
     options:
       - id: kept-three
         text: '`[3, 16, 17]`'
@@ -374,8 +372,6 @@ questions:
       heapify(h)
       print(h[0])
       ```
-
-      What happens?
     options:
       - id: index-error
         text: '`IndexError` while `h` is built'
@@ -510,8 +506,6 @@ questions:
               break
       print(out)
       ```
-
-      What does it print?
     options:
       - id: stops-early
         text: '`[1, 4, 5, 6]`'

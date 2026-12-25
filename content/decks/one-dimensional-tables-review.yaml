@@ -359,8 +359,6 @@ questions:
                       most[i] = max(most[i], 1 + most[i - p])
           return most[n]
       ```
-
-      Which setup is right?
     options:
       - id: minus-inf
         text: "`most = [-inf] * (n + 1)`, then `most[0] = 0`"
@@ -636,9 +634,9 @@ questions:
     heading: Predict each step
     prompt: >-
       A frog starts on stone 0, hops 1 or 3 stones forward, and pays `cost[i]` for each stone it
-      lands on. `None` marks a missing stone. The passes up to `i = 2` have run: `best` starts
-      `[3, 4, 12]`, and the route to stone 2 came from stone 1 (`src`). The pass with `i` at 3
-      skips the missing stone. Predict each step before it is shown.
+      lands on. `None` marks a missing stone. The passes up to `i = 2` have run: `best` starts `[3,
+      4, 12]`, and the route to stone 2 came from stone 1 (`src`). The pass with `i` at 3 skips the
+      missing stone.
     code: |
       inf = float('inf')
 

@@ -229,7 +229,7 @@ questions:
       count_paths(["#..", "..#", "..."])
       ```
 
-      The walker moves right or down. What does the call return?
+      The walker moves right or down.
     options:
       - id: three
         text: 3, the same as if the start were open

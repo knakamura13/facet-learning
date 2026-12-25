@@ -804,7 +804,9 @@ test.describe('motion (lesson Round 7)', () => {
 			const nodeY = () => page.evaluate(() => document.querySelector('circle.hollow')!.getBoundingClientRect().y);
 			if (full) {
 				await pointersTaken(page);
-				const before = await nodeY();
+				// On a slow machine the tree is still settling here, and a drag is measured from where it rests.
+				let before = await nodeY();
+				await expect.poll(async () => before === (before = await nodeY()), { intervals: [200] }).toBe(true);
 				const box = (await handle.boundingBox())!;
 				await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 				await page.mouse.down();

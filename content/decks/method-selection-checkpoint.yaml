@@ -8,9 +8,9 @@ questions:
     format: step-trace
     heading: Predict each step
     prompt: >-
-      Chapters with these page counts are read in order and split between 2 readers, each taking
-      one group of consecutive chapters. Find the smallest page limit such that no reader reads more
-      than it. The cells are the limits 4 to 11. Predict each step.
+      Chapters with these page counts are read in order and split between 2 readers, each taking one
+      group of consecutive chapters. Find the smallest page limit such that no reader reads more
+      than it. The cells are the limits 4 to 11.
     code: |
       def readers_needed(pages, limit):
           readers, load = 1, 0
