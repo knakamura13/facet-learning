@@ -89,7 +89,9 @@ describe('buildOutline', () => {
 			action: 'none',
 			href: null,
 			status: 'not written yet',
+			line: null,
 			pending: false,
+			waiting: false,
 			children: []
 		});
 	});

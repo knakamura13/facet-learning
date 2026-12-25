@@ -95,7 +95,8 @@ test.describe('release journey', () => {
 		// Every lesson question is answered right, but the exam waits for spaced review.
 		await openPath(page, path.title, true);
 		await expect(rowState(page, path.title, checkpoint.title)).toHaveAccessibleName('Locked');
-		await expect(primary(page, path.title)).not.toHaveText('Take exam');
+		await expect(panel(page, path.title)).toContainText('More in Review tomorrow');
+		await expect(primary(page, path.title)).toHaveText('Practice');
 
 		// Each later day: do the review the home screen offers, then look at the path again.
 		let opened: number | null = null;

@@ -128,6 +128,41 @@ test.describe('path sheet states', () => {
 		await expect(highlighted(page)).toHaveCount(0);
 	});
 
+	test('a finished lesson with nothing due says when Review goes on and offers Practice, and the list agrees', async ({ page }) => {
+		await seed(page, answers(teaching.filter((drill) => !drill.variant), () => true, 0, 'lesson'));
+		await openPath(page);
+		const row = panel(page).getByRole('listitem').filter({ hasText: CHECKPOINT.title });
+		await expect(row).toContainText('More in Review tomorrow');
+		await expect(panel(page)).not.toContainText(/Needs \d/);
+		await expect(primary(page)).toHaveText('Practice');
+		await expect(primary(page)).toHaveAttribute('href', `/practice?path=${path.id}`);
+		await expect(highlighted(page)).toHaveCount(0);
+		expect(await violations(page)).toEqual([]);
+
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		const next = page.getByRole('dialog', { name: 'Paths and skills' }).getByRole('link', { name: /next step/ });
+		await expect(next).toHaveAccessibleName(/more in review tomorrow, next step$/);
+		await expect(next).toHaveAttribute('href', `/practice?path=${path.id}`);
+	});
+
+	test('a finished lesson with cards due offers Review', async ({ page }) => {
+		await seed(page, answers(teaching.filter((drill) => !drill.variant), () => true, 1, 'lesson'));
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Review');
+		await expect(primary(page)).toHaveAttribute('href', `/review?skill=${path.skills[0]!.id}`);
+		await primary(page).click();
+		await expect(page.getByRole('progressbar')).toBeVisible();
+	});
+
+	test('a lesson left halfway still offers Continue on a day when its cards are due', async ({ page }) => {
+		const lesson = teaching.filter((drill) => !drill.variant);
+		await seed(page, answers(lesson.slice(0, -1), () => true, 1, 'half'));
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Continue');
+		await expect(primary(page)).toHaveAttribute('href', `/play/${lesson[0]!.deckId}`);
+	});
+
 	test('a checkpoint still sealed by skills says what it needs', async ({ page }) => {
 		await openPath(page);
 		const first = path.skills.find((skill) => skill.id === CHECKPOINT.requires[0])!;

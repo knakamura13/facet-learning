@@ -2,6 +2,7 @@ import type { Curriculum, CurriculumDrill, CurriculumPath, Disposition } from '#
 import type { Depth } from '#lib/content/depth.ts';
 import { compareAttempts } from '#lib/storage/guards.ts';
 import { isAnswer, isSkip, type Attempt, type LogEntry } from '#lib/storage/types.ts';
+import { daysBetween } from './days';
 import { checkpointPassed, curriculumAt } from './depth';
 import { failedToday, PASS_RULE, sittingSize } from './exam';
 import { cardKey, countedByQuestion, dueCards, replay, type CountedLog } from './srs';
@@ -248,6 +249,13 @@ export interface SkillView {
 	missed: boolean;
 	/** Any of its drills is owed (`owedQuestions`), so only its Review is sure to ask it. False when `today` is not given. */
 	owed: boolean;
+	/**
+	 * Days until Review next holds one of its drills, 0 being today, once its lesson has nothing left
+	 * to add: every drill that is not a fresh variant was last answered right, yet the skill is not
+	 * mastered. What it still needs comes only in Review. Null while its lesson has a drill to answer,
+	 * once it is mastered or skipped, and when `today` is not given.
+	 */
+	reviewIn: number | null;
 	drills: readonly DrillView[];
 	decks: readonly { deckId: string; deckTitle: string }[];
 }
@@ -276,7 +284,8 @@ export interface CheckpointView {
 	lit: boolean;
 	/** Items in one sitting at this level: fewer than `EXAM_SIZE` when the level's pool is smaller. */
 	sitting: number;
-	remaining: readonly { id: string; title: string; pathTitle: string; branchTitle: string }[];
+	/** The skills it still waits on, in requirement order, each with its `SkillView.reviewIn`. */
+	remaining: readonly { id: string; title: string; pathTitle: string; branchTitle: string; reviewIn: number | null }[];
 	drills: readonly DrillView[];
 	/**
 	 * Today's sitting, begun and not passed (left partway counts, #218), so a retake counts only
@@ -413,7 +422,19 @@ export function projectCurriculum(
 		}
 	}
 
+	/** `SkillView.reviewIn`, for a skill that is neither mastered nor skipped. */
+	function reviewIn(drills: readonly CurriculumDrill[]): number | null {
+		const keyOf = (drill: CurriculumDrill) => cardKey(drill.deckId, drill.questionId);
+		const lesson = drills.filter((drill) => !drill.variant).map(keyOf);
+		if (!today || lesson.length === 0 || !lesson.every((key) => counted.has(key) && !missedKeys.has(key))) return null;
+		const answered = drills.map(keyOf).filter((key) => counted.has(key));
+		if (answered.some((key) => missedKeys.has(key) || dueKeys.has(key))) return 0;
+		// A miss put right today is owed from tomorrow, however far off its card is due (`owedQuestions`).
+		return Math.min(...answered.map((key) => (counted.get(key)!.at(-1)!.correct ? daysBetween(today, cards.get(key)!.due) : 1)));
+	}
+
 	const stateOf = new Map<string, SkillState>();
+	const reviewInOf = new Map<string, number | null>();
 	const skippedSkills = new Set<string>();
 	const skippable = new Set<string>();
 	for (const branch of curriculum.branches) {
@@ -431,6 +452,7 @@ export function projectCurriculum(
 					stateOf.set(skill.id, 'mastered');
 				} else {
 					stateOf.set(skill.id, state);
+					if (state !== 'mastered') reviewInOf.set(skill.id, reviewIn(drills));
 				}
 			}
 		}
@@ -497,6 +519,7 @@ export function projectCurriculum(
 			due: drills.filter((drill) => dueKeys.has(cardKey(drill.deckId, drill.questionId))).length,
 			missed: !wasSkipped && drills.some((drill) => missedKeys.has(cardKey(drill.deckId, drill.questionId))),
 			owed: !wasSkipped && drills.some((drill) => owedKeys.has(cardKey(drill.deckId, drill.questionId))),
+			reviewIn: reviewInOf.get(skillId) ?? null,
 			drills: views,
 			decks
 		};
@@ -536,7 +559,8 @@ export function projectCurriculum(
 							id,
 							title: meta?.title ?? id,
 							pathTitle: meta?.pathTitle ?? '',
-							branchTitle: meta?.branchTitle ?? ''
+							branchTitle: meta?.branchTitle ?? '',
+							reviewIn: reviewInOf.get(id) ?? null
 						};
 					}),
 					drills: drillViews

@@ -592,6 +592,52 @@ describe('a miss put right the same day', () => {
 	});
 });
 
+describe('reviewIn: when a finished lesson goes on', () => {
+	const alpha: Curriculum = {
+		...tree(),
+		drills: [
+			{ ...drill('l1', 'alpha', 'keep'), skillId: 'a1' },
+			{ ...drill('l2', 'alpha', 'keep'), skillId: 'a1' },
+			{ ...drill('fresh', 'alpha', 'keep'), skillId: 'a1', variant: true }
+		]
+	};
+	const on = (log: (Attempt | Skip)[], today?: string) => projectCurriculum(alpha, log, 'deep', new Map(), today).branches[0]!.paths[0]!;
+	const first = (log: (Attempt | Skip)[], today?: string) => on(log, today).main[0]!.reviewIn;
+	const day = (n: number) => `2026-01-${String(n).padStart(2, '0')}`;
+	const lesson = [attempt('l1', true, day(1), 'l1'), attempt('l2', true, day(1), 'l2')];
+
+	it('is null while the lesson has a drill unanswered, even when its cards are due', () => {
+		expect(first([], day(1))).toBeNull();
+		expect(first(lesson.slice(0, 1), day(1))).toBeNull();
+		expect(first(lesson.slice(0, 1), day(5))).toBeNull();
+		expect(on(lesson.slice(0, 1), day(5)).main[0]!.due).toBe(1);
+	});
+
+	it('counts the days to the next card once every lesson drill is right, and is 0 when one is due', () => {
+		expect(first(lesson, day(1))).toBe(1);
+		expect(first(lesson, day(2))).toBe(0);
+		// Both reviewed on day 2: next due three days on.
+		const reviewed = [...lesson, attempt('l1', true, day(2), 'r1'), attempt('l2', true, day(2), 'r2')];
+		expect(first(reviewed, day(2))).toBe(3);
+		expect(first(reviewed, day(4))).toBe(1);
+		expect(on(reviewed, day(4)).checkpoints[0]!.remaining[0]).toMatchObject({ id: 'a1', reviewIn: 1 });
+	});
+
+	it('is null once mastered, and without today', () => {
+		expect(first([...lesson, attempt('fresh', true, day(2), 'v')], day(2))).toBeNull();
+		expect(first(lesson)).toBeNull();
+	});
+
+	it('is null while a lesson drill is missed, and tomorrow once it is put right the same day', () => {
+		const miss = { ...attempt('l1', false, day(9), 'miss'), followUp: { pickedId: 'x', correct: true } };
+		const earlier = [2, 5].flatMap((n) => [attempt('l1', true, day(n), `l1-${n}`), attempt('l2', true, day(n), `l2-${n}`)]);
+		expect(first([...lesson, ...earlier, miss], day(9))).toBeNull();
+		const right = { ...attempt('l1', true, day(9), 'right'), at: `${day(9)}T13:00:00.000Z` };
+		expect(first([...lesson, ...earlier, miss, right], day(9))).toBe(1);
+		expect(first([...lesson, ...earlier, miss, right], day(10))).toBe(0);
+	});
+});
+
 describe('one grouping of the log per projection', () => {
 	const drills = realCurriculum.drills.filter((drill) => drill.disposition !== 'retire');
 	/** Answers over a few weeks, written out of order: half walk the drills in list order, so whole sittings happen. */

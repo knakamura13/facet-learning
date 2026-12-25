@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { BranchView, CheckpointView, PathView, SkillState, SkillView, TreeView } from '#lib/domain/mastery.ts';
-import { pathSheet, practiceHref } from './pathSheet';
+import { practiceHref } from './nodeStates';
+import { pathSheet } from './pathSheet';
 
-type SkillOpts = Partial<Pick<SkillView, 'missed' | 'lockedBy' | 'skipped' | 'skippable'>> & { deck?: string };
+type SkillOpts = Partial<Pick<SkillView, 'missed' | 'owed' | 'lockedBy' | 'skipped' | 'skippable' | 'reviewIn'>> & { deck?: string };
 const skill = (id: string, state: SkillState, opts: SkillOpts = {}) =>
-	({ id, title: id.toUpperCase(), state, due: 0, missed: false, lockedBy: [], decks: [{ deckId: opts.deck ?? `${id}-deck`, deckTitle: '' }], ...opts }) as unknown as SkillView;
+	({ id, title: id.toUpperCase(), state, due: 0, missed: false, owed: false, reviewIn: null, lockedBy: [], decks: [{ deckId: opts.deck ?? `${id}-deck`, deckTitle: '' }], ...opts }) as unknown as SkillView;
 const gate = (id: string, state: CheckpointView['state'], extra: Partial<CheckpointView> = {}) =>
 	({ id, title: id.toUpperCase(), state, sitting: 5, failedToday: false, retest: [], remaining: [], ...extra }) as CheckpointView;
 const needing = (...skills: SkillView[]): Partial<CheckpointView> => ({
-	remaining: skills.map((one) => ({ id: one.id, title: one.title, pathTitle: '', branchTitle: '' }))
+	remaining: skills.map((one) => ({ id: one.id, title: one.title, pathTitle: '', branchTitle: '', reviewIn: one.reviewIn }))
 });
 const path = (id: string, skills: SkillView[], extra: Partial<PathView> = {}) =>
 	({ id, title: id.toUpperCase(), after: [], main: skills, forks: [], checkpoints: [], ...extra }) as unknown as PathView;
@@ -191,6 +192,69 @@ describe('pathSheet', () => {
 		];
 		for (const view of views) expect(sheet(view).primary.href).toMatch(/^\//);
 		expect(pathSheet(views[0]!, 'nope')).toBeNull();
+	});
+
+	describe('a skill whose lesson is finished', () => {
+		const lines = (one: ReturnType<typeof sheet>) => one.rows.map((row) => row.line);
+		const waiting = (id: string, days = 1) => skill(id, 'practicing', { reviewIn: days });
+		const due = (id: string) => skill(id, 'practicing', { reviewIn: 0 });
+
+		it('with nothing due, the exam says when Review goes on, nothing is highlighted, and the button is Practice', () => {
+			const [a, b] = [waiting('a', 3), waiting('b')];
+			const one = sheet(viewOf([path('p', [a, b], { checkpoints: [gate('x', 'locked', needing(a, b))] })]));
+			expect(lines(one)).toEqual([null, null, 'More in Review tomorrow']);
+			expect(one.primary).toEqual({ label: 'Practice', href: practiceHref('p') });
+			expect(highlighted(one)).toEqual([]);
+			expect(one.ring).toBeNull();
+			const later = waiting('a', 3);
+			expect(lines(sheet(viewOf([path('p', [later], { checkpoints: [gate('x', 'locked', needing(later))] })])))).toEqual([null, 'More in Review in 3 days']);
+		});
+
+		it('with cards due, the button is Review for that skill', () => {
+			const [a, b] = [waiting('a'), due('b')];
+			const one = sheet(viewOf([path('p', [a, b], { checkpoints: [gate('x', 'locked', needing(a, b))] })]));
+			expect(one.primary).toEqual({ label: 'Review', href: '/review?skill=b' });
+			expect(highlighted(one)).toEqual(['skill:b']);
+			expect(lines(one)).toEqual(['More in Review tomorrow', null, 'Needs 2 more: A']);
+		});
+
+		it('gives way to a lesson with a question left, on a day with cards due too', () => {
+			for (const a of [due('a'), waiting('a')]) {
+				for (const b of [skill('b', 'practicing'), skill('b', 'unexplored')]) {
+					expect(sheet(viewOf([path('p', [a, b])])).primary).toEqual({ label: 'Continue', href: '/play/b-deck' });
+				}
+			}
+		});
+
+		it('comes after a missed skill, a ready exam and an owed miss', () => {
+			const missed = skill('m', 'practicing', { missed: true, reviewIn: 0 });
+			expect(sheet(viewOf([path('p', [due('a'), missed])])).primary.href).toBe('/review?skill=m');
+			expect(sheet(viewOf([path('p', [due('a')], { checkpoints: [gate('x', 'available')] })])).primary.label).toBe('Take exam');
+			const owed = skill('o', 'practicing', { owed: true, reviewIn: 0 });
+			expect(sheet(viewOf([path('p', [due('a'), owed])])).primary.href).toBe('/review?skill=o');
+		});
+
+		it('says it on its own row when no exam does', () => {
+			expect(lines(sheet(viewOf([path('p', [waiting('a', 2)], { checkpoints: [gate('x', 'passed')] })])))).toEqual(['More in Review in 2 days', null]);
+		});
+
+		it('leads on to a skill on another path that can be worked now', () => {
+			const [a, far] = [waiting('a'), skill('far', 'practicing')];
+			const one = sheet(viewOf([path('p', [a], { checkpoints: [gate('x', 'locked', needing(a, far))] })], [path('q', [far])]));
+			expect(one.primary).toEqual({ label: 'Continue', href: '/play/far-deck' });
+			expect(lines(one)).toEqual(['More in Review tomorrow', 'Needs 2 more: A']);
+		});
+
+		it('acts the same when its row is tapped', () => {
+			const view = viewOf([path('p', [waiting('a'), due('b'), skill('c', 'unexplored')])]);
+			expect(sheet(view, 'p', 'skill:a').primary).toEqual({ label: 'Practice', href: practiceHref('p') });
+			expect(sheet(view, 'p', 'skill:b').primary).toEqual({ label: 'Review', href: '/review?skill=b' });
+		});
+
+		it('is not called Continue on a path locked behind it', () => {
+			const locked = path('p', [skill('a', 'unexplored')], { after: [{ id: 'q', title: 'Q', cleared: false } as PathView['after'][number]] });
+			expect(sheet(viewOf([locked], [path('q', [waiting('q1')])])).primary).toEqual({ label: 'Practice', href: practiceHref('q') });
+		});
 	});
 
 	describe('a checkpoint sealed by skills says what it still needs', () => {

@@ -67,6 +67,18 @@
 		heading?.focus();
 	}
 
+	// A long path scrolls its rows, so the row to act on, or the one that says what comes next, is
+	// brought into view. Only the list scrolls: `scrollIntoView` would move the map under the panel too.
+	let list: HTMLUListElement;
+	const shownKey = $derived((sheet.rows.find((row) => row.highlighted) ?? sheet.rows.find((row) => row.line))?.key);
+	$effect(() => {
+		const row = list.children[sheet.rows.findIndex((one) => one.key === shownKey)]?.getBoundingClientRect();
+		if (!row) return;
+		const box = list.getBoundingClientRect();
+		if (row.top < box.top) list.scrollTop -= box.top - row.top;
+		else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
+	});
+
 	/** Focus moves into the panel when it opens, so the keyboard reaches its rows next. */
 	export function focus() {
 		heading?.focus();
@@ -97,7 +109,7 @@
 
 	<div class="visually-hidden" role="status" aria-live="polite">{announcement}</div>
 
-	<ul class="rows">
+	<ul class="rows" bind:this={list}>
 		{#each sheet.rows as row (row.key)}
 			<li>
 				{#if row.selectable}
@@ -298,6 +310,17 @@
 		gap: 12px;
 		margin-top: 24px;
 		flex: none;
+	}
+
+	/* A landscape phone: the rows get the room the spacing gives up. */
+	@media (max-height: 480px) {
+		.card .rows {
+			gap: 0;
+		}
+
+		.card footer {
+			margin-top: 12px;
+		}
 	}
 
 	footer.split {
