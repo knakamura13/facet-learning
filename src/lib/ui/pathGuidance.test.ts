@@ -4,6 +4,8 @@ import { decks } from 'virtual:decks';
 import { addDays } from '#lib/domain/days.ts';
 import { curriculumAt } from '#lib/domain/depth.ts';
 import { projectCurriculum, teachingBySkill } from '#lib/domain/mastery.ts';
+import { seededRng } from '#lib/domain/shuffle.ts';
+import { practiceEntries, practiceSession } from '#lib/review/practice.ts';
 import { reviewStatus } from '#lib/review/queue.ts';
 import type { Attempt, QuestionRef } from '#lib/storage/types.ts';
 import { buildOutline, nextStepKey, type OutlineNode } from './outline';
@@ -38,42 +40,83 @@ function atPath(pathId: string) {
 
 const rowsOf = (nodes: readonly OutlineNode[]): OutlineNode[] => nodes.flatMap((node) => [node, ...rowsOf(node.children)]);
 
+/**
+ * Presses the path's button every day until it offers the exam, and gives the number of days that
+ * took, or null after ten. `practice` presses Practice too. `replayed` is a day on which the learner
+ * first answers the finished lesson again outside Review, as branch practice asks it.
+ */
+function follow(pathId: string, { practice, replayed }: { practice: boolean; replayed?: number }): number | null {
+	const { log, answer } = atPath(pathId);
+	const lessons = new Set<string>();
+	const practiced = practiceSession(curriculum, { kind: 'path', id: pathId }, LEVEL)!.bySkill;
+	for (let offset = 0; offset < 10; offset++) {
+		const day = addDays(DAY, offset);
+		if (offset === replayed) for (const drill of [...practiced.values()].flat()) answer(drill, day);
+		for (let press = 0; press < 12; press++) {
+			const { primary, rows } = pathSheet(viewOn(log, day), pathId)!;
+			if (primary.label === 'Take exam') return offset;
+			if (primary.label === 'Practice') {
+				expect(rows.some((row) => row.line?.startsWith('More in Review')), `${pathId}, day ${offset}`).toBe(true);
+				if (practice) for (const { deckId, question } of practiceEntries(practiced, decks, log, seededRng(offset))) answer({ deckId, questionId: question.id }, day);
+				break;
+			}
+			if (primary.label === 'Review') {
+				const only = new Set(bySkill.get(primary.href.split('skill=')[1]!)!.map((drill) => `${drill.deckId}/${drill.questionId}`));
+				const { entries } = reviewStatus(decks, log, day, { only, bySkill });
+				expect(entries.length, `${pathId}, day ${offset}`).toBeGreaterThan(0);
+				for (const { deckId, question, reviewOf } of entries) answer({ deckId, questionId: question.id }, day, reviewOf ? { reviewOf } : {});
+				continue;
+			}
+			expect(lessons.has(primary.href), `${pathId} replays ${primary.href}`).toBe(false);
+			lessons.add(primary.href);
+			const deckId = primary.href.replace('/play/', '');
+			for (const drill of shown.drills.filter((one) => one.deckId === deckId)) answer(drill, day);
+		}
+	}
+	return null;
+}
+
 describe('following the path button', () => {
 	// One path in five, since each step reads the whole log again.
-	it('never replays a finished lesson, and opens the exam within a few days', () => {
+	it.each([false, true])('never replays a finished lesson, and opens the exam within a few days (pressing Practice too: %s)', (practice) => {
 		for (const path of paths.filter((_, index) => index % 5 === 0)) {
-			const { log, answer } = atPath(path.id);
-			let opened: number | null = null;
-			const lessons = new Set<string>();
-			for (let offset = 0; offset < 10 && opened === null; offset++) {
-				const day = addDays(DAY, offset);
-				for (let press = 0; press < 12; press++) {
-					const { primary, rows } = pathSheet(viewOn(log, day), path.id)!;
-					if (primary.label === 'Take exam') {
-						opened = offset;
-						break;
-					}
-					if (primary.label === 'Practice') {
-						expect(rows.some((row) => row.line?.startsWith('More in Review')), `${path.id}, day ${offset}`).toBe(true);
-						break;
-					}
-					if (primary.label === 'Review') {
-						const only = new Set(bySkill.get(primary.href.split('skill=')[1]!)!.map((drill) => `${drill.deckId}/${drill.questionId}`));
-						const { entries } = reviewStatus(decks, log, day, { only, bySkill });
-						expect(entries.length, `${path.id}, day ${offset}`).toBeGreaterThan(0);
-						for (const { deckId, question, reviewOf } of entries) answer({ deckId, questionId: question.id }, day, reviewOf ? { reviewOf } : {});
-						continue;
-					}
-					expect(lessons.has(primary.href), `${path.id} replays ${primary.href}`).toBe(false);
-					lessons.add(primary.href);
-					const deckId = primary.href.replace('/play/', '');
-					for (const drill of shown.drills.filter((one) => one.deckId === deckId)) answer(drill, day);
-				}
-			}
+			const opened = follow(path.id, { practice });
 			expect(opened, path.id).not.toBeNull();
 			expect(opened, path.id).toBeLessThanOrEqual(5);
 		}
 	}, 60_000);
+
+	it('opens the exam after the lesson was answered again outside Review', () => {
+		expect(follow(paths[0]!.id, { practice: false, replayed: 1 })).toBe(5);
+	}, 60_000);
+
+	// Known problem, waiting for a decision: a right answer in Practice moves a card that is not due yet
+	// further out, so pressing Practice every day keeps the day Review goes on away.
+	it.fails('opens the exam after that also for a learner who presses Practice every day', () => {
+		expect(follow(paths[0]!.id, { practice: true, replayed: 1 })).not.toBeNull();
+	}, 60_000);
+
+	it('leads both to a miss put right yesterday before the next lesson', () => {
+		const path = paths[0]!;
+		const { log, answer } = learner();
+		const lesson = bySkill.get(path.skills[0]!.id)!.filter((drill) => !drill.variant);
+		answer(lesson[0]!, DAY, { correct: false });
+		for (const drill of lesson) answer(drill, DAY);
+		const view = viewOn(log, addDays(DAY, 1));
+		const { ring, primary } = pathSheet(view, path.id)!;
+		expect({ ring, label: primary.label }).toEqual({ ring: `skill:${path.skills[0]!.id}`, label: 'Review' });
+		expect(nextStepKey(buildOutline(view))).toBe(ring);
+	});
+
+	it('says before an exam that requires kinds that a miss on the only one of its kind fails', () => {
+		const path = paths.find((one) => one.checkpoints[0]!.mix.length > 0)!;
+		const { log, answer } = atPath(path.id);
+		for (const drill of path.skills.flatMap((skill) => bySkill.get(skill.id)!)) answer(drill, DAY);
+		const view = viewOn(log, DAY);
+		const rule = 'You can miss 1 of 5, but not the only question of its kind';
+		expect(pathSheet(view, path.id)!.rows.find((row) => row.highlighted)!.line).toBe(rule);
+		expect(rowsOf(buildOutline(view)).find((row) => row.id === path.checkpoints[0]!.id)!.line).toBe(rule);
+	});
 
 	it('keeps Continue for a lesson left halfway, on a day when its cards are due, and the list agrees', () => {
 		const path = paths[0]!;
