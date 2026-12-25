@@ -230,8 +230,9 @@
 		fly(homeCamera(screen, covered));
 	}
 
+	/** One zoom step, counted from where a running fly is headed, so quick presses add up. */
 	function zoomBy(factor: number) {
-		fly(zoomAt(camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
+		fly(zoomAt(flyingTo ?? camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
 	}
 
 	function select(node: TreeNode) {

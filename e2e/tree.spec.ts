@@ -301,6 +301,21 @@ test.describe('camera edge cases', () => {
 			expect(await labelsAtRest(page)).toEqual(stopped);
 		});
 
+		test('quick presses on Zoom in add up to every step', async ({ page }) => {
+			await openTree(page);
+			const home = await span(page);
+			await page.getByRole('button', { name: 'Zoom in' }).evaluate(async (button: HTMLButtonElement) => {
+				for (let press = 0; press < 3; press++) {
+					button.click();
+					await new Promise((done) => setTimeout(done, 100));
+				}
+			});
+			// 1.5 cubed.
+			await expect.poll(async () => (await span(page)) / home).toBeCloseTo(3.375, 1);
+			await page.waitForTimeout(300);
+			expect((await span(page)) / home).toBeCloseTo(3.375, 1);
+		});
+
 		test('a second finger turns a held node into a pinch', async ({ page }) => {
 			await openTree(page);
 			const before = await span(page);
