@@ -521,7 +521,7 @@ describe('flags', () => {
 		const fresh = new Repository(memoryStore(), fixedNow);
 		expect(fresh.upsertFlag(base).at).toBe(AT);
 		const older = new Repository(memoryStore(), fixedNow);
-		const behind: Flag = { id: 'deck/q1/question', at: '2026-10-10T00:00:00.000Z', ...base, note: 'old' };
+		const behind: Flag = { id: 'deck/q1/question', at: new Date(fixedNow().getTime() - 3_600_000).toISOString(), ...base, note: 'old' };
 		older.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [behind] });
 		expect(older.upsertFlag(base).at).toBe(AT);
 	});
