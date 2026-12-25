@@ -436,8 +436,6 @@ describe('finishing', () => {
 				{ deckId: 'tiny', questionId: 'q2', heading: 'Question heading', prompt: 'Second problem.' }
 			],
 			correctFirstTry: 0,
-			followUpsAttempted: 2,
-			followUpsCorrect: 1,
 			missed: [
 				{
 					deckId: 'tiny',
@@ -474,8 +472,6 @@ describe('finishing', () => {
 				{ deckId: 'tiny', questionId: 'q2', heading: 'Question heading', prompt: 'Second problem.' }
 			],
 			correctFirstTry: 2,
-			followUpsAttempted: 0,
-			followUpsCorrect: 0,
 			missed: []
 		});
 	});
@@ -518,18 +514,12 @@ describe('random play over the shipped decks', () => {
 					expect(steps).toBeLessThanOrEqual(deck.questions.length * 6);
 				}
 				expect(state.completed).toHaveLength(deck.questions.length);
-				let choiceMisses = 0;
 				for (const done of state.completed) {
 					const question = deck.questions.find((item) => item.id === done.questionId)!;
 					if (isTapCellQuestion(question) || isDragPointersQuestion(question) || isStepTraceQuestion(question)) expect(done.followUp).toBeUndefined();
 					else if (done.correct) expect(done.followUp).toBeUndefined();
-					else {
-						choiceMisses += 1;
-						expect(done.followUp).toBeDefined();
-					}
+					else expect(done.followUp).toBeDefined();
 				}
-				const summary = summarize(state);
-				expect(summary.followUpsAttempted).toBe(choiceMisses);
 			}
 		}
 	}, 60_000);
@@ -577,7 +567,7 @@ describe('createReviewLesson', () => {
 		}
 		const summary = summarize(state);
 		expect(summary.missed).toHaveLength(2);
-		expect(summary.followUpsCorrect).toBe(2);
+		expect(summary.missed.map((miss) => miss.followUpCorrect)).toEqual([true, true]);
 	});
 });
 
@@ -625,7 +615,6 @@ describe('tap-cell lessons', () => {
 		const checked = select(start(tapLesson()), '1', true);
 		const seen = view(checked)!;
 		expect(seen.board?.cells.map((cell) => cell.tone)).toEqual(['idle', 'correct', 'idle', 'idle']);
-		expect(seen.board?.cells[1].reveal).toBe(false);
 		expect(seen.verdict).toMatchObject({ correct: true, explanation: 'The second cell holds 0.' });
 		expect(seen.seeWhy).toBeNull();
 		const done = advance(checked);
@@ -638,12 +627,7 @@ describe('tap-cell lessons', () => {
 	it('highlights a wrong cell, explains it, and reveals the right cell before moving on', () => {
 		const checked = select(start(tapLesson()), '0', true);
 		const seen = view(checked)!;
-		expect(seen.board?.cells.map((cell) => [cell.tone, cell.reveal])).toEqual([
-			['wrong', false],
-			['correct', true],
-			['idle', false],
-			['idle', false]
-		]);
+		expect(seen.board?.cells.map((cell) => cell.tone)).toEqual(['wrong', 'correct', 'idle', 'idle']);
 		expect(seen.board?.note).toBe('Counted from 1.');
 		expect(seen.verdict?.correctText).toBe('index 1, `0`');
 		const done = advance(checked);
@@ -657,8 +641,6 @@ describe('tap-cell lessons', () => {
 		expect(summarize(done)).toMatchObject({
 			total: 1,
 			correctFirstTry: 0,
-			followUpsAttempted: 0,
-			followUpsCorrect: 0,
 			missed: [
 				{
 					questionId: 'read-cell',
@@ -819,12 +801,7 @@ describe('step-trace lessons', () => {
 	it('checks a step as it is picked, then moves the pointer to the true cell on the next step', () => {
 		let state = select(start(traceLesson()), '3', true);
 		const wrong = view(state)!;
-		expect(wrong.board?.cells.map((cell) => [cell.tone, cell.reveal])).toEqual([
-			['idle', false],
-			['correct', true],
-			['idle', false],
-			['wrong', false]
-		]);
+		expect(wrong.board?.cells.map((cell) => cell.tone)).toEqual(['idle', 'correct', 'idle', 'wrong']);
 		expect(wrong.board?.note).toBe('l never jumps to r.');
 		expect(wrong.verdict).toMatchObject({ correct: false, correctText: 'index 1, `4`' });
 		// The checked step already shows where it leaves the pointers.

@@ -67,10 +67,7 @@
 <div {@attach strip}>
 	<PointerStrip
 		{board}
-		{name}
-		selectedId={onCells ? selectedId : null}
 		checked={onCells && checked}
-		{atOnce}
 		{onselect}
 		readonly={!onCells}
 		lit={trace.pointer}

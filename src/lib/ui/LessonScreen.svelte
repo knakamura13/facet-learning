@@ -421,7 +421,6 @@
 						<div class="board">
 							<PointerStrip
 								board={view.board}
-								name="pointers-{lesson.stepKey}"
 								checked={Boolean(view.verdict)}
 								onplace={(pointer, at) => lesson.place(pointer, at)}
 							/>
@@ -429,10 +428,7 @@
 					{:else if view.format === 'tap-cell' && view.board}
 						<CellStrip
 							board={view.board}
-							name="cell-{lesson.stepKey}"
-							selectedId={lesson.selectedId}
 							checked={Boolean(view.verdict)}
-							{atOnce}
 							onselect={(id) => lesson.select(id, atOnce)}
 						/>
 					{:else}

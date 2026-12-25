@@ -20,10 +20,7 @@
 	let {
 		board,
 		checked,
-		name,
 		onplace,
-		selectedId = null,
-		atOnce = false,
 		onselect,
 		readonly = false,
 		lit = null
@@ -31,12 +28,9 @@
 		board: BoardView;
 		/** True once the answer has been checked: the tabs show the result and stop moving. */
 		checked: boolean;
-		name: string;
 		/** Placing pointers (drag-pointers). Without it the tabs are only shown and a cell is picked. */
 		onplace?: (pointer: string, at: number) => void;
 		/** Picking a cell (step-trace): as in a tap-cell question. */
-		selectedId?: string | null;
-		atOnce?: boolean;
 		onselect?: (id: string) => void;
 		/** Only shown: the board beside a step-trace value step. */
 		readonly?: boolean;
@@ -301,8 +295,6 @@
 {#if placing}
 	<CellStrip
 		{board}
-		{name}
-		selectedId={null}
 		{checked}
 		oncell={cellTapped}
 		hint="Drag a pointer to a cell, or tap a pointer and then a cell. With a pointer focused, the arrow keys move it."
@@ -310,7 +302,7 @@
 		bind:track
 	/>
 {:else}
-	<CellStrip {board} {name} {selectedId} {checked} {atOnce} {onselect} {readonly} below={tabLayer} markerRow={false} bind:track />
+	<CellStrip {board} {checked} {onselect} {readonly} below={tabLayer} markerRow={false} bind:track />
 {/if}
 <p class="visually-hidden" role="status">{announcement}</p>
 
