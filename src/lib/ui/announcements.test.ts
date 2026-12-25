@@ -1,6 +1,9 @@
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { advance, check, createReviewLesson, select, type LessonState } from '#lib/domain/lesson.ts';
+import { deck } from '#lib/testing/fixtures.ts';
+import LessonScreen from './LessonScreen.svelte';
 import ScoreSummary from './ScoreSummary.svelte';
 
 // What a screen reader is told, read from the server-rendered markup.
@@ -17,5 +20,27 @@ describe('the portrait score result', () => {
 			props: { title, results: [true, true, true, true, false], branches: Array(5).fill(null), misses: [], onclose() {}, actions: snippet('<button>Done</button>') }
 		});
 		expect(plain(body.match(/<h1.*?<\/h1>/s)![0])).toBe(`${title} 4 of 5 right the first time`);
+	});
+});
+
+/** The lesson screen as `state` draws it. */
+const screen = (state: LessonState) =>
+	render(LessonScreen, {
+		props: { title: 'Deck', branch: null, source: { create: () => state }, opensExample: () => false, quitSheet: { title: 'Quit this exam?', body: 'This ends the sitting.' } }
+	}).body;
+
+describe('the lesson screen', () => {
+	const own = deck('deck', [{ id: 'q1' }, { id: 'q2' }]);
+	const entries = own.questions.map((question) => ({ deckId: own.id, question: { ...question, heading: 'What does this print?' } }));
+	const start = createReviewLesson(entries, () => 0);
+
+	it('describes the quit sheet by its warning, and leaves the long worked example out', () => {
+		const dialogs = [...screen(start).matchAll(/<dialog(.*?)>(.*?)<\/dialog>/gs)];
+		const quit = dialogs.find(([, , inside]) => inside!.includes('Quit this exam?'))!;
+		const id = quit[1]!.match(/aria-describedby="([^"]+)"/)?.[1];
+		expect(id).toBeDefined();
+		expect(plain(quit[2]!.split(`id="${id}"`)[1]!.replace(/^[^>]*>/, '').split('</div>')[0]!)).toBe('This ends the sitting.');
+		const example = dialogs.find(([, , inside]) => inside!.includes('Worked example'))!;
+		expect(example[1]).not.toContain('aria-describedby');
 	});
 });

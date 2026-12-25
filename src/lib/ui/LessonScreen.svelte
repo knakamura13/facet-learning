@@ -495,7 +495,7 @@
 
 <!-- Focus goes back to the control by hand in both sheets: Safari never focuses a tapped button, so the
      dialog alone would return it to the page. -->
-<Sheet bind:open={quitOpen} title={quitText.title} onclose={() => quitButton?.focus()}>
+<Sheet bind:open={quitOpen} title={quitText.title} described onclose={() => quitButton?.focus()}>
 	<p>{quitText.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>

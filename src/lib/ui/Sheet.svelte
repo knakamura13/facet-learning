@@ -10,12 +10,15 @@
 	let {
 		open = $bindable(false),
 		title,
+		described = false,
 		children,
 		actions,
 		onclose
 	}: {
 		open?: boolean;
 		title: string;
+		/** Reads the body out as the dialog opens. Only for a short one, such as a warning. */
+		described?: boolean;
 		children?: Snippet;
 		actions?: Snippet;
 		onclose?: () => void;
@@ -23,6 +26,7 @@
 
 	let dialog: HTMLDialogElement;
 	const titleId = $props.id();
+	const bodyId = `${titleId}-body`;
 
 	$effect(() => {
 		if (open && !dialog.open) {
@@ -52,6 +56,7 @@
 	bind:this={dialog}
 	class="sheet"
 	aria-labelledby={titleId}
+	aria-describedby={described ? bodyId : undefined}
 	onclose={closed}
 	onpointerdown={(event) => (pressedScrim = event.target === dialog)}
 	onclick={clickScrim}
@@ -59,7 +64,7 @@
 	<div class="panel">
 		<span class="grabber" aria-hidden="true"></span>
 		<h2 class="title" id={titleId}>{title}</h2>
-		{#if children}<div class="body">{@render children()}</div>{/if}
+		{#if children}<div class="body" id={bodyId}>{@render children()}</div>{/if}
 		{#if actions}<div class="actions">{@render actions()}</div>{/if}
 	</div>
 </dialog>
