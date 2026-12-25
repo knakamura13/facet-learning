@@ -283,6 +283,41 @@ test.describe('opening paths one after another', () => {
 		for (const label of labels) expect(label.right <= box.x || label.left >= box.x + box.width || label.bottom <= box.y || label.top >= box.y + box.height).toBe(true);
 	});
 
+	for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+		test.describe(`with prefers-reduced-motion: ${reducedMotion}`, () => {
+			test.use({ reducedMotion });
+
+			// A card that moves while a finger is down on Close takes the button from under it, and nothing closes.
+			test('a card shows where it will stay, so a quick press on Close is not lost', async ({ page }) => {
+				for (const [width, height] of [[1440, 900], [844, 390]] as const) {
+					await page.setViewportSize({ width, height });
+					await page.goto('/');
+					const node = pathNode(page, path.title);
+					await expect(node).toHaveAccessibleName(new RegExp(`^${path.title}, `));
+					// Labels show once the camera has come to rest on the whole tree.
+					await expect(page.locator('.labels .label:not(.measure)').first()).toBeVisible();
+					// Every place the card is seen in, over the flight to its path (at most 900 ms) and the rest after it.
+					const places = await node.evaluate(async (button: HTMLElement) => {
+						const seen = new Set<string>();
+						button.click();
+						const start = performance.now();
+						while (performance.now() - start < 1500) {
+							await new Promise(requestAnimationFrame);
+							const card = document.querySelector('.map [role="dialog"]');
+							if (!card || getComputedStyle(card).visibility === 'hidden') continue;
+							const { x, y } = card.getBoundingClientRect();
+							seen.add(`${Math.round(x)},${Math.round(y)}`);
+						}
+						return [...seen];
+					});
+					expect.soft(places, `${width}x${height}`).toHaveLength(1);
+					await panel(page).getByRole('button', { name: 'Close' }).click();
+					await expect(panel(page)).toHaveCount(0);
+				}
+			});
+		});
+	}
+
 	test('a path behind a chain of locked prerequisites opens the first unlocked one on the tree', async ({ page }) => {
 		// For a new learner Hidden work waits on Operation costs, which waits on Growth rates, which
 		// waits on Arrays and strings: the first path that is open.
