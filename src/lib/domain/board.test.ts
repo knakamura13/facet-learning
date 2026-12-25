@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sequenceModel } from './board';
+import { cellContent, sequenceModel } from './board';
 
 describe('sequenceModel', () => {
 	it('numbers every cell and keeps values in order', () => {
@@ -51,4 +51,9 @@ describe('sequenceModel', () => {
 		});
 		expect(model.cells.every((cell) => cell.markers.length === 0)).toBe(true);
 	});
+});
+
+it('says what a cell holds in words', () => {
+	const { cells } = sequenceModel({ presentation: 'array', values: ['0', ''], pastEnd: true });
+	expect(cells.map(cellContent)).toEqual(['0', 'empty', 'past the end']);
 });

@@ -12,6 +12,7 @@
 -->
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { cellContent } from '#lib/domain/board.ts';
 	import type { BoardView, OptionState, PointerView } from '#lib/domain/lesson.ts';
 	import CellStrip from './CellStrip.svelte';
 	import Icon from './Icon.svelte';
@@ -124,7 +125,7 @@
 		const pointer = pointers.find((one) => one.name === pointerName);
 		if (!pointer || pointer.at === at || !onplace) return;
 		onplace(pointerName, at);
-		announcement = `${pointerName} moved to index ${at}.`;
+		announcement = `${pointerName} moved to index ${at}, ${cellContent(board.cells[at]!)}.`;
 	}
 
 	function cellTapped(index: number) {

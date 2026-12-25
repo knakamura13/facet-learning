@@ -845,7 +845,7 @@ test.describe('drag the pointers', () => {
 		await cellButton(page, 5).click();
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 5');
 		await expect(tab(page, 'lo')).toHaveAttribute('aria-pressed', 'false');
-		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 5.' })).toHaveCount(1);
+		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 5, 30.' })).toHaveCount(1);
 		await expect(primary(page)).toBeEnabled();
 		expect(Math.abs((await center(tab(page, 'lo'))) - (await center(cellButton(page, 5))))).toBeLessThan(2);
 		expect(await violations(page)).toEqual([]);
@@ -859,6 +859,7 @@ test.describe('drag the pointers', () => {
 		await expect(tab(page, 'lo')).toBeFocused();
 		await page.keyboard.press('End');
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 7');
+		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 7, past the end.' })).toHaveCount(1);
 		await page.keyboard.press('Home');
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 0');
 	});

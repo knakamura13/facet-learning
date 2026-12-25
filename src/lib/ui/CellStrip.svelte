@@ -15,6 +15,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { cellContent } from '#lib/domain/board.ts';
 	import type { BoardCellView, BoardView } from '#lib/domain/lesson.ts';
 	import EdgeFade from './EdgeFade.svelte';
 	import Icon from './Icon.svelte';
@@ -90,10 +91,7 @@
 	}
 
 	function accessibleName(cell: BoardCellView, state: string): string {
-		const parts = [`Index ${cell.index}`];
-		if (cell.pastEnd) parts.push('past the end');
-		else if (cell.value === '') parts.push('empty');
-		else parts.push(cell.value);
+		const parts = [`Index ${cell.index}`, cellContent(cell)];
 		if (cell.markers.length > 0) parts.push(`marked ${cell.markers.join(' and ')}`);
 		if (state === 'correct') parts.push('the right cell');
 		else if (state === 'wrong') parts.push('your tap, not right');
