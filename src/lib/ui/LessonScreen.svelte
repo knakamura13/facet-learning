@@ -376,12 +376,13 @@
 						<p class="label">Follow-up</p>
 						<RecapCard title={view.heading ?? 'The question'} prompt={view.prompt} picked={view.mainPickText ?? ''} />
 						<h1 class="follow-up" tabindex="-1" {@attach holdHeading}>
-							<Prose source={view.followUpPrompt ?? ''} />
+							<span class="visually-hidden">Follow-up:</span>{' '}<Prose source={view.followUpPrompt ?? ''} />
 						</h1>
 					{:else}
 						{#if view.heading}
-							<!-- renderInline escapes HTML first, so the output is safe to inject. -->
-							<h1 class="heading" tabindex="-1" {@attach holdHeading}>{@html renderInline(view.heading)}</h1>
+							<!-- Focus lands here, and questions in a row can share a heading, so it opens with the number.
+							     renderInline escapes HTML first, so the output is safe to inject. -->
+							<h1 class="heading" tabindex="-1" {@attach holdHeading}><span class="visually-hidden">Question {view.position} of {view.total}:</span>{' '}{@html renderInline(view.heading)}</h1>
 						{:else}
 							<!-- Some decks have no heading: the prompt is the question. Screen readers still get a
 							     heading to land on, and the progress the screen shows only as segments. -->

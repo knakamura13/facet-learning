@@ -43,4 +43,13 @@ describe('the lesson screen', () => {
 		const example = dialogs.find(([, , inside]) => inside!.includes('Worked example'))!;
 		expect(example[1]).not.toContain('aria-describedby');
 	});
+
+	it('starts the focused heading with the question number, or says it is a follow-up', () => {
+		const heading = (state: LessonState) => plain(screen(state).match(/<h1.*?<\/h1>/s)![0]);
+		expect(heading(start)).toBe('Question 1 of 2: What does this print?');
+		const missed = advance(check(select(start, 'wrong')));
+		expect(heading(missed)).toBe('Follow-up: f');
+		// A question with no heading already says its number, once.
+		expect(heading(createReviewLesson([{ deckId: own.id, question: own.questions[0]! }], () => 0))).toBe('Question 1 of 1');
+	});
 });

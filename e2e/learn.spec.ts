@@ -121,7 +121,7 @@ test('a heading that holds code shows it as code, and as plain words in names an
 	const question = (await reach(page, 'feasible-limits', 'upper-bound')) as ChoiceQuestion;
 	expect(question.heading).toBe('Which `hi` is safe?');
 	const heading = page.getByRole('heading', { level: 1 });
-	await expect(heading).toHaveText('Which hi is safe?');
+	await expect(heading).toHaveText(/^Question \d+ of \d+: Which hi is safe\?$/);
 	await expect(heading.locator('code')).toHaveText('hi');
 	await expect(page.getByRole('group', { name: 'Which hi is safe?' })).toBeVisible();
 	await page.getByRole('button', { name: 'More options' }).click();

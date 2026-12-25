@@ -36,7 +36,7 @@ test.describe('follow-ups', () => {
 			await forgetAnswers(page);
 			await toFollowUp(page, option.id);
 			const heading = page.getByRole('heading', { level: 1 });
-			await expect(heading).toHaveText(text(first.followUps[option.id]!.prompt));
+			await expect(heading).toHaveText(`Follow-up: ${text(first.followUps[option.id]!.prompt)}`);
 			prompts.add((await heading.innerText()).trim());
 		}
 		expect(prompts.size).toBe(wrongs.length);
