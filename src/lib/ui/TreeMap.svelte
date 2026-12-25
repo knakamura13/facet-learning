@@ -1700,6 +1700,8 @@
 		background: var(--color-surface-card);
 		box-shadow: inset 0 1px 0 var(--color-card-edge);
 		color: var(--color-text-primary);
+		/* Review is a link while something is due. */
+		text-decoration: none;
 		cursor: pointer;
 		transition:
 			background-color var(--dur-state) var(--ease),

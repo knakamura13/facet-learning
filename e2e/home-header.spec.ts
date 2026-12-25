@@ -94,6 +94,7 @@ for (const screen of SCREENS) {
 			await expect(review(page)).toHaveAccessibleName(`Review, ${deck.questions.length} due`);
 			await expect(review(page)).toContainText(String(deck.questions.length));
 			await expect(review(page)).toHaveAttribute('href', '/review');
+			await expect(review(page)).toHaveCSS('text-decoration-line', 'none');
 			expect(await violations(page)).toEqual([]);
 			await review(page).click();
 			await expect(page).toHaveURL('/review');
