@@ -366,6 +366,23 @@ test.describe('depth', () => {
 		await expect(page).toHaveURL('/settings');
 	});
 
+	// Safari does not focus a tapped button; a click from script leaves focus where it was in every engine.
+	test('focus returns to the row that opened a sheet, even when the tap never focused it', async ({ page }) => {
+		await seedFlag(page);
+		const dialog = await openSettings(page, SCREENS[0]);
+		const depth = dialog.getByRole('button', { name: /^Depth/ });
+		await depth.evaluate((row: HTMLButtonElement) => row.click());
+		await expect(page.getByRole('dialog', { name: 'Depth' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(depth).toBeFocused();
+		await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+		const flag = dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) });
+		await flag.evaluate((row: HTMLButtonElement) => row.click());
+		await expect(page.getByRole('dialog', { name: flaggedTitle })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(flag).toBeFocused();
+	});
+
 	test('the row and the choices follow the level the app applies, even when another tab changed it', async ({ page }) => {
 		const dialog = await openSettings(page, SCREENS[2]);
 		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');

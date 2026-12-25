@@ -84,6 +84,9 @@
 	let pickedId = $state<string>();
 	const picked = $derived(entries.find((entry) => entry.flag.id === pickedId));
 	let flagSheetOpen = $state(false);
+	// Focus goes back to the row by hand when its sheet closes: Safari never focuses a tapped button.
+	let flagRow: HTMLButtonElement | undefined;
+	let depthRow = $state<HTMLButtonElement>();
 	$effect(() => {
 		if (flagSheetOpen && !picked) flagSheetOpen = false;
 	});
@@ -108,7 +111,8 @@
 		}
 	});
 
-	function openFlag(entry: FlagEntry) {
+	function openFlag(entry: FlagEntry, row: HTMLButtonElement) {
+		flagRow = row;
 		pickedId = entry.flag.id;
 		flagSheetOpen = true;
 	}
@@ -150,7 +154,7 @@
 				<ul class="rows">
 					{#each entries as entry (entry.flag.id)}
 						<li>
-							<button type="button" class="flag" onclick={() => openFlag(entry)}>
+							<button type="button" class="flag" onclick={(event) => openFlag(entry, event.currentTarget)}>
 								<span class="question">{entry.title}</span>
 								{#if entry.pathTitle}
 									<span class="path" style:color="var(--branch-{entry.branchId})">{entry.pathTitle}</span>
@@ -213,7 +217,7 @@
 
 			<section aria-labelledby="content-heading">
 				<h3 id="content-heading">Content</h3>
-				<button type="button" class="nav" onclick={openDepth}>
+				<button type="button" class="nav" bind:this={depthRow} onclick={openDepth}>
 					<span class="name">Depth</span>
 					<span class="value">{depthTitle(level)}</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
@@ -243,7 +247,7 @@
 	{/if}
 
 	{#if portrait}
-		<Sheet open={view === 'depth'} title="Depth" onclose={() => (view = 'settings')}>
+		<Sheet open={view === 'depth'} title="Depth" onclose={() => { view = 'settings'; depthRow?.focus(); }}>
 			{@render depthChoices()}
 			{#snippet actions()}
 				<Button onclick={saveDepth}>Save</Button>
@@ -251,7 +255,7 @@
 		</Sheet>
 	{/if}
 
-	<Sheet bind:open={flagSheetOpen} title={picked?.title ?? 'Flagged question'}>
+	<Sheet bind:open={flagSheetOpen} title={picked?.title ?? 'Flagged question'} onclose={() => flagRow?.focus()}>
 		{#if picked}
 			{#if picked.pathTitle}
 				<p class="sheet-path" style:color="var(--branch-{picked.branchId})">{picked.pathTitle}</p>

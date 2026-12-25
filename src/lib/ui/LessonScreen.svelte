@@ -144,6 +144,7 @@
 	});
 
 	let quitOpen = $state(false);
+	let quitButton: HTMLButtonElement | undefined;
 	let exampleOpen = $state(false);
 
 	// A signed-in device learns about answers made on another device only at its first sync. If the
@@ -281,7 +282,8 @@
 		void goto(resolve('/'));
 	}
 
-	function quit() {
+	function quit(event: { currentTarget: HTMLButtonElement }) {
+		quitButton = event.currentTarget;
 		if (lesson.pristine) leave();
 		else quitOpen = true;
 	}
@@ -441,7 +443,9 @@
 	{/if}
 </div>
 
-<Sheet bind:open={quitOpen} title={quitSheet.title}>
+<!-- Focus goes back to the control by hand in both sheets: Safari never focuses a tapped button, so the
+     dialog alone would return it to the page. -->
+<Sheet bind:open={quitOpen} title={quitSheet.title} onclose={() => quitButton?.focus()}>
 	<p>{quitSheet.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>
@@ -449,8 +453,6 @@
 	{/snippet}
 </Sheet>
 
-<!-- Focus goes back to the link by hand: Safari never focuses a tapped button, so the dialog alone
-     would return it to the page. -->
 <Sheet bind:open={exampleOpen} title="Worked example" onclose={() => exampleLink?.focus()}>
 	<div class="worked-example"><Prose source={view?.workedExample ?? ''} /></div>
 	{#snippet actions()}
