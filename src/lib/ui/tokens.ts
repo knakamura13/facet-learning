@@ -35,7 +35,7 @@ export const ROLE = {
 	"text-secondary": "#A4A4A7",
 	"icon-muted": "#68696B",
 	"action-primary": "#F1F2F4",
-	"action-primary-pressed": "#D7D7D9",
+	"action-primary-pressed": "#A4A4A7",
 	"action-on-primary": "#08080A",
 	"focus-ring": "#F1F2F4",
 	"status-missed": "#F87584",

@@ -1415,21 +1415,21 @@
 			{/if}
 			<!-- The sign-in notice owns the slot while it shows, so a ghost would have nothing to reopen. -->
 			{#if !signInNotice.failure}<OfflineGhost />{/if}
-			<button type="button" class="control chrome" bind:this={searchButton} aria-label="Search" title="Search paths and skills" aria-haspopup="dialog" onclick={() => (listOpen = true)}>
+			<button type="button" class="pressable control chrome" bind:this={searchButton} aria-label="Search" title="Search paths and skills" aria-haspopup="dialog" onclick={() => (listOpen = true)}>
 				<Icon name="search" />
 			</button>
 			{#if dueCount === null}
 				<!-- Not read yet (the prerendered page, before hydration): no count and no 'nothing due', in
 				     the nothing-due footprint. It still leads to Review, which sends an empty one home. -->
-				<a class="control review chrome" href={resolve('/review')} aria-label="Review" title="Review what is due">
+				<a class="pressable control review chrome" href={resolve('/review')} aria-label="Review" title="Review what is due">
 					<Icon name="cards" />
 				</a>
 			{:else if dueCount > 0}
-				<a class="control review chrome" href={resolve('/review')} aria-label="Review, {dueText} due" title="Review what is due">
+				<a class="pressable control review chrome" href={resolve('/review')} aria-label="Review, {dueText} due" title="Review what is due">
 					<Icon name="cards" /><span class="count">{dueText}</span>
 				</a>
 			{:else}
-				<button type="button" class="control review chrome" aria-label="Review, nothing due" title="Nothing is due for review" disabled>
+				<button type="button" class="pressable control review chrome" aria-label="Review, nothing due" title="Nothing is due for review" disabled>
 					<Icon name="cards" />
 				</button>
 			{/if}
@@ -1500,7 +1500,7 @@
 
 	<button
 		type="button"
-		class="chrome control minimap"
+		class="chrome pressable control minimap"
 		data-chrome
 		aria-label="Show the whole tree"
 		title="Show the whole tree"
@@ -1514,9 +1514,9 @@
 	</button>
 
 	<div class="chrome stack" data-chrome>
-		<button type="button" class="control" aria-label="Zoom in" title="Zoom in" disabled={zoomedIn} onclick={() => zoomBy(ZOOM_STEP)}><Icon name="plus" /></button>
-		<button type="button" class="control" aria-label="Zoom out" title="Zoom out" disabled={zoomedOut} onclick={() => zoomBy(1 / ZOOM_STEP)}><Icon name="minus" /></button>
-		<button type="button" class="control" bind:this={settingsButton} aria-label="Settings" title="Open settings" aria-haspopup="dialog" onclick={() => (settingsOpen = true)}><Icon name="settings" /></button>
+		<button type="button" class="pressable control" aria-label="Zoom in" title="Zoom in" disabled={zoomedIn} onclick={() => zoomBy(ZOOM_STEP)}><Icon name="plus" /></button>
+		<button type="button" class="pressable control" aria-label="Zoom out" title="Zoom out" disabled={zoomedOut} onclick={() => zoomBy(1 / ZOOM_STEP)}><Icon name="minus" /></button>
+		<button type="button" class="pressable control" bind:this={settingsButton} aria-label="Settings" title="Open settings" aria-haspopup="dialog" onclick={() => (settingsOpen = true)}><Icon name="settings" /></button>
 	</div>
 
 	{#if branchOpen}
@@ -1690,37 +1690,12 @@
 		opacity: 0;
 	}
 
-	/* The header buttons' surface: Night, Twilight border, a light top edge, radius 8. */
+	/* The header buttons' surface: Night, with a light top edge. */
 	.control {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		border: 1px solid var(--color-border-default);
-		border-radius: 8px;
 		background: var(--color-surface-card);
 		box-shadow: inset 0 1px 0 var(--color-card-edge);
-		color: var(--color-text-primary);
 		/* Review is a link while something is due. */
 		text-decoration: none;
-		cursor: pointer;
-		transition:
-			background-color var(--dur-state) var(--ease),
-			border-color var(--dur-state) var(--ease);
-	}
-
-	/* Hover and pressed follow the secondary button: Dusk on hover, Twilight and the strong border on press. */
-	@media (hover: hover) {
-		.control:hover:not(:disabled) {
-			background: var(--color-surface-hover);
-			border-color: var(--color-border-strong);
-		}
-	}
-
-	.control:active:not(:disabled) {
-		background: var(--neutral-twilight);
-		border-color: var(--color-border-strong);
 	}
 
 	.control:disabled {

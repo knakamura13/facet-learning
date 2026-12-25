@@ -10,6 +10,7 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 @import './tokens.css';
+@import './controls.css';
 
 :root {
 	color-scheme: dark;
