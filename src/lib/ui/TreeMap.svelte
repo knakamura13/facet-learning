@@ -32,6 +32,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
+	import { devicePixelRatio } from 'svelte/reactivity/window';
 	import type { TreeView } from '#lib/domain/mastery.ts';
 	import type { SkipTarget } from '#lib/storage/types.ts';
 	import { APP_NAME } from '#lib/config.ts';
@@ -1299,6 +1300,8 @@
 		void box.w;
 		void box.h;
 		void minimapSize;
+		// The window can move to a sharper or a softer screen at the same size.
+		void devicePixelRatio.current;
 		if (canvas) resizeCanvases();
 	});
 

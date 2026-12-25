@@ -214,6 +214,33 @@ test.describe('camera edge cases', () => {
 		await point(page, 'pointerup', 3, [1020, 470]);
 	});
 
+	test('the canvases follow the window to a sharper screen of the same size', async ({ page }) => {
+		// Nothing in the browser can move the window to another monitor, so the ratio and its media query are played by hand.
+		await page.addInitScript(() => {
+			let ratio = 1;
+			const queries: EventTarget[] = [];
+			Object.defineProperty(window, 'devicePixelRatio', { get: () => ratio, configurable: true });
+			const real = window.matchMedia.bind(window);
+			window.matchMedia = (query) => {
+				if (!query.startsWith('(resolution')) return real(query);
+				const target = Object.assign(new EventTarget(), { matches: true, media: query });
+				queries.push(target);
+				return target as unknown as MediaQueryList;
+			};
+			(window as unknown as { __moveTo: (next: number) => void }).__moveTo = (next) => {
+				ratio = next;
+				for (const query of queries.splice(0)) query.dispatchEvent(new Event('change'));
+			};
+		});
+		await openTree(page);
+		const sharpness = () => page.locator('canvas.tree').evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.clientWidth);
+		await expect.poll(sharpness).toBe(1);
+		for (const next of [2, 3, 1]) {
+			await page.evaluate((to) => (window as unknown as { __moveTo: (next: number) => void }).__moveTo(to), next);
+			await expect.poll(sharpness).toBe(next);
+		}
+	});
+
 	test.describe('with full effects', () => {
 		test.use({ reducedMotion: 'no-preference' });
 
