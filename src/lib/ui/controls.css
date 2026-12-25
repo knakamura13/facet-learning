@@ -71,16 +71,15 @@
 /* An icon button with no box of its own: a 44px target whose fill is 36px, so what sits 4px outside the
    target is still 8px from the fill. */
 .icon-button {
-	--state-border: transparent;
 	display: grid;
 	place-items: center;
 	flex: none;
 	width: 44px;
 	height: 44px;
-	padding: 0;
-	border: 4px solid transparent;
+	padding: 4px;
+	border: 0;
 	border-radius: var(--radius-card);
-	background-clip: padding-box;
+	background-clip: content-box;
 }
 
 /* A row of plain text whose fill reaches 12px past the text on both sides, so the text keeps its place. */
