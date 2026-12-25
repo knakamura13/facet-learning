@@ -723,6 +723,9 @@ button.ln:not(.ran, .no-run):active, .bitt:not(.found):active, .gapbox:not(.righ
 .path ~ .matches { gap: .375rem; margin-top: .625rem; } .path ~ .matches li { grid-template-columns: minmax(0, 1fr); gap: 0; } .path ~ .matches .move-name { justify-content: flex-start; min-height: 2.25rem; padding: 0 .75rem; font-weight: 500; } .path ~ .matches .lit .move-name { font-weight: 600; }
 .path ~ .matches .line-slot { display: none; } .path ~ .matches .line-slot.full { display: flex; min-height: 1.625rem; border-top: 0; border-radius: 0 0 .5rem .5rem; font-size: .875rem; } .path ~ .matches li:has(.full) .move-name { min-height: 1.5rem; border-bottom: 0; border-radius: .5rem .5rem 0 0; background: var(--void); font-size: .875rem; }
 .app:has(.path ~ .matches) .tray.lines { flex-direction: column; gap: .375rem; } .app:has(.path ~ .matches) .tray.lines .piece { flex: none; min-height: 2.75rem; }
+/* Very large text: code that is wider than the screen may wrap. */
+.path ~ .matches .move-name, .app:has(.path ~ .matches) .tray.lines .piece, .path ~ .matches .line-slot { white-space: pre-wrap; } .app:has(.path ~ .matches) .tray.lines .piece { line-height: 1.3; }
+.head:has(~ .path) .lead code { display: inline-block; max-width: 100%; white-space: normal; line-height: 1.25; }
 .whole { --code-line: 1.375rem; animation: enter 420ms var(--ease) both; } .whole .slid { background: var(--hover); --bar: var(--accent); }
 .read-tag { margin-left: auto; padding-left: .5rem; } .entries .piece { min-width: 3.25rem; }
 .next-line { background: var(--hover); --bar: var(--text); }
@@ -735,14 +738,14 @@ button.ln:not(.ran, .no-run):active, .bitt:not(.found):active, .gapbox:not(.righ
 @media (min-height: 48em) { .path { --cap: 16rem; --rung: min(1.5rem, calc(var(--cap) / var(--span))); } }
 @media (min-width: 43.75em) { .path { --cap: 15rem; --rung: min(1.5rem, calc(var(--cap) / var(--span))); } .path.ruled { --rule: 4.5rem; } .rung b { width: 1.75rem; } .rung i { width: 10px; height: 10px; } .split .path { --cap: 9rem; } }
 @media (max-height: 43.75em) {
-	.path { --cap: 9rem; --sign-h: 1.5rem; --foot: .375rem; } .path .sum { margin-top: .25rem; } 
+	.path { --cap: 9rem; --sign-h: 1.5rem; --foot: .375rem; } .path.mode-guided { --cap: 8.25rem; } .path .sum { margin-top: .25rem; } 
 	/* The rungs are close together: only the ones that matter keep their number. */
 	:is(.split, .naming) .path .rung { font-size: .75rem; } :is(.split, .naming) .path .rung:not(.has, .looked, .lost, .hit) b { visibility: hidden; }
-	.asking .path { --cap: 6.75rem; } .split .path, .naming .path { --cap: 5rem; }
+	.asking .path { --cap: 6.75rem; } .split .path { --cap: 4.25rem; } .naming .path { --cap: 5rem; }
 	.naming .path ~ .matches { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .naming .path ~ .matches .move-name { justify-content: flex-start; min-height: 1.75rem; padding: 0 .5rem; } .naming .path ~ .matches .line-slot { justify-content: flex-start; padding: 0 .5rem; min-height: 1.75rem; }
 }
 @media (max-height: 30em) and (min-width: 40em) {
-	.path { --cap: 7.25rem; } .path.labelled { --cap: 5.5rem; } .path .row.ring { outline-offset: -3px !important; } .asking .path { --cap: 4.5rem; } .split .path { --cap: 3.375rem; --head: 2.5rem; margin-top: .25rem; padding-block: .125rem .25rem; }
+	.path, .path.mode-guided { --cap: 7.25rem; } .path.labelled { --cap: 5.5rem; } .path .row.ring { outline-offset: -3px !important; } .asking .path { --cap: 4.5rem; } .split .path { --cap: 3.375rem; --head: 2.5rem; margin-top: .25rem; padding-block: .125rem .25rem; }
 	.asking .path .rung { font-size: .75rem; } .asking .path .rung:not(.has, .looked, .lost, .hit) b { visibility: hidden; }
 	.split:has(.path) .dock:has(.tray:not([hidden])) { grid-template-columns: minmax(0, 1fr) 4.5rem; } .split:has(.path) .dock .tray:not([hidden]) ~ .acts .go { padding-inline: .5rem; } .split .tray.entries { grid-column: 1 / -1; }
 	.split .path ~ .vars { margin-top: .125rem; } .filling .path .signs { display: none; } .split:has(.path) .dock { gap: .375rem; } .split:has(.path) .dock .beside:has(+ .say, + .end) { display: none; }
@@ -2813,7 +2816,7 @@ LESSONS['prefix-sums'] = {
 	card: {
 		title: 'Prefix sums', rule: 'The height at a post is the sum of all signs before it. Subtract two heights to get any stretch.',
 		art: '<svg class="path-art" viewBox="0 0 320 96" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M56 78 130 40 204 60 290 16V96H56Z" fill="#1D1F24"/><path d="M28 6V92M20 16H28M20 38H28M20 60H28M20 82H28" stroke="var(--line-strong)" stroke-width="2"/><path d="M56 78 130 40 204 60 290 16" stroke="var(--text-2)" stroke-width="3"/><path d="M56 78V66M130 40V28M204 60V48" stroke="var(--text-2)" stroke-width="3"/><path d="M290 16V60" stroke="var(--b)" stroke-width="2.500" stroke-dasharray="6 5"/><path d="M290 60H46" stroke="var(--b)" stroke-width="2.500" stroke-dasharray="6 5"/><circle cx="38" cy="60" r="6" fill="var(--accent)"/><circle cx="38" cy="40" r="5" fill="var(--c)"/><circle cx="38" cy="78" r="5" fill="var(--c)"/><circle cx="290" cy="16" r="6" fill="var(--a)"/></svg>',
-		table: [['', 'One stretch', 'All climbs of `target`'], ['Before the first part', 'one height, 0', 'one mark at 0'], ['At every part', 'add it, write the height', 'add it, look `target` lower, then mark'], ['The answer', 'end height minus start height', 'all marks you found, added up']],
+		table: [['When', 'One stretch', 'All climbs of `target`'], ['Before the first part', 'one height, 0', 'one mark at 0'], ['At every part', 'add it, write the height', 'add it, look `target` lower, then mark'], ['After the last part', 'end height minus start height', 'all marks you found, added up']],
 		signs: ['Items next to each other, with no holes', 'You need their sum, or how many runs reach a sum', 'Some values may be below zero', 'Adding up every run takes too long'],
 		prompt: { text: '`changes` holds up to [100,000 daily changes] of a stock count, [some below zero]. Return [how many runs of days] add up to [exactly `k`].', why: 'The stock count is the height. Look `k` lower, count the marks, then mark.' },
 		always: 'The ruler holds one mark for every post behind you, the start included. Each mark `target` lower is one climb that ends here.',

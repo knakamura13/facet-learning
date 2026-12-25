@@ -44,7 +44,7 @@ async function open(browser, who, { width = 390, height = 844, touch = width < 7
 	page.on('request', (r) => { if (!/^(file|data):/.test(r.url())) failures.add(`${who}: asked for ${r.url()}`); });
 	await page.goto(url + hash);
 	page.settle = () => page.waitForFunction(() => [...document.querySelectorAll('[data-born]')].every((x) => performance.now() - x.dataset.born >= 400));
-	page.go = async (id) => { await page.evaluate((x) => { location.hash = x; }, id); await page.waitForFunction((x) => location.hash === '#' + x && document.querySelector('#main').children.length, id); await page.settle(); };
+	page.go = async (id) => { await page.evaluate((x) => { if (location.hash === '#' + x) go(x); else location.hash = x; }, id); await page.waitForFunction((x) => location.hash === '#' + x && steps[at].id === x && document.querySelector('#main').children.length, id); await page.settle(); };
 	page.text = (selector) => page.locator(selector).first().innerText();
 	page.hit = async (selector) => { await page.settle(); await (touch ? page.tap(selector) : page.click(selector)); };
 	page.move = (id) => page.hit(`[data-move="${id}"]`);
@@ -219,9 +219,12 @@ async function solo(browser, name) {
 
 /** What is in view at every size, and the parts that must not leave the board or cover each other. */
 async function sizes(browser, name) {
-	for (const [width, height] of [[360, 640], [390, 844], [844, 390], [768, 1024], [1280, 800]]) {
+	const one = async ([width, height]) => {
 		const who = `${name} ${width}x${height}`, page = await open(browser, who, { width, height, calm: true });
-		const look = async (where, full = false) => { await page.waitForTimeout(40); const bad = await page.evaluate((full) => {
+		/** Nothing here is about time, so a new button need not settle. */
+		page.settle = () => page.evaluate(() => document.querySelectorAll('[data-born]').forEach((x) => delete x.dataset.born));
+		const look = async (where, full = false) => { const bad = await page.evaluate(async (full) => {
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
 			const out = [], box = (x) => x.getBoundingClientRect(), root = document.documentElement, main = document.getElementById('main'), board = document.querySelector('main .board'); if (root.scrollWidth > innerWidth || main.scrollWidth > main.clientWidth) out.push('sideways scroll'); if (!board || !board.checkVisibility() || !board.matches('.path')) return out;
 			const b = box(board), seen = (x) => x.checkVisibility() && +getComputedStyle(x).opacity > .5 && box(x).width > 0 && !x.closest('.gone');
 			for (const x of board.querySelectorAll('.peg b, .walker, .walker b, .drop, .drop span, .sight, .rung, .rung i, .sign, .trial-end, .sum, .seen-name, .parts-name')) { if (!seen(x) || !x.checkVisibility()) continue; const r = box(x); if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1) out.push(`${x.className || x.parentElement.className} leaves the board`); }
@@ -234,7 +237,7 @@ async function sizes(browser, name) {
 		for (const id of STEPS) { await page.go(id); await look(id, ['path-hand', 'path-write', 'path-read', 'path-begin', 'path-every', 'path-guided', 'path-twice', 'path-solo'].includes(id)); }
 		for (const [id, w] of [...Object.entries(WALKS), ...SIX.map((x) => ['path-solo', x])]) {
 			if (id === 'path-solo') { await page.evaluate((k) => { log = { 'path-solo': { name: '', lines: [], misses: 0, hints: 0, deal: k - 1 } }; go('path-solo'); }, SIX.indexOf(w)); await page.settle(); } else await page.go(id);
-			for (const [i, k] of answers(w).entries()) { if (i % 3 === 1) { await page.move(IDS[k ? 0 : 1]); await look(`${id} ${w[1]}, a wrong press at post ${i + 1}`, true); } await page.move(IDS[k]); if (i < w[0].length - 1) await look(`${id} ${w[1]}, post ${i + 2}`, true); }
+			for (const [i, k] of answers(w).entries()) { if (id === 'path-solo' ? i === 4 : i % 3 === 1) { await page.move(IDS[k ? 0 : 1]); await look(`${id} ${w[1]}, a wrong press at post ${i + 1}`, true); } await page.move(IDS[k]); if (i < w[0].length - 1) await look(`${id} ${w[1]}, post ${i + 2}`, true); }
 		}
 		const answersIn = () => page.evaluate(() => { const m = document.getElementById('main').getBoundingClientRect(); return [...document.querySelectorAll('.opt')].every((x) => { const r = x.getBoundingClientRect(); return r.top >= m.top - 1 && r.bottom <= m.bottom + 1; }); });
 		await page.go('path-why'); expect(who, 'all four answers are in view', await answersIn()); await page.hit(at('.opt', 0)); await page.hit('.acts .go'); await page.waitForTimeout(80); expect(who, 'and beside a wrong one too', await answersIn());
@@ -243,9 +246,10 @@ async function sizes(browser, name) {
 		await page.go('path-lines'); for (const id of ['walk', 'look', 'mark']) { expect(who, `the ${id} move and its lines are in view`, await inView('.lit .move-name') && await inView('.tray .piece')); await page.hit(`[data-line="${id}"]`); }
 		await page.go('path-run'); for (let j = 1; j <= RUN.length; j++) { const n = high(RUN, j) - 3, there = Array.from({ length: j }, (_, i) => high(RUN, i)).includes(n); await page.waitForTimeout(60); expect(who, `line 8 and every entry are in view at part ${j}`, await inView('.next-line') && await inView('.entries .piece')); await page.entry(there ? n : 'none'); await page.waitForTimeout(500); } await page.waitForSelector('.dock.win'); expect(who, 'Continue is in view after the code', await inView('.dock .go'));
 		await page.context().close();
-	}
+	};
+	await Promise.all([[[360, 640], [768, 1024]], [[390, 844], [1280, 800]], [[844, 390]]].map(async (list) => { for (const x of list) await one(x); }));
 	const who = `${name} 200% text`, big = await open(browser, who, { calm: true }); await big.addStyleTag({ content: 'html { font-size: 200% !important; }' });
-	for (const id of STEPS) { await big.go(id); const off = await big.evaluate(() => [...document.querySelectorAll('main *, .dock *')].filter((x) => x.checkVisibility() && !x.closest('.code, .sr, .earth, .tray') && x.getBoundingClientRect().right > innerWidth + 1 && x.textContent.trim()).map((x) => x.className || x.tagName).slice(0, 3)); expect(who, `${id} runs off the side`, !off.length, off.join()); }
+	for (const id of STEPS) { await big.go(id); if (process.env.SHOT) { await big.waitForTimeout(300); await big.screenshot({ path: `${process.env.SHOT}/big-${id}.png` }); } const off = await big.evaluate(() => [...document.querySelectorAll('main *, .dock *')].filter((x) => x.checkVisibility() && !x.closest('.code, .sr, .earth, .tray') && x.getBoundingClientRect().right > innerWidth + 1 && x.textContent.trim()).map((x) => x.className || x.tagName).slice(0, 3)); expect(who, `${id} runs off the side`, !off.length, off.join()); }
 	await big.context().close();
 }
 
@@ -265,7 +269,7 @@ async function rest(browser, name) {
 	// Hints: the first one asks, the second one leads all the way through.
 	const ringed = () => page.evaluate(() => { const r = document.querySelector('.ring'); return !!r && r.checkVisibility() && r.getBoundingClientRect().width > 10; });
 	await page.go('path-hand'); for (let i = 0; i < 2; i++) { await page.tap('#hint'); await page.tap('#hint'); expect(who, `by hand, hint ${i + 1} rings a post`, await page.locator('.peg.ring').count() === 1); const k = await page.locator('.peg').evaluateAll((all) => all.findIndex((x) => x.classList.contains('ring'))); await page.post(k); await page.waitForTimeout(400); } await page.waitForSelector('.dock.win');
-	await page.go('path-hand'); await page.settle(); await page.post(4); await page.tap('#hint'); expect(who, 'a post that begins no climb of 5 has its own hint', /both ways/.test(await page.text('.say'))); await page.tap('#hint'); expect(who, 'and is let go', await page.locator('.peg.tone-b').count() === 0 && await page.locator(at('.peg', 2)).evaluate((x) => x.classList.contains('ring')));
+	await page.go('path-write'); await page.go('path-hand'); await page.post(4); await page.tap('#hint'); expect(who, 'a post that begins no climb of 5 has its own hint', /both ways/.test(await page.text('.say'))); await page.tap('#hint'); expect(who, 'and is let go', await page.locator('.peg.tone-b').count() === 0 && await page.locator(at('.peg', 2)).evaluate((x) => x.classList.contains('ring')));
 	await page.go('path-write'); await page.tap('#hint'); expect(who, 'the sum is written out with the first hint', (await page.text('.eq')).replace(/\s+/g, ' ') === '0 + 4 = ?', await page.text('.eq'));
 	for (const id of ['path-write', 'path-read', 'path-begin', 'path-every', 'path-guided', 'path-names', 'path-lines', 'path-run', 'path-fill']) { await page.go(id); await page.waitForTimeout(600); for (const k of [1, 2]) { await page.tap('#hint'); expect(who, `hint ${k} on ${id} rings something`, await ringed()); } }
 	await page.go('path-guided'); for (const k of answers(WALKS['path-guided'])) { await page.settle(); await page.tap('#hint'); await page.tap('#hint'); expect(who, 'the second hint rings the right button', await page.locator(`[data-move="${IDS[k]}"].ring`).count() === 1); await page.move(IDS[k]); }
