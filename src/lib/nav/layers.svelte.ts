@@ -10,10 +10,13 @@ import { goto } from '$app/navigation';
 import type { Navigation } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { page } from '$app/state';
+import type { TreeCamera } from '#lib/ui/treeLabels.ts';
 
-export type NodeLayer =
+/** `from`: where the camera was when it opened, for Back. Left out at the whole tree. */
+export type NodeLayer = { id: string; from?: TreeCamera } & (
 	/** `row`: the row the learner tapped in the path's sheet, by node key. */
-	{ kind: 'path'; id: string; row?: string } | { kind: 'branch'; id: string };
+	{ kind: 'path'; row?: string } | { kind: 'branch' }
+);
 
 export type Layer = NodeLayer | { kind: 'list' } | { kind: 'settings' } | { kind: 'depth' } | { kind: 'flags' } | { kind: 'flag'; id: string };
 
@@ -38,13 +41,13 @@ function queue(change: () => Promise<void>): Promise<void> {
 const write = (layers: readonly Layer[], replace: boolean) =>
 	goto(location.href, { state: { ...page.state, layers: [...layers] }, shallow: true, replace, persistState: true });
 
-/** Opens a layer over what is open. A path or branch takes the place of the one under it. */
+/** Opens a layer over what is open. A path or branch takes the place of the one under it, and its `from`. */
 export function openLayer(next: Layer): Promise<void> {
 	return queue(async () => {
 		const now = all();
-		const replace = isNode(next) && isNode(now.at(-1));
-		if (!replace && layer(next.kind)) return;
-		await write([...(replace ? now.slice(0, -1) : now), next], replace);
+		const top = now.at(-1);
+		if (isNode(next) && isNode(top)) await write([...now.slice(0, -1), { ...next, from: top.from }], true);
+		else if (!layer(next.kind)) await write([...now, next], false);
 	});
 }
 
@@ -59,26 +62,24 @@ export function selectRow(row: string): Promise<void> {
 /** Closes the layer of this kind and everything over it. Does nothing when Back has already closed it. */
 export function closeLayer(kind: Layer['kind']): Promise<void> {
 	return queue(async () => {
-		// More than once only when another entry sits on top, such as the skip link's.
-		for (let at = all().findIndex((one) => one.kind === kind); at >= 0; at = all().findIndex((one) => one.kind === kind)) {
-			if (!(await goBack(all().length - at))) return;
-		}
+		const at = all().findIndex((one) => one.kind === kind);
+		if (at >= 0) await goBack(all().length - at);
 	});
 }
 
-/** Goes back over `steps` entries. Resolves once the page has their state, to false when it never comes. */
-function goBack(steps: number): Promise<boolean> {
+/** Goes back over `steps` entries. Resolves once the page has their state, or after a second without it. */
+function goBack(steps: number): Promise<void> {
 	const before = page.state;
 	return new Promise((resolve) => {
-		const done = (arrived: boolean) => {
+		const done = () => {
 			clearTimeout(timer);
 			stop();
-			resolve(arrived);
+			resolve();
 		};
-		const timer = setTimeout(() => done(false), 1000);
+		const timer = setTimeout(done, 1000);
 		const stop = $effect.root(() => {
 			$effect(() => {
-				if (page.state !== before) done(true);
+				if (page.state !== before) done();
 			});
 		});
 		history.go(-steps);

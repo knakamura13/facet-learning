@@ -245,8 +245,8 @@
 
 	/** The path or branch open so far, by node key. */
 	let shownKey: string | null = null;
-	/** Where the camera was when a path or branch opened, for Back; null at the whole tree. */
-	let before: TreeCamera | null = null;
+	/** Where Back returns the camera from the open path or branch; none for the whole tree. */
+	let before: TreeCamera | undefined;
 	/** The open path or branch is closing to the whole tree. */
 	let homeward = false;
 	/** The page arrived with a path or branch open: the camera starts there instead of flying to it. */
@@ -268,7 +268,7 @@
 			peek = null;
 			if (key !== null) {
 				arriving = first;
-				if (closed === null && !first) before = restingAtHome(screen, covered) ? null : clampCamera(flyingTo ?? cutFly ?? camera, bounds, screen, covered);
+				before = (layer('path') ?? layer('branch'))?.from;
 				// The panel renders first: its size decides the framing. Focus moves into it.
 				focusPanel = open !== null;
 				focusBranch = branchOpen !== null;
@@ -277,7 +277,6 @@
 				return;
 			}
 			fly(before && !homeward ? clampCamera(before, bounds, screen, covered) : homeCamera(screen, covered));
-			before = null;
 			homeward = false;
 			// The camera is on its way, so the node must not pull it back to itself.
 			revealing = false;
@@ -302,7 +301,10 @@
 
 	function select(node: TreeNode) {
 		if (openKey === node.key) goHome();
-		else void openLayer({ kind: node.kind === 'path' ? 'path' : 'branch', id: node.id });
+		else {
+			const from = restingAtHome(screen, covered) ? undefined : clampCamera(flyingTo ?? cutFly ?? camera, bounds, screen, covered);
+			void openLayer({ kind: node.kind === 'path' ? 'path' : 'branch', id: node.id, from });
+		}
 	}
 
 	/** Where a card sits, rounded to whole px: equal keys mean the card did not move. */
@@ -1572,8 +1574,6 @@
 			class:unplaced={panelMode === 'card' && !cardRect}
 			style:transform={cardRect ? `translate(${cardRect.x}px, ${cardRect.y}px)` : null}
 		>
-			<!-- Keyed, so a second path's panel is measured anew even when it is the same size. -->
-			{#key open}
 			<PathPanel
 				bind:this={panelRef}
 				{sheet}
@@ -1585,7 +1585,6 @@
 				onselect={(key) => void selectRow(key)}
 				{onskip}
 			/>
-			{/key}
 		</div>
 	{/if}
 </section>

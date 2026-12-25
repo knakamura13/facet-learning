@@ -154,10 +154,17 @@ for (const screen of SCREENS) {
 			await open(page, OTHER);
 			await expect(panel(page, OTHER).getByRole('heading')).toBeFocused();
 			await expect(panel(page)).toHaveCount(0);
+			const there = await placed(page);
 			await page.goBack();
 			await expect(page.locator('.map').getByRole('dialog')).toHaveCount(0);
 			await expect(pathNode(page, OTHER)).toBeFocused();
 			expect(await placed(page)).toEqual(home);
+			// The camera framed it as it does a path opened on its own.
+			await open(page, OTHER);
+			await expect(panel(page, OTHER).getByRole('heading')).toBeFocused();
+			expect(await placed(page)).toEqual(there);
+			await page.goBack();
+			await expect(panel(page, OTHER)).toHaveCount(0);
 			await expectNextBackLeaves(page);
 		});
 
@@ -196,6 +203,8 @@ for (const screen of SCREENS) {
 			// No worked example opens over the first question.
 			await seenEveryDeck(page);
 			await openTree(page);
+			await page.getByRole('button', { name: 'Zoom in' }).click();
+			const before = await placed(page);
 			await open(page);
 			const row = panel(page).locator('button.row').nth(1);
 			await row.click();
@@ -228,6 +237,7 @@ for (const screen of SCREENS) {
 			}
 			await page.goBack();
 			await expect(panel(page)).toHaveCount(0);
+			expect(await placed(page)).toEqual(before);
 			await expectNextBackLeaves(page);
 		});
 
@@ -242,6 +252,31 @@ for (const screen of SCREENS) {
 			await expect(panel(page)).toHaveCount(0);
 			await expect(pathNode(page, PATH.title)).toBeFocused();
 			await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('opacity', '1');
+			await expectNextBackLeaves(page);
+		});
+
+		test('the skip link adds no entry: one Escape and one Quit still go back', async ({ page }) => {
+			await seenEveryDeck(page);
+			await openTree(page);
+			const skip = async () => {
+				await page.getByRole('link', { name: 'Skip to content' }).focus();
+				await page.keyboard.press('Enter');
+				await expect(page.locator('#content')).toBeFocused();
+			};
+			await open(page);
+			await expect(panel(page).getByRole('heading')).toBeFocused();
+			await skip();
+			await page.keyboard.press('Escape');
+			await expect(panel(page)).toHaveCount(0);
+			await open(page);
+			await panel(page).locator('.primary').click();
+			await expect(quit(page)).toBeVisible();
+			await skip();
+			await quit(page).click();
+			await expect(page).toHaveURL('/');
+			await expect(panel(page)).toBeVisible();
+			await page.goBack();
+			await expect(panel(page)).toHaveCount(0);
 			await expectNextBackLeaves(page);
 		});
 
@@ -336,6 +371,31 @@ test('a double press on the gear adds one entry', async ({ page }) => {
 	await expectNextBackLeaves(page);
 });
 
+test('Forward right after Back leaves Settings open', async ({ page }) => {
+	await openTree(page);
+	// The view's close event is still on its way when Forward opens the view again.
+	for (const wait of [0, 1, 2, 4]) {
+		await gear(page).click();
+		await expect(settings(page)).toBeVisible();
+		await page.evaluate(
+			(ms) =>
+				new Promise<void>((resolve) => {
+					const forward = () => {
+						window.history.forward();
+						setTimeout(resolve, 500);
+					};
+					window.addEventListener('popstate', () => (ms === 0 ? forward() : setTimeout(forward, ms)), { once: true });
+					window.history.back();
+				}),
+			wait
+		);
+		await expect(settings(page), `${wait} ms`).toBeVisible();
+		await page.goBack();
+		await expect(settings(page)).toBeHidden();
+	}
+	await expectNextBackLeaves(page);
+});
+
 test.describe('the list view', () => {
 	test.use({ viewport: { width: 390, height: 844 } });
 
@@ -365,9 +425,37 @@ test.describe('the list view', () => {
 	});
 });
 
-test('Back in Flagged questions closes the flag, then the list of flags, then Settings', async ({ page }) => {
+const seedFlag = (page: Page) => {
 	const flag = { id: `${deck.id}/${deck.questions[0]!.id}/question`, at: '2026-11-20T12:00:00.000Z', deckId: deck.id, questionId: deck.questions[0]!.id, stage: 'question', note: 'A note.' };
-	await page.addInitScript(([key, value]) => localStorage.setItem(key, value), ['facet:v1:flags', JSON.stringify([flag])] as const);
+	return page.addInitScript(([key, value]) => localStorage.setItem(key, value), ['facet:v1:flags', JSON.stringify([flag])] as const);
+};
+
+for (const from of ['the tree', '/settings']) {
+	test(`a reload on a phone keeps the Depth and flag sheets on top of Settings, opened from ${from}`, async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await seedFlag(page);
+		if (from === '/settings') await page.goto(from);
+		else {
+			await openTree(page);
+			await gear(page).click();
+		}
+		await settings(page).getByRole('button', { name: /^Depth/ }).click();
+		await expect(page.getByRole('radio', { name: /Interview/ })).toBeVisible();
+		await page.reload();
+		// A click lands only on what is on top.
+		await page.getByRole('radio', { name: /Deeper fundamentals/ }).click();
+		await page.getByRole('button', { name: 'Save' }).click();
+		await settings(page).getByRole('button', { name: 'Flagged questions' }).click();
+		await page.getByRole('button', { name: /A note\./ }).click();
+		await expect(page.getByRole('button', { name: 'Remove flag' })).toBeVisible();
+		await page.reload();
+		await page.getByRole('button', { name: 'Remove flag' }).click();
+		await expect(page.getByRole('button', { name: 'Remove flag' })).toBeHidden();
+	});
+}
+
+test('Back in Flagged questions closes the flag, then the list of flags, then Settings', async ({ page }) => {
+	await seedFlag(page);
 	await openTree(page);
 	const list = page.getByRole('dialog', { name: 'Flagged questions' });
 	await gear(page).click();
@@ -461,6 +549,28 @@ test.describe('with full effects', () => {
 		await page.goBack();
 		await expect(settings(page)).toBeHidden();
 		await expect(page.locator('body')).not.toHaveAttribute('data-faded');
+	});
+
+	test('a reload with a path open starts at the path, with no flight to it', async ({ page }) => {
+		await openTree(page);
+		await open(page);
+		await expect(panel(page).getByRole('heading')).toBeFocused();
+		const there = await placed(page);
+		await page.addInitScript(() => {
+			const seen = new Set<string>();
+			(window as unknown as { seen: Set<string> }).seen = seen;
+			const watch = () => {
+				const node = document.querySelector('.node[aria-label^="Foundations, "]')?.getBoundingClientRect();
+				if (node) seen.add(`${Math.round(node.x)},${Math.round(node.y)}`);
+				requestAnimationFrame(watch);
+			};
+			watch();
+		});
+		await page.reload();
+		await expect(panel(page).getByRole('heading')).toBeFocused();
+		expect(await placed(page)).toEqual(there);
+		// The prerendered whole tree, the same tree at its measured size, then the path.
+		expect(await page.evaluate(() => (window as unknown as { seen: Set<string> }).seen.size)).toBeLessThanOrEqual(3);
 	});
 });
 

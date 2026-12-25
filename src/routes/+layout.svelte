@@ -22,6 +22,14 @@
 
 	beforeNavigate(leaveForNewBuild);
 
+	let content: HTMLElement;
+
+	/** Moves focus without the link's own history entry, which Back would stop on. */
+	function skipToContent(event: MouseEvent) {
+		event.preventDefault();
+		content.focus();
+	}
+
 	// Page changes cross-fade where the browser supports it. Reduced motion skips the fade.
 	onNavigate((navigation) => {
 		// Opening or closing something over the page changes only the history entry.
@@ -42,9 +50,9 @@
 	<link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin="anonymous" />
 </svelte:head>
 
-<a class="skip-link" href="#content">Skip to content</a>
+<a class="skip-link" href="#content" onclick={skipToContent}>Skip to content</a>
 
-<div id="content" tabindex="-1">
+<div id="content" tabindex="-1" bind:this={content}>
 	{@render children()}
 </div>
 
