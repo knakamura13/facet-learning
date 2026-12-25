@@ -38,6 +38,8 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     runs-on: ubuntu-latest
+    # A part takes about 7 minutes. Without a limit, a stuck browser download holds the check for six hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # The pnpm version comes from "packageManager" in package.json.
