@@ -144,6 +144,46 @@ describe('attempts', () => {
 		expect(repo.attempts().at(-1)).toEqual(sat);
 	});
 
+	describe('marked yesterday and saved today', () => {
+		const marked = new Date(2026, 9, 9, 21);
+		const own = { at: marked.toISOString(), day: '2026-10-09' };
+		/** Written while the clock ran a year ahead. */
+		const ahead = { ...remote('ahead', '2027-10-10T12:00:00.000Z'), day: '2027-10-10' };
+		const afterAhead = '2027-10-10T12:00:00.001Z';
+		const bring = (repo: Repository, attempts: Attempt[]) => repo.applySync({ sentFlags: [], sent: [], cursor: 1, attempts, flags: [] });
+
+		it('keeps the time and day it was marked, before a later answer that a sync brought in since', () => {
+			const repo = new Repository(memoryStore(), fixedNow, counter());
+			const earlier = repo.recordAttempt(attempt('q1'), new Date(2026, 9, 8, 21));
+			const later = remote('later', new Date(2026, 9, 10, 8).toISOString());
+			bring(repo, [later]);
+			const saved = repo.recordAttempt(attempt('q1', false), marked);
+			expect(saved).toMatchObject(own);
+			expect(repo.attempts()).toEqual([earlier, saved, later]);
+		});
+
+		it('is dated after an answer the clock wrote ahead, on the day it was marked', () => {
+			const repo = new Repository(memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) }), fixedNow, counter());
+			const saved = repo.recordAttempt(attempt('q1', false), marked);
+			expect(saved).toMatchObject({ at: afterAhead, day: own.day });
+			expect(repo.attempts()).toEqual([ahead, saved]);
+		});
+
+		it('does not pass a later answer from a device that had dated it after the clock-ahead one', () => {
+			const repo = new Repository(memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) }), fixedNow, counter());
+			const later = remote('later', afterAhead);
+			bring(repo, [later]);
+			const saved = repo.recordAttempt(attempt('q1', false), marked);
+			expect(saved).toMatchObject(own);
+			expect(repo.attempts()).toEqual([saved, ahead, later]);
+		});
+
+		it('takes the time it is saved when the clock that marked it ran ahead and was set back', () => {
+			const repo = new Repository(memoryStore(), fixedNow, counter());
+			expect(repo.recordAttempt(attempt('q1'), new Date(2027, 9, 10, 12))).toMatchObject({ at: AT, day: '2026-10-10' });
+		});
+	});
+
 	it('ignores corrupted JSON and malformed entries', () => {
 		const good = remote('g1');
 		const badFollowUp = { ...good, id: 'g2', followUp: { pickedId: 1 } };
@@ -832,6 +872,58 @@ describe('when storage is full', () => {
 		const reloaded = new Repository(store, fixedNow);
 		expect(reloaded.attempts()).toHaveLength(20);
 		expect(reloaded.syncState().cursor).toBe(20);
+	});
+
+	describe('at the answer cap', () => {
+		const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, 0, i)).toISOString();
+		const exam = remote('exam', at(0), 'e1');
+		const old = Array.from({ length: MAX_ATTEMPTS }, (_, i) => remote(`r${String(i).padStart(6, '0')}`, at(i + 1), `q${i}`));
+		const ids = (repo: Repository) => new Set(repo.log().map((entry) => entry.id));
+		const open = (store: KeyValueStore, prefix: string) => new Repository(store, fixedNow, counter(prefix), undefined, new Set(['deck/e1']));
+
+		/** A signed-in device at the cap that has sent everything but its oldest entry, an exam answer. */
+		function capped() {
+			const store = limitedStore(PLENTY * 10);
+			store.data.set(KEYS.attempts, JSON.stringify([exam, ...old]));
+			const repo = open(store, 'a');
+			repo.adoptAccount(1);
+			repo.applySync({ ...synced([], 5), sent: old.map((entry) => entry.id) });
+			return { store, repo };
+		}
+
+		it('keeps the exam answer, a late save and what a sync brings in, and trims the oldest others once there is room', () => {
+			const { store, repo } = capped();
+			store.room.limit = 0;
+			const mine = repo.recordAttempt(attempt('new'), new Date(2026, 9, 9, 21));
+			const later = remote('later', AT, 'new');
+			repo.applySync(synced([later], 6));
+			expect(repo.attempts().slice(-2)).toEqual([mine, later]);
+			expect(repo.pendingAttempts(10)).toEqual([exam, mine]);
+			// Nothing was stored, so a reload has the old history and asks for the later answer again.
+			expect(ids(open(store, 'b'))).toEqual(new Set([exam.id, ...old.map((entry) => entry.id)]));
+			expect(open(store, 'b').syncState().cursor).toBe(5);
+
+			store.room.limit = PLENTY * 10;
+			const next = repo.recordAttempt(attempt('next'));
+			const reloaded = open(store, 'b');
+			expect(ids(reloaded)).toEqual(new Set([exam, ...old.slice(3), mine, later, next].map((entry) => entry.id)));
+			expect(reloaded.pendingAttempts(10)).toEqual([exam, mine, next]);
+			expect(reloaded.syncState().cursor).toBe(6);
+		});
+
+		it('keeps and still sends the exam answer and the unsent answers of two tabs, with a sync in between', () => {
+			const { store, repo } = capped();
+			store.room.limit = 0;
+			const mine = repo.recordAttempt(attempt('mine'));
+			store.room.limit = PLENTY * 10;
+			const theirs = open(store, 'b').recordAttempt(attempt('theirs'));
+			const later = remote('later', new Date(fixedNow().getTime() + 1000).toISOString(), 'mine');
+			repo.applySync(synced([later], 6));
+			const next = repo.recordAttempt(attempt('next'));
+			const reloaded = open(store, 'c');
+			expect(ids(reloaded)).toEqual(new Set([exam, ...old.slice(4), mine, theirs, next, later].map((entry) => entry.id)));
+			expect(reloaded.pendingAttempts(10)).toEqual([exam, mine, next, theirs]);
+		});
 	});
 
 	it('still forgets the account on sign-out', () => {

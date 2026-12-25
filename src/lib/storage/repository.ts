@@ -58,6 +58,17 @@ function parseJson(raw: string | null): unknown {
 	}
 }
 
+/**
+ * Whether `held` was given after an answer that was marked at `marked` and is saved only `now`: a
+ * sync or another tab added it in between, so it must stay the later of the two. A time after `now`
+ * comes from a fast clock or was dated after one, so there the learner's day decides.
+ */
+function givenSince(held: LogEntry, marked: Date, now: Date): boolean {
+	const at = Date.parse(held.at);
+	if (at <= now.getTime()) return at > marked.getTime();
+	return isAnswer(held) && held.day > localDay(marked) && held.day <= localDay(now);
+}
+
 /** A save's id is its question's card key, so the Review queue matches it to its card. */
 export const saveId = cardKey;
 
@@ -212,14 +223,20 @@ export class Repository {
 		if (pending.length !== meta.pending.length) this.#write(KEYS.sync, { ...meta, pending });
 	}
 
-	/** `answeredAt` sets the attempt's time and day, since an answer can be saved after it was given. */
+	/**
+	 * `answeredAt` sets the attempt's time and day, since an answer can be saved after it was given.
+	 * One later than now was read from a clock since set back, so now stands in for it.
+	 */
 	recordAttempt(input: Omit<Attempt, 'id' | 'at' | 'day'>, answeredAt = this.#now()): Attempt {
 		const log = this.log();
+		const now = this.#now();
+		const marked = answeredAt > now ? now : answeredAt;
+		const newest = log.findLast((held) => this.#outranks(input, held));
 		const attempt: Attempt = {
 			...input,
 			id: this.#newId(),
-			at: this.#stampAfter(log.findLast((held) => this.#outranks(input, held)), answeredAt),
-			day: localDay(answeredAt)
+			at: this.#stampAfter(newest && !givenSince(newest, marked, now) ? newest : undefined, marked),
+			day: localDay(marked)
 		};
 		this.#append(log, attempt);
 		return attempt;
