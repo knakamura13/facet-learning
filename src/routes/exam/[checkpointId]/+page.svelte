@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { APP_NAME } from '#lib/config.ts';
-	import { failureLine, lastSitting, sittingFailure } from '#lib/domain/exam.ts';
-	import { checkpointPassed, curriculumAt } from '#lib/domain/depth.ts';
+	import { curriculumAt, failedSitting } from '#lib/domain/depth.ts';
 	import { createReviewLesson, type MissedQuestion, type Summary } from '#lib/domain/lesson.ts';
 	import { openedPaths, projectCurriculum, skillsChecked } from '#lib/domain/mastery.ts';
 	import { getRepository } from '#lib/storage/index.ts';
@@ -29,19 +28,17 @@
 	const drillOf = (miss: MissedQuestion) => data.pool.find((drill) => drill.deckId === miss.deckId && drill.questionId === miss.questionId);
 
 	/**
-	 * Read once the last answer is saved: whether this sitting passed or which part of the rule it failed, the review its misses open, and
-	 * the paths a pass opened (awaiting it when the page loaded, open now), with the tree they open in.
+	 * Read once the last answer is saved: whether this sitting passed or why not, the review its
+	 * misses open, and the paths a pass opened (awaiting it when the page loaded, open now), with the
+	 * tree they open in.
 	 */
 	function outcome(summary: Summary) {
 		const repository = getRepository();
-		const attempts = repository.attempts();
-		const failure = sittingFailure(data.pool, data.mix, attempts);
-		// Just after an exam changed, the tree also accepts its former rule, so the result does too.
-		const passed = failure === null || checkpointPassed(curriculum, data.checkpointId, lastSitting(data.pool, attempts));
+		const note = failedSitting(curriculum, data.checkpointId, data.pool, data.mix, repository.attempts());
+		const passed = note === undefined;
 		const missed = summary.missed.map(drillOf).filter((drill) => drill !== undefined);
 		const view = passed ? projectCurriculum(curriculum, repository.log(), learnerDepth()) : null;
 		const opened = view ? openedPaths(new Set(data.awaiting), view) : [];
-		const note = failure && !passed ? failureLine(failure, summary.missed.length, data.pool.length) : undefined;
 		return { passed, note, view, opened, reviewHref: examReviewHref(data.checkpointId, skillsChecked(missed)) };
 	}
 

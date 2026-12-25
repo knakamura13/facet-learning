@@ -1,7 +1,7 @@
-// Records every exam that changed in content/exams.yaml, so passes already earned are kept.
+// Records every exam that changed since `main` in content/exams.yaml, so passes already earned are kept.
 // Run with `pnpm exams` after any edit to an exam question's mapping or a checkpoint's mix, and commit
-// the file with the edit. It refuses when an exam question was deleted or renamed.
-import { writeFileSync } from 'node:fs';
+// the file with the edit. It refuses when an exam question that `main` has was deleted or renamed.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 
@@ -16,11 +16,10 @@ try {
 	]);
 	const folder = `${root}content/curriculum`;
 	const file = load.examsFile(folder);
-	const before = load.readExamRecord(file);
-	const after = exams.recordExams(load.readCurriculum(folder, `${root}content/decks`), before, days.localDay(new Date()));
-	const changed = Object.keys(after).filter((id) => after[id] !== before[id]);
-	if (changed.length > 0) writeFileSync(file, exams.examRecordYaml(after));
-	console.log(changed.length > 0 ? `Recorded in content/exams.yaml: ${changed.join(', ')}` : 'No exam changed.');
+	const after = exams.examRecordYaml(exams.recordExams(load.readCurriculum(folder, `${root}content/decks`), load.mainExamRecord(root), days.localDay(new Date())));
+	const changed = after !== readFileSync(file, 'utf8');
+	if (changed) writeFileSync(file, after);
+	console.log(changed ? 'Updated content/exams.yaml. Commit it with the edit.' : 'content/exams.yaml is up to date.');
 } catch (error) {
 	console.error(error instanceof Error ? error.message : error);
 	process.exit(1);

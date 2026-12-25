@@ -76,21 +76,21 @@ function assertKept(curriculum: Curriculum, record: ExamRecord): void {
 	const checkpoints = new Set(curriculum.branches.flatMap((branch) => branch.paths.flatMap((path) => path.checkpoints.map((checkpoint) => checkpoint.id))));
 	for (const [checkpointId, versions] of Object.entries(record)) {
 		if (!checkpoints.has(checkpointId)) {
-			throw new ContentError(`checkpoint "${checkpointId}" is in content/exams.yaml but no longer on the tree. Keep its id: a pass belongs to it`);
+			throw new ContentError(`checkpoint "${checkpointId}" is in content/exams.yaml but no longer on the tree. If it never reached main, run \`${COMMAND}\`. If it did, keep its id: a pass belongs to it`);
 		}
 		for (const { id } of versions.flatMap((one) => one.items)) {
 			const drill = drills.get(id);
 			if (!drill) {
-				throw new ContentError(`exam question "${id}" is in content/exams.yaml but no longer in content/decks. Keep it under its id and set its mapping to retire`);
+				throw new ContentError(`exam question "${id}" is in content/exams.yaml but no longer in content/decks. If it never reached main, run \`${COMMAND}\`. If it did, keep it under its id and set its mapping to retire`);
 			}
 			if (drill.disposition !== 'exam' && drill.disposition !== 'retire') {
-				throw new ContentError(`exam question "${id}" is mapped as ${drill.disposition}. An exam question can only be retired: write the teaching drill under a new id`);
+				throw new ContentError(`exam question "${id}" is mapped as ${drill.disposition}. An exam question can only be retired: write the teaching drill under a new id. If it never reached main as an exam question, run \`${COMMAND}\``);
 			}
 		}
 	}
 }
 
-/** The record with a new version for every exam that changed since its last one. Never drops anything. */
+/** `record`, as `main` has it, with a new version for every exam that changed since its last one. Never drops anything. */
 export function recordExams(curriculum: Curriculum, record: ExamRecord, today: string): ExamRecord {
 	assertKept(curriculum, record);
 	const next: ExamRecord = { ...record };

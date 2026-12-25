@@ -239,13 +239,14 @@ A prerequisite only a deeper fork uses belongs on that fork, not on the path: a 
 
 ### Changing an exam
 
-A pass is worked out from the answers each time, so an exam has to be judged as it was on the day it was sat. `content/exams.yaml` holds that: every exam's questions and mix, with a version for each change.
+A pass is worked out from the answers each time. So a sitting has to be judged by the exam as it was on that day. `content/exams.yaml` holds that: every exam's questions and mix, with a version for each change.
 
-- After any edit to an exam (a question added, retired or moved, a `covers` tag or a `mix` changed), run `pnpm exams` and commit `content/exams.yaml` with the edit. The build and the tests fail until you do. Never edit the file by hand.
+- After any edit to an exam, run `pnpm exams` and commit `content/exams.yaml` with the edit. An edit is a question added, retired or moved, or a `covers` tag or a `mix` changed. The build and the tests fail until you do. Never edit the file by hand.
+- `pnpm exams` compares with the file as the branch got it from `origin/main`. A branch therefore adds one version per exam, however often you run it, and a draft leaves no trace.
 - Never delete or rename an exam question, and never map it as a teaching drill. Set its mapping to `disposition: retire` (without `tests`, `covers` and `checkpoint`) and leave the question in its deck. It is never asked again, it still counts in old sittings, and the build fails if its id disappears. Write a new question in its place when the exam would hold fewer than five. Moving it to another deck or exam keeps old passes too.
 - Keep a checkpoint's `id`. The build fails when a recorded one disappears.
-- An older sitting is judged only by the exam of its day, so an edit gives nobody a pass and takes none away. The old version still counts for 30 days after the change is recorded (`FORMER_EXAM_DAYS`), since the change reaches a learner some time later. If a branch waits longer than that to merge, restore the file from `main` and run `pnpm exams` again.
-- When two branches both change exams, keep the file from `main`, then run `pnpm exams` on the other branch.
+- An older sitting is judged only by the exam of its day, so an edit gives nobody a pass and takes none away. The old version still counts for 30 days after the change is recorded (`FORMER_EXAM_DAYS`), since the change reaches a learner some time later. A pass earned on the old exam after those 30 days is lost once the change arrives. When a branch has waited more than a few days, run `pnpm exams` again before the merge. That moves the date. A phone that stays offline on an old build for longer than 30 days is not covered.
+- When two branches both change exams, merge or rebase the second onto `main`, keep either side of a conflict in the file, then run `pnpm exams`.
 - Editing a question's wording or options is not recorded and never affects a pass.
 
 ## Rules the build enforces

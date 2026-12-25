@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { branchSchema, compileCurriculum, type Curriculum } from './curriculum.ts';
 import { ContentError } from './contentError.ts';
@@ -19,16 +20,31 @@ export function curriculumFiles(dir: string): string[] {
 /** The exam record sits beside the curriculum folder, not in it, since every file in there is a branch. */
 export const examsFile = (curriculumDir: string) => join(dirname(curriculumDir), 'exams.yaml');
 
-export function readExamRecord(file: string): ExamRecord {
+export function readExamRecord(file: string, read = () => readFileSync(file, 'utf8')): ExamRecord {
 	let raw: unknown;
 	try {
-		raw = parse(readFileSync(file, 'utf8'));
+		raw = parse(read());
 	} catch (error) {
 		throw new ContentError(`${file}: ${(error as Error).message}`);
 	}
 	const result = examRecordSchema.safeParse(raw ?? {});
 	if (!result.success) throw new ContentError(formatIssues(file, result.error.issues));
 	return result.data;
+}
+
+/**
+ * The exam record as this branch got it from `main`, which `pnpm exams` builds on. A branch then adds
+ * at most one version per exam, however often it runs. A draft recorded along the way would otherwise
+ * judge real sittings, although no learner could sit it.
+ */
+export function mainExamRecord(root: string): ExamRecord {
+	const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+	// While a merge waits for its commit, what it brings in counts too.
+	const merging = existsSync(resolve(root, git('rev-parse', '--git-path', 'MERGE_HEAD')));
+	const base = git('merge-base', 'origin/main', 'HEAD', ...(merging ? ['MERGE_HEAD'] : []));
+	const file = 'content/exams.yaml';
+	if (!git('ls-tree', '--name-only', base, '--', file)) return {};
+	return readExamRecord(file, () => git('show', `${base}:${file}`));
 }
 
 /** The curriculum, checked against the exam record. */

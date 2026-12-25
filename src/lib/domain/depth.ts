@@ -1,10 +1,10 @@
 import type { Curriculum, CurriculumCheckpoint, CurriculumDrill, CurriculumPath } from '#lib/content/curriculum.ts';
 import { DEFAULT_DEPTH, DEPTHS, visibleAt, type Depth, type DepthMap } from '#lib/content/depth.ts';
-import { examDrills, examPool, poolAt, type ExamPool } from '#lib/content/examPool.ts';
+import { examDrills, examPool, poolAt, type ExamItem, type ExamPool } from '#lib/content/examPool.ts';
 import type { Attempt } from '#lib/storage/types.ts';
 import { addDays } from './days';
-import { examPassed } from './exam';
-import type { CountedLog } from './srs';
+import { examPassed, failureLine, lastSitting, sittingFailure } from './exam';
+import { countedAttempts, type CountedLog } from './srs';
 import { teachingBySkill } from './mastery';
 // mastery.ts imports this module too. The cycle is safe while every use across it sits inside a function.
 
@@ -188,4 +188,16 @@ export function checkpointPassed(full: Curriculum, checkpointId: string, attempt
 	};
 	const now = examPool(full, path, checkpoint);
 	return (now !== null && passes(now, checkpoint.since)) || (checkpoint.former ?? []).some((pool) => passes(pool, pool.from, pool.until));
+}
+
+/**
+ * Why the sitting just finished did not pass, in the line its result shows. Undefined when it passed. The
+ * misses are the ones that count, which another device may have answered first. Just after an exam
+ * changed, the tree also accepts its former rule, so the result does too.
+ */
+export function failedSitting(full: Curriculum, checkpointId: string, pool: readonly ExamItem[], mix: readonly string[], attempts: readonly Attempt[]): string | undefined {
+	const sitting = countedAttempts(lastSitting(pool, attempts));
+	const failure = sittingFailure(pool, mix, sitting);
+	if (failure === null || checkpointPassed(full, checkpointId, sitting)) return undefined;
+	return failureLine(failure, sitting.filter((attempt) => !attempt.correct).length, pool.length);
 }
