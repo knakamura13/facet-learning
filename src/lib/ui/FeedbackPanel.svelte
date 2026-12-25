@@ -49,7 +49,7 @@
 			</p>
 			{#if explanation}<Prose source={explanation} />{/if}
 			{#if hint}<Hint id={hint} />{/if}
-			<div bind:this={actionWrap}><Button onclick={oncontinue}>{action}</Button></div>
+			<div bind:this={actionWrap}><Button title={action === 'Continue' ? 'Go on with the lesson' : 'Go to the next step'} onclick={oncontinue}>{action}</Button></div>
 		</div>
 	</section>
 </div>

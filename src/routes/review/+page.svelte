@@ -37,8 +37,8 @@
 <LessonScreen title="Review" branch={null} {source} {branchOf} opensExample={() => false}>
 	{#snippet result(summary, { retry, done })}
 		{#snippet actions()}
-			<Button onclick={done}>Done</Button>
-			<Button variant="secondary" onclick={retry}>Retry</Button>
+			<Button title="Go back to the tree" onclick={done}>Done</Button>
+			<Button variant="secondary" title="Answer the same questions again" onclick={retry}>Retry</Button>
 		{/snippet}
 		<!-- Desktop and landscape: the whole tree with the reviewed skills lit (#220). -->
 		{#if splitLayout.current}

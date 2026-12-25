@@ -145,7 +145,7 @@
 	<fieldset class="levels">
 		<legend class="visually-hidden">Depth</legend>
 		{#each DEPTH_LEVELS as choice (choice.id)}
-			<label class="level" class:pressable={draft !== choice.id}>
+			<label class="level" class:pressable={draft !== choice.id} title={draft === choice.id ? undefined : 'Pick this depth'}>
 				<input type="radio" name="depth" value={choice.id} checked={draft === choice.id} onchange={() => (draft = choice.id)} />
 				<span class="dot" aria-hidden="true"></span>
 				<span class="copy">
@@ -166,7 +166,7 @@
 				<ul class="rows">
 					{#each entries as entry (entry.flag.id)}
 						<li>
-							<button type="button" class="flag pressable list-row" onclick={(event) => openFlag(entry, event.currentTarget)}>
+							<button type="button" class="flag pressable list-row" title="Open this flag" onclick={(event) => openFlag(entry, event.currentTarget)}>
 								<span class="question">{entry.title}</span>
 								{#if entry.pathTitle}
 									<span class="path" style:color="var(--branch-{entry.branchId})">{entry.pathTitle}</span>
@@ -180,7 +180,7 @@
 		</div>
 	{:else if view === 'depth' && !portrait}
 		{@render depthChoices()}
-		<div class="save"><Button onclick={saveDepth}>Save</Button></div>
+		<div class="save"><Button title="Use this depth" onclick={saveDepth}>Save</Button></div>
 	{:else}
 		<div class="settings">
 			{#if account.offline}
@@ -233,12 +233,12 @@
 
 			<section aria-labelledby="content-heading">
 				<h3 id="content-heading">Content</h3>
-				<button type="button" class="nav pressable list-row" bind:this={depthRow} onclick={openDepth}>
+				<button type="button" class="nav pressable list-row" title="Choose the depth" bind:this={depthRow} onclick={openDepth}>
 					<span class="name">Depth</span>
 					<span class="value">{depthTitle(level)}</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
 				</button>
-				<button type="button" class="nav pressable list-row" onclick={() => (view = 'flags')}>
+				<button type="button" class="nav pressable list-row" title="Show the questions you flagged" onclick={() => (view = 'flags')}>
 					<span class="name">Flagged questions</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
 				</button>
@@ -250,7 +250,7 @@
 					<div class="account">
 						{#if account.status === 'signedIn'}
 							<p class="who">{account.user?.email}</p>
-							<button type="button" class="link text-link" onclick={() => void leaveAccount()}>Sign out</button>
+							<button type="button" class="link text-link" title="Sign out on this device" onclick={() => void leaveAccount()}>Sign out</button>
 						{:else}
 							<p class="who">Progress is on this device only</p>
 							{#if account.offline}
@@ -258,7 +258,7 @@
 								<span class="link" role="link" aria-disabled="true">Sign in</span>
 							{:else}
 								<!-- A full navigation: the sign-in hop leaves the app for Google and returns. -->
-								<a class="link text-link" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
+								<a class="link text-link" title="Sign in with Google" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
 							{/if}
 						{/if}
 					</div>
@@ -274,7 +274,7 @@
 		<Sheet open={view === 'depth'} title="Depth" onclose={() => { view = 'settings'; depthRow?.focus(); }}>
 			{@render depthChoices()}
 			{#snippet actions()}
-				<Button onclick={saveDepth}>Save</Button>
+				<Button title="Use this depth" onclick={saveDepth}>Save</Button>
 			{/snippet}
 		</Sheet>
 	{/if}
@@ -289,8 +289,8 @@
 		{/if}
 		{#snippet actions()}
 			{#if picked}
-				<Button href={issueUrl(picked.flag)} external>Open as GitHub issue</Button>
-				<Button variant="secondary" onclick={() => picked && void removeFlag(picked)}>Remove flag</Button>
+				<Button href={issueUrl(picked.flag)} external title="Open a GitHub issue with this flag filled in">Open as GitHub issue</Button>
+				<Button variant="secondary" title="Delete this flag" onclick={() => picked && void removeFlag(picked)}>Remove flag</Button>
 			{/if}
 		{/snippet}
 	</Sheet>

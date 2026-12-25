@@ -15,6 +15,7 @@
 		variant = 'primary',
 		href,
 		external = false,
+		title,
 		children,
 		...rest
 	}: { variant?: 'primary' | 'secondary'; href?: string; external?: boolean; children: Snippet } & HTMLButtonAttributes = $props();
@@ -23,11 +24,11 @@
 </script>
 
 {#if href && external}
-	<a class={look} {href} target="_blank" rel="noopener noreferrer">{@render children()}</a>
+	<a class={look} {href} {title} target="_blank" rel="noopener noreferrer">{@render children()}</a>
 {:else if href}
-	<a class={look} {href} data-sveltekit-reload>{@render children()}</a>
+	<a class={look} {href} {title} data-sveltekit-reload>{@render children()}</a>
 {:else}
-	<button type="button" class={look} {...rest}>{@render children()}</button>
+	<button type="button" class={look} {title} {...rest}>{@render children()}</button>
 {/if}
 
 <style>

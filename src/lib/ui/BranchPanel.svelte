@@ -52,13 +52,13 @@
 	{#if mode === 'bar'}
 		<HeaderButton label="Close" onclick={onclose}><Icon name="close" /></HeaderButton>
 		<h2 id={titleId} tabindex="-1" bind:this={heading}>{title}</h2>
-		<a class="practice pressable hued" href={branchPracticeHref(branchId)}>Practice</a>
+		<a class="practice pressable hued" title="Practice questions from this whole branch" href={branchPracticeHref(branchId)}>Practice</a>
 	{:else}
 		<header>
 			<h2 id={titleId} tabindex="-1" bind:this={heading}>{title}</h2>
 			<HeaderButton label="Close" onclick={onclose}><Icon name="close" /></HeaderButton>
 		</header>
-		<a class="practice pressable hued" href={branchPracticeHref(branchId)}>Practice</a>
+		<a class="practice pressable hued" title="Practice questions from this whole branch" href={branchPracticeHref(branchId)}>Practice</a>
 	{/if}
 </div>
 

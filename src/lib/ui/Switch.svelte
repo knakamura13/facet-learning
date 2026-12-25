@@ -10,7 +10,7 @@
 	const id = $props.id();
 </script>
 
-<label class="row pressable list-row">
+<label class="row pressable list-row" title={checked ? 'Turn this off' : 'Turn this on'}>
 	<span class="copy">
 		<span class="name" id="{id}-name">{label}</span>
 		<span class="hint" id="{id}-hint">{hint}</span>

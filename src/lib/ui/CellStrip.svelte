@@ -124,6 +124,7 @@
 							type="button"
 							class="cell {state}"
 							class:pressable={takesTap}
+							title={takesTap ? 'Put the pointer here' : undefined}
 							data-index={cell.index}
 							aria-label={accessibleName(cell, state)}
 							tabindex="-1"
@@ -136,6 +137,7 @@
 							type="button"
 							class="cell {state}"
 							class:pressable={takesTap}
+							title={takesTap ? 'Answer with this cell' : undefined}
 							data-index={cell.index}
 							aria-label={accessibleName(cell, state)}
 							tabindex={cell.index === 0 ? 0 : -1}

@@ -18,7 +18,7 @@
 	import Shapes from './Shapes.svelte';
 	import { glyphShapes, statusLabel, type CheckpointState, type NodeState } from './glyphs';
 	import type { SkipTarget } from '#lib/storage/types.ts';
-	import type { PathSheet, SheetRow } from './pathSheet';
+	import type { PathSheet, PrimaryLabel, SheetRow } from './pathSheet';
 	import { branchColor } from './palette';
 
 	let {
@@ -42,6 +42,15 @@
 		/** 'I know this' on a primer or a skippable path (#210). Without it the footer keeps one button. */
 		onskip?: (target: SkipTarget) => void;
 	} = $props();
+
+	/** What the primary button opens, as its tooltip. */
+	const OPENS: Record<PrimaryLabel, string> = {
+		Start: 'Start this lesson',
+		Continue: 'Go on to the next step',
+		Review: 'Review what you missed',
+		'Take exam': 'Start this exam',
+		Practice: 'Practice questions from this path'
+	};
 
 	const hue = $derived(branchColor(sheet.branchId));
 	const titleId = $derived(`path-sheet-${sheet.pathId}`);
@@ -133,6 +142,7 @@
 						class="row"
 						class:highlighted={row.highlighted}
 						class:pressable={!row.highlighted}
+						title={row.highlighted ? undefined : `Select this ${row.kind === 'skill' ? 'skill' : 'exam'}`}
 						aria-current={row.highlighted ? 'true' : undefined}
 						onclick={() => onselect(row.key)}
 					>
@@ -151,9 +161,9 @@
 
 	<footer class:split={sheet.skip && onskip}>
 		{#if sheet.skip && onskip}
-			<button type="button" class="secondary pressable" onclick={skip}>I know this</button>
+			<button type="button" class="secondary pressable" title="Skip this and count it as done" onclick={skip}>I know this</button>
 		{/if}
-		<a class="primary pressable hued" href={sheet.primary.href}>{sheet.primary.label}</a>
+		<a class="primary pressable hued" title={OPENS[sheet.primary.label]} href={sheet.primary.href}>{sheet.primary.label}</a>
 	</footer>
 </div>
 
@@ -287,14 +297,12 @@
 		text-align: left;
 	}
 
-	button.row {
-		cursor: pointer;
-	}
-
 	/* The row the button acts on: 10% branch fill and a 3px bar (the tree rings the same item). */
 	.row.highlighted {
 		background: color-mix(in srgb, var(--hue) 10%, transparent);
 		box-shadow: inset 3px 0 0 var(--hue);
+		/* Already selected, so a press does nothing. */
+		cursor: default;
 	}
 
 	.row :global(svg) {

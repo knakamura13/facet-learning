@@ -5,7 +5,8 @@
  * A component puts `pressable` on a control only while a press does something: never on a selected,
  * right, wrong or disabled one. It changes the look through the three properties below, not with
  * `:hover` rules of its own. Hover shows only where the device can hover, so it never sticks after a
- * tap; pressed shows everywhere. A fill keeps 8px clear of the nearest content.
+ * tap; pressed shows everywhere. A fill keeps 8px clear of the nearest content, and a `title` says what
+ * the press does.
  *
  * Only colors move, for `--dur-state`, so Reduce effects has nothing to turn off here.
  */

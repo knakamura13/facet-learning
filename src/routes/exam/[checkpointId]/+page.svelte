@@ -78,10 +78,10 @@
 	{@const title = verdict.passed ? 'Exam passed!' : 'Exam not passed'}
 	{#snippet actions()}
 		{#if verdict.passed}
-			<Button onclick={done}>Done</Button>
+			<Button title="Go back to the tree" onclick={done}>Done</Button>
 		{:else}
-			<Button onclick={() => goto(verdict.reviewHref)}>Review</Button>
-			<Button variant="secondary" onclick={done}>Done</Button>
+			<Button title="Review what you missed" onclick={() => goto(verdict.reviewHref)}>Review</Button>
+			<Button variant="secondary" title="Go back to the tree" onclick={done}>Done</Button>
 		{/if}
 	{/snippet}
 	{#snippet moment()}

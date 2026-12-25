@@ -236,6 +236,12 @@
 		else if (pointer.tone === 'wrong') parts.push(`not right, it belongs at index ${pointer.correctAt}`);
 		return parts.join(', ');
 	}
+
+	function tabTitle(pointer: PointerView): string | undefined {
+		if (checked) return undefined;
+		if (lone) return 'Drag this pointer to a cell';
+		return armed === pointer.name ? 'Put this pointer down' : 'Pick up this pointer';
+	}
 </script>
 
 {#snippet tabLayer()}
@@ -258,7 +264,8 @@
 					class="tab on-dusk {pointer.tone}"
 					class:armed={!checked && target === pointer.name && !lone}
 					class:dragging
-					class:pressable={!checked && !dragging && (lone !== null || target !== pointer.name)}
+					class:pressable={!checked && !dragging}
+					title={tabTitle(pointer)}
 					data-pointer={pointer.name}
 					aria-label={tabName(pointer)}
 					aria-pressed={checked || lone ? undefined : armed === pointer.name}
@@ -368,6 +375,7 @@
 
 	/* Picked up: the Tile B outline. */
 	.armed {
+		--state-border: var(--color-text-primary);
 		border-color: var(--color-text-primary);
 		box-shadow: inset 0 0 0 1px var(--color-text-primary);
 		--caret: var(--color-text-primary);

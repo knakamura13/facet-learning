@@ -392,7 +392,7 @@
 							<!-- Lesson Round 2, Example 10: a line under the prompt opens the worked example. -->
 							<p class="help">
 								Need help?
-								<button type="button" class="example-link text-link" {@attach holdExampleLink} onclick={openExample}>
+								<button type="button" class="example-link text-link" title="Open the worked example" {@attach holdExampleLink} onclick={openExample}>
 									Walk through a worked example
 								</button>
 							</p>
@@ -464,7 +464,7 @@
 			/>
 		{:else if !atOnce}
 			<LessonFooter hint={hint === 'pickThenCheck' || hint === 'placeThenCheck' ? hintLine : undefined}>
-				<Button disabled={!view.canCheck} onclick={() => lesson.check()}>Check</Button>
+				<Button title="Check your answer" disabled={!view.canCheck} onclick={() => lesson.check()}>Check</Button>
 			</LessonFooter>
 		{:else if hint === 'tapToCheck'}
 			<!-- Where Check would be: the question answers on tap, so there is no footer. -->
@@ -479,8 +479,8 @@
 		{@const pathId = lessonPath(curriculumAt(curriculum, learnerDepth()), summary.answered)}
 		{@const focus: ResultFocus = pathId ? { kind: 'path', pathId } : { kind: 'whole' }}
 		{#snippet actions()}
-			<Button onclick={leave}>Done</Button>
-			<Button variant="secondary" onclick={() => lesson.restart()}>Retry</Button>
+			<Button title="Go back to the tree" onclick={leave}>Done</Button>
+			<Button variant="secondary" title="Answer the same questions again" onclick={() => lesson.restart()}>Retry</Button>
 		{/snippet}
 		<SplitResult title="Lesson complete!" {summary} {focus} branchOf={() => branch} {actions} />
 	{:else if lesson.summary && trail}
@@ -494,15 +494,15 @@
 <Sheet bind:open={quitOpen} title={quitText.title} onclose={() => quitButton?.focus()}>
 	<p>{quitText.body}</p>
 	{#snippet actions()}
-		<Button onclick={() => (quitOpen = false)}>Continue</Button>
-		<Button variant="secondary" onclick={leave}>Quit</Button>
+		<Button title="Go back to the question" onclick={() => (quitOpen = false)}>Continue</Button>
+		<Button variant="secondary" title="Leave and go back to the tree" onclick={leave}>Quit</Button>
 	{/snippet}
 </Sheet>
 
 <Sheet bind:open={exampleOpen} title="Worked example" onclose={() => exampleLink?.focus()}>
 	<div class="worked-example"><Prose source={view?.workedExample ?? ''} /></div>
 	{#snippet actions()}
-		<Button onclick={() => (exampleOpen = false)}>Close</Button>
+		<Button title="Close the worked example" onclick={() => (exampleOpen = false)}>Close</Button>
 	{/snippet}
 </Sheet>
 

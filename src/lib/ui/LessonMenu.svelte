@@ -129,12 +129,12 @@
 	{#if open}
 		<div class="menu" id={menuId} role="menu" aria-label="Question options" bind:this={menu}>
 			{#if onreview}
-				<button type="button" role="menuitem" class="item pressable" onclick={review}>
+				<button type="button" role="menuitem" class="item pressable" title={confirmed ? undefined : saved ? 'Take this question out of Review' : 'Save this question for Review'} onclick={review}>
 					<Icon name={confirmed ? 'check' : 'cards'} />
 					{confirmed ?? (saved ? 'Remove from Review' : 'Review later')}
 				</button>
 			{/if}
-			<button type="button" role="menuitem" class="item pressable" onclick={flag}>
+			<button type="button" role="menuitem" class="item pressable" title={flagged ? 'Change your note on this question' : 'Note what looks wrong here'} onclick={flag}>
 				<Icon name="flag" />
 				{flagged ? 'Edit flag' : 'Flag this question'}
 			</button>

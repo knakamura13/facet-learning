@@ -80,12 +80,12 @@
 		{#each list as item (item.node.key)}
 			<li class={item.node.kind} style:--hue="var(--branch-{item.node.branchId})">
 				{#if item.node.action === 'toggle'}
-					<button type="button" class="row pressable" aria-expanded={item.expanded} onclick={() => toggle(item.node.key)}>
+					<button type="button" class="row pressable" title={item.expanded ? 'Close this list' : 'Open this list'} aria-expanded={item.expanded} onclick={() => toggle(item.node.key)}>
 						{@render slot(item)}
 						<span class="text">{@render title(item)}</span>
 					</button>
 				{:else if item.node.action === 'link'}
-					<a class="row pressable" class:next={item.next} href={item.node.href}>
+					<a class="row pressable" title={item.node.kind === 'checkpoint' ? 'Open this exam or its review' : 'Open this lesson'} class:next={item.next} href={item.node.href}>
 						{@render slot(item)}
 						<span class="text">{@render title(item)}<span class="visually-hidden">, {item.node.status}{item.next ? ', next step' : ''}</span></span>
 					</a>

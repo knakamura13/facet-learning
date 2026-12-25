@@ -55,11 +55,11 @@
 	{#each options as option, index (option.id)}
 		{@const state = look(option)}
 		{#if atOnce}
-			<button type="button" class="tile {state}" class:pressable={state === 'rest'} tabindex={index === 0 ? 0 : -1} onkeydown={roving} onclick={() => onselect(option.id)}>
+			<button type="button" class="tile {state}" class:pressable={state === 'rest'} title={state === 'rest' ? 'Answer with this' : undefined} tabindex={index === 0 ? 0 : -1} onkeydown={roving} onclick={() => onselect(option.id)}>
 				{@render face(option, state)}
 			</button>
 		{:else}
-			<label class="tile {state}" class:pressable={state === 'rest'}>
+			<label class="tile {state}" class:pressable={state === 'rest'} title={state === 'rest' ? 'Pick this answer' : undefined}>
 				<input
 					class="radio"
 					type="radio"

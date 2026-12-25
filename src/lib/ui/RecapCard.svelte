@@ -12,7 +12,7 @@
 </script>
 
 <details class="recap">
-	<summary class="pressable">
+	<summary class="pressable" title="Show or hide the question">
 		<span class="text">
 			<!-- renderInline escapes HTML first, so the output is safe to inject. -->
 			<span class="question">{@html renderInline(title)}</span>

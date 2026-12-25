@@ -21,7 +21,7 @@ const still = (page: Page) =>
 
 /**
  * What a state may change: the control's fill, border and text, its underline, and a handle's bar. A
- * fill in the color already behind it is no fill.
+ * fill in the color already behind it is no fill, and a border with no width is no border.
  */
 const look = (control: Locator) =>
 	control.evaluate((node) =>
@@ -31,7 +31,8 @@ const look = (control: Locator) =>
 				let behind = part.parentElement;
 				while (behind && /, 0\)$/.test(getComputedStyle(behind).backgroundColor)) behind = behind.parentElement;
 				const fill = behind && getComputedStyle(behind).backgroundColor === style.backgroundColor ? 'rgba(0, 0, 0, 0)' : style.backgroundColor;
-				return [fill, style.borderTopColor, style.color, style.textDecorationThickness].join(' ');
+				const border = style.borderTopWidth === '0px' ? 'none' : style.borderTopColor;
+				return [fill, border, style.color, style.textDecorationThickness].join(' ');
 			})
 			.join(' | ')
 	);
@@ -73,8 +74,6 @@ const clearance = (control: Locator, within: string) =>
 	}, within);
 
 interface Expected {
-	/** Icon-only: a tooltip names the action. */
-	tooltip?: boolean;
 	/** A handle to drag shows the grab cursor instead of the pointer. */
 	cursor?: 'pointer' | 'grab';
 	/** The part of the page the 8px are measured in. `null` skips it, for a control joined to its content by design. */
@@ -105,7 +104,7 @@ async function pressedLook(page: Page, control: Locator) {
 }
 
 /** A control answers a resting pointer and a press, each with its own look. */
-async function expectStates(page: Page, control: Locator, { tooltip = false, cursor = 'pointer', within = 'dialog, body' }: Expected = {}) {
+async function expectStates(page: Page, control: Locator, { cursor = 'pointer', within = 'dialog, body' }: Expected = {}) {
 	await control.scrollIntoViewIfNeeded();
 	const name = await control.evaluate((node) => node.getAttribute('aria-label') ?? node.textContent!.trim().slice(0, 40));
 	await page.mouse.move(0, 0);
@@ -117,8 +116,7 @@ async function expectStates(page: Page, control: Locator, { tooltip = false, cur
 	if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) expect(hovered, `${name}: hover differs from rest`).not.toBe(rest);
 	else expect(hovered, `${name}: no hover where the device cannot hover`).toBe(rest);
 	await expect(control, `${name}: cursor`).toHaveCSS('cursor', cursor);
-	if (tooltip) await expect(control, `${name}: tooltip`).toHaveAttribute('title', /\S/);
-	else expect(await control.getAttribute('title'), `${name}: its text already says it`).toBeNull();
+	await expect(control, `${name}: tooltip`).toHaveAttribute('title', /\S/);
 	if (within !== null) {
 		const { gap, what } = await clearance(control, within);
 		expect(gap, `${name}: px from its fill to "${what}"`).toBeGreaterThanOrEqual(7.9);
@@ -168,23 +166,24 @@ test('the tree and its panels', async ({ page }) => {
 	await seed(page, finished(ARRAYS.id));
 	await page.goto('/');
 	await expect(pathNode(page, STACK.title)).toHaveAccessibleName(new RegExp(`^${STACK.title}, `));
-	await expectStates(page, button(page, 'Search'), { tooltip: true, within: '.bar' });
-	await expectStates(page, page.getByRole('link', { name: /^Review/ }), { tooltip: true, within: '.bar' });
-	await expectStates(page, button(page, 'Zoom in'), { tooltip: true, within: '.stack' });
-	await expectStates(page, button(page, 'Settings'), { tooltip: true, within: '.stack' });
+	await expectStates(page, button(page, 'Search'), { within: '.bar' });
+	await expectStates(page, page.getByRole('link', { name: /^Review/ }), { within: '.bar' });
+	await expectStates(page, button(page, 'Zoom in'), { within: '.stack' });
+	await expectStates(page, button(page, 'Settings'), { within: '.stack' });
 	await expectNoStates(page, button(page, 'Zoom out'));
 
 	const path = await openNode(page, STACK.title);
 	const own = { within: '.panel' };
-	await expectStates(page, button(path, 'Close'), { tooltip: true, ...own });
+	await expectStates(page, button(path, 'Close'), own);
 	await expectStates(page, path.locator('button.row:not([aria-current])').first(), own);
 	await expectNoStates(page, path.locator('button.row[aria-current]'));
+	await expect(path.locator('button.row[aria-current]')).toHaveCSS('cursor', 'default');
 	await expectStates(page, button(path, 'I know this'), own);
 	await expectStates(page, path.getByRole('link', { name: 'Start' }), own);
 	await button(path, 'Close').click();
 
 	const branch = await openNode(page, 'Foundations');
-	await expectStates(page, button(branch, 'Close'), { tooltip: true, ...own });
+	await expectStates(page, button(branch, 'Close'), own);
 	await expectStates(page, branch.getByRole('link', { name: 'Practice' }), own);
 });
 
@@ -192,13 +191,13 @@ test('the search list', async ({ page }) => {
 	await page.goto('/');
 	await button(page, 'Search').click();
 	const list = page.getByRole('dialog', { name: 'Paths and skills' });
-	await expectStates(page, button(list, 'Close'), { tooltip: true });
+	await expectStates(page, button(list, 'Close'));
 	await expectStates(page, list.locator('button.row').first());
 	await expectStates(page, list.locator('a.row:not(.next)').first());
 	await expectStates(page, list.locator('a.row.next').first());
 	// Longer than the field, so its text runs up to the Clear button.
 	await list.getByRole('searchbox').or(list.getByRole('textbox')).first().fill('a');
-	await expectStates(page, button(list, 'Clear search'), { tooltip: true });
+	await expectStates(page, button(list, 'Clear search'));
 });
 
 test('Settings, Depth and the flagged questions', async ({ page }) => {
@@ -221,7 +220,7 @@ test('Settings, Depth and the flagged questions', async ({ page }) => {
 	);
 	await page.goto('/settings');
 	const settings = page.getByRole('dialog', { name: 'Settings' });
-	await expectStates(page, button(settings, 'Close'), { tooltip: true });
+	await expectStates(page, button(settings, 'Close'));
 	for (const label of ['Sound effects', 'Check on tap', 'Reduce effects']) await expectStates(page, settings.locator('label', { hasText: label }));
 	await expectStates(page, settings.getByRole('button', { name: /^Depth/ }));
 	await expectStates(page, button(settings, 'Flagged questions'));
@@ -237,7 +236,7 @@ test('Settings, Depth and the flagged questions', async ({ page }) => {
 
 	await button(settings, 'Flagged questions').click();
 	const flags = page.getByRole('dialog', { name: 'Flagged questions' });
-	await expectStates(page, button(flags, 'Back'), { tooltip: true });
+	await expectStates(page, button(flags, 'Back'));
 	const rows = flags.getByRole('listitem').getByRole('button');
 	await expect(rows).toHaveCount(2);
 	await expectStates(page, rows.first());
@@ -255,8 +254,8 @@ test('a multiple-choice question, its menu and its follow-up', async ({ page }) 
 	await page.goto(URL);
 	const question = await firstChoice(page);
 	await pointersTaken(page);
-	await expectStates(page, button(page, 'Quit lesson'), { tooltip: true });
-	await expectStates(page, button(page, 'More options'), { tooltip: true });
+	await expectStates(page, button(page, 'Quit lesson'));
+	await expectStates(page, button(page, 'More options'));
 	await expectNoStates(page, button(page, 'Check'));
 	await expectStates(page, tiles(page).first());
 
@@ -319,8 +318,9 @@ test('a worked example, cells that answer on tap, and pointers to place', async 
 	await expect(cell(page, 3)).toHaveCSS('cursor', 'default');
 	await expectStates(page, tab, { cursor: 'grab', within: null });
 	await tab.click();
-	await expectNoStates(page, tab);
 	await expect(tab).toHaveAttribute('aria-pressed', 'true');
+	// Picked up, a second click puts it down.
+	await expectStates(page, tab, { cursor: 'grab', within: null });
 	await expectStates(page, cell(page, 3), joined);
 });
 
@@ -335,10 +335,10 @@ test('the result of a lesson, with its drawer of misses on a phone', async ({ pa
 	for (let index = 0; index < deck.questions.length; index++) await answerWrong(page, await onScreen(page));
 	await expect(button(page, 'Done')).toBeVisible();
 	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
-	await expectStates(page, button(page, 'Close'), { tooltip: true, within: '.column' });
+	await expectStates(page, button(page, 'Close'), { within: '.column' });
 	await expectStates(page, button(page, 'Done'));
 	await expectStates(page, button(page, 'Retry'));
-	await expectStates(page, button(page, 'Missed questions'), { tooltip: true, cursor: 'grab', within: null });
+	await expectStates(page, button(page, 'Missed questions'), { cursor: 'grab', within: null });
 });
 
 test('the offline notice and the button that brings it back', async ({ page }) => {
@@ -348,8 +348,8 @@ test('the offline notice and the button that brings it back', async ({ page }) =
 	await page.context().setOffline(true);
 	await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 	const close = button(page, 'Close the notice');
-	await expectStates(page, close, { tooltip: true });
+	await expectStates(page, close);
 	await close.click();
-	await expectStates(page, button(page, 'Show the offline notice'), { tooltip: true });
-	await expectStates(page, button(page, 'More options'), { tooltip: true });
+	await expectStates(page, button(page, 'Show the offline notice'));
+	await expectStates(page, button(page, 'More options'));
 });

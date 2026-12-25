@@ -215,8 +215,8 @@
 
 	<footer class="actions">
 		<div class="buttons">
-			<Button onclick={ondone}>Done</Button>
-			<Button variant="secondary" onclick={onretry}>Retry</Button>
+			<Button title="Go back to the tree" onclick={ondone}>Done</Button>
+			<Button variant="secondary" title="Answer the same questions again" onclick={onretry}>Retry</Button>
 		</div>
 	</footer>
 </div>
