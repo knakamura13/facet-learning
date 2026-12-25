@@ -247,7 +247,7 @@ test.describe('full storage', () => {
 		await expect(sheet.locator('p')).toHaveText("The lesson won't count as finished.");
 		await sheet.getByRole('button', { name: 'Quit', exact: true }).click();
 
-		await page.getByRole('link', { name: 'Settings', exact: true }).click();
+		await page.getByRole('button', { name: 'Settings', exact: true }).click();
 		const card = page.getByRole('region', { name: 'Offline', exact: true });
 		await expect(async () => {
 			await goOffline(page);
