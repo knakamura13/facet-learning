@@ -654,6 +654,92 @@ button.ln:not(.ran, .no-run):active, .bitt:not(.found):active, .gapbox:not(.righ
 }
 /* A small phone: a question keeps its four answers in view. */
 @media (max-height: 43.75em) and (max-width: 39.9375em) { .asking .street :is(.wanted, .sum) { display: none; } .asking .street .scene { margin-top: 0; } .asking .street { --house-h: 2.25rem; } .asking .opts { gap: .5rem; } .asking .opt > span { min-height: 2.5rem; padding-block: .25rem; } .asking .stem { margin: .5rem 0 .375rem; } .filling .board { display: none; } }
+/* ==== LESSON prefix sums: the path over the hills, drawn to scale. `--h` is a height, and every height sits on its rung. */
+.path { --rule: 0px; --head: 2.625rem; --foot: .625rem; --cap: 13.5rem; --rung: min(1.25rem, calc(var(--cap) / var(--span))); --col: calc(100% / var(--p)); --sign-h: 1.75rem; --soil: #1D1F24; }
+.path.ruled { --rule: 3.625rem; }
+.path :is(.peg, .walker, .drop, .sight, .rung, .trial-end) { --y: calc(var(--head) + (var(--hi) - var(--h)) * var(--rung)); }
+.path .land { position: relative; height: calc(var(--head) + var(--span) * var(--rung) + var(--foot)); }
+.path .ground { position: absolute; inset: 0 0 0 var(--rule); }
+.path .earth { position: absolute; inset: 0; overflow: hidden; }
+.path .earth svg { position: absolute; left: 0; top: var(--head); width: 100%; height: calc(var(--span) * var(--rung)); overflow: visible; }
+.part { transition: opacity var(--slide) var(--ease); } .part.gone { opacity: 0; }
+.part .soil { fill: var(--soil); transition: fill var(--state) var(--ease) var(--d, 0ms); }
+.part .way { fill: none; stroke: var(--text-2); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: stroke var(--state) var(--ease) var(--d, 0ms); }
+.part.edge .way { stroke: var(--line-strong); }
+.part.lit .soil { fill: var(--accent-tint); } .part.lit .way { stroke: var(--accent); }
+.part.lost .soil { fill: var(--rose-tint); } .part.lost .way { stroke: var(--rose); }
+.part.dim .way { stroke: var(--line-strong); }
+.path .trial { fill: none; stroke: var(--rose); stroke-width: 3px; stroke-dasharray: 7 5; vector-effect: non-scaling-stroke; }
+.trial-end { position: absolute; left: calc((var(--i) + .5) * var(--col)); top: min(calc(var(--y) - .75rem), calc(100% - 1.5rem)); margin-left: -1.375rem; width: 2rem; text-align: center; border-radius: .25rem; background: var(--rose-tint); color: var(--rose); font: 600 1rem/1.5rem var(--mono); }
+.pegs { position: absolute; z-index: 2; inset: 0 0 calc((var(--sign-h) + .375rem) * -1); pointer-events: none; } .path.taps .pegs { pointer-events: auto; touch-action: pan-y; }
+.peg { position: absolute; top: 0; bottom: 0; left: calc(var(--i) * var(--col)); width: var(--col); border-radius: .375rem; transition: opacity var(--slide) var(--ease), background-color var(--state) var(--ease); }
+.peg i { position: absolute; left: 50%; top: calc(var(--y) - .75rem); width: 3px; height: .75rem; margin-left: -1.5px; border-radius: 1.5px; background: var(--text-2); transition: background-color var(--state) var(--ease); }
+.taps .peg i::before { content: ''; position: absolute; left: 50%; top: -.25rem; width: .625rem; height: .625rem; margin-left: -.3125rem; border-radius: 50%; background: inherit; } .taps .peg.known i::before { display: none; }
+.peg b { position: absolute; left: 50%; top: calc(var(--y) - 2.0625rem); min-width: 1.5rem; margin-left: -.75rem; text-align: center; border-radius: .25rem; font: 600 1rem/1.25rem var(--mono); color: var(--text); transition: color var(--state) var(--ease); }
+.peg b:empty { display: none; }
+.peg.gone { opacity: 0; } .peg.here i { opacity: 0; } .peg.here b { top: calc(var(--y) - 2.75rem); }
+.peg[class*='tone-'] b { color: var(--tone); } .peg[class*='tone-'] i { background: var(--tone); }
+.peg.won b { color: var(--accent); } .peg.won i { background: var(--accent); }
+.peg.miss b { background: var(--rose-tint); color: var(--rose); } .peg.miss i { background: var(--rose); }
+.peg.later b { color: var(--quiet); } .peg.later i { background: var(--line-strong); }
+.peg.tried b { color: var(--quiet); text-decoration: line-through; text-decoration-thickness: 2px; }
+.peg.asked b { outline: 2px dashed var(--text); outline-offset: 0; }
+.taps .peg { cursor: pointer; } .taps .peg[aria-disabled='true'] { cursor: default; } .peg.up { background: rgba(255, 255, 255, .08); }
+.peg.up i { background: var(--text); }
+@media (hover: hover) { .taps .peg[aria-disabled='false']:hover { background: rgba(255, 255, 255, .05); } .taps .peg[aria-disabled='false']:not([class*='tone-']):hover i { background: var(--text); } }
+.taps .peg[aria-disabled='false']:active { background: rgba(255, 255, 255, .1); } .peg:focus-visible { outline-offset: -2px; }
+/* A hint rings the head of the post, not its whole column. */
+.peg.ring { outline: none !important; animation: none; } .peg.ring::after { content: ''; position: absolute; left: 50%; top: calc(var(--y) - 1.5625rem); width: 1.875rem; height: 1.875rem; margin-left: -.9375rem; border: 3px solid var(--text); border-radius: 50%; } .peg.known.ring::after { top: calc(var(--y) - 2.4375rem); }
+.path .row.ring { border-radius: .5rem; }
+.walker { position: absolute; z-index: 1; left: calc((var(--at) + .5) * var(--col)); top: calc(var(--y) - 1.5rem); width: 1rem; height: 1.5rem; margin-left: -.5rem; color: var(--a); transition: left var(--slide) var(--ease), top var(--slide) var(--ease), color var(--state) var(--ease); }
+.walker svg { width: 100%; height: 100%; } .walker::after { content: ''; position: absolute; left: -.125rem; right: -.125rem; bottom: -1.5px; height: 3px; border-radius: 1.5px; background: currentColor; }
+.walker.lost { color: var(--rose); } .walker.lost ~ .here b { opacity: 0; } .walker.ring { border-radius: .25rem; }
+.walker b { position: absolute; left: 50%; bottom: 100%; width: 2rem; margin-left: -1rem; text-align: center; font: 600 1rem/1.25rem var(--mono); }
+.path.names .walker::before { content: 'height'; position: absolute; left: 50%; bottom: calc(100% + 1.125rem); width: 4rem; margin-left: -2rem; text-align: center; font: 600 .8125rem/1rem var(--mono); } .path.names { --head: 3.5rem; }
+/* The drop hangs from your height, exactly as long as the climb. The look line runs level from its foot. */
+.drop { position: absolute; z-index: 1; left: calc((var(--at) + .5) * var(--col) - 1px); top: calc(var(--y) + 2px); height: calc(var(--far) * var(--rung) - 2px); border-left: 2px dashed var(--b); animation: drops 160ms var(--ease) both; }
+.drop span { position: absolute; left: .125rem; top: 50%; padding: 0 .1875rem; translate: 0 -50%; border-radius: .1875rem; background: var(--b-tint); color: var(--b); font: 700 .9375rem/1.25rem var(--mono); }
+.sight { position: absolute; z-index: 1; top: calc(var(--y) - 1px); left: var(--end); right: calc(100% - (var(--at) + .5) * var(--col)); height: 2px; background: repeating-linear-gradient(270deg, var(--b) 0 .375rem, transparent .375rem .625rem); animation: looks 220ms var(--ease) 60ms both; }
+.sight.lost { background: repeating-linear-gradient(270deg, var(--rose) 0 .375rem, transparent .375rem .625rem); }
+@keyframes drops { from { clip-path: inset(0 -2rem 100% -2px); } to { clip-path: inset(0 -2rem 0 -2px); } } @keyframes looks { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .drop, .sight { animation: none; } }
+/* The ruler: one rung for each height, and a mark for each time you stood there. */
+.ruler { position: absolute; left: 0; top: 0; bottom: 0; width: var(--rule); border-right: 1px solid var(--line-strong); animation: enter 260ms var(--ease); }
+.rung { position: absolute; left: 0; right: .1875rem; top: calc(var(--y) - var(--rung) / 2); height: var(--rung); display: flex; align-items: center; gap: 3px; border-radius: .25rem; color: var(--text-2); font: 500 min(.8125rem, var(--rung))/1 var(--mono); }
+.rung b { width: 1.25rem; margin-right: 2px; text-align: right; font-weight: inherit; } .rung.has b { color: var(--text); font-weight: 600; }
+.rung i, .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.rung.looked { outline: 2px solid var(--b); outline-offset: -1px; } .rung.looked b { color: var(--b); } .rung.lost { outline: 2px solid var(--rose); outline-offset: -1px; background: var(--rose-tint); } .rung.lost b { color: var(--rose); }
+.rung.hit { outline: 2px solid var(--accent); outline-offset: -1px; } .rung.hit b { color: var(--accent); } .rung.ghost { animation: enter 160ms var(--ease) both; } .rung.ghost:not(.lost) { outline-style: dashed; }
+.seen-name, .parts-name { position: absolute; left: 0; font: 600 .8125rem/1rem var(--mono); } .seen-name { top: 0; color: var(--c); } .parts-name { top: 50%; left: calc(var(--rule) * -1); translate: 0 -50%; color: var(--text-2); }
+.signs { position: relative; height: var(--sign-h); margin: .375rem 0 0 var(--rule); }
+.sign { position: absolute; top: 0; left: calc((var(--i) + 1) * var(--col)); width: calc(min(var(--col), 3.25rem) - .1875rem); margin-left: calc(min(var(--col), 3.25rem) / -2 + .09375rem); height: 100%; display: grid; place-items: center; border: 1px solid var(--line); border-radius: .375rem; background: var(--hover); font: 500 1rem/1 var(--mono); transition: opacity var(--slide) var(--ease), background-color var(--state) var(--ease) var(--d, 0ms), border-color var(--state) var(--ease) var(--d, 0ms), color var(--state) var(--ease) var(--d, 0ms); }
+.sign.gone { opacity: 0; } .sign.dim { color: var(--quiet); } .sign.lit { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); } .sign.lost { border-color: var(--rose); background: var(--rose-tint); color: var(--rose); }
+.cover { position: absolute; z-index: 1; top: -.1875rem; bottom: -.1875rem; left: calc((var(--from) + .5) * var(--col)); width: calc((var(--to) - var(--from)) * var(--col)); border: 1px solid var(--b); border-radius: .375rem; background: repeating-linear-gradient(135deg, var(--b-tint) 0 .5rem, #34304C .5rem .625rem); transition: left 320ms var(--ease), width 320ms var(--ease), translate var(--slide) var(--ease), opacity var(--slide) var(--ease); }
+.cover.off { opacity: 0; translate: 0 calc(.75rem * var(--shift)); }
+.path .eq { font-size: min(var(--eq), calc((min(100vw, 44rem) - 3.5rem) / var(--len, 12) / .56)); } .path .eq small { font-size: 1.0625rem; color: var(--text-2); } .path .grew { display: inline-block; color: var(--accent); }
+.dots { display: inline-flex; gap: 3px; }
+.path-art { display: block; width: 100%; max-width: 20rem; height: auto; }
+/* Three moves as rows. A line gets its place under the name once it is found. */
+.path ~ .matches li { grid-template-columns: minmax(0, 1fr); gap: 0; } .path ~ .matches .move-name { justify-content: flex-start; min-height: 2.5rem; padding: 0 .75rem; font-weight: 500; } .path ~ .matches .lit .move-name { font-weight: 600; }
+.path ~ .matches .line-slot { display: none; } .path ~ .matches .line-slot.full { display: flex; min-height: 2.25rem; border-top: 0; border-radius: 0 0 .5rem .5rem; font-size: .875rem; } .path ~ .matches li:has(.full) .move-name { min-height: 1.875rem; border-radius: .5rem .5rem 0 0; font-size: .875rem; }
+.app:has(.path ~ .matches) .tray.lines { flex-direction: column; } .app:has(.path ~ .matches) .tray.lines .piece { flex: none; min-height: 3rem; }
+.whole { animation: enter 420ms var(--ease) both; } .whole .slid { background: var(--hover); --bar: var(--accent); }
+.read-tag { margin-left: auto; padding-left: .5rem; } .entries .piece { min-width: 3.25rem; }
+.next-line { background: var(--hover); --bar: var(--text); }
+.split .path, .naming .path { --cap: 6.75rem; --sign-h: 1.5rem; } :is(.split, .naming) .path .sign { font-size: .875rem; } .running .path ~ .vars { gap: 0 1rem; }
+.split .path { margin-top: .5rem; padding-block: .25rem .375rem; } .app:has(.split .path) .code { --code-line: 1.375rem; }
+.asking .path { --cap: 9rem; }
+@media (max-width: 23.4375em) { .path.ruled { --rule: 3.25rem; } .rung b { width: 1.0625rem; } .sign { font-size: .9375rem; } }
+@media (min-height: 48em) { .path { --cap: 16rem; --rung: min(1.5rem, calc(var(--cap) / var(--span))); } }
+@media (min-width: 43.75em) { .path { --cap: 15rem; --rung: min(1.5rem, calc(var(--cap) / var(--span))); } .path.ruled { --rule: 4.5rem; } .rung b { width: 1.75rem; } .rung i { width: 10px; height: 10px; } .split .path { --cap: 9rem; } }
+@media (max-height: 43.75em) {
+	.path { --cap: 9rem; --sign-h: 1.5rem; --foot: .375rem; } .path .sum { margin-top: .25rem; } .asking .path { --cap: 6rem; } .split .path, .naming .path { --cap: 5rem; } .path.names { --head: 3.25rem; }
+	.naming .path ~ .matches { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .naming .path ~ .matches .move-name { justify-content: flex-start; min-height: 1.75rem; padding: 0 .5rem; } .naming .path ~ .matches .line-slot { justify-content: flex-start; padding: 0 .5rem; min-height: 1.75rem; }
+	.app:has(.path ~ .matches) .tray.lines { gap: .375rem; } .app:has(.path ~ .matches) .tray.lines .piece { min-height: 2.75rem; }
+}
+@media (max-height: 30em) and (min-width: 40em) { .path { --cap: 8rem; } .path .row.ring { outline-offset: -3px !important; } .asking .path { --cap: 6.5rem; } .split .path { --cap: 5.5rem; } .app:has(.path ~ .matches) .tray.lines .piece { font-size: .8125rem; } }
+@media (min-width: 60em) and (min-height: 43.8125em) { .split .path { --cap: 11rem; } }
+@media (forced-colors: active) { .path .earth, .rung i, .dots i, .sight, .cover { forced-color-adjust: none; } }
 </style>
 </head>
 <body>
@@ -966,7 +1052,7 @@ STEPS.walk = (step) => {
 			if (over) return null;
 			settle();
 			const own = step.mode !== 'solo' ? {} : level === 1 ? { warn: 'The next hint names the move and counts as a slip.' } : { costs: 'A hint named the move, which counted as a slip', then: () => { if (ui.slips > limit) redeal(true); } };
-			return { ...own, text: P.hint(s, d, level), ring: level === 1 ? b.el.querySelector('.sum') : row.querySelector(`[data-move="${P.right(s, d)}"]`) };
+			return { ...own, text: P.hint(s, d, level), ring: level === 1 ? b.el.querySelector('.walker') ?? b.el.querySelector('.sum') : row.querySelector(`[data-move="${P.right(s, d)}"]`) };
 		}
 	};
 };
@@ -1023,7 +1109,7 @@ STEPS.chance = (step) => {
 		if (i === step.answer) { over = true; tried.clear(); draw(); step.won?.forEach((v, k) => (k ? ui.later(() => b.draw(v), calm() ? 0 : k * 650) : b.draw(v))); return ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); }
 		tried.add(i); draw(); ui.slip(step.slip(d, i)); ui.say({ slip: step.wrong(d, i) }); missed(step);
 	}
-	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.road, .houses, .row') : b.el.querySelectorAll('.tile, .house')[step.answer] }) };
+	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.road, .houses, .row') : b.el.querySelectorAll('.tile, .house, .peg')[step.answer] }) };
 };
 
 /* ---- Step: a question about the board as it stood at one moment. `won` is what the board shows once the answer is right. */
@@ -1106,9 +1192,9 @@ STEPS.lines = (step) => {
 			const next = (L[id].play ?? P.apply)(s, id, d); b.draw({ ...next, from: s, move: id, bad: true }); vars.show(step.vars(id === 'found' ? s : { ...next, mid: s.mid }, d));
 			ui.slip(`Took \`${L[id].code}\` for ${plain(name(want))}`); ui.say({ slip: L[id].does(s, d), title: 'That line, played out' }); replay = ui.later(settle, 1400); return;
 		}
-		ui.say(); const slot = row(id)?.querySelector('.line-slot'); if (slot) { slot.innerHTML = `<span>${python(L[id].code)}</span>`; slot.classList.add('full'); glide(el, el.getBoundingClientRect(), slot); }
+		ui.say({ did: L[id].after }); const slot = row(id)?.querySelector('.line-slot'); if (slot) { slot.innerHTML = `<span>${python(L[id].code)}</span>`; slot.classList.add('full'); glide(el, el.getBoundingClientRect(), slot); }
 		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id }); vars.show(step.vars(s, d)); over = P.done(s, d); paint();
-		if (over) ui.finish({ title: step.good, text: step.because }); else born(tray);
+		if (over) { step.won?.(rows); ui.finish({ title: step.good, text: step.because }); } else born(tray);
 	});
 	return { again: true, hint(level) { const id = P.right(s, d); settle(); return { text: L[id].hint[level - 1], ring: level === 1 ? row(id) ?? b.el.querySelector('.slot.lit') : tray.querySelector(`[data-line="${id}"]`) }; } };
 };
@@ -1297,7 +1383,7 @@ STEPS.done = (step) => {
 	// The markers start at the ends and walk in, and the pair lights up once.
 	if (!calm()) { marks.forEach((m, i) => m.style.setProperty('--at', Math.round(i * (c.picture.length - 1) / Math.max(1, marks.length - 1)))); ui.later(() => marks.forEach((m, i) => m.style.setProperty('--at', homeAt[i])), 120); }
 	const names = (list) => list.slice(0, 3).map((s) => `\u201c${plain(s.name)}\u201d`).join(', ') + (list.length > 3 ? ` and ${count(list.length - 3, 'more step')}` : '');
-	const byHand = graded.find((s) => ['pick', 'stops', 'load'].includes(s.type)), hand = log[byHand?.id];
+	const byHand = graded.find((s) => ['pick', 'stops', 'load', 'ends'].includes(s.type)), hand = log[byHand?.id];
 	const verdict = !played.length ? (rough.length ? 'No step is finished yet.' : 'You jumped here, so there is nothing to look back on yet.')
 		: `${rough.length ? '' : again ? 'Every step you played is clean now. ' : `No slips and no hints ${left.length ? `on the ${count(played.length, 'step')} you played` : `on all ${played.length} steps`}. `}${hand?.done ? `By hand it took ${count(hand.tries, ...(byHand.unit ?? ['try', 'tries']))}.` : ''}${left.length ? ` Not played: ${names(left)}.` : ''}`;
 	box.append(make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make(`<p class="lead">${rich(step.lead)}</p>`), tile);
@@ -2371,6 +2457,439 @@ LESSONS['binary-search'] = {
 		},
 		{ id: 'street-card', type: 'card', name: 'Your pattern card' },
 		{ id: 'street-done', type: 'done', name: 'The end', title: 'Binary search, half a street at a time', lead: 'You found it by hand, by halves and in Python.' }
+	]
+};
+
+/* ==================================================================================================
+ * LESSON: prefix sums. A walk over hills, where your height is the sum of all signs so far, and a ruler that keeps a mark for each height.
+ * Its board comes first, then its three kinds of step (ends, write, entries), then its rules and words.
+ * ================================================================================================== */
+const WALKER = '<svg viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="3.200" r="3" fill="currentColor" stroke="none"/><path d="M8 9V15M8 15 5 22.500M8 15 11 22.500M3.500 13.500 8 9.500 12.500 13.500"/></svg>';
+const signed = (v) => (v < 0 ? `${v}` : `+${v}`);
+/** A walk: the signs on its parts, and the height at every post, the start included. `low` and `high` keep room for a look below or above the path. */
+function hills(parts, target, more = {}) {
+	const h = [0]; for (const p of parts) h.push(h.at(-1) + p);
+	const looks = more.looks ? h.slice(1).map((v) => v - target) : [];
+	return { parts, target, h, low: Math.min(...h, ...looks, more.low ?? 0), high: Math.max(...h, more.high ?? 0), ...more };
+}
+/** The ruler as Python shows it, with the heights in the order they were first marked. */
+const tallied = (marks) => { const m = new Map(); for (const h of marks) m.set(h, (m.get(h) ?? 0) + 1); return [...m]; };
+const asSeen = (marks) => `{${tallied(marks).map(([h, k]) => `${h}: ${k}`).join(', ')}}`;
+const PRESSED = { none: 0, one: 1, two: 2 };
+/** The posts behind the walker that stand `target` lower: each of them begins a climb that ends here. */
+const begins = (s, d) => d.h.slice(0, s.at).flatMap((v, i) => (v === d.h[s.at] - d.target ? [i] : []));
+
+/**
+ * A path over hills, drawn to scale: one rung is one unit of height. With `d.ruler` a ruler stands at the left, and the path behind the walker is gone.
+ * paint(w) draws one picture: at (the walker's post), stand (another height for it), known ('all', 'here', or the last post that shows its height), ask (a post with a question mark),
+ * marks, count, drop, look (a height) with sightTo, lit and lost ([from, to] in posts), posts { i: class }, bad and hit (rungs), cover, trial, dim, line, notes, wrong, won.
+ * draw(v) turns the state of a puzzle into pictures, and plays a right move as a short film: look, count, mark, walk.
+ */
+BOARDS.path = (d, o = {}) => {
+	const n = d.parts.length, h = d.h, span = Math.max(1, d.high - d.low), tap = o.tap, walk = ['guided', 'turn', 'solo'].includes(o.mode), T = d.target;
+	const y = (v) => d.high - v, part = (x0, y0, x1, y1, i) => `<g class="part ${i < 0 ? 'edge' : ''}" data-part="${i}"><path class="soil" d="M${x0} ${y0}L${x1 + .01} ${y1}V99H${x0}Z"/><path class="way" d="M${x0} ${y0}L${x1} ${y1}"/></g>`;
+	const lowest = Math.min(...h), highest = Math.max(...h), rungs = Array.from({ length: highest - lowest + 1 }, (_, i) => highest - i);
+	const el = make(`<div class="board path mode-${o.mode ?? 'none'} ${d.ruler ? 'ruled' : ''} ${tap ? 'taps' : ''} ${d.names ? 'names' : ''}" role="group" aria-label="A path with ${n} parts and ${n + 1} posts${d.ruler ? ', and a ruler at its left' : ''}" style="--p:${n + 1};--span:${span};--hi:${d.high}">
+		<div class="land">
+			${d.ruler ? `<div class="ruler" aria-hidden="true">${d.names ? '<span class="seen-name">seen</span>' : ''}${rungs.map((v) => `<div class="rung" data-rung="${v}" style="--h:${v}"><b>${v}</b></div>`).join('')}</div>` : ''}
+			<div class="ground">
+				<div class="earth" aria-hidden="true"><svg viewBox="0 0 ${n + 1} ${span}" preserveAspectRatio="none">${part(0, y(0), .5, y(0), -1)}${d.parts.map((_, i) => part(i + .5, y(h[i]), i + 1.5, y(h[i + 1]), i)).join('')}${part(n + .5, y(h[n]), n + 1, y(h[n]), -2)}<path class="trial"/></svg></div>
+				<div class="walker" aria-hidden="true" hidden>${WALKER}<b></b></div>
+				<div class="pegs row">${h.map((v, i) => `<${tap ? 'button type="button"' : 'div aria-hidden="true"'} class="peg" style="--i:${i};--h:${v}"><i></i><b></b></${tap ? 'button' : 'div'}>`).join('')}</div>
+			</div>
+		</div>
+		<div class="signs" aria-hidden="true">${d.names ? '<span class="parts-name">parts</span>' : ''}${d.parts.map((p, i) => `<div class="sign" style="--i:${i}">${signed(p)}</div>`).join('')}<div class="cover off" style="--from:0;--to:1"></div></div>
+		${o.mode === 'code' || o.mode === 'still' ? '' : `<div ${o.mode === 'guided' ? '' : 'role="status"'}><div class="sum"><span class="eq"></span></div>${o.notes ? '<div class="notes"><span class="count"></span><span class="gap"></span></div>' : ''}</div>`}
+		<p class="sr told"></p>
+	</div>`);
+	const $$ = (q) => el.querySelector(q), pegs = [...$$('.pegs').children], ways = [...el.querySelectorAll('.part')], signs = [...el.querySelectorAll('.sign')], ground = $$('.ground'), walker = $$('.walker'), cover = $$('.cover');
+	let film = [], last = {}, had = [], looked = '', said = null;
+	const cut = () => { film.forEach(ui.cancel); film = []; }, soon = (fn, ms) => film.push(ui.later(fn, ms));
+	const can = o.can ?? ((i) => !last.over && !last.tried?.has(i) && (!o.anchor || i < o.anchor.at));
+	if (tap) steer($$('.pegs'), pegs, (i) => { if (!last.tried?.has(i)) tap(i); }, can, () => null);
+
+	function paint(w) {
+		const at = w.at ?? null, stand = w.stand ?? (at === null ? null : h[at]), behind = d.ruler && !w.open && at !== null, inside = (r, i) => !!r && i >= r[0] && i < r[1];
+		el.classList.toggle('bad', !!w.wrong); el.classList.toggle('miss', !!w.miss); el.classList.toggle('pair', !!w.won);
+		const kind = (i) => { const lit = inside(w.lit, i), lost = inside(w.lost, i); return `${lost ? 'lost' : lit ? 'lit' : ''} ${behind && i < at && !lit && !lost ? 'gone' : ''} ${w.dim !== undefined && i >= w.dim ? 'dim' : ''}`; };
+		const wait = (x, i) => x.style.setProperty('--d', w.step && inside(w.lit ?? w.lost, i) ? `${(i - (w.lit ?? w.lost)[0]) * 60}ms` : '0ms');
+		for (const g of ways) { const i = +g.dataset.part; g.setAttribute('class', `part ${i < 0 ? 'edge' : kind(i)} ${i === -1 && behind && at > 0 ? 'gone' : ''}`); wait(g, i); }
+		signs.forEach((x, i) => { x.className = `sign ${kind(i)}`; wait(x, i); });
+		pegs.forEach((p, i) => {
+			const range = w.lit ?? w.lost, shown = !behind || i >= at || (range && i >= range[0] && i <= range[1]), begin = w.posts?.[i];
+			const known = w.known !== 'none' && (w.known === 'all' || i === at || (typeof w.known === 'number' && i <= w.known) || !!begin), text = w.ask === i ? '?' : known && shown && !(i === at && w.stand !== undefined) ? h[i] : '';
+			p.className = `peg ${shown ? '' : 'gone'} ${text === '' ? '' : 'known'} ${i === at ? 'here tone-a' : begin ?? ''} ${w.ask === i ? 'asked' : ''} ${w.dim !== undefined && i > w.dim ? 'later' : ''} ${w.tried?.has(i) && !begin ? 'tried' : ''}`;
+			p.lastElementChild.textContent = text;
+			if (tap) { const yes = can(i); p.setAttribute('aria-disabled', !yes); p.title = yes ? 'Choose this post' : ''; p.setAttribute('aria-label', `Post ${i}${i ? '' : ', the start'}, height ${known || i === 0 ? h[i] : 'not known'}${i === at ? ', you stand here' : ''}`); if (o.ends) p.setAttribute('aria-pressed', !!begin); }
+		});
+		walker.hidden = at === null;
+		if (at !== null) { walker.style.setProperty('--at', at); walker.style.setProperty('--h', stand); walker.classList.toggle('lost', w.stand !== undefined); walker.lastElementChild.textContent = w.stand !== undefined ? stand : ''; }
+		// The drop, and the look line from its foot. They run only when they are new.
+		const key = [at, stand, w.drop, w.look, w.sightTo, w.sightBad].join(); if (key !== looked) {
+			looked = key; ground.querySelectorAll('.drop, .sight').forEach((x) => x.remove());
+			if (w.drop) ground.append(make(`<div class="drop" aria-hidden="true" style="--at:${at};--h:${stand};--far:${T}"><span>${T}</span></div>`));
+			if (w.look !== undefined) ground.append(make(`<div class="sight ${w.sightBad ? 'lost' : ''}" aria-hidden="true" style="--at:${at};--h:${w.look};--end:${w.sightTo === undefined ? '0px' : `calc((${w.sightTo} + .5) * var(--col))`}"></div>`));
+		}
+		if (d.ruler) {
+			const marks = w.marks ?? [], ruler = $$('.ruler'), add = (v) => { const r = make(`<div class="rung ghost" data-rung="${v}" style="--h:${v}"><b>${v}</b></div>`); ruler.append(r); return r; };
+			ruler.querySelectorAll('.ghost').forEach((x) => x.remove());
+			for (const v of [w.look, w.bad, ...marks]) if (v !== undefined && !ruler.querySelector(`[data-rung="${v}"]`)) add(v);
+			for (const r of ruler.querySelectorAll('.rung')) {
+				const v = +r.dataset.rung, k = marks.filter((x) => x === v).length, dots = r.querySelectorAll('i');
+				r.classList.toggle('has', k > 0); r.classList.toggle('looked', w.look === v && w.bad !== v && w.hit !== v && !w.sightBad); r.classList.toggle('lost', w.bad === v); r.classList.toggle('hit', w.hit === v);
+				if (dots.length > k) dots.forEach((x, i) => { if (i >= k) x.remove(); });
+				for (let i = dots.length; i < k; i++) {
+					const dot = document.createElement('i'); r.append(dot);
+					// A new mark slides level from the post to its rung.
+					if (w.slide && marks.length > had.length && !calm()) { const a = dot.getBoundingClientRect(), g = ground.getBoundingClientRect(), x = g.left + (at + .5) * g.width / (n + 1); dot.animate([{ transform: `translateX(${x - a.left - a.width / 2}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' }); }
+				}
+			}
+			had = marks;
+		}
+		if (w.cover) { cover.style.setProperty('--from', w.cover[0]); cover.style.setProperty('--to', w.cover[1]); } cover.classList.toggle('off', !w.cover || !!w.lifted);
+		const t = w.trial, trial = $$('.trial'); trial.setAttribute('d', t ? `M${t.post - .5} ${y(h[t.post - 1])}L${t.post + .5} ${y(t.to)}` : ''); $$('.trial-end')?.remove(); if (t) ground.append(make(`<span class="trial-end" aria-hidden="true" style="--i:${t.post};--h:${t.to}">${t.to}</span>`));
+		const eq = $$('.eq');
+		if (eq) { const text = w.line ?? (w.count !== undefined ? `<small>Climbs of ${T}: </small><span class="total ${w.grew ? 'grew arrives' : ''}">${w.count}</span>` : ''); if (text !== said) eq.innerHTML = said = text; el.style.setProperty('--len', Math.max(12, eq.textContent.length)); }
+		if (o.notes) { $$('.count').textContent = w.notes[0]; $$('.gap').textContent = w.notes[1]; }
+		$$('.told').textContent = at === null || tap ? '' : `You stand at post ${at} of ${n}, height ${stand}.${d.ruler ? ` Marks on the ruler: ${(w.marks ?? []).join(', ') || 'none'}.` : ''}`;
+	}
+
+	/** Between two moves: where you stand, and what is left of the walk. */
+	const rest = (s) => ({ at: Math.min(s.at, n), marks: s.marks, count: s.count, known: d.ruler ? 'here' : 'all', stand: s.height !== undefined && s.height !== h[s.at] ? s.height : undefined, drop: o.mode === 'guided' && s.at <= n, ...s.paint });
+	/** The look from post s.at: the drop, the line from its foot, and the climbs that end here. */
+	const look = (s, on) => { const v = h[s.at] - T; return { ...rest(s), drop: true, look: v, sightTo: d.ruler ? undefined : on.at(-1), lit: on.length ? [on[0], s.at] : undefined, posts: Object.fromEntries(on.map((i) => [i, 'tone-b'])), hit: on.length && d.ruler ? v : undefined }; };
+	function draw(v) {
+		cut(); last = v;
+		if (o.anchor) return pointed(v);
+		const f = v.from;
+		if (walk && v.bad) {
+			const on = begins(f, d), b = PRESSED[v.move], left = on.slice(0, Math.max(0, on.length - b)), value = h[f.at] - T, kept = on.slice(left.length);
+			return paint({ ...look(f, on), count: v.count, lit: undefined, hit: undefined, lost: left.length ? [left[0], f.at] : undefined, posts: { ...Object.fromEntries(kept.map((i) => [i, 'tone-b'])), ...Object.fromEntries(left.map((i) => [i, 'miss'])) }, bad: b > on.length ? value : undefined, sightBad: !d.ruler && b > on.length, wrong: true });
+		}
+		const end = v.at > n, then = () => paint({ ...rest(v), ...(end ? { won: walk, open: true, known: 'all', drop: false } : {}) });
+		if (walk && !f && !calm()) { // The first picture: the start gets its mark, and you walk to the first post.
+			paint({ ...rest(v), at: 0, marks: d.ruler ? [] : undefined, drop: false }); soon(() => paint({ ...rest(v), at: 0, drop: false, slide: true }), 260); soon(then, 560); return;
+		}
+		if (walk && f && !calm()) {
+			const on = begins(f, d), seen = look(f, on); paint(seen);
+			soon(() => paint({ ...seen, count: v.count, grew: on.length > 0 }), 120); soon(() => paint({ ...seen, count: v.count, grew: on.length > 0, marks: v.marks, slide: true }), 260);
+			return soon(then, on.length ? 640 : 460); // a climb that counts stays lit a little longer
+		}
+		if (o.mode === 'code' && v.move) {
+			const s = v.bad ? f : v, high = s.height, dip = v.move === 'look' ? { drop: true, look: high - T, hit: v.marks.includes(high - T) && !v.bad ? high - T : undefined } : {};
+			return paint({ ...rest(v), ...dip, slide: v.move === 'mark', wrong: v.bad, hit: v.move === 'mark' && !v.bad ? high : dip.hit, bad: v.bad && v.move === 'mark' ? high : undefined });
+		}
+		const w = rest(v); paint({ ...w, wrong: v.bad, won: v.won, posts: { ...w.posts, ...(w.lit ? Object.fromEntries([w.lit[0]].map((i) => [i, 'tone-b'])) : {}) } });
+	}
+	/** One tap answers where a climb began. */
+	function pointed(v) {
+		const at = o.anchor.at, i = v.picked[1], w = { at, known: 'all', dim: at, tried: v.tried }, mine = `<span class="tone-a">${h[at]}</span>`;
+		if (i === null) return paint({ ...w, line: `${mine}<i> - ? = </i><span class="tone-b">${T}</span>` });
+		const line = `${mine}<i> - </i><span class="tone-b">${h[i]}</span><i> = </i><span class="total">${h[at] - h[i]}</span>`;
+		paint(v.over ? { ...w, drop: true, look: h[i], sightTo: i, lit: [i, at], posts: { [i]: 'tone-b' }, line, won: true } : { ...w, lost: [i, at], posts: { [i]: 'miss' }, line, miss: true });
+	}
+	return { el, draw, paint: (w) => { cut(); last = w; paint(w); }, frame: paint, later: soon, peg: (i) => pegs[i], num: (i) => pegs[i].lastElementChild };
+};
+
+/* ---- Step: by hand, the two ends of a stretch. The signs between them are added up one after the other. A miss is no slip. */
+STEPS.ends = (step) => {
+	const d = step.data, P = lesson.puzzles[step.puzzle]; let one = null, two = null, added = 0, over = false, when = 0;
+	ui.head(step.title, step.lead);
+	const b = BOARDS.path(d, { tap, ends: true, notes: true, can: () => !over }); ui.main.append(b.el);
+	const show = () => {
+		const goal = `<span class="goal">${d.goal}</span>`, notes = [`Signs added: ${added}`, ''];
+		if (two === null) return b.paint({ known: 'none', posts: one === null ? {} : { [one]: 'tone-b' }, line: `<i>? = </i>${goal}`, notes, over });
+		const r = [Math.min(one, two), Math.max(one, two)], mine = d.parts.slice(...r), sum = d.h[r[1]] - d.h[r[0]], hit = sum === d.goal, face = hit ? 'won' : 'miss';
+		if (!hit) notes[1] = `${Math.abs(sum - d.goal)} too ${sum > d.goal ? 'much' : 'little'}`;
+		b.paint({ known: 'none', [hit ? 'lit' : 'lost']: r, step: true, line: `${mine.map(signed).join(' ')}<i> = </i><span class="total">${sum}</span>`, notes, won: hit, miss: !hit, posts: { [r[0]]: `${face} `, [r[1]]: `${face} ` }, over });
+	};
+	function tap(i) {
+		if (over || (i === one && two === null && performance.now() - when < 350)) return; // the second half of a double tap
+		when = performance.now(); ui.fresh(); ui.say();
+		if (one === null || two !== null) { one = i; two = null; }
+		else if (i === one) one = null;
+		else { two = i; added += Math.abs(one - two); entry().tries = added; over = Math.abs(d.h[two] - d.h[one]) === d.goal && d.h[Math.max(one, two)] > d.h[Math.min(one, two)]; }
+		show(); if (over) ui.finish(P.byHand(d));
+	}
+	show();
+	return { again: true, hint(level) {
+		if (two !== null) { one = two = null; show(); }
+		const x = P.handHint(one, level); if (x.drop) { one = null; show(); } return { text: x.text, ring: x.post === undefined ? null : b.peg(x.post) };
+	} };
+};
+
+/* ---- Step: a few short questions on one board, each with three numbers to choose from. A wrong number shows on the board what it would mean. */
+STEPS.write = (step) => {
+	const d = step.data, asks = step.asks; let k = 0, over = false, replay = null, wait = null;
+	ui.head(step.title, step.lead);
+	const b = BOARDS.path(d, { mode: 'write' }), vars = step.vars && readout(); ui.main.append(b.el); if (vars) { vars.show(step.vars); ui.main.append(vars.el); }
+	const buttons = (same) => ui.acts(asks[k].buttons.map((v, i) => ({ label: String(v), kind: 'move', id: String(v), key: String(i + 1), tip: step.tip, run: (e) => choose(v, e.currentTarget) })), { same });
+	const settle = () => { if (!replay) return; ui.cancel(replay); replay = null; b.paint(asks[k].view); };
+	function choose(v, key) {
+		if (over || wait) return;
+		settle(); ui.fresh(); const a = asks[k]; key.dataset.born = performance.now() - SETTLE + 350;
+		if (v !== a.right) {
+			const w = a.wrong[v]; b.paint({ ...a.view, ...w.view, wrong: true }); ui.slip(a.slip(v)); ui.say({ slip: w.text, title: `Not ${v}` }); replay = ui.later(settle, 1200); return;
+		}
+		k++; b.paint(a.won); if (step.fly) glide(key, key.getBoundingClientRect(), b.num(a.post)); ui.say({ did: a.after });
+		if (k < asks.length) { wait = ui.later(() => { wait = null; b.paint(asks[k].view); buttons(true); reach(); }, calm() ? 360 : step.pause); return; }
+		over = true; step.last?.forEach((w, i) => (calm() ? i === step.last.length - 1 && b.paint(w) : b.later(() => b.frame(w), (i + 1) * 150)));
+		if (step.growth) ui.main.append(growth(step.growth));
+		ui.finish({ title: ui.verdict(), text: step.because ?? a.after });
+	}
+	b.paint(asks[0].view); buttons();
+	return { again: true, keys(e) { const key = ui.dock.querySelectorAll('.move')[+e.key - 1]; if (over || !key) return; if (!e.repeat) key.click(); return true; },
+		hint(level) { if (over || wait) return null; settle(); if (asks[k].sum) b.paint({ ...asks[k].view, line: asks[k].sum }); return { text: asks[k].hints[level - 1], ring: level === 1 ? b.el.querySelector('.sum') : ui.dock.querySelector(`[data-move="${asks[k].right}"]`) }; } };
+};
+
+/* ---- Step: run the code where the choice is not a line but the entry that one line reads. The other lines of the loop run by themselves. */
+STEPS.entries = (step) => {
+	const d = step.data, T = d.target, n = d.parts.length, LOOK = 7, WALK = 6, MARK = 8; let s = { at: 1, marks: [0], count: 0 }, over = false, busy = false, replay = null;
+	const [left, right] = halves(), b = BOARDS.path(d, { mode: 'code' }), vars = readout(), code = listing(step.text), tray = make('<div class="tray entries" role="group" aria-label="Entries of seen"></div>');
+	left.append(ui.head(step.title, step.lead), b.el, vars.el); right.append(code.el); ui.main.classList.add('running');
+	const here = () => d.h[s.at], want = () => here() - T, reads = (v) => s.marks.filter((x) => x === v).length, rest = () => ({ at: s.at, marks: s.marks, known: 'here' });
+	const show = () => vars.show([['height', here()], ['target', T], ['count', s.count]]);
+	/** The line that ran by itself, and the one that waits for the learner. */
+	const lines = (now, next) => { code.mark(now); code.line(LOOK).classList.toggle('next-line', next); };
+	const follow = () => code.line(LOOK).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+	const pieces = () => tallied(s.marks).map(([v, k]) => [String(v), `${v}: ${k}`]).concat([['none', 'not there: 0']]);
+	function deal() {
+		busy = false; code.el.querySelector('.read-tag')?.remove(); lines({ [WALK]: 'by' }, true); b.paint(rest()); show();
+		const old = tray.contains(document.activeElement); tray.replaceChildren(...pieces().map(([id, text], i) => { const p = make(`<button type="button" class="piece" data-entry="${id}" title="Read this entry"><span>${python(text)}</span></button>`); p.addEventListener('click', () => choose(id, p)); return p; })); if (old) tray.firstElementChild.focus({ preventScroll: true });
+	}
+	const settle = () => { if (!replay) return; ui.cancel(replay); replay = null; b.paint(rest()); };
+	const right_ = () => (reads(want()) ? String(want()) : 'none');
+	function choose(id, el) {
+		if (over || busy) return;
+		settle(); ui.fresh(); const v = want(), k = reads(v);
+		if (id !== right_()) {
+			ui.slip(id === 'none' ? 'Read 0 where `seen` has an entry' : `Read \`seen[${id}]\` where Python reads \`seen[${v}]\``);
+			b.paint({ ...rest(), ...(id === 'none' ? { bad: v } : { look: +id, sightBad: true, bad: +id }), wrong: true });
+			ui.say({ slip: id === 'none' ? `\`seen\` has an entry for ${v}, so Python reads that and not 0.` : `\`height - target\` is ${here()} - ${T}, so Python reads \`seen[${v}]\`, not \`seen[${id}]\`.` }); replay = ui.later(settle, 1200); return follow();
+		}
+		busy = true; const at = s.at, high = here(), from = el.getBoundingClientRect(), tag = make(`<span class="tag read-tag"><span class="chip tone-c">${k}</span></span>`); code.line(LOOK).append(tag); glide(el, from, tag);
+		s = { ...s, count: s.count + k }; lines({ [WALK]: 'by', [LOOK]: 'ran' }, false); show(); b.paint({ ...rest(), drop: true, look: v, hit: k ? v : undefined });
+		ui.say({ did: `${k ? `\`seen[${v}]\` is ${k}, so \`count\` is ${s.count}.` : `${v} is not in \`seen\`, so it reads 0. \`count\` stays ${s.count}.`} Then line 9 marks ${high}.` }); follow();
+		const marked = { ...s, marks: [...s.marks, high] }, mark = () => { s = marked; b.paint({ ...rest(), slide: true, hit: high }); lines({ [LOOK]: 'ran', [MARK]: 'by' }, false); };
+		if (at === n) { over = true; ui.later(() => { mark(); }, calm() ? 0 : 300); ui.later(() => { lines({ [MARK + 1]: 'ran' }, false); b.paint({ ...rest(), won: true, open: true, known: 'all' }); }, calm() ? 0 : 600); vars.el.classList.add('hit'); ui.finish({ title: step.good(s), text: step.because(s) }); if (ui.dock.parentElement === left) ui.dock.scrollIntoView({ block: 'end' }); return; }
+		const on = () => { s = { ...marked, at: at + 1 }; deal(); reach(); };
+		if (calm()) { mark(); ui.later(on, 360); } else { ui.later(mark, 300); ui.later(on, 600); }
+	}
+	deal(); ui.dock.append(born(tray));
+	return { again: true, keys(e) { const p = tray.children[+e.key - 1]; if (over || !p) return; if (!e.repeat) p.click(); return true; },
+		hint(level) {
+			if (over || busy) return null; settle(); const v = want(), k = reads(v);
+			return level === 1 ? { text: `\`height\` is ${here()} and \`target\` is ${T}. Which height does line 8 look for?`, ring: vars.el } : { text: `${here()} - ${T} is ${v}. ${k ? `Tap the entry for ${v}.` : `\`seen\` has no ${v}. Tap \`not there: 0\`.`}`, ring: tray.querySelector(`[data-entry="${right_()}"]`) };
+		} };
+};
+
+const COUNT_CODE = `from collections import Counter
+def count_climbs(parts, target):
+    seen = Counter({0: 1})
+    height = 0
+    count = 0
+    for part in parts:
+        height += part
+        count += seen[height - target]
+        seen[height] += 1
+    return count`;
+const CLIMB_CODE = `def climb(parts, start, end):
+    heights = [0]
+    for part in parts:
+        heights.append(heights[-1] + part)
+    return heights[end] - heights[start]`;
+
+/** One post at a time: how many climbs of `target` end here? The buttons are the answer, and one press also marks the height and walks on. */
+const climbs = {
+	board: 'path',
+	start: () => ({ at: 1, marks: [0], count: 0 }),
+	moves: (d) => ['none', 'one', 'two'].slice(0, d.two ? 3 : 2).map((id, k) => ({ id, keys: [String(k)], key: String(k), label: k ? `+${k}` : 'None', tip: ['No climb ends here', 'One climb ends here', 'Two climbs end here'][k], html: k ? `<span class="dots tone-c" aria-hidden="true">${'<i></i>'.repeat(k)}</span><span>+${k}</span>` : '<span>None</span>' })),
+	right: (s, d) => ['none', 'one', 'two'][begins(s, d).length],
+	apply: (s, id, d) => ({ at: s.at + 1, marks: [...s.marks, d.h[s.at]], count: s.count + PRESSED[id] }),
+	done: (s, d) => s.at > d.parts.length,
+	prompt: (s, d) => `How many marks are ${d.target} lower?`,
+	did(b, id, s, d, mode) {
+		if (mode === 'solo') return null;
+		const h = d.h[b.at], v = h - d.target, k = PRESSED[id], own = `Now ${h} gets ${b.marks.includes(h) ? 'one more mark' : 'a mark'}.`;
+		return `${h} - ${d.target} is ${v}, and ${k === 0 ? `${v} has no mark. Nothing to add.` : k === 1 ? `${v ? `${v} has` : 'the start has'} a mark. One climb ends here.` : `${v} has two marks. Two climbs end here.`} ${own}`;
+	},
+	/** Each reason is true for every wrong press of its kind and false for the right one, before and after it is undone. */
+	wrong(s, id, d) {
+		const v = d.h[s.at] - d.target, k = begins(s, d).length, b = PRESSED[id];
+		if (!k) return `${v} has no mark, so no climb of ${d.target} ends here.`;
+		if (!b) return k === 2 ? `${v} has two marks. From each of them the path to here climbs ${d.target}.` : `${v ? `${v} has a mark` : 'The start has a mark at 0'}. The path from there to here climbs ${d.target}.`;
+		return k === 2 ? `${v} has two marks, so \`+1\` leaves out a climb of ${d.target}.` : `${v} has only one mark, so \`+2\` counts a climb that is not there.`;
+	},
+	slip(s, id, d) { const k = begins(s, d).length; return `Counted ${PRESSED[id] || 'no climb'} where ${k ? count(k, 'climb') : 'no climb'} ended`; },
+	hint(s, d, level) {
+		const h = d.h[s.at], v = h - d.target, k = begins(s, d).length;
+		return level === 1 ? `You stand at ${h}. Which height is ${d.target} lower?` : `${h} - ${d.target} is ${v}. The ruler has ${['no mark', 'one mark', 'two marks'][k]} there. Tap ${k ? `\`+${k}\`` : 'None'}.`;
+	},
+	solved: (s, d) => { const n = d.parts.length; return { text: `${s.count} climbs of ${d.target}, with one look at each of ${n} posts. This walk has ${n * (n + 1) / 2} stretches.` }; },
+	why: () => null
+};
+/** The same presses before there is a ruler: the posts behind you are still there to look back at. */
+const lookBack = {
+	...climbs,
+	did(b, id, s, d) { const h = d.h[b.at], v = h - d.target; return `${h} - ${d.target} is ${v}, and ${id === 'none' ? `no post behind you stands at ${v}.` : `you ${v ? `passed a post at ${v}` : 'started at 0'}. One climb ends here.`}`; },
+	wrong(s, id, d) { const v = d.h[s.at] - d.target; return id !== 'none' ? `No post behind you stands at ${v}, so no climb of ${d.target} ends here.` : `You ${v ? `passed a post at ${v}` : 'started at 0'}. The path from there to here climbs ${d.target}.`; },
+	hint(s, d, level) { const h = d.h[s.at], v = h - d.target, on = begins(s, d).length; return level === 1 ? `Which height is ${d.target} lower than yours?` : `${h} - ${d.target} is ${v}. ${on ? 'A' : 'No'} post behind you stands there. Tap ${on ? '`+1`' : 'None'}.`; },
+	solved: (s, d) => ({ text: `${s.count} climbs of ${d.target}, one question at each post.` })
+};
+/** By hand, on the first walk. Its only climb of 5 lies between post 2 and post 6. */
+const adding = {
+	byHand: () => ({ title: '+2 +4 -4 +3 is 5', text: 'Ask for another climb, and the adding starts over.' }),
+	handHint(one, level) {
+		if (one === null) return level === 1 ? { text: 'Start low and add to the right. A climb may dip on the way.' } : { text: 'Start at the ringed post.', post: 2 };
+		if (one === 2) return level === 1 ? { text: 'Add the signs to its right, one by one. When do they make 5?' } : { text: '+2 +4 -4 +3 is 5. Tap the ringed post.', post: 6 };
+		if (one === 6) return level === 1 ? { text: 'Add the signs to its left, one by one. When do they make 5?' } : { text: '+3 -4 +4 +2 is 5. Tap the ringed post.', post: 2 };
+		return level === 1 ? { text: 'Add outward from this post, both ways. Do you ever get 5?' } : { text: 'No climb of 5 begins or ends here. Start at the ringed post.', post: 2, drop: true };
+	}
+};
+/** The three moves of one post as three lines. A line at the wrong moment does what it would do. */
+const threeLines = {
+	board: 'path',
+	moves: () => [['walk', 'Walk the next part'], ['look', 'Count the marks 3 lower'], ['mark', 'Mark your height']].map(([id, label]) => ({ id, label, html: `<span>${label}</span>` })),
+	right: (s) => ['walk', 'look', 'mark'][s.phase],
+	apply(s, id, d) {
+		const next = { ...s, phase: s.phase + 1 };
+		if (id === 'walk') return { ...next, at: s.phase ? s.at : s.at + 1, height: s.height + 3 };
+		return id === 'look' ? { ...next, count: s.count + s.marks.filter((v) => v === s.height - d.target).length } : { ...next, marks: [...s.marks, s.height] };
+	},
+	done: (s) => s.phase === 3
+};
+
+const FIRST_WALK = hills([4, -2, 2, 4, -4, 3, -1, -3], 5, { goal: 5, low: -1 }), NAMED = hills([2, 3, -3, 1], 3, { ruler: true, names: true, low: -1, high: 8 });
+const ruled = (parts, target, more) => hills(parts, target, { ruler: true, looks: true, two: true, ...more });
+/** On each of these walks every fixed pattern of presses, and every wrong rule, slips at least twice. */
+const SIX_WALKS = [[[2, 4, -4, 3, -2, 4, -4, 3], 3], [[3, 1, -4, 2, 3, 1, -1, -3], 2], [[1, -1, 2, 1, 2, -1, 2, -2], 4], [[3, -2, -1, 1, 3, 2, -3, 3], 3], [[-1, 1, 2, 3, -4, 3, -3, 1], 2], [[4, -4, 2, 1, 3, -2, 1, 3], 4]].map(([p, t]) => ruled(p, t));
+
+/** Step 2: from each post to the next one, one sum. */
+const HEIGHTS = [[0, 4, -4], [-2, 6, 2], [4, 0, 2], [0, 8, 4]].map((buttons, i) => {
+	const was = FIRST_WALK.h[i], sign = FIRST_WALK.parts[i], now = was + sign, sum = `${was} ${sign < 0 ? '-' : '+'} ${Math.abs(sign)}`, way = (up) => (up ? 'up' : 'down');
+	const why = (v) => (!i && v === was ? `That is where you were. The sign moves you ${way(sign > 0)} by ${Math.abs(sign)}.` : v === sign ? `That is only the sign. You already stood at ${was}.` : `The sign says ${signed(sign)}, so from ${was} you go ${way(sign > 0)}. This goes ${way(v > was)}.`);
+	return {
+		post: i + 1, buttons, right: now, view: { at: i, known: i, ask: i + 1 }, won: { at: i + 1, known: i + 1 }, sum: `<span class="tone-a">${was}</span><i> ${sign < 0 ? '-' : '+'} </i><span>${Math.abs(sign)}</span><i> = ?</i>`, after: `${sum} is ${now}.${['', '', ' The 2 already holds every sign before it.', ' One sum for each post.'][i]}`,
+		wrong: Object.fromEntries(buttons.filter((v) => v !== now).map((v) => [v, { text: why(v), view: { trial: { post: i + 1, to: v }, ask: undefined } }])), slip: (v) => `Wrote ${v} where the path stands at ${now}`,
+		hints: [`You stand at ${was}, and the sign says ${signed(sign)}. Is the next post higher or lower?`, `${sum} is ${now}. Tap ${now}.`]
+	};
+});
+/** Step 3: a cover lies over some signs, and the two heights at its edges give the sum. */
+const COVERS = [
+	{ range: [2, 6], buttons: [3, 5, 7], after: '7 - 2 is 5, the same climb you added up by hand.', wrong: { 3: [[3], '3 is 7 - 4. The post at 4 is one part in. The cover starts at the post at 2.'], 7: [[0], '7 is how far you are above the start. The cover begins at height 2.'] } },
+	{ range: [0, 4], buttons: [8, 4, -8], after: '8 - 0 is 8. The start counts as a post, at 0.', wrong: { 4: [[1], '4 is 8 - 4. The post at 4 is one part in. The cover starts at the very first post.'], '-8': [[0, 4], '-8 would be a way down. The path is higher where the cover ends.'] } },
+	{ range: [2, 8], buttons: [-1, 3, 1], after: '3 - 2 is 1. Six signs covered, and still one subtraction.', wrong: { '-1': [[3], '-1 is 3 - 4. The post at 4 is one part in. The cover starts at the post at 2.'], 3: [[0], '3 is how far you are above the start. The cover begins at height 2.'] } }
+].map(({ range: [a, z], buttons, after, wrong }) => {
+	const from = FIRST_WALK.h[a], to = FIRST_WALK.h[z], view = { known: 'all', cover: [a, z], line: '<small>Climb: </small><span>?</span>' };
+	return {
+		buttons, right: to - from, after, view, won: { ...view, lifted: true, posts: { [a]: 'tone-b', [z]: 'won' }, line: `<span>${to}</span><i> - </i><span class="tone-b">${from}</span><i> = </i><span class="grew">${to - from}</span>` },
+		wrong: Object.fromEntries(Object.entries(wrong).map(([v, [posts, text]]) => [v, { text, view: { posts: Object.fromEntries(posts.map((i) => [i, 'miss'])) } }])), slip: (v) => `Chose ${v} for parts ${a + 1} to ${z}`,
+		hints: ['Where is the path when the cover begins, and where when it ends?', `From ${from} up to ${to}. Tap ${to - from}.`]
+	};
+});
+/** Step 10: two reads of the ruler, in Python. */
+const READS = [[2, [1, 2, 0], '`seen` lists each height, then its marks. 2 has two.', 'Two marks sit at 2.', { 1: '1 would be one mark. The rung at 2 has two.', 0: '0 would be no mark. The rung at 2 has two.' }],
+	[4, [4, 0, 1], 'Nothing is marked at 4. `seen` is a Counter: a dictionary you look up by height, where a missing height reads 0.', 'No mark sits at 4.', { 4: '4 is the height you asked about. The rung at 4 has no mark.', 1: '1 would be one mark. The rung at 4 has no mark.' }]].map(([key, buttons, after, hint, wrong]) => {
+	const marks = [0, 2, 5, 2, 3], right = marks.filter((v) => v === key).length, view = { at: 4, marks, known: 'here', line: `<span class="tone-c">seen</span><span>[${key}] = ?</span>` };
+	return { buttons, right, after, view, won: { ...view, hit: key, line: `<span class="tone-c">seen</span><span>[${key}] = </span><span class="grew">${right}</span>` }, wrong: Object.fromEntries(Object.entries(wrong).map(([v, text]) => [v, { text, view: { bad: key } }])), slip: (v) => `Read ${v} for \`seen[${key}]\``, hints: [`Find height ${key} on the ruler. How many marks?`, `${hint} Tap ${right}.`] };
+});
+/** Step 4 and its return: why a tapped post is not where the climb began. */
+const beginning = (d, end) => {
+	const say = (i) => { const far = d.h[end] - d.h[i]; return `From ${d.h[i]} the path ends ${Math.abs(far)} ${far < 0 ? 'lower' : 'higher'}, not ${d.target} higher.`; };
+	return { data: d, anchor: { at: end }, answer: d.h.indexOf(d.h[end] - d.target), wrong: (_, i) => say(i), slip: (_, i) => `Looked for the beginning at ${d.h[i]}, not at ${d.h[end] - d.target}`, shut: (i) => (i === end ? 'This is where the climb ends. Tap a post before it.' : i > end ? 'That post comes later. Tap a post before this one.' : null) };
+};
+
+LESSONS['prefix-sums'] = {
+	name: 'Prefix sums', markers: { height: 'a', target: 'b', seen: 'c' }, puzzles: { climbs, lookBack, adding, threeLines },
+	card: {
+		title: 'Prefix sums', rule: 'The height at a post is the sum of all signs before it. Subtract two heights to get any stretch.',
+		art: '<svg class="path-art" viewBox="0 0 320 96" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M56 78 130 40 204 60 290 16V96H56Z" fill="#1D1F24"/><path d="M28 6V92M20 16H28M20 38H28M20 60H28M20 82H28" stroke="var(--line-strong)" stroke-width="2"/><path d="M56 78 130 40 204 60 290 16" stroke="var(--text-2)" stroke-width="3"/><path d="M56 78V66M130 40V28M204 60V48" stroke="var(--text-2)" stroke-width="3"/><path d="M290 16V60" stroke="var(--b)" stroke-width="2.500" stroke-dasharray="6 5"/><path d="M290 60H46" stroke="var(--b)" stroke-width="2.500" stroke-dasharray="6 5"/><circle cx="38" cy="60" r="6" fill="var(--accent)"/><circle cx="38" cy="40" r="5" fill="var(--c)"/><circle cx="38" cy="78" r="5" fill="var(--c)"/><circle cx="290" cy="16" r="6" fill="var(--a)"/></svg>',
+		table: [['', 'One stretch', 'All climbs of `target`'], ['Before the first part', '`heights = [0]`', 'one mark at 0'], ['At every part', 'add it, write the height', 'add it, look `target` lower, then mark'], ['The answer', 'end height minus start height', 'all marks you found, added up']],
+		signs: ['Items next to each other, with no holes', 'You need their sum, or how many runs reach a sum', 'Some values may be below zero', 'Adding up every run takes too long'],
+		prompt: { text: '`changes` holds up to [100,000 daily changes] of a stock count, [some below zero]. Return [how many runs of days] add up to [exactly `k`].', why: 'The stock count is the height. Look `k` lower, count the marks, then mark.' },
+		always: 'The ruler holds one mark for every post behind you, the start included. Each mark `target` lower is one climb that ends here.',
+		codes: [
+			{ name: 'One stretch', code: CLIMB_CODE, note: '`start` and `end` are posts: parts 3 to 6 lie between post 2 and post 6. For many questions, write `heights` once and keep it.' },
+			{ name: 'All climbs', code: COUNT_CODE, note: 'Look first, then mark. The answer adds up all the marks that were `target` lower.' }
+		],
+		cost: [['O(n) time', 'One look and one mark for each part. 100 parts take 100 looks, not 5,050 stretches.'], ['O(n) memory', 'At most one entry for each post.']],
+		breaks: 'Mark before you look, and a `target` of 0 counts stretches with no parts. For the longest stretch, a count is not enough: keep the first post at each height.'
+	},
+	steps: [
+		{ id: 'path-hand', type: 'ends', unit: ['added sign', 'added signs'], name: 'Find a climb of 5', puzzle: 'adding', data: FIRST_WALK, title: 'Find a climb of 5', lead: 'Signs say how far each part goes up or down. Tap two posts with a climb of exactly 5 between them.' },
+		{ id: 'path-write', type: 'write', name: 'Write the heights', puzzle: 'adding', data: FIRST_WALK, asks: HEIGHTS, fly: true, pause: 360, tip: 'Write this height', last: [5, 6, 7, 8].map((i) => ({ at: i, known: i })), title: 'Write the heights', lead: 'You start at 0. How high does the next post stand? Tap its height.', because: 'Eight posts, eight sums. Every height is all the signs so far.' },
+		{ id: 'path-read', type: 'write', name: 'Under the cover', puzzle: 'adding', data: FIRST_WALK, asks: COVERS, pause: 700, tip: 'Choose this number', title: 'Under the cover', lead: 'Some signs are covered. How far does the path climb there?', because: 'Three climbs, and not one sign read. By hand that was 14 signs.', growth: { title: '100 questions, each across all 100 parts', slow: ['sign by sign', 10000], fast: ['heights first', 300] } },
+		{
+			id: 'path-begin', type: 'chance', name: 'Where did it begin?', puzzle: 'climbs', ...beginning(hills([4, -2, 1, 5, -2, -1, 2, -3], 3), 6), title: 'Where did it begin?', lead: 'You stand at 5, and a climb of 3 ends here. Tap the post where it began.',
+			hints: ['The climb ends at 5 and is 3 high. How high was its beginning?', '5 - 3 is 2. Tap the post at 2.'], good: 'Yes. It began at 2', because: '5 - 3 is 2. You know which height to look for before you look.',
+			again: {
+				name: 'Another beginning', ...beginning(hills([3, -2, 4, 3, -3, -1, 2, -3], 4), 6), title: 'Another beginning', lead: 'You stand at 4, and a climb of 4 ends here. Tap the post where it began.',
+				hints: ['The climb ends at 4 and is 4 high. How high was its beginning?', '4 - 4 is 0. Tap the start.'], good: 'Yes. It began at the start', because: '4 - 4 is 0, and the start is a post like any other.'
+			}
+		},
+		{ id: 'path-every', type: 'walk', mode: 'turn', name: 'Count every climb of 3', puzzle: 'lookBack', data: hills([2, 1, 3, -2, 4, -3], 3, { looks: true }), title: 'Count every climb of 3', lead: 'At each post: does a climb of 3 end here?' },
+		{ id: 'path-guided', type: 'walk', mode: 'guided', name: 'Only the marks are left', puzzle: 'climbs', data: ruled([2, 3, -2, -2, 3, 5, -3], 3, { two: false }), title: 'Only the marks are left', lead: 'The path behind you is gone. Each mark is a height you stood at.' },
+		{ id: 'path-twice', type: 'walk', mode: 'turn', name: 'The same height twice', puzzle: 'climbs', data: ruled([1, 2, -1, -1, 3, -1, 2], 2), title: 'The same height twice', lead: 'Now climbs of 2, on a path that revisits heights.', growth: { title: 'Looks on a walk of 100 parts', slow: ['every stretch', 5050], fast: ['the ruler', 100] } },
+		{
+			id: 'path-why', type: 'ask', name: 'No climb here. Why mark it?', puzzle: 'climbs', data: ruled([4, -3, 2, 3, -1, 3, -1], 3), view: { at: 5, marks: [0, 4, 1, 3, 6], paint: { drop: true, look: 2 } }, won: { at: 6, marks: [0, 4, 1, 3, 6, 5], won: true, paint: { drop: true, look: 5, hit: 5, lit: [5, 6] } }, title: 'No climb here. Why mark it?', stem: 'No climb of 3 ends here, yet 5 gets a mark. A post at which height will use it?',
+			options: [{ text: 'At 2', note: 'A post at 2 would look at -1. Does this mark sit there?' }, { text: 'At 8', right: true }, { text: 'At 5', note: 'A post at 5 would look at 2. Does this mark sit there?' }, { text: 'At 3', note: 'A post at 3 would look at 0. Does this mark sit there?' }],
+			hints: ['Which height does a post look at?', '3 lower than its own. 5 is 3 lower than what?'], good: 'Right. The next post needs it', because: 'At 8 you will look for 5. A mark is for the posts that come later.',
+			again: {
+				name: 'Back at the same height', data: ruled([2, 2, -3, 1, 3, -2], 3), view: { at: 4, marks: [0, 2, 4, 1], paint: { drop: true, look: -1 } }, won: { at: 5, marks: [0, 2, 4, 1, 2], won: true, paint: { drop: true, look: 2, hit: 2, lit: [1, 5], posts: { 4: 'tone-b' } } }, title: 'Back at the same height', stem: 'Back at 2, you leave a second mark. A post at which height will count both?',
+				options: [{ text: 'At -1', note: 'A post at -1 would look at -4. Are the two marks there?' }, { text: 'At 2', note: 'A post at 2 would look at -1. Are the two marks there?' }, { text: 'At 5', right: true }, { text: 'At 4', note: 'A post at 4 would look at 1. Are the two marks there?' }],
+				hints: ['Which height does a post look at?', '3 lower than its own. 2 is 3 lower than what?'], good: 'Right. Both count at once', because: 'At 5, two climbs of 3 end together: one from each post at 2.'
+			}
+		},
+		{ id: 'path-solo', type: 'walk', mode: 'solo', name: 'Count them alone', puzzle: 'climbs', deals: SIX_WALKS, slipsAllowed: 1, sentBack: 'Two slips, so you get another walk.', nextOne: 'Next walk', more: 'Play a new walk', title: 'Count them alone', lead: (d) => `Count the climbs of ${d.target} that end at each post.` },
+		{ id: 'path-names', type: 'write', name: 'The ruler in Python', puzzle: 'climbs', data: NAMED, asks: READS, pause: 500, tip: 'Choose this number', vars: [['seen', asSeen([0, 2, 5, 2, 3])]], title: 'The ruler in Python', lead: '`seen` is your ruler in Python: each height, then its number of marks. What do these read?' },
+		{
+			id: 'path-lines', type: 'lines', name: 'Your moves as lines', puzzle: 'threeLines', data: NAMED, start: { at: 1, height: 2, marks: [0, 2], count: 0, phase: 0 }, title: 'Your moves as lines', lead: 'One move is lit. Tap the line that makes it.',
+			pieces: ['look', 'mark', 'walk'], vars: (s) => [['height', s.height], ['seen', asSeen(s.marks)], ['count', s.count], ['part', 3]],
+			lines: {
+				walk: { code: 'height += part', does: (s) => (s.phase === 1 ? 'This line adds the sign again. You would stand at 8, not at 5.' : 'This line adds the sign again. You would stand at 8, and 5 has no mark.'), after: '`height` is 5 now.', hint: ['What changes when you walk: your height, the count or the ruler?', 'Your height changes by the sign. Tap the line that starts with `height`.'] },
+				look: { code: 'count += seen[height - target]', does: (s) => (s.phase ? 'This line counts the same climb again. `count` would be 2, not 1.' : 'This line looks 3 lower than 2 and finds no mark. You have not moved.'), after: '`seen[2]` is 1, so `count` is 1.', hint: ['Which value grows when a climb ends here?', '`count` grows by the marks at `height - target`.'] },
+				mark: { code: 'seen[height] += 1', does: (s) => (s.phase ? 'This line marks 5. The climb that ends here is not counted yet.' : 'This line puts another mark at 2. You have not moved.'), after: '`seen[5]` is 1 now.', hint: ['What do later posts need from this one?', 'A mark at your height. Tap the line that adds 1 to `seen`.'] }
+			},
+			// The three lines take their places in the function, and the rest of it appears around them.
+			won(rows) { const all = listing(COUNT_CODE); all.el.classList.add('whole'); [6, 7, 8].forEach((i) => all.line(i).classList.add('slid')); rows.replaceWith(all.el); },
+			good: 'Three moves, three lines', because: 'The loop repeats them for every part.'
+		},
+		{ id: 'path-run', type: 'entries', wide: true, name: 'Read the ruler for Python', puzzle: 'climbs', data: hills([3, -2, 2, 3, -2, -2], 3, { ruler: true, looks: true }), text: COUNT_CODE, title: 'Read the ruler for Python', lead: 'Lines 7 and 9 run by themselves. For line 8, tap what `seen[height - target]` reads.', good: (s) => `The answer is \`${s.count}\``, because: (s) => `Six parts, six looks, ${s.count} climbs of 3. Line 10 returned the count.` },
+		{
+			id: 'path-fill', type: 'fill', wide: true, name: 'Two gaps', puzzle: 'climbs', data: hills([3, -1, 3, 1, -4, 3], 3, { ruler: true, low: -2, high: 8 }), view: { at: 6, marks: [0, 3, 2, 5, 6, 2] }, vars: [['height', 5], ['target', 3]], title: 'Two gaps', lead: 'Fill both gaps, so that it counts every climb of 3.',
+			fill: {
+				text: COUNT_CODE.replace('{0: 1}', '{start}').replace('height - target', '{look}'), pieces: ['target - height', '{}', 'height - target', '{0: 1}', 'height + target'],
+				won: { won: true, paint: { drop: true, look: 2, hit: 2, lit: [2, 6], posts: { 5: 'tone-b' } } },
+				gaps: {
+					start: {
+						name: 'line 3', right: '{0: 1}', hint: ['Before you walk, is the ruler empty?', 'It has one mark at 0, for the start.'],
+						wrong: { '{}': 'forgets the start, so the climb from 0 to 3 is lost. What is on the ruler before the first part?', ...Object.fromEntries(['height - target', 'target - height', 'height + target'].map((p) => [p, 'is one height, not a ruler with marks. What is on the ruler before the first part?'])) },
+						play: { '{}': { bad: true, marks: [3, 2, 5, 6, 2], paint: { bad: 0, lost: [0, 1], posts: { 0: 'miss' } } } }
+					},
+					look: {
+						name: 'line 8', right: 'height - target', hint: ['You stand at 5 and look for a climb of 3. Where did it begin?', 'At 2, which is your height minus the climb.'],
+						wrong: { 'height + target': 'is 8 when you stand at 5. Does a climb begin higher than it ends?', 'target - height': 'is -2 when you stand at 5. How high is the post 3 lower than you?', '{0: 1}': 'is a ruler with a mark, not a height. Which height do you look for at 5?', '{}': 'is an empty ruler, not a height. Which height do you look for at 5?' },
+						play: { 'height + target': { bad: true, paint: { look: 8, bad: 8, sightBad: true } }, 'target - height': { bad: true, paint: { look: -2, bad: -2, sightBad: true } } }
+					}
+				},
+				good: 'It returns 5, every climb of 3', because: 'The start has its mark, and every look goes `target` lower.'
+			}
+		},
+		{
+			id: 'path-clues', type: 'clues', name: 'Would a ruler work here?', title: 'Would a ruler work here?', lead: 'Tap each detail that says yes.',
+			parts: [
+				{ text: 'A night bus', note: 'The time of day changes no number.' }, ' leaves the depot empty. At every stop the driver notes how many people the bus gains, and ',
+				{ text: 'some of the numbers are below zero', clue: true, ask: 'Does a longer run always bring more people?', note: 'So a longer run can bring fewer, and you cannot stop early.' }, '. ',
+				{ text: 'How many', clue: true, ask: 'Would you stop at the first run that fits?', note: 'All of them, so you keep a count.' }, ' ',
+				{ text: 'runs of stops in a row', clue: true, ask: 'Which part of the walk is like this?', note: 'No holes, so each run is a stretch with a start and an end.' }, ' bring ',
+				{ text: 'exactly 4 more people', clue: true, ask: 'What would you look for on the ruler?', note: 'An exact sum, like a climb of 4.' }, '? ',
+				{ text: 'The driver writes in blue', note: 'The ink is in no sum.' }, ', and ',
+				{ text: 'every stop has a shelter', note: 'A shelter adds nobody to the bus.' }, '.'
+			],
+			good: 'The ruler works', because: 'The people on board are the height. Mark 0 for the empty bus. At every stop, look 4 lower, then mark.'
+		},
+		{ id: 'path-card', type: 'card', name: 'Your pattern card' },
+		{ id: 'path-done', type: 'done', name: 'The end', title: 'Prefix sums, one height at a time', lead: 'You added signs by hand, read heights, and let a ruler remember them.' }
 	]
 };
 
