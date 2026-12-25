@@ -345,7 +345,7 @@ export interface OptionView {
 export interface Verdict {
 	correct: boolean;
 	correctText: string;
-	/** Shown inline on a correct answer and on follow-up feedback. Empty on a wrong main answer, where Why? opens seeWhy. */
+	/** Shown inline on a correct answer and on follow-up feedback. Empty on a wrong main answer, where `seeWhy` holds the text. */
 	explanation: string;
 }
 

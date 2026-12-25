@@ -83,8 +83,7 @@ const checkpointSchema = z
 		/**
 		 * Kinds of item every exam built from this checkpoint must include. Each
 		 * kind needs an exam drill on the path that lists it in `covers`. Only a
-		 * path with one checkpoint can use it, because exam drills are not yet
-		 * assigned to a checkpoint by name.
+		 * path with one checkpoint can use it.
 		 */
 		mix: z.array(id).min(1).optional()
 	})

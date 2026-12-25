@@ -23,7 +23,7 @@ export function sittingSize(poolSize: number): number {
 	return Math.min(EXAM_SIZE, poolSize);
 }
 
-/** The rule for every checkpoint at once, as the tree's legend states it. A pool can be smaller at some levels. */
+/** The rule for every checkpoint at once. A pool can be smaller at some levels. */
 export const PASS_RULE = `A sitting is ${EXAM_SIZE} exam items, or every item when a checkpoint has fewer. It passes when at most ${EXAM_MAX_MISSES} is wrong on the first try and every kind of item the checkpoint requires was answered right.`;
 
 /**
