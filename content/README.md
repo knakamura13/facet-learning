@@ -214,7 +214,7 @@ Every question in `content/decks` is mapped to a skill path in `content/curricul
 
 ```yaml
 - questionId: trace-scan-to-target
-  disposition: keep # keep or rewrite: a teaching drill. exam: reserved for a checkpoint. retire: counted nowhere.
+  disposition: keep # keep or rewrite: a teaching drill. exam: reserved for a checkpoint. retire: asked nowhere.
   path: pointer-scans
   skill: choose-moving-end # keep and rewrite only: the skill it teaches. Without it, drills pair with skills by list position.
   # variant: true # keep only, with an explicit skill. Use this on fresh review examples.
@@ -237,8 +237,20 @@ A path can set `skippable: true`, and the first skill of its main line can set i
 
 A prerequisite only a deeper fork uses belongs on that fork, not on the path: a fork can list `needs`, skills on other paths that its first skill waits on. A path's `after` and `needs` hold at every level, so a path-level prerequisite that only a deep fork uses would lock interview learners out for nothing. Weighted paths, for example, comes after Traversal layers, and only its deep Dijkstra fork needs `predict-push-pop` from Priority order.
 
+### Changing an exam
+
+A pass is worked out from the answers each time, so an exam has to be judged as it was on the day it was sat. `content/exams.yaml` holds that: every exam's questions and mix, with a version for each change.
+
+- After any edit to an exam (a question added, retired or moved, a `covers` tag or a `mix` changed), run `pnpm exams` and commit `content/exams.yaml` with the edit. The build and the tests fail until you do. Never edit the file by hand.
+- Never delete or rename an exam question, and never map it as a teaching drill. Set its mapping to `disposition: retire` (without `tests`, `covers` and `checkpoint`) and leave the question in its deck. It is never asked again, it still counts in old sittings, and the build fails if its id disappears. Write a new question in its place when the exam would hold fewer than five. Moving it to another deck or exam keeps old passes too.
+- Keep a checkpoint's `id`. The build fails when a recorded one disappears.
+- An older sitting is judged only by the exam of its day, so an edit gives nobody a pass and takes none away. The old version still counts for 30 days after the change is recorded (`FORMER_EXAM_DAYS`), since the change reaches a learner some time later. If a branch waits longer than that to merge, restore the file from `main` and run `pnpm exams` again.
+- When two branches both change exams, keep the file from `main`, then run `pnpm exams` on the other branch.
+- Editing a question's wording or options is not recorded and never affects a pass.
+
 ## Rules the build enforces
 
+- Every exam is as `content/exams.yaml` records it, and every question recorded there still exists ("Changing an exam").
 - Every wrong option has a follow-up, and the correct option has none.
 - A tap-cell question explains every wrong cell, and the correct index has no miss. Marker names are unique and land on a cell.
 - A step-trace question has two to five steps. A cell step names a pointer from `start`, has no miss on its right cell, and an `elsewhere` fallback. A choice step has a `correct` id that is one of its options. `line` is inside the snippet.

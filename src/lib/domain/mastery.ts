@@ -1,5 +1,6 @@
 import type { Curriculum, CurriculumDrill, CurriculumPath, Disposition } from '#lib/content/curriculum.ts';
 import type { Depth } from '#lib/content/depth.ts';
+import { examDrills, pairInOrder } from '#lib/content/examPool.ts';
 import { compareAttempts } from '#lib/storage/guards.ts';
 import { isAnswer, isSkip, type Attempt, type LogEntry } from '#lib/storage/types.ts';
 import { daysBetween } from './days';
@@ -48,9 +49,12 @@ export const MASTERY_RULE =
  * `examPassed` (see `exam.ts`): a full sitting of exam drills on one day with
  * at most one first-try miss, and every kind the checkpoint requires answered
  * right. A passed checkpoint stays passed: the gate only locks an exam that
- * has not been passed.
+ * has not been passed, and a sitting is measured against the exam as it was on
+ * its day (`checkpointPassed`), so a later edit to the exam takes no pass away.
  */
 export const EXAM_RULE = `An exam stays locked until every skill it lists is mastered, including skills from other paths that lead into it. ${PASS_RULE} A path the learner skipped counts as cleared until an answer on its exam says otherwise; an answer on one of its skills brings back only that skill.`;
+
+export { examDrills, pairInOrder };
 
 export type SkillState = 'mastered' | 'practicing' | 'unexplored';
 export type ExamState = 'locked' | 'available' | 'passed';
@@ -72,17 +76,6 @@ export function examGate(requires: readonly string[], mastered: ReadonlySet<stri
 	const remaining = requires.filter((id) => !mastered.has(id));
 	if (remaining.length > 0) return { state: 'locked', remaining };
 	return { state: 'available', remaining: [] };
-}
-
-/** Pairs `items` with `ids` in order. Further items join the last id. */
-export function pairInOrder<T>(ids: readonly string[], items: readonly T[]): Map<string, T[]> {
-	const paired = new Map<string, T[]>(ids.map((id) => [id, []]));
-	if (ids.length === 0) return paired;
-	const last = ids.length - 1;
-	items.forEach((item, index) => {
-		paired.get(ids[Math.min(index, last)]!)!.push(item);
-	});
-	return paired;
 }
 
 export function rollup(states: readonly SkillState[]): SkillState {
@@ -124,23 +117,6 @@ export function skillState(drills: readonly DrillRef[], attempts: readonly Attem
 	if (latest.every((attempt) => attempt?.correct)) return 'mastered';
 	if (latest.some((attempt) => attempt !== undefined)) return 'practicing';
 	return 'unexplored';
-}
-
-/**
- * The exam drills each of a path's checkpoints draws from. A drill that names
- * its checkpoint goes there. The rest are paired by list position, so a path
- * with one checkpoint gives it every unnamed exam drill.
- */
-export function examDrills(path: CurriculumPath, drills: readonly CurriculumDrill[]): Map<string, CurriculumDrill[]> {
-	const exams = drills.filter((drill) => drill.pathId === path.id && drill.disposition === 'exam');
-	const paired = pairInOrder(
-		path.checkpoints.map((checkpoint) => checkpoint.id),
-		exams.filter((drill) => !drill.checkpointId)
-	);
-	for (const drill of exams) {
-		if (drill.checkpointId) paired.get(drill.checkpointId)?.push(drill);
-	}
-	return paired;
 }
 
 /**

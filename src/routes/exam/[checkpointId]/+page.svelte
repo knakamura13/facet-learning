@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { APP_NAME } from '#lib/config.ts';
-	import { failureLine, sittingFailure } from '#lib/domain/exam.ts';
-	import { curriculumAt } from '#lib/domain/depth.ts';
+	import { failureLine, lastSitting, sittingFailure } from '#lib/domain/exam.ts';
+	import { checkpointPassed, curriculumAt } from '#lib/domain/depth.ts';
 	import { createReviewLesson, type MissedQuestion, type Summary } from '#lib/domain/lesson.ts';
 	import { openedPaths, projectCurriculum, skillsChecked } from '#lib/domain/mastery.ts';
 	import { getRepository } from '#lib/storage/index.ts';
@@ -34,12 +34,14 @@
 	 */
 	function outcome(summary: Summary) {
 		const repository = getRepository();
-		const failure = sittingFailure(data.pool, data.mix, repository.attempts());
-		const passed = failure === null;
+		const attempts = repository.attempts();
+		const failure = sittingFailure(data.pool, data.mix, attempts);
+		// Just after an exam changed, the tree also accepts its former rule, so the result does too.
+		const passed = failure === null || checkpointPassed(curriculum, data.checkpointId, lastSitting(data.pool, attempts));
 		const missed = summary.missed.map(drillOf).filter((drill) => drill !== undefined);
 		const view = passed ? projectCurriculum(curriculum, repository.log(), learnerDepth()) : null;
 		const opened = view ? openedPaths(new Set(data.awaiting), view) : [];
-		const note = failure ? failureLine(failure, summary.missed.length, data.pool.length) : undefined;
+		const note = failure && !passed ? failureLine(failure, summary.missed.length, data.pool.length) : undefined;
 		return { passed, note, view, opened, reviewHref: examReviewHref(data.checkpointId, skillsChecked(missed)) };
 	}
 

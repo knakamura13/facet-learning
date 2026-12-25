@@ -349,7 +349,8 @@ describe('shipped curriculum at each depth level', () => {
 		expect(examItems).toEqual(examItemKeys(curriculum));
 		const exams = curriculum.drills.filter((drill) => drill.disposition === 'exam');
 		expect(exams.length).toBeGreaterThan(0);
-		expect([...examItems].sort()).toEqual(exams.map((drill) => `${drill.deckId}/${drill.questionId}`).sort());
+		// Questions an exam dropped stay in it too (examRecord.test.ts), so it can hold more.
+		for (const drill of exams) expect(examItems).toContain(`${drill.deckId}/${drill.questionId}`);
 	});
 
 	it('builds virtual:depths from every drill deeper than the default', () => {

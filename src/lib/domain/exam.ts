@@ -1,4 +1,5 @@
 import type { CurriculumDrill } from '#lib/content/curriculum.ts';
+import type { ExamItem } from '#lib/content/examPool.ts';
 import { compareAttempts } from '#lib/storage/guards.ts';
 import type { Attempt } from '#lib/storage/types.ts';
 import { shuffled, type Rng } from './shuffle';
@@ -44,7 +45,7 @@ export function examRule(poolSize: number, mix: readonly string[]): string {
 export type ExamFailure = 'short' | 'misses' | 'kind';
 
 /** One day's counted answers against the rule. Null when they pass. */
-function failureOf(sitting: readonly Attempt[], byKey: ReadonlyMap<string, CurriculumDrill>, mix: readonly string[]): ExamFailure | null {
+function failureOf(sitting: readonly Attempt[], byKey: ReadonlyMap<string, ExamItem>, mix: readonly string[]): ExamFailure | null {
 	const needed = sittingSize(byKey.size);
 	if (needed === 0 || sitting.length < needed) return 'short';
 	if (sitting.filter((attempt) => !attempt.correct).length > allowedMisses(needed)) return 'misses';
@@ -53,7 +54,7 @@ function failureOf(sitting: readonly Attempt[], byKey: ReadonlyMap<string, Curri
 	return mix.every((kind) => covered.has(kind)) ? null : 'kind';
 }
 
-const drillsByKey = (drills: readonly CurriculumDrill[]) => new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
+const drillsByKey = <T extends ExamItem>(drills: readonly T[]) => new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
 
 /**
  * The line on a failed result, for a sitting with `misses` first-try misses. It never names the
@@ -107,9 +108,14 @@ export function drawExam<T extends { covers: readonly string[] }>(
  * its exam drills reach a full sitting, with few enough misses, and every kind
  * in `mix` answered right at least once. A drill answered more than once a day
  * counts once, so a retake is a later day, and a sitting begun today is the
- * day's only one (`begunToday`).
+ * day's only one (`begunToday`). Only days `counts` accepts are looked at.
  */
-export function examPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[] | CountedLog): boolean {
+export function examPassed(
+	drills: readonly ExamItem[],
+	mix: readonly string[],
+	attempts: readonly Attempt[] | CountedLog,
+	counts: (day: string) => boolean = () => true
+): boolean {
 	const byKey = drillsByKey(drills);
 	const counted = countedByQuestion(attempts);
 	const days = new Map<string, Attempt[]>();
@@ -119,7 +125,7 @@ export function examPassed(drills: readonly CurriculumDrill[], mix: readonly str
 		days.set(attempt.day, sitting);
 	}
 
-	return [...days.values()].some((sitting) => failureOf(sitting, byKey, mix) === null);
+	return [...days].some(([day, sitting]) => counts(day) && failureOf(sitting, byKey, mix) === null);
 }
 
 /**
@@ -139,10 +145,15 @@ export function begunToday(drills: readonly CurriculumDrill[], attempts: readonl
  * started (`begunToday`). A sitting that runs past midnight splits across two days and does not pass,
  * as `examPassed` reads it everywhere else.
  */
-export function sittingFailure(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[]): ExamFailure | null {
+export function sittingFailure(drills: readonly ExamItem[], mix: readonly string[], attempts: readonly Attempt[]): ExamFailure | null {
+	return failureOf(countedAttempts(lastSitting(drills, attempts)), drillsByKey(drills), mix);
+}
+
+/** The answers on the checkpoint's items on the day of the last one, in order. */
+export function lastSitting(drills: readonly ExamItem[], attempts: readonly Attempt[]): Attempt[] {
 	const byKey = drillsByKey(drills);
 	const own = attempts.filter((attempt) => byKey.has(cardKey(attempt.deckId, attempt.questionId))).sort(compareAttempts);
-	return failureOf(countedAttempts(own.filter((attempt) => attempt.day === own.at(-1)!.day)), byKey, mix);
+	return own.filter((attempt) => attempt.day === own.at(-1)!.day);
 }
 
 /**

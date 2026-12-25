@@ -8,7 +8,7 @@ import { readPreferences } from '#lib/preferences/preferences.ts';
 import { depthTitle } from '#lib/settings/depthLevels.ts';
 import { compareAttempts, readFlag, readLogEntry } from '#lib/storage/guards.ts';
 import { KEYS, Repository } from '#lib/storage/repository.ts';
-import { isAnswer, isSkip, type Attempt, type Flag, type LogEntry } from '#lib/storage/types.ts';
+import { isAnswer, isSkip, type Attempt, type Flag, type LogEntry, type QuestionRef } from '#lib/storage/types.ts';
 
 /**
  * The pilot report (#9, milestone 3): what one learner's attempt log says about the mastery, exam
@@ -173,7 +173,7 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 	// `projectCurriculum` pairs them. Exam pools come from the full curriculum, as `checkpointPassed`
 	// reads them: a pass at any level counts, so a sitting can hold items this level hides.
 	const whereOf = new Map<string, string>();
-	const examPools = new Map<string, CurriculumDrill[]>();
+	const examPools = new Map<string, QuestionRef[]>();
 	const sittable = new Set<string>();
 	const examKeys = new Set<string>();
 	const teaching = new Map<string, CurriculumDrill[]>();
@@ -187,9 +187,12 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 	}
 	for (const path of full.branches.flatMap((branch) => branch.paths)) {
 		for (const [checkpointId, drills] of examDrills(path, full.drills)) {
-			examPools.set(checkpointId, drills);
-			const title = path.checkpoints.find((checkpoint) => checkpoint.id === checkpointId)?.title ?? checkpointId;
-			for (const drill of drills) {
+			const checkpoint = path.checkpoints.find((one) => one.id === checkpointId);
+			// An earlier sitting can hold questions the exam has since dropped.
+			const items = [...drills, ...(checkpoint?.former ?? []).flatMap((pool) => pool.items)];
+			examPools.set(checkpointId, items);
+			const title = checkpoint?.title ?? checkpointId;
+			for (const drill of items) {
 				const key = cardKey(drill.deckId, drill.questionId);
 				examKeys.add(key);
 				whereOf.set(key, `${title} (exam)`);
@@ -215,7 +218,7 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 		};
 	});
 
-	const keysOf = (drills: readonly CurriculumDrill[]) => new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
+	const keysOf = (drills: readonly QuestionRef[]) => new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
 	const on = (keys: ReadonlySet<string>, list: readonly Attempt[]) => list.filter((attempt) => keys.has(cardKey(attempt.deckId, attempt.questionId)));
 
 	const skills: SkillRow[] = [];

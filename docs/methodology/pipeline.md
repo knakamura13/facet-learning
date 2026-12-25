@@ -43,7 +43,7 @@ Split the work into one PR per branch. Each branch gets one worktree, and its wr
 A writer's work in the repo:
 
 1. **Decks.** A path has three decks: `<path>.yaml` (teaching), `<path>-review.yaml` and `<path>-checkpoint.yaml`. Fields and formats are in `content/README.md`.
-2. **Tree.** Paths, skills, checkpoints, `after`, `depth` and `skippable` go in `content/curriculum/<branch>.yaml`. Every question is mapped under `drills:` ("Mapping a deck onto the tree" in `content/README.md`). A new skippable primer needs the owner's approval first, because a test pins the list.
+2. **Tree.** Paths, skills, checkpoints, `after`, `depth` and `skippable` go in `content/curriculum/<branch>.yaml`. Every question is mapped under `drills:` ("Mapping a deck onto the tree" in `content/README.md`). A new skippable primer needs the owner's approval first, because a test pins the list. After mapping or changing exam questions, run `pnpm exams` and commit `content/exams.yaml`.
 3. **Roadmap.** Each new deck gets its row in `content/ROADMAP.md` in the same commit (`src/lib/content/roadmap.test.ts`).
 4. **Tests that count the tree.** A new path updates `PATH_TITLES` and the path and checkpoint counts in `src/lib/content/curriculum.test.ts`. A new branch also needs a name and a hue in `design/tokens.json`, followed by `pnpm tokens`. The `role-specific` branch already has both, and its paths are inert placeholders in `PLANNED_BRANCH` (`src/lib/ui/treeLayout.ts`) until a branch file replaces them.
 5. **Checks.** One check file per deck proves every stated fact against the oracle (rule 6), with a comment naming the question id.
