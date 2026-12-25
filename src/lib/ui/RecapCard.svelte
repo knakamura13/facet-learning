@@ -12,7 +12,7 @@
 </script>
 
 <details class="recap">
-	<summary>
+	<summary class="pressable">
 		<span class="text">
 			<!-- renderInline escapes HTML first, so the output is safe to inject. -->
 			<span class="question">{@html renderInline(title)}</span>
@@ -35,7 +35,6 @@
 		align-items: center;
 		gap: var(--space-3);
 		padding: var(--space-3) var(--space-4);
-		cursor: pointer;
 		list-style: none;
 		border-radius: var(--radius-card);
 	}
@@ -83,7 +82,8 @@
 		transform: rotate(180deg);
 	}
 
+	/* 8px clear of the fill above it. */
 	.body {
-		padding: 0 var(--space-4) var(--space-4);
+		padding: var(--space-2) var(--space-4) var(--space-4);
 	}
 </style>

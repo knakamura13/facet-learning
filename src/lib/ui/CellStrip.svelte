@@ -24,6 +24,7 @@
 		checked,
 		onselect = () => {},
 		oncell,
+		armed = true,
 		hint = '',
 		below,
 		markerRow = true,
@@ -36,6 +37,8 @@
 		onselect?: (id: string) => void;
 		/** Placing pointers: a cell takes the picked-up pointer. */
 		oncell?: (index: number) => void;
+		/** Placing pointers: false while none is picked up, when a tap on a cell does nothing. */
+		armed?: boolean;
 		/** Said after the strip's name, as how to use it. */
 		hint?: string;
 		/** Drawn under the strip in the same scrolling track. */
@@ -72,6 +75,7 @@
 		// `:disabled` also catches the cells a disabled fieldset turns off after Check.
 		reachable = [...scroller.querySelectorAll<HTMLElement>(FOCUSABLE)].some((node) => node.tabIndex >= 0 && !node.matches(':disabled'));
 	});
+	const takesTap = $derived(armed && !checked);
 	const keyScroll = $derived(scrolls && !reachable);
 
 	function look(cell: BoardCellView): string {
@@ -119,6 +123,7 @@
 						<button
 							type="button"
 							class="cell {state}"
+							class:pressable={takesTap}
 							data-index={cell.index}
 							aria-label={accessibleName(cell, state)}
 							tabindex="-1"
@@ -130,6 +135,7 @@
 						<button
 							type="button"
 							class="cell {state}"
+							class:pressable={takesTap}
 							data-index={cell.index}
 							aria-label={accessibleName(cell, state)}
 							tabindex={cell.index === 0 ? 0 : -1}
@@ -221,7 +227,6 @@
 		font-size: var(--text-code-size);
 		line-height: 20px;
 		white-space: nowrap;
-		cursor: pointer;
 		transition:
 			background-color var(--dur-state) var(--ease),
 			border-color var(--dur-state) var(--ease),
@@ -245,13 +250,12 @@
 		border-style: dashed;
 	}
 
-	span.cell {
+	.cell:not(:global(.pressable)) {
 		cursor: default;
 	}
 
-	.rest:active {
-		background: var(--color-surface-hover);
-		border-color: var(--color-border-strong);
+	/* Over its neighbors, so the whole border shows; under a focus ring. */
+	.cell:where(:global(.pressable)):is(:hover, :active) {
 		z-index: 1;
 	}
 
@@ -268,10 +272,6 @@
 
 	.dimmed {
 		color: var(--color-text-secondary);
-	}
-
-	.strip:disabled .cell {
-		cursor: default;
 	}
 
 	.badge {

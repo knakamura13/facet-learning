@@ -392,7 +392,7 @@
 							<!-- Lesson Round 2, Example 10: a line under the prompt opens the worked example. -->
 							<p class="help">
 								Need help?
-								<button type="button" class="example-link" {@attach holdExampleLink} onclick={openExample}>
+								<button type="button" class="example-link text-link" {@attach holdExampleLink} onclick={openExample}>
 									Walk through a worked example
 								</button>
 							</p>
@@ -640,9 +640,6 @@
 		background: none;
 		color: var(--neutral-frost);
 		font: inherit;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		cursor: pointer;
 	}
 
 	/* Portrait and desktop: the question and its answer read as one column. */

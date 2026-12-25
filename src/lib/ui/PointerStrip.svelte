@@ -255,9 +255,10 @@
 				{@const dragging = drag?.name === pointer.name}
 				<button
 					type="button"
-					class="tab {pointer.tone}"
+					class="tab on-dusk {pointer.tone}"
 					class:armed={!checked && target === pointer.name && !lone}
 					class:dragging
+					class:pressable={!checked && !dragging && (lone !== null || target !== pointer.name)}
 					data-pointer={pointer.name}
 					aria-label={tabName(pointer)}
 					aria-pressed={checked || lone ? undefined : armed === pointer.name}
@@ -297,6 +298,7 @@
 		{board}
 		{checked}
 		oncell={cellTapped}
+		armed={target !== null}
 		hint="Drag a pointer to a cell, or tap a pointer and then a cell. With a pointer focused, the arrow keys move it."
 		below={tabLayer}
 		bind:track
@@ -333,6 +335,8 @@
 		white-space: nowrap;
 		cursor: grab;
 		touch-action: none;
+		/* The border is the strong one at rest, so a state takes the next step up. */
+		--state-border: var(--color-icon-muted);
 		--caret: var(--color-border-strong);
 		transition:
 			border-color var(--dur-state) var(--ease),
@@ -349,6 +353,17 @@
 		translate: -50% 0;
 		background: var(--caret);
 		clip-path: polygon(50% 0, 100% 100%, 0 100%);
+		transition: background-color var(--dur-state) var(--ease);
+	}
+
+	.tab:where(:global(.pressable)):active {
+		--caret: var(--state-border);
+	}
+
+	@media (hover: hover) {
+		.tab:where(:global(.pressable)):hover {
+			--caret: var(--state-border);
+		}
 	}
 
 	/* Picked up: the Tile B outline. */
