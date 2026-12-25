@@ -179,6 +179,33 @@ test.describe('settings view', () => {
 		await dialog.getByRole('button', { name: 'Close' }).click();
 		await expect(page).toHaveURL('/');
 	});
+
+	for (const screen of SCREENS) {
+		test(`${screen.name}: Escape in a nested view goes back to Settings, every time`, async ({ page }) => {
+			await seedFlag(page);
+			const dialog = await openSettings(page, screen);
+			const heading = dialog.getByRole('heading', { name: 'Settings', level: 2 });
+			// Chrome closes a dialog that refuses too many close requests, so once is not enough to check.
+			for (let round = 0; round < 4; round++) {
+				await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+				await expect(dialog.getByRole('heading', { name: 'Flagged questions', level: 2 })).toBeVisible();
+				await page.keyboard.press('Escape');
+				await expect(heading).toBeVisible();
+			}
+			// A flag's sheet answers its own Escape, back to the list.
+			await dialog.getByRole('button', { name: 'Flagged questions' }).click();
+			await dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) }).click();
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('dialog', { name: flaggedTitle })).toBeHidden();
+			await expect(dialog.getByRole('heading', { name: 'Flagged questions', level: 2 })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(heading).toBeVisible();
+			await expect(page).toHaveURL('/settings');
+			// From Settings itself, it leaves.
+			await page.keyboard.press('Escape');
+			await expect(page).toHaveURL('/');
+		});
+	}
 });
 
 test.describe('preferences', () => {
@@ -307,6 +334,15 @@ test.describe('depth', () => {
 		await dialog.getByRole('button', { name: 'Back' }).click();
 		await expect(dialog.getByRole('heading', { name: 'Settings', level: 2 })).toBeVisible();
 		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');
+	});
+
+	test('Escape leaves Depth for Settings without saving, as on the phone', async ({ page }) => {
+		const dialog = await openSettings(page, SCREENS[1]);
+		await dialog.getByRole('button', { name: /^Depth/ }).click();
+		await dialog.getByRole('radio', { name: /Deeper fundamentals/ }).check();
+		await page.keyboard.press('Escape');
+		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Interview');
+		await expect(page).toHaveURL('/settings');
 	});
 
 	test('the row and the choices follow the level the app applies, even when another tab changed it', async ({ page }) => {
