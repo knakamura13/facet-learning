@@ -1,10 +1,18 @@
 import { dev, version } from '$app/env';
+import type { BeforeNavigate } from '$app/navigation';
 import { VERSION_QUERY, VERSION_TIMEOUT_MS } from './protocol';
+
+/** An exam sitting. Reloading one ends it for the day, and only the learner may do that. */
+const SITTING = /^\/exam\/[^/]+\/?$/;
+
+/** Another build took over during a sitting, so the page still owes its reload. */
+let reloadDue = false;
 
 /**
  * Registers the service worker (production only: in development it would cache
  * stale modules) and reloads when a different build takes over, so the page never
- * runs old code against a new cache.
+ * runs old code against a new cache. An exam sitting has loaded all it needs, so
+ * there the reload waits for the learner to leave (`leaveForNewBuild`).
  */
 export function registerServiceWorker(): void {
 	if (dev || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
@@ -20,6 +28,10 @@ export function registerServiceWorker(): void {
 		if (!worker) return;
 		void workerVersion(worker).then((theirs) => {
 			if (theirs === version || reloading) return;
+			if (SITTING.test(location.pathname)) {
+				reloadDue = true;
+				return;
+			}
 			reloading = true;
 			location.reload();
 		});
@@ -36,6 +48,17 @@ export function registerServiceWorker(): void {
 			});
 		})
 		.catch(() => undefined);
+}
+
+/**
+ * Call before every navigation. When a reload is due, the next page loads in full, because the new
+ * worker has deleted the old build's files.
+ */
+export function leaveForNewBuild({ to, type, willUnload, cancel }: BeforeNavigate): void {
+	if (!reloadDue || willUnload || !to) return;
+	// On Back or Forward the browser already shows the target's address, and a cancel would undo that.
+	if (type !== 'popstate') cancel();
+	location.href = to.url.href;
 }
 
 /** The build a worker was made from, or undefined when it does not answer in time. */

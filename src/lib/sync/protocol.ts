@@ -10,8 +10,8 @@ export const SYNC_PAGE = 2000;
 export const MAX_FLAGS = 1000;
 /** Review-later saves per request. More sync over several rounds. */
 export const MAX_SAVES = 1000;
-/** Ceiling on a request body, in bytes. */
-export const MAX_SYNC_BODY_BYTES = 1_000_000;
+/** Ceiling on a request body, in bytes. The production server (adapter-node) refuses any body over 512 KiB. */
+export const MAX_SYNC_BODY_BYTES = 500_000;
 /** The largest cursor: `attempts.seq` is a Postgres `integer`. */
 export const MAX_CURSOR = 2_147_483_647;
 

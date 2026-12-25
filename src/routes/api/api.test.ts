@@ -107,7 +107,12 @@ describe('the browser client', () => {
 		const api = createSyncApi(offline);
 		expect(await api.me()).toEqual({ kind: 'failed' });
 		expect(await api.sync({ cursor: 0, attempts: [], flags: [], saves: [] })).toEqual({ kind: 'failed' });
-		await expect(api.signOut()).resolves.toBeUndefined();
+		expect(await api.signOut()).toBe(false);
+	});
+
+	it('reports whether the server signed out', async () => {
+		expect(await createSyncApi(async () => new Response(null, { status: 204 })).signOut()).toBe(true);
+		expect(await createSyncApi(respond(500)).signOut()).toBe(false);
 	});
 
 	it('maps sync responses', async () => {

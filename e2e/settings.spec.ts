@@ -147,9 +147,15 @@ test.describe('settings view', () => {
 			await expect(card).toContainText('Answers are saved on this device and sync when you reconnect.');
 			// The first row: nothing in the settings column comes before it.
 			expect(await dialog.locator('.settings > section').first().getAttribute('aria-labelledby')).toBe('offline-heading');
+			// Sign in leaves the app, which offline would end on the browser's error page.
+			const signInLink = dialog.getByRole('link', { name: 'Sign in', exact: true });
+			await expect(signInLink).toBeDisabled();
+			await expect(signInLink).not.toHaveAttribute('href');
 			await expectNoViolations(page);
 			await goOnline(page);
 			await expect(card).toHaveCount(0);
+			await expect(signInLink).toBeEnabled();
+			await expect(signInLink).toHaveAttribute('href', '/api/auth/google');
 		});
 
 		test(`${screen.name}: the Flagged questions list and the flag sheet pass axe`, async ({ page }) => {
@@ -429,6 +435,24 @@ test.describe('account', () => {
 		await dialog.getByRole('button', { name: 'Sign out', exact: true }).click();
 		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
 		await expect(dialog.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+	});
+
+	test('Sign out says when it did not finish, and keeps the account signed in', async ({ page, request, baseURL }) => {
+		const account = await createAccount(request);
+		await signIn(page.context(), account, baseURL!);
+		await page.route('**/api/auth/logout', (route) => route.fulfill({ status: 500 }));
+		const dialog = await openSettings(page);
+		const signOut = dialog.getByRole('button', { name: 'Sign out', exact: true });
+		await signOut.click();
+		const message = dialog.getByRole('alert');
+		await expect(message).toHaveText(/^Sign-out didn't finish/);
+		await expect(dialog.getByText(account.email)).toBeVisible();
+		await expectNoViolations(page);
+
+		await page.unroute('**/api/auth/logout');
+		await signOut.click();
+		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
+		await expect(message).toHaveCount(0);
 	});
 });
 

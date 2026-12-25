@@ -1,10 +1,10 @@
 <script lang="ts">
 	import '#lib/ui/theme.css';
 	import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
-	import { onNavigate } from '$app/navigation';
+	import { beforeNavigate, onNavigate } from '$app/navigation';
 	import { onMount, type Snippet } from 'svelte';
 	import { initPreferences } from '#lib/preferences/store.svelte.ts';
-	import { registerServiceWorker } from '#lib/pwa/register.ts';
+	import { leaveForNewBuild, registerServiceWorker } from '#lib/pwa/register.ts';
 	import { loadShortcuts } from '#lib/settings/shortcuts.svelte.ts';
 	import { effects } from '#lib/ui/effects.svelte.ts';
 	import { initSync } from '#lib/sync/store.svelte.ts';
@@ -18,6 +18,8 @@
 		loadShortcuts();
 		void initSync();
 	});
+
+	beforeNavigate(leaveForNewBuild);
 
 	// Page changes cross-fade where the browser supports it. Reduced motion skips the fade.
 	onNavigate((navigation) => {
