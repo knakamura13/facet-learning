@@ -146,6 +146,22 @@ test.describe('path sheet states', () => {
 		await expect(locked.locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
 	});
 
+	test('a locked list longer than its sheet scrolls from the keyboard, and fades while rows remain below', async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 640 });
+		await openPath(page, 'Boundary search');
+		const sheet = page.getByRole('dialog', { name: 'Boundary search' });
+		await expect(sheet.locator('button.row')).toHaveCount(0);
+		const list = sheet.getByRole('list', { name: 'Skills and checkpoints' });
+		// Safari's Tab reaches a scroll box only through a tab stop of its own.
+		await expect(list).toHaveAttribute('tabindex', '0');
+		await expect(list).toHaveClass(/\bmore\b/);
+		expect(await violations(page)).toEqual([]);
+		await list.focus();
+		await page.keyboard.press('End');
+		await expect(list.getByRole('listitem').last()).toBeInViewport({ ratio: 1 });
+		await expect(list).not.toHaveClass(/\bmore\b/);
+	});
+
 	test('a list that fits is not a tab stop, and its rows show their whole focus ring', async ({ page }) => {
 		await openPath(page);
 		const list = panel(page).getByRole('list');
