@@ -744,7 +744,7 @@ button.ln:not(.ran, .no-run):active, .bitt:not(.found):active, .gapbox:not(.righ
 @media (max-height: 30em) and (min-width: 40em) {
 	.path { --cap: 7.25rem; } .path.labelled { --cap: 5.5rem; } .path .row.ring { outline-offset: -3px !important; } .asking .path { --cap: 4.5rem; } .split .path { --cap: 3.375rem; --head: 2.5rem; margin-top: .25rem; padding-block: .125rem .25rem; }
 	.asking .path .rung { font-size: .75rem; } .asking .path .rung:not(.has, .looked, .lost, .hit) b { visibility: hidden; }
-	.split:has(.path) .dock:has(.tray:not([hidden])) { grid-template-columns: minmax(0, 1fr) 4.5rem; } .split .tray.entries { grid-column: 1 / -1; }
+	.split:has(.path) .dock:has(.tray:not([hidden])) { grid-template-columns: minmax(0, 1fr) 4.5rem; } .split:has(.path) .dock .tray:not([hidden]) ~ .acts .go { padding-inline: .5rem; } .split .tray.entries { grid-column: 1 / -1; }
 	.split .path ~ .vars { margin-top: .125rem; } .filling .path .signs { display: none; } .split:has(.path) .dock { gap: .375rem; } .split:has(.path) .dock .beside:has(+ .say, + .end) { display: none; }
 	 .app:has(.path ~ .matches) .tray.lines .piece { font-size: .8125rem; } }
 @media (min-width: 60em) and (min-height: 43.8125em) { .split .path { --cap: 11rem; } }
@@ -2512,7 +2512,7 @@ BOARDS.path = (d, o = {}) => {
 		<p class="sr told"></p>
 	</div>`);
 	const $$ = (q) => el.querySelector(q), pegs = [...$$('.pegs').children], ways = [...el.querySelectorAll('.part')], signs = [...el.querySelectorAll('.sign')], ground = $$('.ground'), walker = $$('.walker'), cover = $$('.cover');
-	let film = [], last = {}, had = [], looked = '', said = null;
+	let film = [], last = {}, begun = false, had = [], looked = '', said = null;
 	const cut = () => { film.forEach(ui.cancel); film = []; }, soon = (fn, ms) => film.push(ui.later(fn, ms));
 	const can = o.can ?? ((i) => !last.over && !last.tried?.has(i) && (!o.anchor || i < o.anchor.at));
 	if (tap) steer($$('.pegs'), pegs, (i) => { if (!last.tried?.has(i)) tap(i); }, can, () => null);
@@ -2568,7 +2568,7 @@ BOARDS.path = (d, o = {}) => {
 	/** The look from post s.at: the drop, the line from its foot, and the climbs that end here. */
 	const look = (s, on) => { const v = h[s.at] - T; return { ...rest(s), drop: true, look: v, sightTo: d.ruler ? undefined : on.at(-1), lit: on.length ? [on[0], s.at] : undefined, posts: Object.fromEntries(on.map((i) => [i, 'tone-b'])), hit: on.length && d.ruler ? v : undefined }; };
 	function draw(v) {
-		cut(); last = v;
+		cut(); last = v; const fresh = !begun; begun = true;
 		if (o.anchor) return pointed(v);
 		const f = v.from;
 		if (walk && v.bad) {
@@ -2576,7 +2576,7 @@ BOARDS.path = (d, o = {}) => {
 			return paint({ ...look(f, on), count: v.count, lit: undefined, hit: undefined, lost: left.length ? [left[0], f.at] : undefined, posts: { ...Object.fromEntries(kept.map((i) => [i, 'tone-b'])), ...Object.fromEntries(left.map((i) => [i, 'miss'])) }, bad: b > on.length ? value : undefined, sightBad: !d.ruler && b > on.length, wrong: true });
 		}
 		const end = v.at > n, then = () => paint({ ...rest(v), ...(end ? { won: walk, open: true, known: 'all', drop: false } : {}) });
-		if (walk && !f && !calm()) { // The first picture: the start gets its mark, and you walk to the first post.
+		if (walk && fresh && !calm()) { // The first picture: the start gets its mark, and you walk to the first post.
 			paint({ ...rest(v), at: 0, marks: d.ruler ? [] : undefined, drop: false }); soon(() => paint({ ...rest(v), at: 0, drop: false, slide: true }), 260); soon(then, 560); return;
 		}
 		if (walk && f && !calm()) {
@@ -2681,7 +2681,7 @@ STEPS.entries = (step) => {
 		ui.say({ did: `${k ? `\`seen[${v}]\` is ${k}, so \`count\` is ${s.count}.` : `${v} is not in \`seen\`, so it reads 0. \`count\` stays ${s.count}.`} Then line 9 marks ${high}.` }); follow();
 		const marked = { ...s, marks: [...s.marks, high] }, mark = () => { s = marked; b.paint({ ...rest(), slide: true, hit: high }); lines({ [LOOK]: 'ran', [MARK]: 'by' }, false); };
 		if (at === n) { over = true; ui.later(() => { mark(); }, calm() ? 0 : 300); ui.later(() => { lines({ [MARK + 1]: 'ran' }, false); b.paint({ ...rest(), won: true, open: true, known: 'all' }); }, calm() ? 0 : 600); vars.el.classList.add('hit'); ui.finish({ title: step.good(s), text: step.because(s) }); if (ui.dock.parentElement === left) ui.dock.scrollIntoView({ block: 'end' }); return; }
-		const on = () => { s = { ...marked, at: at + 1 }; deal(); reach(); };
+		const on = () => { s = { ...marked, at: at + 1 }; deal(); reach(); follow(); };
 		if (calm()) { mark(); ui.later(on, 360); } else { ui.later(mark, 300); ui.later(on, 600); }
 	}
 	deal(); ui.dock.append(born(tray));
