@@ -58,7 +58,7 @@ test.describe('landscape 844x390', () => {
 		await page.locator('fieldset').first().locator('label').first().click();
 		await primary(page).click();
 		await expect(panel(page)).toBeVisible();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		const sheet = await box(panel(page));
 		const right = await box(answer(page));
 		expect(Math.abs(sheet.x - (right.x + 4))).toBeLessThan(1);
@@ -99,7 +99,7 @@ test.describe('landscape 844x390', () => {
 		await page.getByRole('button', { name: 'Quit lesson' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Quit this lesson?' });
 		await expect(dialog).toBeVisible();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		const sheet = await box(dialog);
 		expect(sheet.width).toBe(560);
 		expect(Math.abs(sheet.x + sheet.width / 2 - 422)).toBeLessThan(1);
@@ -159,7 +159,7 @@ test.describe('landscape 667x320', () => {
 		await pick(page, optionLabel(question, wrong.id));
 		await primary(page).click();
 		await expect(panel(page)).toBeVisible();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 		// One answer stays in sight above the panel, and Continue is reachable by scrolling the panel.
 		const top = await box(page.locator('.foot'));
@@ -181,7 +181,7 @@ test.describe('landscape 844x390 offline', () => {
 			await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 			await expect(notice).toBeVisible({ timeout: 1000 });
 		}).toPass();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		const bar = await box(page.getByRole('progressbar', { name: 'Lesson progress' }));
 		const frame = await box(notice);
 		expect(frame.y - (bar.y + bar.height)).toBeCloseTo(4, 0);
@@ -201,7 +201,7 @@ test.describe('desktop 1440x900', () => {
 			await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 			await expect(notice).toBeVisible({ timeout: 1000 });
 		}).toPass();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		const bar = await box(page.getByRole('progressbar', { name: 'Lesson progress' }));
 		const frame = await box(notice);
 		expect(frame.y - (bar.y + bar.height)).toBeCloseTo(16, 0);

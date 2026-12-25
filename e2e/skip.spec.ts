@@ -55,7 +55,7 @@ async function openPath(page: Page, title: string) {
 }
 
 /** The camera and the sheet move on open and after a skip; a row is only tappable once they stop. */
-const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+const settled = (page: Page) => page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 
 async function violations(page: Page) {
 	await settled(page);

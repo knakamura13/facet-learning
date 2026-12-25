@@ -13,7 +13,7 @@ const SCREENS = [
 const SECRET = 'SECRET-ERROR-MESSAGE-do-not-show';
 
 async function violations(page: Page) {
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 	return (await new AxeBuilder({ page }).analyze()).violations;
 }
 

@@ -24,7 +24,7 @@ async function openBranch(page: Page) {
 	await branchNode(page).dispatchEvent('click');
 	await expect(panel(page)).toBeVisible();
 	await expect(page.locator('.labels')).not.toHaveClass(/stale/);
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 }
 
 const apart = (a: DOMRect | { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
@@ -132,7 +132,7 @@ test.describe('an open card leaves an idle tree idle', () => {
 	test.use({ viewport: { width: 1440, height: 900 } });
 
 	async function redrawsWhileIdle(page: Page) {
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		await page.waitForTimeout(1000);
 		await page.evaluate(() => ((window as unknown as { __treeDraws: number }).__treeDraws = 0));
 		await page.waitForTimeout(1500);

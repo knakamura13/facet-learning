@@ -14,7 +14,7 @@ const STARLIGHT = 'rgb(241, 242, 244)';
 const MIST = 'rgb(164, 164, 167)';
 
 async function violations(page: Page) {
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 	return (await new AxeBuilder({ page }).analyze()).violations;
 }
 

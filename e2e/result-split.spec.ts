@@ -41,7 +41,7 @@ const tree = (page: Page) => page.getByRole('img', { name: /^Lit on the tree: / 
 
 /** Waits for the arrival motion to end. */
 async function settle(page: Page) {
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 }
 
 /** The column, footer and title as the frame places them, and every label inside the tree's box. */
