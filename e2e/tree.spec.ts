@@ -301,19 +301,19 @@ test.describe('camera edge cases', () => {
 			await page.getByRole('button', { name: /^Sequences and search, / }).dispatchEvent('click');
 			await expect(page.getByRole('dialog', { name: 'Sequences and search' })).toBeVisible();
 			await expect.poll(async () => (await labelsAtRest(page)).length).toBeGreaterThan(2);
-			// A flick, then a tap to stop it.
+			// A flick too gentle to reach the edge of the tree, then a tap to stop its glide.
 			await page.evaluate(async () => {
 				const target = document.querySelector('section.map')!;
 				const frame = () => new Promise(requestAnimationFrame);
 				const send = (type: string, x: number) =>
 					target.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: 300, bubbles: true }));
 				send('pointerdown', 360);
-				for (let x = 320; x >= 120; x -= 40) {
+				for (let x = 348; x >= 288; x -= 12) {
 					await frame();
 					send('pointermove', x);
 				}
-				send('pointerup', 120);
-				for (let count = 0; count < 12; count++) await frame();
+				send('pointerup', 288);
+				for (let count = 0; count < 6; count++) await frame();
 				send('pointerdown', 200);
 				await frame();
 				send('pointerup', 200);
@@ -345,6 +345,8 @@ test.describe('camera edge cases', () => {
 
 		test('a second finger turns a held node into a pinch', async ({ page }) => {
 			await openTree(page);
+			// The nodes have to be drawn before a press can hold one.
+			await labelsAtRest(page);
 			const before = await span(page);
 			const [x, y] = await spot(page, 'Foundations');
 			await point(page, 'pointerdown', 1, [x, y]);
