@@ -370,7 +370,7 @@
 	const panelMode = $derived<'sheet' | 'card'>(screen === 'portrait' ? 'sheet' : 'card');
 	const branchTitle = $derived(sheet ? (view.branches.find((branch) => branch.id === sheet.branchId)?.title ?? '') : '');
 	let framed: string | null = null;
-	/** The camera when it last came to rest. */
+	/** The camera the cards are placed against: where it last came to rest, or where an opening path sends it. */
 	let settledCamera = $state<TreeCamera | null>(null);
 
 	/**
@@ -398,7 +398,11 @@
 		if (framed === key) return;
 		framed = key;
 		const target = untrack(openCamera);
-		if (target) frame(target);
+		if (!target) return;
+		// The card goes to its place at the end of the fly at once. Placed for the old camera, it would
+		// jump when the fly ends, and a press on Close that began before the jump would miss.
+		settledCamera = target;
+		frame(target);
 	});
 
 	const SAFE = 16;
