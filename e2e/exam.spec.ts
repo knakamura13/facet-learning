@@ -116,6 +116,7 @@ test.describe('checkpoint exam', () => {
 		// Two misses are one too many.
 		const missed = await sit(page, (index) => index < 2);
 		await expect(resultTitle(page, 'Exam not passed')).toBeVisible();
+		await expect(page.getByText('You missed 2, and passing allows 1.')).toBeVisible();
 		// The phone's misses list, or the split's cards that hold a miss.
 		const misses = page.getByRole('listitem').filter({ has: page.locator('.question') });
 		await expect(misses).toHaveCount(2);

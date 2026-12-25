@@ -25,7 +25,7 @@
  *
  * A checkpoint sealed by skills reads 'Needs N more: <first remaining skill>', in requirement order, or
  * 'More in Review tomorrow' once each of them only waits for that. A waiting skill no such checkpoint
- * speaks for says it on its own row.
+ * speaks for says it on its own row. A ready checkpoint states what passing takes.
  *
  * Tapping a row selects it instead: it is highlighted, the ring moves to it, and the button acts
  * on it. Locked rows are not selectable. A skipped row stays selectable, and Start opens its lesson:
@@ -158,7 +158,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 				key: `checkpoint:${checkpoint.id}`,
 				title: checkpoint.title,
 				state,
-				line: state === 'failed' ? 'Retake tomorrow' : state === 'sealed' ? checkpointNeeds(checkpoint) : null,
+				line: state === 'failed' ? 'Retake tomorrow' : state === 'sealed' ? checkpointNeeds(checkpoint) : state === 'available' ? checkpoint.rule : null,
 				highlighted: false,
 				selectable: state === 'available' || state === 'failed' || (state === 'skipped' && checkpoint.sitting > 0)
 			};
@@ -204,6 +204,8 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 	}
 	chosen.highlighted = true;
 	const primary = actionFor(chosen, path, started)!;
+	// A skipped exam says what passing takes only once its row is the one the button opens.
+	if (primary.label === 'Take exam') chosen.line = path.checkpoints.find((checkpoint) => checkpoint.id === chosen.id)!.rule;
 	const chosenSkill = chosen.kind === 'skill' ? skillOf(chosen) : undefined;
 	const skip: SkipTarget | null =
 		chosenSkill?.skippable && chosen.state === 'open'

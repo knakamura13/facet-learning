@@ -4,7 +4,7 @@ import { compareAttempts } from '#lib/storage/guards.ts';
 import { isAnswer, isSkip, type Attempt, type LogEntry } from '#lib/storage/types.ts';
 import { daysBetween } from './days';
 import { checkpointPassed, curriculumAt } from './depth';
-import { failedToday, PASS_RULE, sittingSize } from './exam';
+import { examRule, failedToday, PASS_RULE, sittingSize } from './exam';
 import { cardKey, countedByQuestion, dueCards, replay, type CountedLog } from './srs';
 
 /**
@@ -284,6 +284,8 @@ export interface CheckpointView {
 	lit: boolean;
 	/** Items in one sitting at this level: fewer than `EXAM_SIZE` when the level's pool is smaller. */
 	sitting: number;
+	/** What passing takes at this level, in one line for the learner. */
+	rule: string;
 	/** The skills it still waits on, in requirement order, each with its `SkillView.reviewIn`. */
 	remaining: readonly { id: string; title: string; pathTitle: string; branchTitle: string; reviewIn: number | null }[];
 	drills: readonly DrillView[];
@@ -552,7 +554,8 @@ export function projectCurriculum(
 					status: wasSkipped ? 'Skipped' : examLabel(gate),
 					skipped: wasSkipped,
 					lit: gate.state !== 'locked',
-					sitting: sittingSize((examPaired.get(checkpoint.id) ?? []).length),
+					sitting: sittingSize(pool.length),
+					rule: examRule(pool.length, checkpoint.mix),
 					remaining: gate.remaining.map((id) => {
 						const meta = skillMeta.get(id);
 						return {

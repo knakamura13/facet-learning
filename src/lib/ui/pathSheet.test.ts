@@ -7,7 +7,7 @@ type SkillOpts = Partial<Pick<SkillView, 'missed' | 'owed' | 'lockedBy' | 'skipp
 const skill = (id: string, state: SkillState, opts: SkillOpts = {}) =>
 	({ id, title: id.toUpperCase(), state, due: 0, missed: false, owed: false, reviewIn: null, lockedBy: [], decks: [{ deckId: opts.deck ?? `${id}-deck`, deckTitle: '' }], ...opts }) as unknown as SkillView;
 const gate = (id: string, state: CheckpointView['state'], extra: Partial<CheckpointView> = {}) =>
-	({ id, title: id.toUpperCase(), state, sitting: 5, failedToday: false, retest: [], remaining: [], ...extra }) as CheckpointView;
+	({ id, title: id.toUpperCase(), state, sitting: 5, rule: 'RULE', failedToday: false, retest: [], remaining: [], ...extra }) as CheckpointView;
 const needing = (...skills: SkillView[]): Partial<CheckpointView> => ({
 	remaining: skills.map((one) => ({ id: one.id, title: one.title, pathTitle: '', branchTitle: '', reviewIn: one.reviewIn }))
 });
@@ -49,6 +49,7 @@ describe('pathSheet', () => {
 		const one = sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'available')] })]));
 		expect(one.primary).toEqual({ label: 'Take exam', href: '/exam/x' });
 		expect(highlighted(one)).toEqual(['checkpoint:x']);
+		expect(one.rows[1]!.line).toBe('RULE');
 	});
 
 	it('state 3: a checkpoint failed today says Retake tomorrow, marks the skills to review, and Review retests them', () => {
@@ -171,7 +172,10 @@ describe('pathSheet', () => {
 		expect(one.primary).toEqual({ label: 'Practice', href: practiceHref('p') });
 		expect(one.skip).toBeNull();
 		expect(sheet(view, 'p', 'skill:b').primary).toEqual({ label: 'Start', href: '/play/b-deck?skill=b' });
-		expect(sheet(view, 'p', 'checkpoint:x').primary).toEqual({ label: 'Take exam', href: '/exam/x' });
+		const tapped = sheet(view, 'p', 'checkpoint:x');
+		expect(tapped.primary).toEqual({ label: 'Take exam', href: '/exam/x' });
+		// The rule shows once the button opens the exam.
+		expect([one, tapped].map((shown) => shown.rows[2]!.line)).toEqual([null, 'RULE']);
 	});
 
 	it('shows a skipped skill a failed sitting retests as missed, and offers no exam for a skipped checkpoint that cannot be sat', () => {
@@ -271,13 +275,13 @@ describe('pathSheet', () => {
 			expect(one.rows[3]!.line).toBe('Needs 2 more: C');
 		});
 
-		it('keeps Retake tomorrow on a failed sitting, and no line on a locked path, a ready or a passed exam', () => {
+		it('keeps Retake tomorrow on a failed sitting, the rule on a ready exam, and no line on a locked path or a passed exam', () => {
 			const far = skill('far', 'practicing');
 			const failed = gate('x', 'locked', { ...needing(far), failedToday: true, retest: ['a'] });
 			expect(sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [failed] })], [elsewhere(far)])).rows[1]!.line).toBe('Retake tomorrow');
 			const lockedPath = path('p', [skill('a', 'unexplored')], { after: [{ id: 'q', title: 'Q', cleared: false } as PathView['after'][number]], checkpoints: [gate('x', 'locked', needing(skill('a', 'unexplored')))] });
 			expect(sheet(viewOf([lockedPath], [path('q', [skill('q1', 'practicing')])])).rows[1]).toMatchObject({ state: 'locked', line: null });
-			expect(sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'available'), gate('y', 'passed')] })])).rows.map((row) => row.line)).toEqual([null, null, null]);
+			expect(sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('x', 'available'), gate('y', 'passed')] })])).rows.map((row) => row.line)).toEqual([null, 'RULE', null]);
 		});
 
 		it('leads to the first remaining skill when the path has nothing else to offer: Continue to its lesson', () => {

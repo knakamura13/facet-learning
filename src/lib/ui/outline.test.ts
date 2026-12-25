@@ -128,7 +128,13 @@ describe('buildOutline', () => {
 		expect(needs.length).toBeGreaterThan(0);
 		expect(needs.every((node) => /^checkpoint, locked, needs \d+ more: \S/.test(node.status))).toBe(true);
 		const done = buildOutline(project(masterAll()));
-		expect(exam(done).some((node) => node.action === 'link')).toBe(true);
+		const ready = exam(done).filter((node) => node.action === 'link');
+		expect(ready.length).toBeGreaterThan(0);
+		// A ready one states what passing takes, to the eye and to a screen reader.
+		for (const node of ready) {
+			expect(node.line).toMatch(/^You can miss 1 of 5/);
+			expect(node.status).toBe(`checkpoint, available, ${node.line!.toLowerCase()}`);
+		}
 	});
 });
 

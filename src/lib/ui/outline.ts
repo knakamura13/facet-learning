@@ -25,7 +25,7 @@ export interface OutlineNode {
 	href: string | null;
 	/** Read after the title by a screen reader. Empty for rows whose expanded state says enough. */
 	status: string;
-	/** Shown under a checkpoint's title when the learner needs it to choose: that Review goes on another day. */
+	/** Shown under a checkpoint's title when it helps the learner choose: what passing takes, or that Review goes on another day. */
 	line: string | null;
 	/** A skill not yet mastered or a checkpoint not yet passed that the learner can act on now. */
 	pending: boolean;
@@ -88,6 +88,7 @@ export function buildOutline(tree: TreeView, planned: PlannedSource = PLANNED_BR
 				const failed = checkpointNodeState(checkpoint, pathLocked) === 'failed';
 				// Sealed by skills on an open path: say what it still needs, as the path sheet's row does.
 				const needs = !pathLocked && checkpoint.state === 'locked' && checkpoint.sitting > 0 ? checkpointNeeds(checkpoint) : null;
+				const ready = open && checkpoint.state === 'available' && !failed;
 				return {
 					key: `checkpoint:${checkpoint.id}`,
 					kind: 'checkpoint',
@@ -98,9 +99,9 @@ export function buildOutline(tree: TreeView, planned: PlannedSource = PLANNED_BR
 					href: failed ? retestHref(checkpoint, path) : open ? `/exam/${checkpoint.id}` : null,
 					status: failed
 						? 'checkpoint, failed, retake tomorrow'
-						: `checkpoint, ${checkpoint.skipped && !pathLocked ? 'skipped' : checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}${needs ? `, ${needs.toLowerCase()}` : ''}`,
-					line: needs && checkpoint.remaining.every(waitsForReview) ? needs : null,
-					pending: open && checkpoint.state === 'available' && !failed,
+						: `checkpoint, ${checkpoint.skipped && !pathLocked ? 'skipped' : checkpoint.state === 'locked' || !open ? 'locked' : checkpoint.state}${needs || ready ? `, ${(needs ?? checkpoint.rule).toLowerCase()}` : ''}`,
+					line: ready ? checkpoint.rule : needs && checkpoint.remaining.every(waitsForReview) ? needs : null,
+					pending: ready,
 					waiting: false,
 					children: []
 				};

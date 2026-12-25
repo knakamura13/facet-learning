@@ -111,6 +111,7 @@ test.describe('path sheet states', () => {
 		await expect(primary(page)).toHaveText('Take exam');
 		await expect(primary(page)).toHaveAttribute('href', `/exam/${CHECKPOINT.id}`);
 		await expect(highlighted(page)).toContainText(CHECKPOINT.title);
+		await expect(highlighted(page)).toContainText('You can miss 1 of 5 questions');
 	});
 
 	test('state 3: a sitting failed today says Retake tomorrow and Review retests the skills', async ({ page }) => {

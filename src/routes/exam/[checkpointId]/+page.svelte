@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { APP_NAME } from '#lib/config.ts';
-	import { sittingPassed } from '#lib/domain/exam.ts';
+	import { failureLine, sittingFailure } from '#lib/domain/exam.ts';
 	import { curriculumAt } from '#lib/domain/depth.ts';
 	import { createReviewLesson, type MissedQuestion, type Summary } from '#lib/domain/lesson.ts';
 	import { openedPaths, projectCurriculum, skillsChecked } from '#lib/domain/mastery.ts';
@@ -29,16 +29,18 @@
 	const drillOf = (miss: MissedQuestion) => data.pool.find((drill) => drill.deckId === miss.deckId && drill.questionId === miss.questionId);
 
 	/**
-	 * Read once the last answer is saved: whether this sitting passed, the review its misses open, and
+	 * Read once the last answer is saved: whether this sitting passed or which part of the rule it failed, the review its misses open, and
 	 * the paths a pass opened (awaiting it when the page loaded, open now), with the tree they open in.
 	 */
 	function outcome(summary: Summary) {
 		const repository = getRepository();
-		const passed = sittingPassed(data.pool, data.mix, repository.attempts());
+		const failure = sittingFailure(data.pool, data.mix, repository.attempts());
+		const passed = failure === null;
 		const missed = summary.missed.map(drillOf).filter((drill) => drill !== undefined);
 		const view = passed ? projectCurriculum(curriculum, repository.log(), learnerDepth()) : null;
 		const opened = view ? openedPaths(new Set(data.awaiting), view) : [];
-		return { passed, view, opened, reviewHref: examReviewHref(data.checkpointId, skillsChecked(missed)) };
+		const note = failure ? failureLine(failure, summary.missed.length, data.pool.length) : undefined;
+		return { passed, note, view, opened, reviewHref: examReviewHref(data.checkpointId, skillsChecked(missed)) };
 	}
 
 	// The home tree's layout at the learner's level, for the phone's tree moment.
@@ -91,6 +93,7 @@
 		<SplitResult
 			{title}
 			{summary}
+			note={verdict.note}
 			focus={{ kind: 'path', pathId: data.pathId, pathLit: verdict.passed, opened: verdict.opened }}
 			branchOf={() => data.branch}
 			{place}
@@ -100,6 +103,7 @@
 		<ScoreSummary
 			{title}
 			results={summary.results}
+			note={verdict.note}
 			branches={summary.results.map(() => data.branch)}
 			misses={summary.missed}
 			{place}

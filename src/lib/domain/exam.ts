@@ -23,8 +23,47 @@ export function sittingSize(poolSize: number): number {
 	return Math.min(EXAM_SIZE, poolSize);
 }
 
+/** First-try misses a sitting of `size` items can carry and still pass: none when it has one item. */
+const allowedMisses = (size: number) => Math.min(EXAM_MAX_MISSES, size - 1);
+
 /** The rule for every checkpoint at once, as the tree's legend states it. A pool can be smaller at some levels. */
 export const PASS_RULE = `A sitting is ${EXAM_SIZE} exam items, or every item when a checkpoint has fewer. It passes when at most ${EXAM_MAX_MISSES} is wrong on the first try and every kind of item the checkpoint requires was answered right.`;
+
+/** The rule as a learner reads it before an exam drawn from `poolSize` items that requires the kinds in `mix`. */
+export function examRule(poolSize: number, mix: readonly string[]): string {
+	const size = sittingSize(poolSize);
+	const allowed = allowedMisses(size);
+	if (allowed <= 0) return 'Every answer must be right';
+	return mix.length > 0 ? `You can miss ${allowed} of ${size}, but not the only question of its kind` : `You can miss ${allowed} of ${size} questions`;
+}
+
+/**
+ * Which part of the rule a day's sitting fails: too few items answered on that day, too many misses,
+ * or a kind the checkpoint requires with no right answer.
+ */
+export type ExamFailure = 'short' | 'misses' | 'kind';
+
+/** One day's counted answers against the rule. Null when they pass. */
+function failureOf(sitting: readonly Attempt[], byKey: ReadonlyMap<string, CurriculumDrill>, mix: readonly string[]): ExamFailure | null {
+	const needed = sittingSize(byKey.size);
+	if (needed === 0 || sitting.length < needed) return 'short';
+	if (sitting.filter((attempt) => !attempt.correct).length > allowedMisses(needed)) return 'misses';
+	const right = sitting.filter((attempt) => attempt.correct);
+	const covered = new Set(right.flatMap((attempt) => byKey.get(cardKey(attempt.deckId, attempt.questionId))!.covers));
+	return mix.every((kind) => covered.has(kind)) ? null : 'kind';
+}
+
+const drillsByKey = (drills: readonly CurriculumDrill[]) => new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
+
+/**
+ * The line on a failed result, for a sitting with `misses` first-try misses. It never names the
+ * question or the kind: a kind has no title a learner knows.
+ */
+export function failureLine(failure: ExamFailure, misses: number, poolSize: number): string {
+	if (failure === 'short') return 'An exam must be finished on the day it starts.';
+	if (failure === 'kind') return 'You can miss one, but this was the only question of its kind.';
+	return `You missed ${misses}, and passing allows ${allowedMisses(sittingSize(poolSize)) || 'none'}.`;
+}
 
 /**
  * The items for one sitting. Every kind in `mix` gets at least one item that
@@ -71,11 +110,7 @@ export function drawExam<T extends { covers: readonly string[] }>(
  * day's only one (`begunToday`).
  */
 export function examPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[] | CountedLog): boolean {
-	const needed = sittingSize(drills.length);
-	if (needed === 0) return false;
-	const byKey = new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
-	const allowedMisses = Math.min(EXAM_MAX_MISSES, needed - 1);
-
+	const byKey = drillsByKey(drills);
 	const counted = countedByQuestion(attempts);
 	const days = new Map<string, Attempt[]>();
 	for (const attempt of [...byKey.keys()].flatMap((key) => counted.get(key) ?? [])) {
@@ -84,15 +119,7 @@ export function examPassed(drills: readonly CurriculumDrill[], mix: readonly str
 		days.set(attempt.day, sitting);
 	}
 
-	for (const sitting of days.values()) {
-		if (sitting.length < needed) continue;
-		if (sitting.filter((attempt) => !attempt.correct).length > allowedMisses) continue;
-		const covered = new Set(
-			sitting.filter((attempt) => attempt.correct).flatMap((attempt) => byKey.get(cardKey(attempt.deckId, attempt.questionId))!.covers)
-		);
-		if (mix.every((kind) => covered.has(kind))) return true;
-	}
-	return false;
+	return [...days.values()].some((sitting) => failureOf(sitting, byKey, mix) === null);
 }
 
 /**
@@ -107,15 +134,15 @@ export function begunToday(drills: readonly CurriculumDrill[], attempts: readonl
 }
 
 /**
- * Whether the sitting just finished passed (#218): the counted answers on the day of its last answer
- * pass the checkpoint. That day's are this sitting's, since a second sitting the same day is never
+ * How the sitting just finished failed, or null when it passed (#218): the counted answers on the day
+ * of its last answer, against the rule. That day's are this sitting's, since a second sitting the same day is never
  * started (`begunToday`). A sitting that runs past midnight splits across two days and does not pass,
  * as `examPassed` reads it everywhere else.
  */
-export function sittingPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[]): boolean {
-	const keys = new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
-	const last = attempts.filter((attempt) => keys.has(cardKey(attempt.deckId, attempt.questionId))).sort(compareAttempts).at(-1);
-	return last !== undefined && examPassed(drills, mix, attempts.filter((attempt) => attempt.day === last.day));
+export function sittingFailure(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[]): ExamFailure | null {
+	const byKey = drillsByKey(drills);
+	const own = attempts.filter((attempt) => byKey.has(cardKey(attempt.deckId, attempt.questionId))).sort(compareAttempts);
+	return failureOf(countedAttempts(own.filter((attempt) => attempt.day === own.at(-1)!.day)), byKey, mix);
 }
 
 /**
@@ -132,7 +159,7 @@ export function failedToday(
 ): CurriculumDrill[] | null {
 	const needed = sittingSize(drills.length);
 	if (needed === 0) return null;
-	const byKey = new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
+	const byKey = drillsByKey(drills);
 	const todays = attempts.filter((attempt) => attempt.day === today && byKey.has(cardKey(attempt.deckId, attempt.questionId)));
 	const sitting = countedAttempts(todays.sort(compareAttempts));
 	if (sitting.length === 0 || examPassed(drills, mix, sitting)) return null;
