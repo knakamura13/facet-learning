@@ -96,7 +96,7 @@ main > * { animation: enter 200ms var(--ease); }
 .dock { flex: 0 1 auto; max-height: 56%; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; display: flex; flex-direction: column; gap: .75rem; padding: .75rem max(var(--side), env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); transition: background-color var(--slide) var(--ease); }
 .dock > * { flex: none; }
 /* Very large text: one column that scrolls, with the buttons right under the board. */
-.app.flow { display: block; overflow: hidden auto; } .flow header { position: sticky; top: 0; z-index: 5; background: var(--page); } .flow main, .flow .dock { overflow: visible; max-height: none; } .flow :is(.say, .end, .why-not) code { white-space: normal; overflow-wrap: anywhere; } .flow .acts > * { min-width: 0; } .flow .move { flex-wrap: wrap; } .flow .matches li { grid-template-columns: minmax(0, 1fr); }
+.app.flow { display: block; overflow: hidden auto; } .flow main, .flow .dock { overflow: visible; max-height: none; } .flow :is(.say, .end, .why-not) code { white-space: normal; overflow-wrap: anywhere; } .flow main { padding-bottom: .25rem; } .flow .dock { gap: .5rem; padding-block: .25rem .5rem; } .flow .say { padding: .375rem .625rem; } .flow .say p > svg { display: none; } .flow .notes { min-height: 0; } .flow .acts > * { min-width: 0; } .flow .move { flex-wrap: wrap; } .flow .move svg, .flow .count { display: none; } .flow .matches li { grid-template-columns: minmax(0, 1fr); }
 .dock:empty { display: none; }
 .dock.over { border-top: 1px solid var(--line); }
 /* Won: the dock lights up with the pair. */
@@ -124,6 +124,7 @@ h1:focus-visible, [role='heading']:focus-visible { outline: none; }
 .move svg { width: 1.125rem; height: 1.125rem; color: var(--text-2); }
 /* The same chip that stands on the board. */
 .chip { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .25rem; border-radius: .375rem; background: var(--tone); color: var(--page); font: 700 1rem/1 var(--mono); }
+.sum.ring { outline-offset: 0 !important; animation: none; }
 .arrives { animation: arrives 320ms var(--ease) both; }
 @keyframes arrives { from { opacity: 0; scale: calc(1 - .3 * var(--shift)); } }
 .ring { outline: 3px solid var(--text) !important; outline-offset: 3px !important; animation: ring 500ms var(--ease); }
@@ -459,7 +460,7 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 .ln .tag { margin-left: auto; padding: 0 .75rem 0 1rem; display: flex; align-items: center; gap: .375rem; color: var(--text-2); font: 500 .8125rem/1.25rem var(--sans); white-space: nowrap; } .ln .tag .chip { min-width: 1.25rem; height: 1.25rem; border-radius: .25rem; font-size: .8125rem; } .ln .tag svg { display: none; } .code .ln .chip { color: var(--page); }
 /* Which line is which move. */
 .matches { display: grid; gap: .5rem; margin-top: .875rem; }
-.matches li { display: grid; grid-template-columns: 7.75rem minmax(0, 1fr); gap: .75rem; align-items: center; opacity: .5; transition: opacity var(--state) var(--ease); } .matches li.lit, .matches li:has(.full) { opacity: 1; }
+.matches li { display: grid; grid-template-columns: 7.75rem minmax(0, 1fr); gap: .75rem; align-items: center; } .matches li:not(.lit, :has(.full)) .move-name { color: var(--text-2); }
 .move-name { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 2.75rem; padding: 0 .5rem; border: 1px solid var(--line); border-radius: var(--control); color: var(--text); font-weight: 600; font-size: .9375rem; white-space: nowrap; } .move-name svg { width: 1rem; height: 1rem; color: var(--text-2); }
 .lit .move-name { border: 2px solid var(--text); background: var(--hover); }
 .line-slot { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border: 2px dashed var(--line-strong); border-radius: .5rem; font: 500 .9375rem/1 var(--mono); white-space: pre; } .lit .line-slot { border-color: var(--text); } .line-slot.full { border: 1px solid var(--line-strong); background: var(--void); }
@@ -618,7 +619,7 @@ button.ln:not(.ran, .no-run):active, .bitt:not(.found):active, .gapbox:not(.righ
 	.head .lead { display: none; } .dock .beside { display: block; font-size: .9375rem; line-height: 1.375rem; text-wrap: pretty; }
 	.dock { align-self: stretch; justify-content: flex-end; max-height: none; border: 0; padding: .25rem 1rem .75rem .5rem; } .dock.win { border: 1px solid var(--accent-border); border-radius: .75rem 0 0 0; border-right: 0; border-bottom: 0; padding: .75rem; }
 	.dock:empty { display: flex; } .dock .beside { margin-bottom: auto; }
-	kbd { display: none !important; } .acts { gap: .5rem .375rem; } .move { gap: .25rem; padding: 0 .125rem; font-size: .9375rem; } .move svg { width: .875rem; height: .875rem; } .move span { white-space: nowrap; }
+	kbd { display: none !important; } .acts { gap: .5rem .375rem; } .move { gap: .25rem; padding: 0 .125rem; font-size: .9375rem; } .move svg { width: .875rem; height: .875rem; } .acts:has(> :nth-child(3)) .move svg { display: none; } .move span { white-space: nowrap; }
 	.board { margin: .375rem 0 0; padding: .375rem .5rem .25rem; }
 	.rail { height: calc(var(--mark) + .4375rem); } .mark { top: .375rem; } .mark span { font-size: 1rem; }
 	.road { margin-top: .25rem; height: calc(var(--road-h) + 1.25rem); } .sum { margin-top: .375rem; } .eq { line-height: 1.625rem; }
@@ -760,7 +761,7 @@ const ui = {
 		if (live?.hint && $('hint').ariaDisabled !== 'true') { $('hint').classList.remove('call'); void $('hint').offsetWidth; $('hint').classList.add('call'); }
 	},
 	/** The state changed: rings go, and the next hint starts from the first one again. */
-	fresh() { ui.ring(null); hintAt = 0; hintName(); off($('hint'), false); $('hint').classList.remove('call'); },
+	fresh() { ui.ring(null); hintAt = 0; bulb(); off($('hint'), false); $('hint').classList.remove('call'); },
 	/** The panel over the buttons. `slip` stands alone, with a heading that can change; `ask` can carry the reason for the last move. */
 	say({ ask, did, slip, hint, title } = {}) {
 		ui.dock.querySelector('.say')?.remove();
@@ -794,18 +795,19 @@ const ui = {
 	ring(el) { document.querySelectorAll('.ring').forEach((x) => x.classList.remove('ring')); el?.classList.add('ring'); }
 };
 
-/** A step can ask a price for the second hint (`paidHint` names the slip). Then the button says so before it is taken. */
-const hintName = () => { const t = live?.paid && hintAt === 1 ? 'Show the move. This counts as a slip' : 'Get a hint'; $('hint').title = t; $('hint').setAttribute('aria-label', t); };
 /** Two hints for each state: where to look, then the move. A hint that was shown before is not counted again, and does not hold up the next one. */
 function hint() {
 	if (!live?.hint || $('hint').ariaDisabled === 'true') return;
 	let h = live.hint(hintAt + 1); if (!h) return;
-	if (hintAt === 0 && ui.told.has(h.text) && !live.paid) { hintAt = 1; h = live.hint(2) ?? h; }
-	hintAt++; hintName(); const pay = live.paid && hintAt === 2 && !ui.told.has(h.text);
-	if (pay) ui.told.add(h.text); else if (!ui.told.has(h.text)) { ui.told.add(h.text); ui.hints++; const e = entry(); e.hints++; e.clean = false; keep(); ui.tally(); }
-	$('hint').classList.remove('call'); ui.say({ hint: h.text }); ui.ring(h.ring); off($('hint'), hintAt >= 2); live.see?.();
-	if (pay) { live.paid(); $('hint').classList.remove('call'); }
+	if (hintAt === 0 && ui.told.has(h.text) && !h.warn) { hintAt = 1; h = live.hint(2) ?? h; }
+	const first = !ui.told.has(h.text);
+	hintAt++; if (first) { ui.told.add(h.text); ui.hints++; const e = entry(); e.hints++; e.clean = false; keep(); ui.tally(); }
+	$('hint').classList.remove('call'); ui.say({ hint: h.warn ? `${h.text} ${h.warn}` : h.text }); ui.ring(h.ring); off($('hint'), hintAt >= 2); bulb(); live.see?.();
+	// Where the learner is on their own, a hint that names the move is a slip.
+	if (h.costs && first) { ui.slip(h.costs); $('hint').classList.remove('call'); h.then(); }
 }
+/** What the next tap on the bulb does, on its tooltip. */
+function bulb() { const text = live?.bulb?.(hintAt) ?? 'Get a hint'; $('hint').title = text; $('hint').setAttribute('aria-label', text); }
 
 function forward() { if (back) go(back); else if (at < steps.length - 1) go(steps[at + 1].id); }
 
@@ -813,7 +815,7 @@ const beside = matchMedia('(min-width: 60em), (max-height: 30em) and (min-width:
 /** On a wide window the dock of a code step sits under its board, beside the code. */
 function place() { const side = steps?.[at]?.wide && beside.matches && ui.main.querySelector('.split > div'); (side || document.querySelector('.app')).append(ui.dock); }
 
-function go(id, { from = null, push = true } = {}) {
+function go(id, { from = null, push = true, quiet = false } = {}) {
 	if ($('sheet').open) $('sheet').close();
 	live?.stop?.(); ui.timers.forEach(clearTimeout); ui.timers.clear(); document.querySelectorAll('.flying').forEach((x) => x.remove());
 	document.querySelector('.app').append(ui.dock); $('home').hidden = true; document.querySelector('.app').hidden = false;
@@ -821,11 +823,11 @@ function go(id, { from = null, push = true } = {}) {
 	const step = steps[at];
 	ui.main.replaceChildren(); ui.main.className = ''; ui.dock.replaceChildren(); ui.dock.className = 'dock'; ui.slips = 0; ui.hints = 0; ui.told.clear();
 	document.querySelector('.app').classList.toggle('wide', !!step.wide);
-	ui.fresh(); live = null; live = STEPS[step.type](step, ui) ?? {};
+	live = null; ui.fresh(); live = STEPS[step.type](step, ui) ?? {}; bulb();
 	born(ui.main); $('hint').hidden = !live.hint;
 	$('again').disabled = !live.again;
 	progress(); place(); ui.main.scrollTop = 0;
-	if (location.hash !== '#' + step.id) history[push ? 'pushState' : 'replaceState'](null, '', '#' + step.id);
+	if (!quiet && location.hash !== '#' + step.id) history[push ? 'pushState' : 'replaceState'](null, '', '#' + step.id);
 	keep();
 	ui.main.querySelector('h1')?.focus({ preventScroll: true });
 	reach();
@@ -910,7 +912,8 @@ STEPS.pick = (step) => {
 
 /* ---- Step: move the markers. `mode` is guided (asks first), turn (explains after) or solo (does not state the rule).
  * On a guided board Found it comes in when it is needed for the first time.
- * With `deals` the step has more than one list: `slipsAllowed` on one list, then the next list is dealt. */
+ * With `deals` the step has more than one list: `slipsAllowed` on one list, then the next list is dealt.
+ * On a solo board the second hint, which names the move, counts as a slip. */
 STEPS.walk = (step) => {
 	const P = lesson.puzzles[step.puzzle], e = entry(), limit = step.slipsAllowed ?? Infinity, guided = step.mode === 'guided';
 	let d, s, past, last, replay = null, over, b, row, all;
@@ -947,7 +950,7 @@ STEPS.walk = (step) => {
 		b.draw({ ...s, from: before, move: id });
 		if (P.done(s, d)) finish(); else ask();
 	}
-	function redeal() { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${step.sentBack ?? `${count(ui.slips, 'slip')} on one list, so this one goes back.`}</p>`)); ui.acts([{ label: step.nextOne ?? 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); reach(); }
+	function redeal(named) { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${named && step.sentBack ? step.sentBackNamed : step.sentBack ?? `${count(ui.slips, 'slip')} on one list, so this one goes back.`}</p>`)); ui.acts([{ label: step.nextOne ?? 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); reach(); }
 	function finish() {
 		over = true;
 		const w = P.solved(s, d, past);
@@ -956,12 +959,14 @@ STEPS.walk = (step) => {
 	}
 	deal();
 	return {
-		again: true, paid: step.paidHint && (() => { ui.slip(step.paidHint); if (ui.slips > limit) redeal(); }),
+		again: true,
+		bulb: step.mode === 'solo' ? (n) => (n ? 'Name the move. This counts as a slip' : 'Get a hint. A second one names the move and counts as a slip') : null,
 		keys(ev) { const m = moves().find((x) => x.keys.includes(ev.key.length === 1 ? ev.key.toLowerCase() : ev.key)); if (m && !over) { if (!ev.repeat) row.querySelector(`[data-move="${m.id}"]`).click(); return true; } },
 		hint(level) {
 			if (over) return null;
 			settle();
-			return { text: P.hint(s, d, level), ring: level === 1 ? b.el.querySelector('.sum') : row.querySelector(`[data-move="${P.right(s, d)}"]`) };
+			const own = step.mode !== 'solo' ? {} : level === 1 ? { warn: 'The next hint names the move and counts as a slip.' } : { costs: 'A hint named the move, which counted as a slip', then: () => { if (ui.slips > limit) redeal(true); } };
+			return { ...own, text: P.hint(s, d, level), ring: level === 1 ? b.el.querySelector('.sum') : row.querySelector(`[data-move="${P.right(s, d)}"]`) };
 		}
 	};
 };
@@ -1293,7 +1298,7 @@ STEPS.done = (step) => {
 	if (!calm()) { marks.forEach((m, i) => m.style.setProperty('--at', Math.round(i * (c.picture.length - 1) / Math.max(1, marks.length - 1)))); ui.later(() => marks.forEach((m, i) => m.style.setProperty('--at', homeAt[i])), 120); }
 	const names = (list) => list.slice(0, 3).map((s) => `\u201c${plain(s.name)}\u201d`).join(', ') + (list.length > 3 ? ` and ${count(list.length - 3, 'more step')}` : '');
 	const byHand = graded.find((s) => ['pick', 'stops', 'load'].includes(s.type)), hand = log[byHand?.id];
-	const verdict = !played.length ? 'You jumped here, so there is nothing to look back on yet.'
+	const verdict = !played.length ? (rough.length ? 'No step is finished yet.' : 'You jumped here, so there is nothing to look back on yet.')
 		: `${rough.length ? '' : again ? 'Every step you played is clean now. ' : `No slips and no hints ${left.length ? `on the ${count(played.length, 'step')} you played` : `on all ${played.length} steps`}. `}${hand?.done ? `By hand it took ${count(hand.tries, ...(byHand.unit ?? ['try', 'tries']))}.` : ''}${left.length ? ` Not played: ${names(left)}.` : ''}`;
 	box.append(make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make(`<p class="lead">${rich(step.lead)}</p>`), tile);
 	if (rough.length) {
@@ -1330,16 +1335,16 @@ function door({ push = true } = {}) {
 	if (push && location.hash !== '#lessons') history.pushState({ list: true }, '', '#lessons');
 }
 /** From the list back to the board, as it was left. */
-function board() { $('home').hidden = true; document.querySelector('.app').hidden = false; ui.main.querySelector('h1')?.focus({ preventScroll: true }); }
+function board() { if (location.hash === '#lessons') history.replaceState(null, '', '#' + steps[at].id); $('home').hidden = true; document.querySelector('.app').hidden = false; ui.main.querySelector('h1')?.focus({ preventScroll: true }); }
 
 /** The lesson that has this step. */
 const owner = (step) => Object.keys(LESSONS).find((id) => id === step || LESSONS[id].steps.some((s) => s.id === step || s.id + '-again' === step));
 
-function open(id, { step, saved, push = false } = {}) {
+function open(id, { step, saved, push = false, quiet = false } = {}) {
 	lesson = { id, ...LESSONS[id] }; steps = lesson.steps.slice(); log = saved?.log ?? {}; returning.clear(); back = null; at = 0; document.title = `${lesson.name} | Facet Learning prototype`;
 	[...$('which').children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.lesson === id));
 	for (const x of saved?.returning ?? []) comeBack(x);
-	go(steps.some((s) => s.id === step) ? step : steps[0].id, { push, from: saved?.step === step ? saved?.back ?? null : null });
+	go(steps.some((s) => s.id === step) ? step : steps[0].id, { push, quiet, from: saved?.step === step ? saved?.back ?? null : null });
 }
 
 function boot() {
@@ -1361,7 +1366,8 @@ function boot() {
 		if (e.key === 'Enter' && !control) { const b = ui.dock.querySelector('.go:not(:disabled)'); if (b) { e.preventDefault(); b.click(); } }
 	});
 	const hash = location.hash.slice(1), list = hash === 'lessons', id = list && LESSONS[records().last] ? records().last : owner(hash) ?? Object.keys(LESSONS)[0], saved = hash && !LESSONS[hash] ? records()[id] : null;
-	open(id, { step: list ? saved?.step : hash, saved }); if (list) door();
+	// A reload on the list keeps its place in the history, with the board behind it.
+	open(id, { step: list ? saved?.step : hash, saved, quiet: list }); if (list) door({ push: false });
 }
 
 /* ==================================================================================================
@@ -1800,7 +1806,7 @@ LESSONS.stack = {
 				good: 'Yes. 8 is the first heavier box after 6', because: '2, 5 and 3 are lighter, so 6 stays. By the time 7 and 11 come, 6 is in the van.'
 			}
 		},
-		{ id: 'tag-solo', type: 'walk', mode: 'solo', name: 'Eight boxes, alone', puzzle: 'alone', deals: EIGHT, slipsAllowed: 1, paidHint: 'Took a move from the second hint', sentBack: 'Two slips, so you get new boxes.', nextOne: 'Next boxes', more: 'Play new boxes', growth: { title: 'Comparisons with 100 boxes', slow: ['checking every later box, at most', 4950], fast: ['with one pile, at most', 197] }, title: 'Eight boxes, alone', lead: 'Play the pile so that each tag names the first heavier box after it. One slip is allowed, and a second one brings new boxes.' },
+		{ id: 'tag-solo', type: 'walk', mode: 'solo', name: 'Eight boxes, alone', puzzle: 'alone', deals: EIGHT, slipsAllowed: 1, sentBack: 'Two slips, so you get new boxes.', nextOne: 'Next boxes', more: 'Play new boxes', growth: { title: 'Comparisons with 100 boxes', slow: ['checking every later box, at most', 4950], fast: ['with one pile, at most', 197] }, title: 'Eight boxes, alone', lead: 'Play the pile so that each tag names the first heavier box after it. One slip is allowed, and a second one brings new boxes.' },
 		{ id: 'pile-names', type: 'story', name: 'The pile is a list', puzzle: 'pile', data: TWO_LINES, show: { names: true }, view: { pile: [0, 1], next: 2 }, title: 'The pile is a list', lead: 'Python keeps the pile as a list, bottom first. So the last number is the box on top.', names: [['box', 'the new one, *5*'], ['pile', 'the list `[6, 3]`'], ['pile[-1]', 'the last number in it, so the top: *3*']], button: 'Continue' },
 		{
 			id: 'pile-lines', type: 'lines', name: 'Your moves as lines', puzzle: 'pile', data: TWO_LINES, start: arrival(TWO_LINES, 2), title: 'Your moves as lines', lead: 'One button is lit. Tap the line that makes the same move.',
@@ -2294,7 +2300,7 @@ LESSONS['binary-search'] = {
 				good: 'Right. 26 goes before 28', because: 'No house is open now. `lo` stays on 28, and that is the spot.'
 			}
 		},
-		{ id: 'spot-solo', type: 'walk', mode: 'solo', name: 'Fifteen houses, alone', puzzle: 'spot', deals: LONG, slipsAllowed: 0, sentBack: 'One wrong turn, so you get another street.', nextOne: 'Next street', more: 'Play a new street', title: 'Fifteen houses, alone', lead: (d) => `House ${d.target} is new here. Compare in your head, and find its spot without a wrong turn.` },
+		{ id: 'spot-solo', type: 'walk', mode: 'solo', name: 'Fifteen houses, alone', puzzle: 'spot', deals: LONG, slipsAllowed: 0, sentBack: 'One wrong turn, so you get another street.', sentBackNamed: 'The turn was named for you, so you get another street.', nextOne: 'Next street', more: 'Play a new street', title: 'Fifteen houses, alone', lead: (d) => `House ${d.target} is new here. Compare in your head, and find its spot without a wrong turn.` },
 		{ id: 'street-code', type: 'story', name: 'Houses get positions', puzzle: 'search', data: GUIDED, show: { marksOnly: true }, view: { lo: 0, hi: 10, mid: 5, seen: [5] }, title: 'Houses get positions', lead: 'In Python the street is the list `houses`, counted from 0. `//` divides and rounds down, so `7 // 2` is 3.', names: [['lo', 'position 0'], ['hi', 'position 10'], ['mid', '`(0 + 10) // 2`, so 5'], ['houses[mid]', 'the number there, *42*']], button: 'Continue' },
 		{
 			id: 'street-lines', type: 'lines', name: 'Your turns as lines', puzzle: 'search', data: SHORT, title: 'Your turns as lines', lead: 'One button is lit, and the pizza is for 29 now. Tap the line that makes the same turn.',
@@ -2327,7 +2333,7 @@ LESSONS['binary-search'] = {
 				gaps: {
 					spot: {
 						name: 'the last line', right: 'lo', hint: ['Look at the street. Which marker stands where 54 belongs?', '`lo` has passed every house that is too low. 54 goes right there.'],
-						wrong: { hi: 'is 7, where house 51 stands. 54 would land before it. Which marker has passed 51?', mid: 'is 7, the last stop. 54 would land before 51. Which marker has passed 51?', 'lo + 1': 'is 9. 54 would land after 57. Is that one place too far?' },
+						wrong: { hi: 'is 7. 54 would stand at 7, before 51. Which marker has passed 51?', mid: 'is 7. 54 would stand at 7, before 51. Which marker has passed 51?', 'lo + 1': 'is 9. 54 would stand at 9, after 57. Which place is one earlier?' },
 						play: { hi: { bad: true, put: 7 }, mid: { bad: true, put: 7 }, 'lo + 1': { bad: true, put: 9 } }
 					}
 				},
