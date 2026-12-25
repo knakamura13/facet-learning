@@ -38,6 +38,13 @@ import { checkpointNeeds, checkpointNodeState, practiceHref, retestHref, retestS
 
 export type PrimaryLabel = 'Start' | 'Continue' | 'Review' | 'Take exam' | 'Practice';
 
+export interface Primary {
+	label: PrimaryLabel;
+	href: string;
+	/** What passing takes, when the button opens an exam on another path: no row here says it. */
+	rule?: string;
+}
+
 export interface SheetRow {
 	kind: 'skill' | 'checkpoint';
 	id: string;
@@ -64,7 +71,7 @@ export interface PathSheet {
 	 */
 	opens: string;
 	rows: SheetRow[];
-	primary: { label: PrimaryLabel; href: string };
+	primary: Primary;
 	/** The tree's selection ring, by node key; `null` when no row is highlighted. */
 	ring: string | null;
 	/**
@@ -89,6 +96,12 @@ function findPath(view: TreeView, pathId: string): { path: PathView; branchId: s
 	return null;
 }
 
+/** What the button of another path's sheet opens, with the rule its exam row states there. */
+function primaryOf(sheet: PathSheet): Primary {
+	const rule = sheet.primary.label === 'Take exam' ? sheet.rows.find((row) => row.highlighted)?.line : null;
+	return rule ? { ...sheet.primary, rule } : sheet.primary;
+}
+
 /**
  * Where a sealed exam's remaining skill is worked, wherever it lives: whatever that skill's own
  * path sheet offers with the skill selected (Review, a retest after a failed sitting, Start or
@@ -96,11 +109,11 @@ function findPath(view: TreeView, pathId: string): { path: PathView; branchId: s
  * nothing but Practice. The nested sheet does not follow its own sealed exams, so two paths whose
  * exams wait on each other cannot recurse.
  */
-function remainingAction(view: TreeView, skillId: string): { label: PrimaryLabel; href: string } | null {
+function remainingAction(view: TreeView, skillId: string): Primary | null {
 	const owner = view.branches.flatMap((branch) => branch.paths).find((path) => skillsOf(path).some((skill) => skill.id === skillId));
 	if (!owner) return null;
 	const sheet = pathSheet(view, owner.id, `skill:${skillId}`, false);
-	return sheet && sheet.primary.label !== 'Practice' ? sheet.primary : null;
+	return sheet && sheet.primary.label !== 'Practice' ? primaryOf(sheet) : null;
 }
 
 /** What the primary button does for a row. */
@@ -167,6 +180,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 
 	if (locked) {
 		const prerequisite = pathSheet(view, blocker.id);
+		const onward = prerequisite ? primaryOf(prerequisite) : { label: 'Practice' as const, href: practiceHref(blocker.id) };
 		const branch = findPath(view, blocker.id)?.branchId ?? branchId;
 		return {
 			pathId,
@@ -176,7 +190,7 @@ export function pathSheet(view: TreeView, pathId: string, selected: string | nul
 			opens: prerequisite?.opens ?? blocker.id,
 			rows,
 			// Continue opens the prerequisite's next step; the tree rings it there. Practice is no step on, so it keeps its name.
-			primary: { label: prerequisite?.primary.label === 'Practice' ? 'Practice' : 'Continue', href: prerequisite?.primary.href ?? practiceHref(blocker.id) },
+			primary: { ...onward, label: onward.label === 'Practice' ? 'Practice' : 'Continue' },
 			ring: prerequisite?.ring ?? null,
 			skip: null
 		};

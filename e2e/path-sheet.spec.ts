@@ -182,6 +182,17 @@ test.describe('path sheet states', () => {
 		await expect(locked.locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
 	});
 
+	test('a path locked behind a ready exam says what passing takes above the button that opens it', async ({ page }) => {
+		await seed(page, mastered());
+		await openPath(page, 'Pointer scans');
+		const locked = page.getByRole('dialog', { name: 'Pointer scans' });
+		await expect(locked.locator('.primary')).toHaveText('Continue');
+		await expect(locked.locator('.primary')).toHaveAttribute('href', `/exam/${CHECKPOINT.id}`);
+		await expect(locked.locator('.rule')).toHaveText('The exam is next. You can miss 1 of 5 questions');
+		await expect(locked.locator('.rule')).toBeInViewport({ ratio: 1 });
+		expect(await violations(page)).toEqual([]);
+	});
+
 	test('tapping a row moves the highlight and the button with it', async ({ page }) => {
 		await seed(page, answers(teaching.slice(0, 1), () => true, 3, 'one'));
 		await openPath(page);

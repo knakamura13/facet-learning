@@ -261,6 +261,19 @@ describe('pathSheet', () => {
 		});
 	});
 
+	it('states what passing takes when the button opens an exam on another path', () => {
+		const behind = (id: string, before: string, skills: SkillView[]) => path(id, skills, { after: [{ id: before, title: before.toUpperCase(), cleared: false } as PathView['after'][number]] });
+		const ready = path('q', [skill('q1', 'mastered')], { checkpoints: [gate('x', 'available')] });
+		const toExam = { label: 'Continue', href: '/exam/x', rule: 'RULE' };
+		const far = skill('far', 'unexplored');
+		// Straight behind it, two paths behind it, and from an exam that waits on a skill behind it.
+		expect(sheet(viewOf([behind('p', 'q', [skill('a', 'unexplored')]), ready])).primary).toEqual(toExam);
+		expect(sheet(viewOf([behind('p', 'r', [skill('a', 'unexplored')]), behind('r', 'q', [far]), ready])).primary).toEqual(toExam);
+		expect(sheet(viewOf([path('p', [skill('a', 'mastered')], { checkpoints: [gate('y', 'locked', needing(far))] }), behind('r', 'q', [far]), ready])).primary).toEqual(toExam);
+		// On its own path the exam's row says it.
+		expect(sheet(viewOf([ready]), 'q').primary).toEqual({ label: 'Take exam', href: '/exam/x' });
+	});
+
 	describe('a checkpoint sealed by skills says what it still needs', () => {
 		const elsewhere = (one: SkillView) => path('q', [one]);
 

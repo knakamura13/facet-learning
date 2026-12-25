@@ -79,6 +79,13 @@
 		else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
 	});
 
+	// The rows of a locked path take no focus, so when they scroll the list does, and the keyboard can scroll it.
+	let listHeight = $state(0);
+	let scrolls = $state(false);
+	$effect(() => {
+		scrolls = listHeight > 0 && !sheet.rows.some((row) => row.selectable) && list.scrollHeight > listHeight;
+	});
+
 	/** Focus moves into the panel when it opens, so the keyboard reaches its rows next. */
 	export function focus() {
 		heading?.focus();
@@ -109,7 +116,8 @@
 
 	<div class="visually-hidden" role="status" aria-live="polite">{announcement}</div>
 
-	<ul class="rows" bind:this={list}>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<ul class="rows" bind:this={list} bind:clientHeight={listHeight} tabindex={scrolls ? 0 : undefined}>
 		{#each sheet.rows as row (row.key)}
 			<li>
 				{#if row.selectable}
@@ -133,6 +141,7 @@
 		{/each}
 	</ul>
 
+	{#if sheet.primary.rule}<p class="rule">The exam is next. {sheet.primary.rule}</p>{/if}
 	<footer class:split={sheet.skip && onskip}>
 		{#if sheet.skip && onskip}
 			<button type="button" class="secondary" onclick={skip}>I know this</button>
@@ -305,11 +314,25 @@
 		letter-spacing: 0;
 	}
 
+	/* What the exam behind the button takes, when it is on another path. */
+	.rule {
+		margin-top: 16px;
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
+		letter-spacing: 0;
+		flex: none;
+	}
+
 	footer {
 		display: grid;
 		gap: 12px;
 		margin-top: 24px;
 		flex: none;
+	}
+
+	.rule + footer {
+		margin-top: 12px;
 	}
 
 	/* A landscape phone: the rows get the room the spacing gives up. */
@@ -318,7 +341,8 @@
 			gap: 0;
 		}
 
-		.card footer {
+		.card footer,
+		.card .rule {
 			margin-top: 12px;
 		}
 	}
