@@ -209,7 +209,7 @@ questions:
          height is 3.
     prompt: |-
       `height` should count the nodes on the longest path from `node` down to a leaf, with 0 for an
-      empty subtree. Which line completes it?
+      empty subtree.
 
       ```python
       def height(node):

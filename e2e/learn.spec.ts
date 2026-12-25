@@ -621,6 +621,8 @@ test.describe('tap the cell', () => {
 	});
 
 	test('markers sit under their cells, and the slot past the end is dashed with its own index', async ({ page }) => {
+		// Plays two decks up to a card, and the lesson takes no click for 400 ms after each screen change.
+		test.slow();
 		// Two review decks that open on such a card, and have no worked example to open over it.
 		const marked = (await reach(page, 'heap-operations-review', 'sift-up-rest-review')) as TapCellQuestion;
 		expect(marked.markers?.length).toBeGreaterThan(0);
@@ -806,7 +808,9 @@ test.describe('motion (lesson Round 7)', () => {
 			const nodeY = () => page.evaluate(() => document.querySelector('circle.hollow')!.getBoundingClientRect().y);
 			if (full) {
 				await pointersTaken(page);
-				const before = await nodeY();
+				// On a slow machine the tree is still settling here, and a drag is measured from where it rests.
+				let before = await nodeY();
+				await expect.poll(async () => before === (before = await nodeY()), { intervals: [200] }).toBe(true);
 				const box = (await handle.boundingBox())!;
 				await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 				await page.mouse.down();

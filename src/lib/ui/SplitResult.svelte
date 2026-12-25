@@ -46,6 +46,7 @@
 	let {
 		title,
 		summary,
+		note,
 		focus,
 		branchOf,
 		place,
@@ -53,6 +54,8 @@
 	}: {
 		title: string;
 		summary: Summary;
+		/** One line under the title: why an exam did not pass. */
+		note?: string;
 		focus: ResultFocus;
 		/** Each card's branch, for its icons' hue. */
 		branchOf: (card: AnsweredQuestion) => string | null;
@@ -151,6 +154,7 @@
 				<span class="title" class:hidden={flying} bind:this={titleText}>{title}</span>
 				<span class="score">{right} of {summary.results.length}<span class="visually-hidden"> right the first time</span></span>
 			</h1>
+			{#if note}<p class="note">{note}</p>{/if}
 			<ol class="cards" aria-label="Questions">
 				{#each summary.answered as card, index (`${card.deckId}/${card.questionId}`)}
 					{@const miss = summary.results[index] ? null : missOf(card)}
@@ -297,6 +301,16 @@
 		animation-delay: var(--first);
 	}
 
+	/* Closer to the title than to the first card. */
+	.note {
+		margin: -8px 0 16px;
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
+		animation: fade var(--dur-state) var(--ease) backwards;
+		animation-delay: var(--first);
+	}
+
 	.ghost {
 		position: fixed;
 		z-index: 2;
@@ -410,6 +424,7 @@
 	/* At rest after a rotation, nothing animates again. */
 	.still .tree-area,
 	.still .score,
+	.still .note,
 	.still .card,
 	.still .footer {
 		animation: none;

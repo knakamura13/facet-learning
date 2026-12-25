@@ -57,6 +57,11 @@
 	{#if item.match}{@const [start, end] = item.match}{item.node.title.slice(0, start)}<strong>{item.node.title.slice(start, end)}</strong>{item.node.title.slice(end)}{:else}{item.node.title}{/if}
 {/snippet}
 
+<!-- The status says the same to a screen reader. -->
+{#snippet line(item: OutlineItem)}
+	{#if item.node.line}<span class="line" aria-hidden="true">{item.node.line}</span>{/if}
+{/snippet}
+
 {#snippet slot(item: OutlineItem)}
 	<span class="slot" aria-hidden="true">
 		{#if item.expanded !== null}
@@ -87,12 +92,12 @@
 				{:else if item.node.action === 'link'}
 					<a class="row pressable" title={item.node.kind === 'checkpoint' ? 'Open this exam or its review' : 'Open this lesson'} class:next={item.next} href={item.node.href}>
 						{@render slot(item)}
-						<span class="text">{@render title(item)}<span class="visually-hidden">, {item.node.status}{item.next ? ', next step' : ''}</span></span>
+						<span class="text">{@render title(item)}<span class="visually-hidden">, {item.node.status}{item.next ? ', next step' : ''}</span>{@render line(item)}</span>
 					</a>
 				{:else}
 					<div class="row inert">
 						{@render slot(item)}
-						<span class="text">{@render title(item)}<span class="visually-hidden">, {item.node.status}</span></span>
+						<span class="text">{@render title(item)}<span class="visually-hidden">, {item.node.status}</span>{@render line(item)}</span>
 					</div>
 				{/if}
 				{#if item.children.length > 0}{@render rows(item.children, level + 1)}{/if}
@@ -276,6 +281,13 @@
 		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+
+	.line {
+		display: block;
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
 	}
 
 	strong {

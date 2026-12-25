@@ -303,8 +303,7 @@ questions:
          8 is not below 8, so `hi` moves to 0.
       3. Now `lo == hi == 0`, so the loop stops. No probe was below 8, so `lo` never moved, and the
          call returns 0, the first copy.
-    prompt: >-
-      Every value equals `x`. Predict each step before it is shown.
+    prompt: Every value equals `x`.
     code: |
       def first_at_least(a, x):
           lo, hi = 0, len(a)

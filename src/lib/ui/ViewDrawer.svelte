@@ -14,9 +14,11 @@
 	let previousTitle: string | undefined;
 	const titleId = $props.id();
 
-	$effect(() => {
-		if (open && !dialog.open) dialog.showModal();
-		else if (!open && dialog.open) dialog.close();
+	// Before the effects of what is inside, so that a sheet open in the view from the start, as after a
+	// reload, shows on top of it. The dialog does not exist yet on the first run.
+	$effect.pre(() => {
+		if (open && !dialog?.open) dialog?.showModal();
+		else if (!open && dialog?.open) dialog.close();
 	});
 
 	// Nested views replace their opener. Give keyboard and screen-reader users the new title.
@@ -27,6 +29,13 @@
 
 	function close() {
 		dialog.close();
+	}
+
+	function closed() {
+		// The event comes a moment after the close, and Forward may have opened the view again by then.
+		if (dialog.open) return;
+		open = false;
+		opener?.focus();
 	}
 
 	// Escape goes back one level when there is one, as the Back control does. The key is caught before
@@ -45,7 +54,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <dialog bind:this={dialog} class:page={surface === 'page'} aria-labelledby={titleId} {onkeydown} oncancel={back}
-	onclose={() => { open = false; opener?.focus(); }} onclick={(event) => { if (event.target === dialog) close(); }}>
+	onclose={closed} onclick={(event) => { if (event.target === dialog) close(); }}>
 	<div class="view" class:flush>
 		<header>
 			{#if onback}

@@ -384,10 +384,10 @@ questions:
          `P-Q 2`.
       3. So `Q` joins next, by `P-Q`, and the tree holds `S`, `P` and `Q`.
     prompt: >-
-      Prim's algorithm also builds a minimum spanning tree, but it grows one tree from a start
-      node. At each step it adds the cheapest edge with exactly one end in the tree, and the node
-      at the other end joins. Edges can be walked both ways. Starting from `S`, the tree holds
-      `S`, `A` and `B`, joined by `S-A` and `A-B`. Which node joins next? Tap it.
+      Prim's algorithm also builds a minimum spanning tree, but it grows one tree from a start node.
+      At each step it adds the cheapest edge with exactly one end in the tree, and the node at the
+      other end joins. Edges can be walked both ways. Starting from `S`, the tree holds `S`, `A` and
+      `B`, joined by `S-A` and `A-B`. Tap the node.
     code: |
       edges = [("S", "A", 2), ("A", "B", 3), ("S", "B", 4),
                ("S", "C", 6), ("A", "D", 5), ("B", "E", 7),

@@ -103,8 +103,7 @@ questions:
     prompt: |-
       The trie holds only `"stone"`. `starts_with` follows one link per letter and returns `True`
       once every letter is found. `search` follows the same links but returns `node.is_word` at
-      the end. Both return `False` at the first letter that is not a key. Which call returns
-      `True`?
+      the end. Both return `False` at the first letter that is not a key.
     options:
       - id: starts-sto
         text: "`starts_with(root, \"sto\")`"

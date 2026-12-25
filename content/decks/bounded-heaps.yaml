@@ -181,7 +181,7 @@ questions:
       print(top3([7, 3, 10, 5, 12, 6]))
       ```
 
-      The function is meant to keep the 3 largest. What does it print?
+      The function is meant to keep the 3 largest.
     options:
       - id: two-kept
         text: '`[10, 12]`'
@@ -267,8 +267,6 @@ questions:
 
       print(top3([8, 15, 11, 20, 13, 4]))
       ```
-
-      What does it print?
     options:
       - id: kept-four
         text: '`[4, 15, 20]`'
@@ -659,7 +657,7 @@ questions:
       ```
 
       Values can repeat across runs. After each pop, the merge reads the next value of the run the
-      entry came from, at the next index. Which `ENTRY` works?
+      entry came from, at the next index.
     options:
       - id: value-run-index
         text: '`(runs[i][0], i, 0)`'

@@ -1,0 +1,463 @@
+# What every exam draws from, with a version for each change. Written by `pnpm exams`: never edit it by hand.
+# It keeps passes already earned. See "Changing an exam" in content/README.md.
+answer-from-subtrees:
+  - mix: [compare, found, pass-down]
+    items:
+      - { deck: tree-answers-checkpoint, id: tree-answers-exam-debug-good, covers: [pass-down] }
+      - { deck: tree-answers-checkpoint, id: tree-answers-exam-mirror-copy, covers: [compare] }
+      - { deck: tree-answers-checkpoint, id: tree-answers-exam-passed-up, covers: [found] }
+      - { deck: tree-answers-checkpoint, id: tree-answers-exam-path-numbers, covers: [pass-down] }
+      - { deck: tree-answers-checkpoint, id: tree-answers-exam-subtree, covers: [compare] }
+      - { deck: tree-answers-checkpoint, id: tree-answers-exam-unvisited, covers: [found] }
+build-a-report:
+  - items:
+      - { deck: python-records-checkpoint, id: checkpoint-debug-keeps-first }
+      - { deck: python-records-checkpoint, id: checkpoint-nested-totals }
+      - { deck: python-records-checkpoint, id: checkpoint-parse-totals }
+      - { deck: python-records-checkpoint, id: checkpoint-rank-top-two }
+      - { deck: python-records-checkpoint, id: checkpoint-string-ranking }
+build-minimum-tree:
+  - depth: deep
+    mix: [kruskal, prim]
+    items:
+      - { deck: spanning-trees-checkpoint, id: spanning-trees-exam-debug-seen, covers: [kruskal], depth: deep }
+      - { deck: spanning-trees-checkpoint, id: spanning-trees-exam-kruskal-total, covers: [kruskal], depth: deep }
+      - { deck: spanning-trees-checkpoint, id: spanning-trees-exam-last-read, covers: [kruskal], depth: deep }
+      - { deck: spanning-trees-checkpoint, id: spanning-trees-exam-prim-order, covers: [prim], depth: deep }
+      - { deck: spanning-trees-checkpoint, id: spanning-trees-exam-prim-slip, covers: [prim], depth: deep }
+caller-visible-changes:
+  - items:
+      - { deck: names-and-objects-checkpoint, id: checkpoint-debug-doubled }
+      - { deck: names-and-objects-checkpoint, id: checkpoint-marked-rows }
+      - { deck: names-and-objects-checkpoint, id: checkpoint-pad-rows }
+      - { deck: names-and-objects-checkpoint, id: checkpoint-process-call }
+      - { deck: names-and-objects-checkpoint, id: checkpoint-shallow-dict }
+cheapest-within-stops:
+  - mix: [limit-stops, relax-edges]
+    items:
+      - { deck: weighted-paths-checkpoint, id: wp-exam-count-lowerings, covers: [relax-edges] }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-debug-copy, covers: [limit-stops] }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-flight-stops, covers: [limit-stops] }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-free-road-stop, depth: deep }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-idle-passes, depth: deep }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-min-relax, covers: [relax-edges] }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-negative-edge, depth: deep }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-repeat-trace, depth: deep }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-stale-check, depth: deep }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-tap-removed-flight, covers: [limit-stops] }
+      - { deck: weighted-paths-checkpoint, id: wp-exam-two-pass-trace, covers: [relax-edges] }
+check-or-expand:
+  - items:
+      - { deck: palindromes-checkpoint, id: checkpoint-center }
+      - { deck: palindromes-checkpoint, id: checkpoint-clean-digits }
+      - { deck: palindromes-checkpoint, id: checkpoint-debug-one-side }
+      - { deck: palindromes-checkpoint, id: checkpoint-longest }
+      - { deck: palindromes-checkpoint, id: checkpoint-one-deletion }
+choose-a-method:
+  - mix: [choose, counterexample, trace]
+    items:
+      - { deck: method-selection-checkpoint, id: method-exam-coins-stuck, covers: [choose, counterexample] }
+      - { deck: method-selection-checkpoint, id: method-exam-debug-sorted-indices, covers: [counterexample] }
+      - { deck: method-selection-checkpoint, id: method-exam-domino-tasks, covers: [choose] }
+      - { deck: method-selection-checkpoint, id: method-exam-sorted-counterexample, covers: [counterexample] }
+      - { deck: method-selection-checkpoint, id: method-exam-tap-set-pass, covers: [trace] }
+      - { deck: method-selection-checkpoint, id: method-exam-trace-readers, covers: [trace] }
+      - { deck: method-selection-checkpoint, id: wp-exam-equal-weights, covers: [choose], depth: deep }
+choose-job-queue:
+  - items:
+      - { deck: priority-order-checkpoint, id: checkpoint-debug-front-pop }
+      - { deck: priority-order-checkpoint, id: checkpoint-fifo-fits }
+      - { deck: priority-order-checkpoint, id: checkpoint-next-served }
+      - { deck: priority-order-checkpoint, id: checkpoint-timed-stream }
+      - { deck: priority-order-checkpoint, id: checkpoint-which-structure }
+compare-construction-or-ties:
+  - mix: [construction, ties]
+    items:
+      - { deck: heap-operations-checkpoint, id: checkpoint-build-for-arrivals, covers: [construction] }
+      - { deck: heap-operations-checkpoint, id: checkpoint-debug-sift-child, covers: [construction] }
+      - { deck: heap-operations-checkpoint, id: checkpoint-heapify-index-one, covers: [construction] }
+      - { deck: heap-operations-checkpoint, id: checkpoint-heapify-then-pop, covers: [construction] }
+      - { deck: heap-operations-checkpoint, id: checkpoint-next-tied-pop, covers: [ties] }
+      - { deck: heap-operations-checkpoint, id: checkpoint-repair-ties, covers: [ties] }
+compare-duplicate-checks:
+  - items:
+      - { deck: operation-costs-checkpoint, id: checkpoint-debug-known-ids }
+      - { deck: operation-costs-checkpoint, id: checkpoint-million-ids }
+      - { deck: operation-costs-checkpoint, id: checkpoint-old-and-new }
+      - { deck: operation-costs-checkpoint, id: checkpoint-tight-memory }
+      - { deck: operation-costs-checkpoint, id: checkpoint-trace-two-checks }
+compare-memo-or-rolling:
+  - mix: [memo-or-table, rolling-row]
+    items:
+      - { deck: dp-storage-checkpoint, id: storage-exam-choose-rolling, covers: [memo-or-table] }
+      - { deck: dp-storage-checkpoint, id: storage-exam-coin-cache-depth, covers: [memo-or-table] }
+      - { deck: dp-storage-checkpoint, id: storage-exam-debug-blocked-cell, covers: [rolling-row] }
+      - { deck: dp-storage-checkpoint, id: storage-exam-least-space, covers: [rolling-row] }
+      - { deck: dp-storage-checkpoint, id: storage-exam-sparse-states, covers: [memo-or-table] }
+      - { deck: dp-storage-checkpoint, id: storage-exam-tap-subset, covers: [rolling-row] }
+      - { deck: dp-storage-checkpoint, id: storage-exam-triangle-direction, covers: [rolling-row] }
+components-or-links:
+  - mix: [dynamic-links, static-components]
+    items:
+      - { deck: connectivity-checkpoint, id: connectivity-exam-count-roots, covers: [dynamic-links] }
+      - { deck: connectivity-checkpoint, id: connectivity-exam-debug-union, covers: [dynamic-links] }
+      - { deck: connectivity-checkpoint, id: connectivity-exam-largest-component, covers: [static-components] }
+      - { deck: connectivity-checkpoint, id: connectivity-exam-last-start, covers: [static-components] }
+      - { deck: connectivity-checkpoint, id: connectivity-exam-one-way-build, covers: [static-components] }
+      - { deck: connectivity-checkpoint, id: connectivity-exam-stream-answers, covers: [dynamic-links] }
+      - { deck: connectivity-checkpoint, id: connectivity-exam-union-by-size, covers: [dynamic-links], depth: deep }
+count-blocked-paths:
+  - items:
+      - { deck: grid-tables-checkpoint, id: grid-exam-cheapest-total }
+      - { deck: grid-tables-checkpoint, id: grid-exam-count-goal }
+      - { deck: grid-tables-checkpoint, id: grid-exam-debug-diagonal-wrap }
+      - { deck: grid-tables-checkpoint, id: grid-exam-diagonal-count }
+      - { deck: grid-tables-checkpoint, id: grid-exam-tap-first-reached }
+      - { deck: grid-tables-checkpoint, id: grid-exam-tap-most-paths }
+count-signed-ranges:
+  - items:
+      - { deck: prefix-counts-checkpoint, id: checkpoint-balanced-votes }
+      - { deck: prefix-counts-checkpoint, id: checkpoint-debug-short-prefix }
+      - { deck: prefix-counts-checkpoint, id: checkpoint-longer-match-start }
+      - { deck: prefix-counts-checkpoint, id: checkpoint-missing-seed }
+      - { deck: prefix-counts-checkpoint, id: checkpoint-product-of-others }
+      - { deck: prefix-counts-checkpoint, id: checkpoint-zero-prefix-subarrays }
+      - { deck: prefix-counts-checkpoint, id: checkpoint-zero-sum-count }
+count-valid-suffixes:
+  - mix: [cost-bound, valid-suffixes]
+    items:
+      - { deck: variable-windows-checkpoint, id: checkpoint-anagram-starts }
+      - { deck: variable-windows-checkpoint, id: checkpoint-count-cost, covers: [cost-bound] }
+      - { deck: variable-windows-checkpoint, id: checkpoint-count-log, covers: [valid-suffixes] }
+      - { deck: variable-windows-checkpoint, id: checkpoint-debug-record-early }
+      - { deck: variable-windows-checkpoint, id: checkpoint-fixed-window-cost, covers: [cost-bound] }
+      - { deck: variable-windows-checkpoint, id: checkpoint-no-repeat-left, covers: [valid-suffixes] }
+      - { deck: variable-windows-checkpoint, id: checkpoint-repair-zero-jump, covers: [valid-suffixes] }
+decide-balanced:
+  - items:
+      - { deck: stack-matching-checkpoint, id: checkpoint-batch }
+      - { deck: stack-matching-checkpoint, id: checkpoint-complete }
+      - { deck: stack-matching-checkpoint, id: checkpoint-debug-pop-front }
+      - { deck: stack-matching-checkpoint, id: checkpoint-one-kind-counter }
+      - { deck: stack-matching-checkpoint, id: checkpoint-pick-balanced }
+      - { deck: stack-matching-checkpoint, id: checkpoint-skip-bug }
+diagnose-search-loop:
+  - mix: [diagnose-stall, select-loop]
+    items:
+      - { deck: exact-search-checkpoint, id: checkpoint-debug-search }
+      - { deck: exact-search-checkpoint, id: checkpoint-exposing-input, covers: [select-loop] }
+      - { deck: exact-search-checkpoint, id: checkpoint-one-change, covers: [select-loop] }
+      - { deck: exact-search-checkpoint, id: checkpoint-pick-past-end-loop, covers: [select-loop] }
+      - { deck: exact-search-checkpoint, id: checkpoint-repair-hang, covers: [diagnose-stall] }
+      - { deck: exact-search-checkpoint, id: checkpoint-stalled-bounds, covers: [diagnose-stall] }
+explain-dominant-line:
+  - items:
+      - { deck: hidden-work-checkpoint, id: checkpoint-debug-scale-up }
+      - { deck: hidden-work-checkpoint, id: checkpoint-hoist-which-line }
+      - { deck: hidden-work-checkpoint, id: checkpoint-rank-positions }
+      - { deck: hidden-work-checkpoint, id: checkpoint-shared-set }
+      - { deck: hidden-work-checkpoint, id: checkpoint-slice-sums }
+      - { deck: hidden-work-checkpoint, id: checkpoint-sort-each-pass }
+      - { deck: hidden-work-checkpoint, id: checkpoint-sorted-unique }
+      - { deck: hidden-work-checkpoint, id: checkpoint-trace-prefix-copies }
+fresh-recurrence:
+  - mix: [counting, optimization]
+    items:
+      - { deck: one-dimensional-tables-checkpoint, id: tables-exam-booked-slots, covers: [optimization] }
+      - { deck: one-dimensional-tables-checkpoint, id: tables-exam-codes-end-b, covers: [counting] }
+      - { deck: one-dimensional-tables-checkpoint, id: tables-exam-colored-slabs, covers: [counting] }
+      - { deck: one-dimensional-tables-checkpoint, id: tables-exam-cups-at-least, covers: [optimization] }
+      - { deck: one-dimensional-tables-checkpoint, id: tables-exam-debug-zero-pair, covers: [counting] }
+greedy-rule-survives:
+  - mix: [breaks, survives]
+    items:
+      - { deck: greedy-choices-checkpoint, id: greedy-exam-debug-rate-key }
+      - { deck: greedy-choices-checkpoint, id: greedy-exam-gift-values, covers: [breaks] }
+      - { deck: greedy-choices-checkpoint, id: greedy-exam-reused-boards, covers: [survives] }
+      - { deck: greedy-choices-checkpoint, id: greedy-exam-shipping-fee, covers: [survives] }
+      - { deck: greedy-choices-checkpoint, id: greedy-exam-tap-new-coin, covers: [breaks] }
+insert-overlapping-ranges:
+  - items:
+      - { deck: interval-merging-checkpoint, id: checkpoint-absorbed-run }
+      - { deck: interval-merging-checkpoint, id: checkpoint-debug-sort-key }
+      - { deck: interval-merging-checkpoint, id: checkpoint-insert-plan }
+      - { deck: interval-merging-checkpoint, id: checkpoint-insert-result }
+      - { deck: interval-merging-checkpoint, id: checkpoint-insert-trace }
+      - { deck: interval-merging-checkpoint, id: checkpoint-strict-insert }
+islands-without-joins:
+  - items:
+      - { deck: reachability-checkpoint, id: reachability-checkpoint-corner-patches }
+      - { deck: reachability-checkpoint, id: reachability-checkpoint-debug-start }
+      - { deck: reachability-checkpoint, id: reachability-checkpoint-duplicate-work }
+      - { deck: reachability-checkpoint, id: reachability-checkpoint-next-start }
+      - { deck: reachability-checkpoint, id: reachability-checkpoint-trapped-land }
+      - { deck: reachability-checkpoint, id: reachability-checkpoint-wraparound }
+meet-stated-costs:
+  - items:
+      - { deck: design-structures-checkpoint, id: checkpoint-debug-transfer }
+      - { deck: design-structures-checkpoint, id: checkpoint-first-unique-design }
+      - { deck: design-structures-checkpoint, id: checkpoint-lru-pair }
+      - { deck: design-structures-checkpoint, id: checkpoint-min-queue-design }
+      - { deck: design-structures-checkpoint, id: checkpoint-newest-item }
+      - { deck: design-structures-checkpoint, id: checkpoint-random-set }
+      - { deck: design-structures-checkpoint, id: checkpoint-token-expiry, depth: deep }
+move-and-read-cells:
+  - items:
+      - { deck: grid-indices-checkpoint, id: checkpoint-debug-inner-column }
+      - { deck: grid-indices-checkpoint, id: checkpoint-flat-transpose }
+      - { deck: grid-indices-checkpoint, id: checkpoint-reverse-then-transpose }
+      - { deck: grid-indices-checkpoint, id: checkpoint-ring-count }
+      - { deck: grid-indices-checkpoint, id: checkpoint-wide-turn }
+next-greater-and-cost:
+  - mix: [next-greater, window-max]
+    items:
+      - { deck: monotonic-stack-checkpoint, id: checkpoint-debug-one-pop }
+      - { deck: monotonic-stack-checkpoint, id: checkpoint-distance-output, covers: [next-greater] }
+      - { deck: monotonic-stack-checkpoint, id: checkpoint-largest-rectangle, covers: [next-greater] }
+      - { deck: monotonic-stack-checkpoint, id: checkpoint-next-greater-output, covers: [next-greater] }
+      - { deck: monotonic-stack-checkpoint, id: checkpoint-run-cost, covers: [next-greater] }
+      - { deck: monotonic-stack-checkpoint, id: checkpoint-tap-next-greater, covers: [next-greater] }
+      - { deck: monotonic-stack-checkpoint, id: checkpoint-window-front-tap, covers: [window-max] }
+      - { deck: monotonic-stack-checkpoint, id: checkpoint-window-max-output, covers: [window-max] }
+      - { deck: monotonic-stack-checkpoint, id: next-taller-stall, covers: [next-greater] }
+optimal-schedule:
+  - mix: [justify-rule, retained-set]
+    items:
+      - { deck: greedy-scheduling-checkpoint, id: sched-exam-debug-last-end }
+      - { deck: greedy-scheduling-checkpoint, id: sched-exam-retained-set, covers: [retained-set] }
+      - { deck: greedy-scheduling-checkpoint, id: sched-exam-second-swap-end, covers: [justify-rule], depth: deep }
+      - { deck: greedy-scheduling-checkpoint, id: sched-exam-stays-ahead, covers: [justify-rule] }
+      - { deck: greedy-scheduling-checkpoint, id: sched-exam-trace-inclusive, covers: [retained-set] }
+      - { deck: greedy-scheduling-checkpoint, id: sched-exam-which-plan, covers: [justify-rule] }
+overlapping-versus-disjoint:
+  - mix: [disjoint, overlapping]
+    items:
+      - { deck: repeated-states-checkpoint, id: checkpoint-debug-twos-key }
+      - { deck: repeated-states-checkpoint, id: checkpoint-first-hit-steps, covers: [overlapping] }
+      - { deck: repeated-states-checkpoint, id: checkpoint-halves-no-hits, covers: [disjoint] }
+      - { deck: repeated-states-checkpoint, id: checkpoint-prefix-key, covers: [disjoint] }
+      - { deck: repeated-states-checkpoint, id: checkpoint-split-or-trim, covers: [disjoint, overlapping] }
+partial-kahn-result:
+  - items:
+      - { deck: dependency-order-checkpoint, id: dep-exam-blocked-node }
+      - { deck: dependency-order-checkpoint, id: dep-exam-break-cycle }
+      - { deck: dependency-order-checkpoint, id: dep-exam-cycle-check }
+      - { deck: dependency-order-checkpoint, id: dep-exam-debug-seed }
+      - { deck: dependency-order-checkpoint, id: dep-exam-final-counts }
+      - { deck: dependency-order-checkpoint, id: dep-exam-finishable-tasks }
+predict-doubling:
+  - items:
+      - { deck: growth-rates-checkpoint, id: checkpoint-binary-digits }
+      - { deck: growth-rates-checkpoint, id: checkpoint-debug-next-three }
+      - { deck: growth-rates-checkpoint, id: checkpoint-doubling-inner }
+      - { deck: growth-rates-checkpoint, id: checkpoint-row-table }
+      - { deck: growth-rates-checkpoint, id: checkpoint-two-phases }
+predict-live-frames:
+  - items:
+      - { deck: recursive-calls-checkpoint, id: checkpoint-debug-last-negative }
+      - { deck: recursive-calls-checkpoint, id: checkpoint-halve-stops }
+      - { deck: recursive-calls-checkpoint, id: checkpoint-halves-frames }
+      - { deck: recursive-calls-checkpoint, id: checkpoint-step-three-stop }
+      - { deck: recursive-calls-checkpoint, id: checkpoint-steps-frames }
+predict-ordering:
+  - mix: [ordering, which-list]
+    items:
+      - { deck: sort-order-checkpoint, id: checkpoint-alias-and-ties, covers: [ordering, which-list] }
+      - { deck: sort-order-checkpoint, id: checkpoint-debug-leaderboard, covers: [ordering] }
+      - { deck: sort-order-checkpoint, id: checkpoint-first-code, covers: [ordering] }
+      - { deck: sort-order-checkpoint, id: checkpoint-tuple-key, covers: [ordering] }
+      - { deck: sort-order-checkpoint, id: checkpoint-which-lists, covers: [which-list] }
+prefix-or-word:
+  - items:
+      - { deck: tries-checkpoint, id: tries-exam-count-words }
+      - { deck: tries-checkpoint, id: tries-exam-debug-insert }
+      - { deck: tries-checkpoint, id: tries-exam-most-nodes }
+      - { deck: tries-checkpoint, id: tries-exam-shared-end }
+      - { deck: tries-checkpoint, id: tries-exam-wildcard }
+preserve-valid-outputs:
+  - mix: [output-size, valid-outputs]
+    items:
+      - { deck: enumerating-choices-checkpoint, id: checkpoint-debug-skip-break }
+      - { deck: enumerating-choices-checkpoint, id: checkpoint-dedupe-cost, covers: [output-size, valid-outputs] }
+      - { deck: enumerating-choices-checkpoint, id: checkpoint-ordering-prefixes, covers: [output-size] }
+      - { deck: enumerating-choices-checkpoint, id: checkpoint-ordering-value-test, covers: [valid-outputs], depth: deep }
+      - { deck: enumerating-choices-checkpoint, id: checkpoint-repeat-sums, covers: [valid-outputs] }
+      - { deck: enumerating-choices-checkpoint, id: checkpoint-subset-copies, covers: [output-size] }
+      - { deck: enumerating-choices-checkpoint, id: checkpoint-unsorted-lost-set, covers: [valid-outputs] }
+recognize-run-starts:
+  - mix: [one-visit, pair-lookup, run-starts]
+    items:
+      - { deck: hash-lookups-checkpoint, id: checkpoint-debug-store-first, covers: [pair-lookup] }
+      - { deck: hash-lookups-checkpoint, id: checkpoint-first-missing-bound, covers: [one-visit] }
+      - { deck: hash-lookups-checkpoint, id: checkpoint-gap-lookup, covers: [pair-lookup] }
+      - { deck: hash-lookups-checkpoint, id: checkpoint-list-duplicates, covers: [one-visit] }
+      - { deck: hash-lookups-checkpoint, id: checkpoint-longest-start, covers: [run-starts] }
+      - { deck: hash-lookups-checkpoint, id: checkpoint-which-starts, covers: [run-starts] }
+      - { deck: hash-lookups-checkpoint, id: checkpoint-why-linear, covers: [one-visit] }
+repair-boundary-update:
+  - items:
+      - { deck: boundary-search-checkpoint, id: checkpoint-count-in-range }
+      - { deck: boundary-search-checkpoint, id: checkpoint-debug-contains }
+      - { deck: boundary-search-checkpoint, id: checkpoint-pick-boundary-loop }
+      - { deck: boundary-search-checkpoint, id: checkpoint-repair-first-copy }
+      - { deck: boundary-search-checkpoint, id: checkpoint-repair-past-boundary }
+      - { deck: boundary-search-checkpoint, id: checkpoint-tap-returned-peak }
+reverse-links:
+  - items:
+      - { deck: link-rewrites-checkpoint, id: checkpoint-advance-bug }
+      - { deck: link-rewrites-checkpoint, id: checkpoint-debug-merge-rest }
+      - { deck: link-rewrites-checkpoint, id: checkpoint-old-head }
+      - { deck: link-rewrites-checkpoint, id: checkpoint-reverse-front }
+      - { deck: link-rewrites-checkpoint, id: checkpoint-reverse-trace }
+rooms-needed:
+  - items:
+      - { deck: event-sweeps-checkpoint, id: checkpoint-debug-studio-ties }
+      - { deck: event-sweeps-checkpoint, id: checkpoint-inclusive-bookings }
+      - { deck: event-sweeps-checkpoint, id: checkpoint-peak-meeting }
+      - { deck: event-sweeps-checkpoint, id: checkpoint-rooms-count }
+      - { deck: event-sweeps-checkpoint, id: checkpoint-time-only-key }
+rotated-search-variant:
+  - items:
+      - { deck: boundary-search-checkpoint, id: checkpoint-not-a-rotation }
+      - { deck: boundary-search-checkpoint, id: checkpoint-pick-sorted-run }
+      - { deck: boundary-search-checkpoint, id: checkpoint-rotated-minimum }
+      - { deck: boundary-search-checkpoint, id: checkpoint-rotated-trace }
+      - { deck: boundary-search-checkpoint, id: checkpoint-strict-test }
+      - { deck: boundary-search-checkpoint, id: checkpoint-two-pass-drag }
+search-with-fallbacks:
+  - depth: deep
+    mix: [build-table, search]
+    items:
+      - { deck: substring-search-checkpoint, id: substring-search-exam-comparisons, covers: [search], depth: deep }
+      - { deck: substring-search-checkpoint, id: substring-search-exam-debug-if, covers: [build-table], depth: deep }
+      - { deck: substring-search-checkpoint, id: substring-search-exam-full-table, covers: [build-table], depth: deep }
+      - { deck: substring-search-checkpoint, id: substring-search-exam-search-trace, covers: [search], depth: deep }
+      - { deck: substring-search-checkpoint, id: substring-search-exam-two-fallbacks, covers: [search], depth: deep }
+select-window-method:
+  - items:
+      - { deck: window-limits-checkpoint, id: limit-exam-debug-signed }
+      - { deck: window-limits-checkpoint, id: limit-exam-lost-shortest }
+      - { deck: window-limits-checkpoint, id: limit-exam-nonneg-longest }
+      - { deck: window-limits-checkpoint, id: limit-exam-signed-exists }
+      - { deck: window-limits-checkpoint, id: limit-exam-tap-lost-longest }
+separate-two-procedures:
+  - items:
+      - { deck: problem-solving-routine-checkpoint, id: checkpoint-debug-two-sum }
+      - { deck: problem-solving-routine-checkpoint, id: checkpoint-final-run }
+      - { deck: problem-solving-routine-checkpoint, id: checkpoint-first-max-index }
+      - { deck: problem-solving-routine-checkpoint, id: checkpoint-letter-counts }
+      - { deck: problem-solving-routine-checkpoint, id: checkpoint-pair-count }
+sibling-state-leak:
+  - items:
+      - { deck: search-state-checkpoint, id: checkpoint-alias-pairs }
+      - { deck: search-state-checkpoint, id: checkpoint-break-before-pop }
+      - { deck: search-state-checkpoint, id: checkpoint-debug-repeat-pick }
+      - { deck: search-state-checkpoint, id: checkpoint-grid-seen-leak }
+      - { deck: search-state-checkpoint, id: checkpoint-running-total-leak }
+simultaneous-spread:
+  - items:
+      - { deck: traversal-layers-checkpoint, id: traversal-exam-blocked-completion }
+      - { deck: traversal-layers-checkpoint, id: traversal-exam-debug-stack }
+      - { deck: traversal-layers-checkpoint, id: traversal-exam-detour-spread }
+      - { deck: traversal-layers-checkpoint, id: traversal-exam-layer-counter }
+      - { deck: traversal-layers-checkpoint, id: traversal-exam-meeting-fronts }
+      - { deck: traversal-layers-checkpoint, id: traversal-exam-shared-neighbor }
+smallest-feasible-limit:
+  - items:
+      - { deck: feasible-limits-checkpoint, id: checkpoint-debug-sessions }
+      - { deck: feasible-limits-checkpoint, id: checkpoint-pick-speed-search }
+      - { deck: feasible-limits-checkpoint, id: checkpoint-reads-per-search }
+      - { deck: feasible-limits-checkpoint, id: checkpoint-tap-smallest-limit }
+      - { deck: feasible-limits-checkpoint, id: checkpoint-trace-limits }
+summarize-a-dataset:
+  - items:
+      - { deck: describing-data-checkpoint, id: checkpoint-debug-unsorted-median }
+      - { deck: describing-data-checkpoint, id: checkpoint-even-median-outlier }
+      - { deck: describing-data-checkpoint, id: checkpoint-flag-unsorted }
+      - { deck: describing-data-checkpoint, id: checkpoint-sample-sd }
+      - { deck: describing-data-checkpoint, id: checkpoint-sd-or-iqr }
+top-k-or-merge:
+  - mix: [median, merge, top-k]
+    items:
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-closest-names, covers: [top-k] }
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-debug-kth-read, covers: [top-k] }
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-frequent-tie, covers: [top-k] }
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-median-first-move, covers: [median] }
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-median-route-lo, covers: [median] }
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-next-push-tap, covers: [merge] }
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-pushpop-trace, covers: [top-k] }
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-refill-line, covers: [merge] }
+      - { deck: bounded-heaps-checkpoint, id: checkpoint-tied-fronts-tap, covers: [merge] }
+trace-and-choose-bits:
+  - depth: deep
+    mix: [choose-method, trace-bits]
+    items:
+      - { deck: bit-manipulation-checkpoint, id: bits-exam-debug-subset-sums, covers: [trace-bits], depth: deep }
+      - { deck: bit-manipulation-checkpoint, id: bits-exam-shared-tags, covers: [choose-method], depth: deep }
+      - { deck: bit-manipulation-checkpoint, id: bits-exam-shift-mask-xor, covers: [trace-bits], depth: deep }
+      - { deck: bit-manipulation-checkpoint, id: bits-exam-sparse-count, covers: [choose-method], depth: deep }
+      - { deck: bit-manipulation-checkpoint, id: bits-exam-tap-isolate, covers: [trace-bits], depth: deep }
+trace-diameter:
+  - mix: [complete-code, trace-tree]
+    items:
+      - { deck: tree-summaries-checkpoint, id: tree-summaries-exam-debug-one-side }
+      - { deck: tree-summaries-checkpoint, id: tree-summaries-exam-diameter-ends, covers: [trace-tree] }
+      - { deck: tree-summaries-checkpoint, id: tree-summaries-exam-node-path, covers: [complete-code] }
+      - { deck: tree-summaries-checkpoint, id: tree-summaries-exam-pair-return, covers: [complete-code] }
+      - { deck: tree-summaries-checkpoint, id: tree-summaries-exam-swapped-roles, covers: [trace-tree] }
+      - { deck: tree-summaries-checkpoint, id: tree-summaries-exam-trace, covers: [trace-tree] }
+trace-lcs:
+  - mix: [lcs]
+    items:
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-debug-match-neighbor, covers: [lcs] }
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-edit-distance-cell }
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-edit-prefix-cell }
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-length-or-string, depth: deep }
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-row-trace, covers: [lcs] }
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-run-end-tap, depth: deep }
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-subsequence-check-rule, covers: [lcs] }
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-swapped-loops, covers: [lcs] }
+      - { deck: subsequence-tables-checkpoint, id: checkpoint-walk-ties-left, depth: deep }
+trace-two-pointer-edit:
+  - items:
+      - { deck: arrays-and-strings-checkpoint, id: checkpoint-debug-reverse }
+      - { deck: arrays-and-strings-checkpoint, id: checkpoint-mirror-edit }
+      - { deck: arrays-and-strings-checkpoint, id: checkpoint-reverse-range }
+      - { deck: arrays-and-strings-checkpoint, id: checkpoint-reverse-shared }
+      - { deck: arrays-and-strings-checkpoint, id: checkpoint-reverse-short }
+traversal-and-depth:
+  - items:
+      - { deck: tree-walks-checkpoint, id: tree-walks-exam-debug-height }
+      - { deck: tree-walks-checkpoint, id: tree-walks-exam-inorder-depth }
+      - { deck: tree-walks-checkpoint, id: tree-walks-exam-right-subtree }
+      - { deck: tree-walks-checkpoint, id: tree-walks-exam-third-group }
+      - { deck: tree-walks-checkpoint, id: tree-walks-exam-waiting-calls }
+unique-pairs-or-compaction:
+  - mix: [compaction, unique-pairs]
+    items:
+      - { deck: pointer-scans-checkpoint, id: checkpoint-compact-dupes, covers: [compaction] }
+      - { deck: pointer-scans-checkpoint, id: checkpoint-compact-then-pair, covers: [compaction] }
+      - { deck: pointer-scans-checkpoint, id: checkpoint-debug-unsorted }
+      - { deck: pointer-scans-checkpoint, id: checkpoint-duplicate-strategy, covers: [unique-pairs] }
+      - { deck: pointer-scans-checkpoint, id: checkpoint-keep-two, covers: [compaction] }
+      - { deck: pointer-scans-checkpoint, id: checkpoint-sorted-squares }
+      - { deck: pointer-scans-checkpoint, id: checkpoint-three-sum, covers: [unique-pairs] }
+      - { deck: pointer-scans-checkpoint, id: checkpoint-unique-pairs, covers: [unique-pairs] }
+unlink-or-cycle:
+  - items:
+      - { deck: pointer-walks-checkpoint, id: checkpoint-debug-cycle-guard }
+      - { deck: pointer-walks-checkpoint, id: walk-exam-cycle-trace }
+      - { deck: pointer-walks-checkpoint, id: walk-exam-delete-middle }
+      - { deck: pointer-walks-checkpoint, id: walk-exam-remove-head }
+      - { deck: pointer-walks-checkpoint, id: walk-exam-rotate-right }
+      - { deck: pointer-walks-checkpoint, id: walk-exam-while-fast }
+validate-or-ancestor:
+  - depth: deep
+    mix: [ancestor, validate]
+    items:
+      - { deck: bst-order-checkpoint, id: bst-order-exam-deep-violation, covers: [validate], depth: deep }
+      - { deck: bst-order-checkpoint, id: bst-order-exam-dropped-bound, covers: [validate], depth: deep }
+      - { deck: bst-order-checkpoint, id: bst-order-exam-fit-count, covers: [validate], depth: deep }
+      - { deck: bst-order-checkpoint, id: bst-order-exam-or-split, covers: [ancestor], depth: deep }
+      - { deck: bst-order-checkpoint, id: bst-order-exam-pick-pair, covers: [ancestor], depth: deep }
+      - { deck: bst-order-checkpoint, id: bst-order-exam-target-ancestor, covers: [ancestor], depth: deep }

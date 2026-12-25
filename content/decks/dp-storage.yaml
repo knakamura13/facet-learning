@@ -171,7 +171,7 @@ questions:
     prompt: >-
       A walker starts on stair 0 or 1, climbs 1 or 2 stairs at a time, and pays the cost of every
       stair it stands on. `a` and `b` hold the cheapest totals for the two stairs before `i`. Two
-      variables that slide along the table like this are rolling variables. Predict each step.
+      variables that slide along the table like this are rolling variables.
     code: |
       def cheapest(cost):
           a, b = cost[0], cost[1]

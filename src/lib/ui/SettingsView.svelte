@@ -12,6 +12,7 @@
 	import { DEFAULT_LEVEL, type Depth } from '#lib/content/depth.ts';
 	import type { Deck } from '#lib/content/schema.ts';
 	import { issueUrl } from '#lib/flags/issueUrl.ts';
+	import { closeLayer, layer, openLayer } from '#lib/nav/layers.svelte.ts';
 	import { learnerDepth, preferences, setPreference } from '#lib/preferences/store.svelte.ts';
 	import { DEPTH_LEVELS, depthTitle } from '#lib/settings/depthLevels.ts';
 	import { flagEntries, type FlagEntry } from '#lib/settings/flagEntries.ts';
@@ -36,7 +37,8 @@
 	} = $props();
 
 	type View = 'settings' | 'depth' | 'flags';
-	let view = $state<View>('settings');
+	// Depth, Flagged questions and a flag's sheet are layers over Settings, so Back goes up one level.
+	const view = $derived<View>(layer('depth') ? 'depth' : layer('flags') ? 'flags' : 'settings');
 
 	// Phone portrait is the one layout where Depth is a sheet: `layout.js` marks it on <html>.
 	let portrait = $state(false);
@@ -48,12 +50,8 @@
 	}
 	$effect(measure);
 
-	// Closing the drawer ends whatever was open in it.
 	$effect(() => {
-		if (!open) {
-			view = 'settings';
-			signOutFailed = false;
-		}
+		if (!open) signOutFailed = false;
 	});
 
 	// The last Sign out did not reach the server or failed there, so the account is still signed in.
@@ -75,16 +73,14 @@
 		if (open && view === 'settings') level = learnerDepth();
 	});
 
-	function openDepth() {
-		level = learnerDepth();
-		draft = level;
-		view = 'depth';
-	}
+	// The choices start from the applied level, however the view was opened.
+	$effect(() => {
+		if (view === 'depth') draft = level = untrack(learnerDepth);
+	});
 
 	function saveDepth() {
 		setPreference('depth', draft);
-		level = learnerDepth();
-		view = 'settings';
+		void closeLayer('depth');
 	}
 
 	// ---- Flagged questions ----
@@ -94,14 +90,15 @@
 	// The flag's id, not a copy of its entry: the title arrives when its deck loads, and a sync can
 	// change or remove the flag while its sheet is open.
 	let pickedId = $state<string>();
+	$effect.pre(() => {
+		// Kept after the sheet closes, so its text stays while it slides away.
+		pickedId = layer('flag')?.id ?? untrack(() => pickedId);
+	});
 	const picked = $derived(entries.find((entry) => entry.flag.id === pickedId));
-	let flagSheetOpen = $state(false);
+	const flagSheetOpen = $derived(layer('flag') !== undefined && picked !== undefined);
 	// Focus goes back to the row by hand when its sheet closes: Safari never focuses a tapped button.
 	let flagRow: HTMLButtonElement | undefined;
 	let depthRow = $state<HTMLButtonElement>();
-	$effect(() => {
-		if (flagSheetOpen && !picked) flagSheetOpen = false;
-	});
 	let listRoot = $state<HTMLElement>();
 
 	// The list is read when the view opens, and again when a sync brings flags from another device.
@@ -123,10 +120,14 @@
 		}
 	});
 
+	// A flag removed here, on another device, or before Forward opened it again leaves no sheet to close.
+	$effect(() => {
+		if (view === 'flags' && layer('flag') && !picked) void closeLayer('flag');
+	});
+
 	function openFlag(entry: FlagEntry, row: HTMLButtonElement) {
 		flagRow = row;
-		pickedId = entry.flag.id;
-		flagSheetOpen = true;
+		void openLayer({ kind: 'flag', id: entry.flag.id });
 	}
 
 	async function removeFlag(entry: FlagEntry) {
@@ -134,7 +135,6 @@
 		repository.removeFlag(entry.flag.id);
 		flags = repository.flags();
 		syncSoon();
-		flagSheetOpen = false;
 		// The row that opened the sheet is gone, so focus goes to the list instead of the page.
 		await tick();
 		listRoot?.focus();
@@ -157,7 +157,7 @@
 	</fieldset>
 {/snippet}
 
-<ViewDrawer {opener} bind:open {title} onback={view === 'settings' || (view === 'depth' && portrait) ? undefined : () => (view = 'settings')}>
+<ViewDrawer {opener} bind:open {title} onback={view === 'settings' || (view === 'depth' && portrait) ? undefined : () => void closeLayer(view === 'depth' ? 'depth' : 'flags')}>
 	{#if view === 'flags'}
 		<div class="flags" tabindex="-1" bind:this={listRoot}>
 			{#if entries.length === 0}
@@ -233,12 +233,12 @@
 
 			<section aria-labelledby="content-heading">
 				<h3 id="content-heading">Content</h3>
-				<button type="button" class="nav pressable list-row" title="Choose the depth" bind:this={depthRow} onclick={openDepth}>
+				<button type="button" class="nav pressable list-row" title="Choose the depth" bind:this={depthRow} onclick={() => void openLayer({ kind: 'depth' })}>
 					<span class="name">Depth</span>
 					<span class="value">{depthTitle(level)}</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
 				</button>
-				<button type="button" class="nav pressable list-row" title="Show the questions you flagged" onclick={() => (view = 'flags')}>
+				<button type="button" class="nav pressable list-row" title="Show the questions you flagged" onclick={() => void openLayer({ kind: 'flags' })}>
 					<span class="name">Flagged questions</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
 				</button>
@@ -271,7 +271,7 @@
 	{/if}
 
 	{#if portrait}
-		<Sheet open={view === 'depth'} title="Depth" onclose={() => { view = 'settings'; depthRow?.focus(); }}>
+		<Sheet open={view === 'depth'} title="Depth" onclose={() => { void closeLayer('depth'); depthRow?.focus(); }}>
 			{@render depthChoices()}
 			{#snippet actions()}
 				<Button title="Use this depth" onclick={saveDepth}>Save</Button>
@@ -279,7 +279,7 @@
 		</Sheet>
 	{/if}
 
-	<Sheet bind:open={flagSheetOpen} title={picked?.title ?? 'Flagged question'} onclose={() => flagRow?.focus()}>
+	<Sheet open={flagSheetOpen} title={picked?.title ?? 'Flagged question'} onclose={() => { void closeLayer('flag'); flagRow?.focus(); }}>
 		{#if picked}
 			{#if picked.pathTitle}
 				<p class="sheet-path" style:color="var(--branch-{picked.branchId})">{picked.pathTitle}</p>

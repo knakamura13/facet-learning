@@ -1070,8 +1070,6 @@ questions:
       urlify_front(chars, 5)
       print("".join(chars))
       ```
-
-      What does it print?
     options:
       - id: overwritten
         text: "`be%2020`"

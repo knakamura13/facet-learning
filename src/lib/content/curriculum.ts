@@ -1,6 +1,7 @@
 import { z } from './zod.ts';
 import { ContentError } from './contentError.ts';
 import { DEFAULT_DEPTH, DEPTHS, type Depth } from './depth.ts';
+import type { FormerExamPool } from './examPool.ts';
 
 export { DEFAULT_LEVEL, DEPTHS, visibleAt, type Depth } from './depth.ts';
 
@@ -210,6 +211,9 @@ export interface CurriculumCheckpoint {
 	requires: readonly string[];
 	/** Item kinds every exam must include. Empty when the checkpoint sets none. */
 	mix: readonly string[];
+	/** The day the exam last changed, and how it was before each change, oldest first (`examRecord.ts`). Absent while it never has. */
+	since?: string;
+	former?: readonly FormerExamPool[];
 }
 
 export interface CurriculumFork {
@@ -731,10 +735,38 @@ export function compileCurriculum(files: readonly BranchFile[], questions: reado
 
 /**
  * The exam items, as `deckId/questionId` card keys (the `virtual:exam-items` module). They are
- * answered only on the exam page (Kyle, 2026-12-01, #218), so Review leaves them out.
+ * answered only on the exam page (Kyle, 2026-12-01, #218), so Review leaves them out, and their
+ * answers are never trimmed from a full log. A question an exam used before counts as one, retired or
+ * moved to another deck: an old pass rests on its answers.
  */
 export function examItemKeys(curriculum: Curriculum): string[] {
-	return curriculum.drills.filter((drill) => drill.disposition === 'exam').map((drill) => `${drill.deckId}/${drill.questionId}`);
+	const key = (item: { deckId: string; questionId: string }) => `${item.deckId}/${item.questionId}`;
+	const former = curriculum.branches
+		.flatMap((branch) => branch.paths)
+		.flatMap((path) => path.checkpoints)
+		.flatMap((checkpoint) => (checkpoint.former ?? []).flatMap((pool) => pool.items));
+	const used = new Set(former.map((item) => item.questionId));
+	const now = curriculum.drills.filter((drill) => drill.disposition === 'exam' || used.has(drill.questionId));
+	return [...new Set([...now, ...former].map(key))];
+}
+
+/**
+ * For each question 'I know this' can skip, by card key: the skip that covers it, `skill:<id>` or
+ * `path:<id>` (the `virtual:skip-of` module). A later answer to the question undoes that skip. There is
+ * one at most, since a path is skippable as a whole or through its first skill, never both. A test
+ * holds this to the pairing in mastery.ts, which this file cannot import.
+ */
+export function skipOfItems(curriculum: Curriculum): Record<string, string> {
+	const paths = curriculum.branches.flatMap((branch) => branch.paths);
+	const wholePaths = new Set(paths.filter((path) => path.skippable).map((path) => path.id));
+	const primers = new Set(paths.flatMap((path) => path.skills.filter((skill) => skill.skippable).map((skill) => skill.id)));
+	const skipOf: Record<string, string> = {};
+	for (const drill of curriculum.drills) {
+		const key = `${drill.deckId}/${drill.questionId}`;
+		if (wholePaths.has(drill.pathId) && drill.disposition !== 'retire') skipOf[key] = `path:${drill.pathId}`;
+		else if (drill.skillId && primers.has(drill.skillId)) skipOf[key] = `skill:${drill.skillId}`;
+	}
+	return skipOf;
 }
 
 /** The branch a deck's drills belong to, for the screen's accent. Null when no drill maps the deck. */

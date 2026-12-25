@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Curriculum, CurriculumDrill } from '#lib/content/curriculum.ts';
+import type { Curriculum, CurriculumDrill, Disposition } from '#lib/content/curriculum.ts';
+import { compareAttempts } from '#lib/storage/guards.ts';
 import type { Attempt, Skip, SkipTarget } from '#lib/storage/types.ts';
+import { curriculum as realCurriculum } from 'virtual:curriculum';
+import { checkpointPassed } from './depth';
 import {
 	drillsOfSkill,
 	drillsToReview,
@@ -12,6 +15,8 @@ import {
 	skillState,
 	skillsChecked
 } from './mastery.ts';
+import { seededRng } from './shuffle';
+import { countedAttempts } from './srs';
 
 function attempt(questionId: string, correct: boolean, day = '2026-01-01', id = questionId): Attempt {
 	return {
@@ -560,5 +565,122 @@ describe('skips (#210)', () => {
 	it('is not an answer: the schedule, the miss marks and the due count never see a skip', () => {
 		const withSkip = projectCurriculum(marked('primer'), [skip({ kind: 'skill', id: 'a1' })], 'deep', new Map(), '2026-02-01').branches[0]!.paths[0]!;
 		expect(withSkip.main[0]).toMatchObject({ due: 0, missed: false });
+	});
+});
+
+describe('a miss put right the same day', () => {
+	it('is due and owed to Review from the next day, without the missed mark, until a later first answer is right', () => {
+		const curriculum = tree();
+		const right = { ...attempt('a1q', true, '2026-01-10', 'again'), at: '2026-01-10T13:00:00.000Z' };
+		const log = [
+			...['2026-01-01', '2026-01-02', '2026-01-05'].map((day) => attempt('a1q', true, day, day)),
+			{ ...attempt('a1q', false, '2026-01-10', 'miss'), followUp: { pickedId: 'x', correct: true } },
+			right
+		];
+		const on = (entries: (Attempt | Skip)[], today: string) => projectCurriculum(curriculum, entries, 'deep', new Map(), today).branches[0]!.paths[0]!.main[0]!;
+		expect(on(log, '2026-01-10')).toMatchObject({ state: 'practicing', missed: false, owed: false, due: 0 });
+		expect(on(log, '2026-01-11')).toMatchObject({ state: 'practicing', missed: false, owed: true, due: 1 });
+		expect(on([...log, attempt('a1q', true, '2026-01-11', 'later')], '2026-01-11')).toMatchObject({ state: 'mastered', owed: false, due: 0 });
+	});
+});
+
+describe('reviewIn: when a finished lesson goes on', () => {
+	const alpha: Curriculum = {
+		...tree(),
+		drills: [
+			{ ...drill('l1', 'alpha', 'keep'), skillId: 'a1' },
+			{ ...drill('l2', 'alpha', 'keep'), skillId: 'a1' },
+			{ ...drill('fresh', 'alpha', 'keep'), skillId: 'a1', variant: true }
+		]
+	};
+	const on = (log: (Attempt | Skip)[], today?: string) => projectCurriculum(alpha, log, 'deep', new Map(), today).branches[0]!.paths[0]!;
+	const first = (log: (Attempt | Skip)[], today?: string) => on(log, today).main[0]!.reviewIn;
+	const day = (n: number) => `2026-01-${String(n).padStart(2, '0')}`;
+	const lesson = [attempt('l1', true, day(1), 'l1'), attempt('l2', true, day(1), 'l2')];
+
+	it('is null while the lesson has a drill unanswered, even when its cards are due', () => {
+		expect(first([], day(1))).toBeNull();
+		expect(first(lesson.slice(0, 1), day(1))).toBeNull();
+		expect(first(lesson.slice(0, 1), day(5))).toBeNull();
+		expect(on(lesson.slice(0, 1), day(5)).main[0]!.due).toBe(1);
+	});
+
+	it('counts the days to the next card once every lesson drill is right, and is 0 when one is due', () => {
+		expect(first(lesson, day(1))).toBe(1);
+		expect(first(lesson, day(2))).toBe(0);
+		// Both reviewed on day 2: next due three days on.
+		const reviewed = [...lesson, attempt('l1', true, day(2), 'r1'), attempt('l2', true, day(2), 'r2')];
+		expect(first(reviewed, day(2))).toBe(3);
+		expect(first(reviewed, day(4))).toBe(1);
+		expect(on(reviewed, day(4)).checkpoints[0]!.remaining[0]).toMatchObject({ id: 'a1', reviewIn: 1 });
+	});
+
+	it('is null once mastered, and without today', () => {
+		expect(first([...lesson, attempt('fresh', true, day(2), 'v')], day(2))).toBeNull();
+		expect(first(lesson)).toBeNull();
+	});
+
+	it('is null while a lesson drill is missed, and tomorrow once it is put right the same day', () => {
+		const miss = { ...attempt('l1', false, day(9), 'miss'), followUp: { pickedId: 'x', correct: true } };
+		const earlier = [2, 5].flatMap((n) => [attempt('l1', true, day(n), `l1-${n}`), attempt('l2', true, day(n), `l2-${n}`)]);
+		expect(first([...lesson, ...earlier, miss], day(9))).toBeNull();
+		const right = { ...attempt('l1', true, day(9), 'right'), at: `${day(9)}T13:00:00.000Z` };
+		expect(first([...lesson, ...earlier, miss, right], day(9))).toBe(1);
+		expect(first([...lesson, ...earlier, miss, right], day(10))).toBe(0);
+	});
+});
+
+describe('one grouping of the log per projection', () => {
+	const drills = realCurriculum.drills.filter((drill) => drill.disposition !== 'retire');
+	/** Answers over a few weeks, written out of order: half walk the drills in list order, so whole sittings happen. */
+	function randomLog(size: number, seed: number): Attempt[] {
+		const rng = seededRng(seed);
+		return Array.from({ length: size }, (_, i) => {
+			const drill = drills[rng() < 0.5 ? i % drills.length : Math.floor(rng() * drills.length)]!;
+			const day = `2026-01-${String(1 + Math.floor(i / 60)).padStart(2, '0')}`;
+			const correct = rng() < 0.9;
+			return { ...attempt(drill.questionId, correct, day, `r${rng()}`), deckId: drill.deckId, at: `${day}T${10 + Math.floor(rng() * 10)}:00:00.000Z` };
+		});
+	}
+
+	it('reads every skill and checkpoint as the whole log, reduced for that one alone, does', () => {
+		const seen = new Set<string>();
+		for (let seed = 1; seed <= 6; seed++) {
+			const log = randomLog(seed * 250, seed);
+			// The rule spelled out per skill: the latest first try of the day on each of its drills.
+			const latest = new Map(countedAttempts([...log].sort(compareAttempts)).map((entry) => [`${entry.deckId}/${entry.questionId}`, entry.correct]));
+			for (const path of projectCurriculum(realCurriculum, log, 'deep').branches.flatMap((branch) => branch.paths)) {
+				for (const skill of [...path.main, ...path.forks.flatMap((fork) => fork.skills)]) {
+					const results = skill.drills.map((drill) => latest.get(`${drill.deckId}/${drill.questionId}`));
+					const answered = results.filter((result) => result !== undefined);
+					const expected = answered.length === 0 ? 'unexplored' : results.every((result) => result) ? 'mastered' : 'practicing';
+					expect(skill.state, `${skill.id}, seed ${seed}`).toBe(expected);
+					seen.add(expected);
+				}
+				for (const checkpoint of path.checkpoints) {
+					// The raw log, so this call sorts and groups it on its own.
+					const passed = checkpointPassed(realCurriculum, checkpoint.id, log);
+					expect(checkpoint.state === 'passed', `${checkpoint.id}, seed ${seed}`).toBe(passed);
+					seen.add(`passed ${passed}`);
+				}
+			}
+		}
+		expect([...seen].sort()).toEqual(['mastered', 'passed false', 'passed true', 'practicing', 'unexplored']);
+	});
+
+	it('does not read the whole log again for each skill and checkpoint', () => {
+		let reads = 0;
+		const log = randomLog(300, 1).map(({ day, ...entry }) => ({
+			...entry,
+			get day() {
+				reads += 1;
+				return day;
+			}
+		}));
+		// With `today`, as the home screen calls it: each unpassed checkpoint also looks for a sitting failed that day.
+		projectCurriculum(realCurriculum, log, 'deep', new Map(), '2026-01-05');
+		const perAnswer = reads / log.length;
+		// Before, each of the 200 or so skills and checkpoints read every answer's day (277 reads per answer without `today`).
+		expect(perAnswer).toBeLessThan(25);
 	});
 });

@@ -22,9 +22,8 @@ questions:
     prompt: >-
       A greedy loop applies one local rule at each step and never takes a choice back. This one
       takes the largest coin that fits: it takes `coins[i]` whenever it is not more than `amount`,
-      and moves `i` on only when that coin is too big. The coins are sorted largest first and 48
-      is owed. The first pass took the 25, so `amount` is 23 and `i` is still 0. Predict each step
-      before it is shown.
+      and moves `i` on only when that coin is too big. The coins are sorted largest first and 48 is
+      owed. The first pass took the 25, so `amount` is 23 and `i` is still 0.
     code: |
       def make_change(coins, amount):
           used = []
@@ -171,22 +170,17 @@ questions:
     format: tap-cell
     heading: Tap the start
     workedExample: |-
-      Consider `net = [-2, 3, -4, 4]` in a circle. A start fails if the tank goes below 0 on the way
-      round, and the values add up to 1, so some start works.
+      Consider `net = [-2, 3, -4, 4]` in a circle. A start fails if the tank goes below 0.
 
-      1. From station 0 the tank is -2 at once, so the loop restarts at station 1 with an empty
-         tank.
-      2. Station 1 leaves 3, and station 2 brings it to `3 - 4 = -1`. The tank held at least 0 on
-         arrival at each station in between, so starting at one of them with 0 is no better. The
-         loop restarts after the failing station, at 3.
-      3. Station 3 leaves 4, and the loop ends with `start` at 3. Going round from 3 the tank
-         holds 4, 2, 5 and 1, never below 0.
+      1. Station 0 leaves -2, so the loop restarts at 1 with an empty tank.
+      2. Stations 1 and 2 leave 3, then -1, so the loop restarts at 3. Starting at 2 is no
+         better, since the tank got there with 3.
+      3. Station 3 leaves 4, so `start` ends at 3. Going round, the tank holds 4, 2, 5 and 1.
     prompt: >-
-      Stations sit in a circle. `net[i]` is the gas station `i` gives minus the gas the drive to the
-      next station burns, and the last station's drive leads back to station 0. A car starts at
-      one station with an empty tank, and the tank must never fall below 0. The values add up to
-      1, which is at least 0, so some start goes all the way round. When the tank goes negative,
-      the loop restarts after that station. Tap the station the call returns.
+      Stations sit in a circle, and `net[i]` is the gas station `i` gives minus the gas burned
+      driving to the next. A car starts at one of them with an empty tank, which must never fall
+      below 0. The values add up to 1, so some start works. When the tank goes negative, the loop
+      restarts after that station. Tap the station the call returns.
     code: |
       def pick_start(net):
           start, tank = 0, 0
@@ -198,43 +192,33 @@ questions:
           return start
 
       pick_start([2, -6, 2, 1, 1, -5, 2, 4])
-    sequence: { kind: array, name: net, cells: [2, -6, 2, 1, 1, -5, 2, 4] }
+    sequence:
+      kind: array
+      name: net
+      cells: [2, -6, 2, 1, 1, -5, 2, 4]
     correct: 6
     explanation: >-
-      The tank goes negative at station 1 (`2 - 6 = -4`), so `start` moves to 2. From there it
-      holds 2, 3 and 4, then `4 - 5 = -1` at station 5, so `start` moves to 6. Stations 6 and 7
-      leave 2 and 6, and the call returns 6. Going round from 6 the tank holds 2, 6, 8, 2, 4, 5,
-      6 and 1, never below 0.
+      `2 - 6 = -4` at station 1, so `start` moves to 2. From there the tank holds 2, 3, 4, then -1
+      at station 5, so `start` moves to 6. Stations 6 and 7 leave 2 and 6.
     misses:
       - index: 0
-        explanation: >-
-          From station 0 the tank holds 2, then `2 - 6 = -4` at station 1, so the car runs dry.
-          The loop moves `start` past station 1.
+        explanation: The tank is -4 at station 1, so the loop restarts after it.
       - index: 1
-        explanation: >-
-          Station 1's net is -6, so a car starting there runs dry on its first drive. A restart
-          goes to the station after the one where the tank went negative.
+        explanation: Its own -6 takes the tank below 0. A restart goes to the next station.
       - index: 2
-        explanation: >-
-          The loop does restart at 2, but it keeps going. From 2 the tank holds 2, 3 and 4, then
-          -1 at station 5, so `start` moves again.
+        explanation: The loop does restart here, but from 2 the tank is -1 at station 5.
       - index: 3
         explanation: >-
-          Station 3 lies between the start at 2 and station 5, where the tank went negative.
-          Arriving from 2, the tank already held 2, so starting at 3 with nothing is no better: it
-          holds 1, 2, then -3 at station 5.
+          The run from 2 got here with 2 in the tank and still failed at 5. Starting with 0 is
+          worse.
       - index: 4
         explanation: >-
-          Station 4 lies between the start at 2 and station 5. Arriving from 2, the tank already
-          held 3, so starting at 4 with nothing is no better: it holds 1, then -4 at station 5.
+          The run from 2 got here with 3 in the tank and still failed at 5. Starting with 0 is
+          worse.
       - index: 5
-        explanation: >-
-          Station 5's net is -5, so a car starting there runs dry on its first drive. The loop
-          restarts after it.
+        explanation: Its own -5 takes the tank below 0. The loop restarts after it.
       - index: 7
-        explanation: >-
-          Station 7 has the largest value, 4, but going round from it the tank holds 4, 6, 0, 2,
-          3, 4 and then -1 at station 5. The largest single value does not pick the start.
+        explanation: The largest value does not pick the start. From 7, the tank is -1 at station 5.
 
   - id: greedy-rule-for-goal
     heading: Which rule fits the goal?

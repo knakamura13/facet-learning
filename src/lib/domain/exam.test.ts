@@ -3,7 +3,7 @@ import type { CurriculumDrill } from '#lib/content/curriculum.ts';
 import type { Attempt } from '#lib/storage/types.ts';
 import { curriculum } from 'virtual:curriculum';
 import { examDrills, projectCurriculum } from './mastery';
-import { EXAM_SIZE, begunToday, drawExam, examPassed, failedToday, orderForReview, sittingPassed } from './exam';
+import { EXAM_SIZE, begunToday, drawExam, examPassed, examRule, failedToday, failureLine, orderForReview, sittingFailure } from './exam';
 import { seededRng } from './shuffle';
 
 function drill(questionId: string, covers: string[] = []): CurriculumDrill {
@@ -175,20 +175,20 @@ describe('a sitting on the exam page', () => {
 	const sitting = (day: string, wrong: string[] = []) => pool.map((item) => attempt(item.questionId, !wrong.includes(item.questionId), day, `${item.questionId}@${day}`));
 
 	it('passes on its own day with at most one miss, and fails with two', () => {
-		expect(sittingPassed(pool, mix, sitting('2026-02-02', ['a']))).toBe(true);
-		expect(sittingPassed(pool, mix, sitting('2026-02-02', ['a', 'b']))).toBe(false);
+		expect(sittingFailure(pool, mix, sitting('2026-02-02', ['a']))).toBeNull();
+		expect(sittingFailure(pool, mix, sitting('2026-02-02', ['a', 'b']))).toBe('misses');
 	});
 
 	it("reads only the day of the sitting's last answer: an earlier pass is not this sitting", () => {
 		const log = [...sitting('2026-02-01'), ...sitting('2026-02-03', ['a', 'b'])];
-		expect(sittingPassed(pool, mix, log)).toBe(false);
-		expect(sittingPassed(pool, mix, [...sitting('2026-02-01', ['a', 'b']), ...sitting('2026-02-03')])).toBe(true);
+		expect(sittingFailure(pool, mix, log)).toBe('misses');
+		expect(sittingFailure(pool, mix, [...sitting('2026-02-01', ['a', 'b']), ...sitting('2026-02-03')])).toBeNull();
 	});
 
 	it('does not pass a sitting split across midnight, as the tree reads it', () => {
 		const split = [...sitting('2026-02-01').slice(0, 2), ...sitting('2026-02-02').slice(2)];
-		expect(sittingPassed(pool, mix, split)).toBe(false);
-		expect(sittingPassed(pool, mix, [])).toBe(false);
+		expect(sittingFailure(pool, mix, split)).toBe('short');
+		expect(sittingFailure(pool, mix, [])).toBe('short');
 	});
 
 	it("begins the day's sitting with its first answer today, passed, failed or left partway", () => {
@@ -196,5 +196,42 @@ describe('a sitting on the exam page', () => {
 		expect(begunToday(pool, sitting('2026-02-02').slice(0, 1), '2026-02-02')).toBe(true);
 		expect(begunToday(pool, sitting('2026-02-01'), '2026-02-02')).toBe(false);
 		expect(begunToday(pool, [attempt('other', true, '2026-02-02')], '2026-02-02')).toBe(false);
+	});
+});
+
+describe('the rule in words', () => {
+	it('says how many misses pass, and names the only question of its kind when the exam requires kinds', () => {
+		expect(examRule(6, [])).toBe('You can miss 1 of 5 questions');
+		expect(examRule(6, ['pairs'])).toBe('You can miss 1 of 5, but not the only question of its kind');
+		expect(examRule(3, [])).toBe('You can miss 1 of 3 questions');
+		expect(examRule(1, ['pairs'])).toBe('Every answer must be right');
+	});
+
+	it('says which part of the rule a failed sitting broke', () => {
+		expect(failureLine('misses', 2, 6)).toBe('You missed 2, and passing allows 1.');
+		expect(failureLine('misses', 1, 1)).toBe('You missed 1, and passing allows none.');
+		expect(failureLine('kind', 1, 6)).toBe('You can miss one, but this was the only question of its kind.');
+		expect(failureLine('short', 0, 6)).toBe('An exam must be finished on the day it starts.');
+	});
+
+	it('is true of every shipped exam: one miss fails a drawn sitting only on the only question of a required kind', () => {
+		const failed = new Set<string>();
+		for (const path of curriculum.branches.flatMap((branch) => branch.paths)) {
+			for (const checkpoint of path.checkpoints) {
+				const pool = examDrills(path, curriculum.drills).get(checkpoint.id)!;
+				for (let seed = 1; seed <= 20; seed++) {
+					const drawn = drawExam(pool, checkpoint.mix, EXAM_SIZE, seededRng(seed));
+					for (const missed of drawn) {
+						const log = drawn.map((item) => ({ ...attempt(item.questionId, item !== missed), deckId: item.deckId }));
+						const only = missed.covers.some((kind) => checkpoint.mix.includes(kind) && drawn.filter((item) => item.covers.includes(kind)).length === 1);
+						const failure = sittingFailure(pool, checkpoint.mix, log);
+						expect(failure, `${checkpoint.id}, missing ${missed.questionId}`).toBe(only ? 'kind' : null);
+						if (failure) failed.add(examRule(pool.length, checkpoint.mix));
+					}
+				}
+			}
+		}
+		// Whoever can fail this way was told so before the exam.
+		expect([...failed]).toEqual(['You can miss 1 of 5, but not the only question of its kind']);
 	});
 });

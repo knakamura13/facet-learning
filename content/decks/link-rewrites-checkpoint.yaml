@@ -126,8 +126,6 @@ questions:
       new_head = reverse(head)
       print(values(new_head), values(head))
       ```
-
-      What does this print?
     options:
       - id: right
         text: "`[4, 9, 2, 6] [6]`"
@@ -203,8 +201,6 @@ questions:
 
       print(values(reverse(Node(7, Node(3, Node(5))))))
       ```
-
-      What does this print?
     options:
       - id: right
         text: "`[7]`"

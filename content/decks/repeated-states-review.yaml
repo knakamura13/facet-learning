@@ -592,8 +592,6 @@ questions:
       s = "abca"
       print(can_split(0))
       ```
-
-      What do the two prints show?
     options:
       - id: true-true
         text: "`True`, then `True`, since `memo[0]` from `abcd` is reused"

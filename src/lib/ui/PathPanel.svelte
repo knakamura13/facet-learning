@@ -94,6 +94,19 @@
 		heading?.focus();
 	}
 
+	// A long path scrolls its rows, so the row to act on, or the one that says what comes next, is
+	// brought into view, clear of the fade. Only the list scrolls: `scrollIntoView` would move the map
+	// under the panel too.
+	const FADE = 32;
+	const shownKey = $derived((sheet.rows.find((row) => row.highlighted) ?? sheet.rows.find((row) => row.line))?.key);
+	$effect(() => {
+		const row = list.children[sheet.rows.findIndex((one) => one.key === shownKey)]?.getBoundingClientRect();
+		if (!row) return;
+		const box = list.getBoundingClientRect();
+		if (row.top < box.top) list.scrollTop -= box.top - row.top;
+		else if (row.bottom > box.bottom - FADE) list.scrollTop += row.bottom - box.bottom + FADE;
+	});
+
 	/** Focus moves into the panel when it opens, so the keyboard reaches its rows next. */
 	export function focus() {
 		heading?.focus();
@@ -159,6 +172,7 @@
 		{/each}
 	</ul>
 
+	{#if sheet.primary.rule}<p class="rule">The exam is next. {sheet.primary.rule}</p>{/if}
 	<footer class:split={sheet.skip && onskip}>
 		{#if sheet.skip && onskip}
 			<button type="button" class="secondary pressable" title="Skip this and count it as done" onclick={skip}>I know this</button>
@@ -334,11 +348,37 @@
 		letter-spacing: 0;
 	}
 
+	/* What the exam behind the button takes, when it is on another path. */
+	.rule {
+		margin-top: 16px;
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
+		letter-spacing: 0;
+		flex: none;
+	}
+
 	footer {
 		display: grid;
 		gap: 12px;
 		margin-top: 24px;
 		flex: none;
+	}
+
+	.rule + footer {
+		margin-top: 12px;
+	}
+
+	/* A landscape phone: the rows get the room the spacing gives up. */
+	@media (max-height: 480px) {
+		.card .rows {
+			gap: 0;
+		}
+
+		.card footer,
+		.card .rule {
+			margin-top: 12px;
+		}
 	}
 
 	footer.split {

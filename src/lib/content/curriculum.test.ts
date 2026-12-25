@@ -8,6 +8,7 @@ import { branchSchema, compileCurriculum, examItemKeys, MAX_PATH_SKILLS, type Br
 import { DEFAULT_DEPTH, DEPTHS, depthMap, visibleAt, type Depth } from './depth.ts';
 import { depths } from 'virtual:depths';
 import { examItems } from 'virtual:exam-items';
+import { skipOf } from 'virtual:skip-of';
 import { curriculumAt } from '#lib/domain/depth.ts';
 import { EXAM_SIZE } from '#lib/domain/exam.ts';
 import { examDrills, projectCurriculum, teachingBySkill } from '#lib/domain/mastery.ts';
@@ -349,7 +350,23 @@ describe('shipped curriculum at each depth level', () => {
 		expect(examItems).toEqual(examItemKeys(curriculum));
 		const exams = curriculum.drills.filter((drill) => drill.disposition === 'exam');
 		expect(exams.length).toBeGreaterThan(0);
-		expect([...examItems].sort()).toEqual(exams.map((drill) => `${drill.deckId}/${drill.questionId}`).sort());
+		// Questions an exam dropped stay in it too (examRecord.test.ts), so it can hold more.
+		for (const drill of exams) expect(examItems).toContain(`${drill.deckId}/${drill.questionId}`);
+	});
+
+	it('builds virtual:skip-of from the drills whose answers end each skip in the tree', () => {
+		const paths = curriculum.branches.flatMap((branch) => branch.paths);
+		const expected = paths.flatMap((path) => {
+			const teaching = teachingBySkill(path, curriculum.drills);
+			const covers = (drills: readonly { deckId: string; questionId: string }[], skip: string) =>
+				drills.map((drill) => [`${drill.deckId}/${drill.questionId}`, skip] as const);
+			return [
+				...(path.skippable ? covers([...teaching.values(), ...examDrills(path, curriculum.drills).values()].flat(), `path:${path.id}`) : []),
+				...path.skills.filter((skill) => skill.skippable).flatMap((skill) => covers(teaching.get(skill.id)!, `skill:${skill.id}`))
+			];
+		});
+		expect(new Set(expected.map(([, skip]) => skip.split(':')[0]))).toEqual(new Set(['path', 'skill']));
+		expect(skipOf).toEqual(Object.fromEntries(expected));
 	});
 
 	it('builds virtual:depths from every drill deeper than the default', () => {

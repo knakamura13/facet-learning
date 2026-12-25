@@ -57,7 +57,9 @@ export function registerServiceWorker(): void {
 export function leaveForNewBuild({ to, type, willUnload, cancel }: BeforeNavigate): void {
 	if (!reloadDue || willUnload || !to) return;
 	// On Back or Forward the browser already shows the target's address, and a cancel would undo that.
-	if (type !== 'popstate') cancel();
+	// A reload loads that address, and keeps what is open there, which its history entry holds.
+	if (type === 'popstate') return location.reload();
+	cancel();
 	location.href = to.url.href;
 }
 

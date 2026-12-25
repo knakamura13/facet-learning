@@ -69,6 +69,8 @@ const skill = (id: string) =>
 		state: 'practicing',
 		due: 0,
 		missed: false,
+		owed: false,
+		reviewIn: null,
 		skipped: false,
 		lockedBy: []
 	}) as unknown as SkillView;

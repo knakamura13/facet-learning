@@ -103,6 +103,21 @@ describe('reviewStatus', () => {
 		expect(status.entries.map((e) => e.question.id)).toEqual(['a1']);
 	});
 
+	it('brings back a miss put right the same day, however far off the hard grade scheduled it', () => {
+		const hard = { ...attempt('alpha', 'a1', '2026-10-13', false), followUp: { pickedId: 'x', correct: true } };
+		const log = [
+			...['2026-10-01', '2026-10-02', '2026-10-05'].map((day) => attempt('alpha', 'a1', day)),
+			hard,
+			attempt('alpha', 'a1', '2026-10-13')
+		];
+		expect(replay(log).get('alpha/a1')!.due > '2026-10-20').toBe(true);
+		expect(scheduleCounts(decks, log, '2026-10-13').dueCount).toBe(0);
+		expect(scheduleCounts(decks, log, '2026-10-14').dueCount).toBe(1);
+		expect(reviewStatus(decks, log, '2026-10-14').entries.map((entry) => entry.question.id)).toEqual(['a1']);
+		// Right on a later day is what mastery counts, so the card goes back to its schedule.
+		expect(scheduleCounts(decks, [...log, attempt('alpha', 'a1', '2026-10-14')], '2026-10-15').dueCount).toBe(0);
+	});
+
 	it('runs every due question, most overdue first, with no sitting limit (#217)', () => {
 		const many = deck('many', Array.from({ length: 14 }, (_, i) => `m${String(i).padStart(2, '0')}`));
 		const attempts = many.questions.map((q, i) => attempt('many', q.id, `2026-09-${String(i + 1).padStart(2, '0')}`));
@@ -322,6 +337,19 @@ describe('fresh review variants', () => {
 		const status = reviewStatus(decks, log, '2026-10-10', { bySkill });
 		expect(status.entries.map((entry) => entry.question.id)).toEqual(['a1']);
 		expect(status.entries[0]!.reviewOf).toBeUndefined();
+	});
+
+	it('asks a miss put right the same day as itself, even when a variant had already moved its card that day', () => {
+		const log = [
+			attempt('alpha', 'a1', '2026-10-08'),
+			{ ...attempt('beta', 'fresh', '2026-10-10'), reviewOf: { deckId: 'alpha', questionId: 'a1' } },
+			attempt('alpha', 'a1', '2026-10-10', false),
+			attempt('alpha', 'a1', '2026-10-10')
+		];
+		expect(replay(log).get('alpha/a1')).toMatchObject({ correct: true, due: '2026-10-13' });
+		const { entries } = reviewStatus(decks, log, '2026-10-13', { only: new Set(['alpha/a1']), bySkill });
+		expect(entries.map((entry) => entry.question.id)).toEqual(['a1']);
+		expect(entries[0]!.reviewOf).toBeUndefined();
 	});
 
 	it('falls back when siblings are due or have already been seen today', () => {

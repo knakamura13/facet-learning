@@ -63,8 +63,6 @@ questions:
            / \
           Q   R
       ```
-
-      Which nodes are leaves?
     options:
       - id: right
         text: P, Q and R

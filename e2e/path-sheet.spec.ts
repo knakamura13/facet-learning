@@ -111,6 +111,7 @@ test.describe('path sheet states', () => {
 		await expect(primary(page)).toHaveText('Take exam');
 		await expect(primary(page)).toHaveAttribute('href', `/exam/${CHECKPOINT.id}`);
 		await expect(highlighted(page)).toContainText(CHECKPOINT.title);
+		await expect(highlighted(page)).toContainText('You can miss 1 of 5 questions');
 	});
 
 	test('state 3: a sitting failed today says Retake tomorrow and Review retests the skills', async ({ page }) => {
@@ -126,6 +127,41 @@ test.describe('path sheet states', () => {
 		await openPath(page);
 		await expect(primary(page)).toHaveText('Practice');
 		await expect(highlighted(page)).toHaveCount(0);
+	});
+
+	test('a finished lesson with nothing due says when Review goes on and offers Practice, and the list agrees', async ({ page }) => {
+		await seed(page, answers(teaching.filter((drill) => !drill.variant), () => true, 0, 'lesson'));
+		await openPath(page);
+		const row = panel(page).getByRole('listitem').filter({ hasText: CHECKPOINT.title });
+		await expect(row).toContainText('More in Review tomorrow');
+		await expect(panel(page)).not.toContainText(/Needs \d/);
+		await expect(primary(page)).toHaveText('Practice');
+		await expect(primary(page)).toHaveAttribute('href', `/practice?path=${path.id}`);
+		await expect(highlighted(page)).toHaveCount(0);
+		expect(await violations(page)).toEqual([]);
+
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		const next = page.getByRole('dialog', { name: 'Paths and skills' }).getByRole('link', { name: /next step/ });
+		await expect(next).toHaveAccessibleName(/more in review tomorrow, next step$/);
+		await expect(next).toHaveAttribute('href', `/practice?path=${path.id}`);
+	});
+
+	test('a finished lesson with cards due offers Review', async ({ page }) => {
+		await seed(page, answers(teaching.filter((drill) => !drill.variant), () => true, 1, 'lesson'));
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Review');
+		await expect(primary(page)).toHaveAttribute('href', `/review?skill=${path.skills[0]!.id}`);
+		await primary(page).click();
+		await expect(page.getByRole('progressbar')).toBeVisible();
+	});
+
+	test('a lesson left halfway still offers Continue on a day when its cards are due', async ({ page }) => {
+		const lesson = teaching.filter((drill) => !drill.variant);
+		await seed(page, answers(lesson.slice(0, -1), () => true, 1, 'half'));
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Continue');
+		await expect(primary(page)).toHaveAttribute('href', `/play/${lesson[0]!.deckId}`);
 	});
 
 	test('a checkpoint still sealed by skills says what it needs', async ({ page }) => {
@@ -144,6 +180,17 @@ test.describe('path sheet states', () => {
 		await expect(locked.locator('button.row')).toHaveCount(0);
 		await expect(locked.locator('.primary')).toHaveText('Continue');
 		await expect(locked.locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
+	});
+
+	test('a path locked behind a ready exam says what passing takes above the button that opens it', async ({ page }) => {
+		await seed(page, mastered());
+		await openPath(page, 'Pointer scans');
+		const locked = page.getByRole('dialog', { name: 'Pointer scans' });
+		await expect(locked.locator('.primary')).toHaveText('Continue');
+		await expect(locked.locator('.primary')).toHaveAttribute('href', `/exam/${CHECKPOINT.id}`);
+		await expect(locked.locator('.rule')).toHaveText('The exam is next. You can miss 1 of 5 questions');
+		await expect(locked.locator('.rule')).toBeInViewport({ ratio: 1 });
+		expect(await violations(page)).toEqual([]);
 	});
 
 	test('a locked list longer than its sheet scrolls from the keyboard, and fades while rows remain below', async ({ page }) => {
