@@ -248,11 +248,15 @@ test.describe('camera edge cases', () => {
 		test('a wheel that interrupts a fly still leaves labels placed', async ({ page, isMobile }) => {
 			test.skip(isMobile, 'a mouse wheel is desktop input');
 			await openTree(page);
-			await pathNode(page, 'Arrays and strings').dispatchEvent('click');
+			const home = await span(page);
 			await page.mouse.move(720, 450);
+			await pathNode(page, 'Arrays and strings').dispatchEvent('click');
+			// Stopped any earlier, the map is still too far out to label a path.
+			await expect.poll(async () => (await span(page)) / home, { intervals: [20] }).toBeGreaterThan(1.5);
 			await page.mouse.wheel(0, -100);
 			await expect(page.locator('.labels')).not.toHaveClass(/stale/);
-			await expect(label(page, 'Arrays and strings')).toBeVisible();
+			// Which labels fit depends on where the camera stopped.
+			await expect(page.locator('.labels .label:not(.measure)').first()).toBeVisible();
 		});
 
 		// The second press lands at once, or while the camera is on its way.

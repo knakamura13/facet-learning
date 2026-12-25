@@ -35,6 +35,8 @@ async function openTree(page: Page) {
 
 /** Back leaves the tree for the page before it. */
 async function expectNextBackLeaves(page: Page) {
+	// X hides a dialog at once and steps back over its history entries a moment later.
+	await expect.poll(() => page.evaluate(() => JSON.stringify(window.history.state))).not.toContain('kind');
 	await page.goBack();
 	await expect(page).toHaveURL('/ui');
 }
