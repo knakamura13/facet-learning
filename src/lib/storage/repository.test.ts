@@ -926,6 +926,38 @@ describe('when storage is full', () => {
 		});
 	});
 
+	it.each<[string, (repo: Repository) => unknown, (repo: Repository) => unknown[], (repo: Repository) => unknown[]]>([
+		['answer', (repo) => repo.recordAttempt(attempt('q1')), (repo) => repo.attempts(), (repo) => repo.pendingAttempts(10)],
+		['flag', (repo) => repo.upsertFlag({ deckId: 'deck', questionId: 'q1', stage: 'question', note: 'a note' }), (repo) => repo.flags(), (repo) => repo.pendingFlags()],
+		['save', (repo) => repo.save({ deckId: 'deck', questionId: 'q1' }), (repo) => repo.saves(), (repo) => repo.pendingSaves()]
+	])('still sends a stored %s after a reload, whatever room was left', (_name, act, stored, pending) => {
+		const outcomes = new Set<number>();
+		for (let free = 0; free <= 400; free++) {
+			const store = limitedStore(PLENTY);
+			const repo = new Repository(store, fixedNow, counter());
+			repo.adoptAccount(1);
+			store.room.limit = store.used() + free;
+			act(repo);
+			const reloaded = new Repository(store, fixedNow);
+			expect(pending(reloaded), `${free} characters free`).toEqual(stored(reloaded));
+			outcomes.add(stored(reloaded).length);
+		}
+		// The range covers both no room at all and room for everything.
+		expect(outcomes).toEqual(new Set([0, 1]));
+	});
+
+	it('does not send again what the server has while the sync state has no room', () => {
+		const store = limitedStore(0);
+		const repo = new Repository(store, fixedNow, counter());
+		const [one, two, three] = ['q1', 'q2', 'q3'].map((id) => repo.recordAttempt(attempt(id)));
+		repo.adoptAccount(1);
+		repo.applySync({ ...synced([], 1), sent: [one!.id] });
+		// The server's own answer has nothing left to send either.
+		repo.applySync({ ...synced([remote('r1')], 3), sent: [two!.id] });
+		repo.save({ deckId: 'deck', questionId: 'q1' });
+		expect(repo.pendingAttempts(10)).toEqual([three]);
+	});
+
 	it('still forgets the account on sign-out', () => {
 		const store = limitedStore(PLENTY);
 		const repo = new Repository(store, fixedNow, counter());
