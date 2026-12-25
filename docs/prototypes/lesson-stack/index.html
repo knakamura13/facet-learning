@@ -382,6 +382,78 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 @media (max-height: 43.75em) and (max-width: 39.9375em) { .asking:has(.stack) .opt > span { font-size: .9375rem; line-height: 1.1875rem; } .asking:has(.stack) .stem { margin: .375rem 0 .25rem; } .asking:has(.stack) .opts { gap: .5rem; } main.asking:has(.stack) { padding-top: .875rem; } }
 @media (max-height: 30em) and (min-width: 40em) { .asking:has(.stack) .opts { align-self: start; gap: .4375rem; padding-top: 0; } .asking:has(.stack) .why-not { line-height: 1.3125rem; } .asking:has(.stack) .opt > span { font-size: .9375rem; } }
 
+/* ---- Board: the nights. A calendar with one price a night, one frame round the nights of the stay, a line under the best stay so far,
+ * and a bar with one block a night against the line for the money. */
+.nights { --gap: .3125rem; --pitch: calc((100% + var(--gap)) / var(--n)); --tile-h: 3.25rem; --mark: 1.75rem; --bill-h: 2.75rem; --mid: #C3C4C8; }
+.nights .cap { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .375rem; color: var(--text-2); font-size: .8125rem; line-height: 1.125rem; }
+.nights .days { position: relative; }
+.nights .tile { padding: 0; font-size: 1rem; }
+.nights .tile.mid { border-color: var(--mid); background: var(--mid); color: var(--page); font-weight: 600; }
+.nights .tile.one { border-color: transparent; background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%) border-box; color: var(--page); font-weight: 600; }
+.nights .tile.up, .nights .tile.in { border: 1px solid var(--frost); font-weight: 600; } .nights .tile.up { border-width: 2px; }
+.frame { position: absolute; z-index: 1; top: -3px; bottom: -3px; left: calc(var(--from) * var(--pitch) - 3px); width: calc((var(--to) - var(--from) + 1) * var(--pitch) - var(--gap) + 6px); border: 2px solid var(--frost); border-radius: .6875rem; pointer-events: none; transition: left var(--slide) var(--ease), width var(--slide) var(--ease), border-color var(--state) var(--ease), opacity var(--state) var(--ease); }
+.frame.ends { border-left-color: var(--a); border-right-color: var(--b); } .frame.none { opacity: 0; }
+.nights:is(.bad, .miss) .frame { border-color: var(--rose); } .nights.pair .frame { border-color: var(--accent); }
+.nights .rail { margin-top: .125rem; } .nights .mark span { font-size: 1rem; }
+.nights .rail.both .mark span { min-width: 1.375rem; }
+/* The last night is the end of the calendar: r runs against it and comes back. */
+.nights.bump :is(.mark[data-mark='r'], .frame) { animation: bump 420ms var(--ease); }
+@keyframes bump { 40% { translate: calc(6px * var(--shift)) 0; } }
+.kept { position: relative; height: 1.5rem; margin-top: .25rem; --tone: var(--c); color: var(--tone); font-size: .8125rem; line-height: 1.125rem; font-weight: 500; }
+.kept div { position: absolute; top: 0; left: calc(var(--from) * var(--pitch)); width: calc((var(--to) - var(--from) + 1) * var(--pitch) - var(--gap)); transition: left var(--slide) var(--ease), width var(--slide) var(--ease), opacity var(--state) var(--ease); }
+.kept i { display: block; height: 3px; border-radius: 1.5px; background: var(--tone); transition: background-color var(--state) var(--ease); }
+.kept span { position: absolute; top: .3125rem; left: 0; white-space: nowrap; } .kept .late span { left: auto; right: 0; } .kept .none { opacity: 0; }
+.nights.pair .kept { --tone: var(--accent); } .kept.wrong { --tone: var(--rose); }
+.bill { position: relative; height: calc(var(--bill-h) + 1.375rem); margin-top: .375rem; --unit: calc(100% / var(--max)); }
+.bill .strip { position: absolute; inset: auto 0 0; height: var(--bill-h); overflow: hidden; border-radius: .5rem; background: var(--void); }
+.bill .long, .stays .long { -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent); mask-image: linear-gradient(90deg, #000 86%, transparent); }
+.night { position: absolute; top: 0; bottom: 0; left: calc(var(--x) * var(--unit)); width: calc(var(--p) * var(--unit)); display: grid; place-items: center; border-left: 2px solid var(--void); background: var(--tone, var(--mid)); color: var(--page); font: 600 .875rem/1 var(--mono); transition: left var(--slide) var(--ease), background-color var(--slide) var(--ease), opacity var(--state) var(--ease); }
+.night b { position: absolute; z-index: 2; left: var(--mid-at, 50%); translate: -50% 0; padding: .125rem; border-radius: .1875rem; background: inherit; font-weight: inherit; } .night.one b { background: none; }
+.night.none { opacity: 0; } .night.one { background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%); } .nights.pair .night { background: var(--accent); }
+.over-line { position: absolute; top: 2px; bottom: 2px; left: calc(var(--t) * var(--unit)); width: calc(max(0, var(--sum) - var(--t)) * var(--unit)); background: repeating-linear-gradient(135deg, transparent 0 .25rem, rgba(8, 8, 10, .55) .25rem .4375rem); transition: width var(--slide) var(--ease); }
+.nights .goal-line { position: absolute; bottom: -.1875rem; height: calc(var(--bill-h) + .375rem); }
+.nights .goal-name { position: absolute; font-size: .875rem; line-height: 1.125rem; } .nights .goal-name.turned { animation: fresh 500ms var(--ease); }
+.nights .sum { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-top: .375rem; }
+.nights .eq, .many { font: 600 min(1.375rem, 6vw)/2rem var(--mono); } .many { font-family: var(--sans); font-size: 1.125rem; color: var(--frost); white-space: nowrap; }
+.nights.pair .many { color: var(--accent); }
+.by-tap .notes { flex-direction: column; justify-content: flex-start; flex-wrap: nowrap; } .by-tap .notes:has(.count:not(:empty)) { min-height: 2.75rem; } .by-tap .gap { margin-left: 0; } .by-tap.pair:has(.count:empty) .notes { display: none; }
+/* Every stay that starts on one night, under each other, against the same line. */
+.stays { position: relative; display: grid; gap: 3px; margin-top: .5rem; --unit: calc(100% / var(--max)); } .stays:empty { display: none; }
+.stays b { display: block; height: 1.125rem; width: min(100%, calc(var(--sum) * var(--unit))); padding-left: .5rem; border-radius: .1875rem; background: var(--quiet); color: var(--page); font: 600 .75rem/1.125rem var(--mono); animation: enter 260ms var(--ease) both; }
+.stays .first { background: var(--accent); } .stays .goal-line { bottom: -.125rem; height: calc(100% + .25rem); background: var(--frost); }
+/* The code steps of this lesson: pieces with two lines, a wider name for a row, and small words beside the lines. */
+.app:has(.nights) .tray.lines .piece { padding: .25rem .375rem; line-height: 1.25rem; text-align: left; } .naming .nights ~ .matches .line-slot { padding: .25rem .375rem; font-size: .875rem; line-height: 1.25rem; }
+.app .nights ~ .matches li { grid-template-columns: 9.625rem minmax(0, 1fr); } .nights ~ .matches .move-name { font-size: .875rem; } .nights ~ .matches .chip { flex: none; min-width: 1.25rem; height: 1.25rem; font-size: .8125rem; }
+.running:has(.nights) .code li:is(:nth-child(6), :nth-child(7)) .no { color: var(--text-2); }
+.legend.by-line { display: grid; max-width: 22rem; margin-inline: auto; } .legend.by-line i { flex: none; }
+.nights ~ .vars.hit span:nth-child(3) b { color: var(--text); }
+.gapbox.still { pointer-events: none; } .gapbox.still::after { content: none; }
+.moving .code .ln { min-height: 2.5rem; } .moving .code { margin-top: 1rem; }
+.pict .slab.in { background: var(--accent); }
+.pict .cells:has(.in) { position: relative; } .pict .cells:has(.in)::after { content: ''; position: absolute; inset: -.3125rem; left: calc(2 * (100% + var(--gap)) / 8 - .3125rem); right: calc(2 * (100% + var(--gap)) / 8 - .3125rem); border: 2px solid var(--frost); border-left-color: var(--a); border-right-color: var(--b); border-radius: .5rem; }
+@media (hover: hover) { .running .code:has(li:is(:nth-child(6), :nth-child(7)) .ln:not(.ran, .no-run):hover) li:is(:nth-child(6), :nth-child(7)) .ln:not(.ran, .no-run) { background: var(--hover); } }
+@media (min-width: 43.75em) { .nights { --gap: .5rem; --tile-h: 3.5rem; --mark: 2rem; } .nights .tile { font-size: 1.1875rem; } .night { font-size: 1rem; } .nights .rail.both .mark span { min-width: 2rem; } }
+@media (max-width: 43.6875em) { .filling .nights { --tile-h: 2.75rem; --mark: 1.5rem; } .filling .nights .kept { height: 1.375rem; margin-top: .125rem; } .filling .nights .cap { margin-bottom: .25rem; } .code .tag .wordy { display: none; } .running:has(.nights) { --code-size: .8125rem; } .running:has(.nights) .ln .tag { padding: 0 .5rem; font-size: .75rem; } }
+/* A short window: the comparison and the notes share a line, and a question also gives up the notes. */
+@media (max-height: 43.75em) {
+	.nights { --tile-h: 2.5rem; --mark: 1.5rem; --bill-h: 2rem; } .nights .cap { margin-bottom: .25rem; line-height: 1rem; } .nights .rail { height: calc(var(--mark) + .5rem); } .kept { height: 1.375rem; margin-top: .125rem; } .bill { margin-top: .125rem; }
+	.nights .eq, .many { font-size: 1.125rem; line-height: 1.5rem; } .many { font-size: 1rem; } .nights .sum { margin-top: .25rem; } .nights .notes { font-size: .8125rem; line-height: 1.125rem; min-height: 1.125rem; } .by-tap .notes:has(.count:not(:empty)) { min-height: 2.25rem; }
+	.asking .nights .cap, .asking .nights .notes { display: none; } .asking .nights { --tile-h: 2.25rem; --mark: 1.25rem; --bill-h: 1.625rem; } .asking .nights .days { margin-top: .125rem; } .asking .nights .mark span { font-size: .875rem; }
+	.naming .nights ~ .matches { grid-template-columns: minmax(0, 1fr); gap: .375rem; } .naming .nights ~ .matches li { gap: .5rem; } .naming .nights ~ .matches .line-slot { justify-content: flex-start; line-height: 1rem; padding-block: .125rem; }
+	.moving .code .ln { min-height: 2.25rem; } .moving .code { margin-top: .5rem; } .nights.mode-code { --tile-h: 2.75rem; }
+}
+/* Where the board of the last code step gives way to the pieces, its goal joins the variables. */
+.filling .nights ~ .vars span:nth-child(5) { display: none; }
+@media (max-height: 43.75em) and (max-width: 39.9375em) { .filling .nights ~ .vars span:nth-child(5) { display: inline; } }
+/* A phone on its side. */
+@media (max-height: 30em) and (min-width: 40em) {
+	.app:has(.nights) .acts:has(> :nth-child(3)) .move { font-size: .8125rem; } .app:has(.nights) .acts:has(> :nth-child(3)) .chip { min-width: 1.25rem; height: 1.25rem; font-size: .8125rem; }
+	.running .nights, .naming .nights { margin-top: .25rem; } .code .tag .wordy { display: none; } .moving .code .ln { min-height: 1.625rem; }
+	.naming .nights ~ .matches { gap: .25rem; margin-top: .25rem; } .naming .nights ~ .matches :is(.move-name, .line-slot) { min-height: 1.875rem; } .naming .nights ~ .matches .line-slot { line-height: .875rem; }
+	.filling .nights { display: none; } .filling .nights ~ .vars { display: flex; gap: 0 .875rem; line-height: 1.25rem; } .filling .nights ~ .vars span:nth-child(5) { display: inline; } .split .nights ~ .dock:has(.tray:not([hidden])) { display: flex; align-items: stretch; gap: .375rem; margin-top: .125rem; } .split .nights ~ .dock .tray { gap: .375rem; } .split .nights ~ .dock .tray .piece { padding: 0 .375rem; }
+}
+@media (max-width: 23.4375em) { .app:has(.nights) .tray.lines .piece { font-size: .8125rem; } .running:has(.nights) .aside { display: none; } .naming .nights ~ .matches .line-slot { font-size: .75rem; } .night { font-size: .8125rem; } .nights .rail.both .mark span { min-width: 1.25rem; } }
+
 /* ---- How the work grows: two bars on one scale. */
 .growth { margin-top: .875rem; }
 .growth figcaption { color: var(--text-2); font-size: .9375rem; }
@@ -899,7 +971,7 @@ STEPS.pick = (step) => {
 		else if (i === one) one = null;
 		else {
 			two = i; tries++; entry().tries = tries;
-			if (P.fits(d, one, two)) { over = true; draw(); return ui.finish({ title: P.byHand(d, one, two), text: `That took ${count(tries, 'try', 'tries')}${ui.hints ? ` and ${count(ui.hints, 'hint')}` : ''}. There are ${all} pairs to choose from.` }); }
+			if (P.fits(d, one, two)) { over = true; draw(); return ui.finish({ title: P.byHand(d, one, two), text: P.handText?.(d, tries) ?? `That took ${count(tries, 'try', 'tries')}${ui.hints ? ` and ${count(ui.hints, 'hint')}` : ''}. There are ${all} pairs to choose from.` }); }
 		}
 		draw();
 	}
@@ -911,14 +983,14 @@ STEPS.pick = (step) => {
 };
 
 /* ---- Step: move the markers. `mode` is guided (asks first), turn (explains after) or solo (does not state the rule).
- * On a guided board Found it comes in when it is needed for the first time.
+ * On a guided board the buttons in `late` come in when one of them is needed for the first time: Found it, unless the puzzle names others.
  * With `deals` the step has more than one list: `slipsAllowed` on one list, then the next list is dealt.
  * On a solo board the second hint, which names the move, counts as a slip. */
 STEPS.walk = (step) => {
-	const P = lesson.puzzles[step.puzzle], e = entry(), limit = step.slipsAllowed ?? Infinity, guided = step.mode === 'guided';
+	const P = lesson.puzzles[step.puzzle], e = entry(), limit = step.slipsAllowed ?? Infinity, guided = step.mode === 'guided', late = P.late ?? ['found'];
 	let d, s, past, last, replay = null, over, b, row, all;
 	const pick = () => { if (!step.deals) return step.data; e.deal = (e.deal ?? -1) + 1; keep(); return step.deals[e.deal % step.deals.length]; };
-	const moves = () => P.moves(d).filter((m) => all || m.id !== 'found');
+	const moves = () => P.moves(d).filter((m) => all || !late.includes(m.id));
 	const buttons = () => { row = ui.acts(moves().map((m) => ({ ...m, kind: 'move', run: () => choose(m.id) }))); };
 	function deal() {
 		d = pick(); s = P.start(d); past = []; last = null; over = false; all = !guided; ui.slips = 0; ui.hints = 0; ui.told.clear(); ui.fresh();
@@ -926,7 +998,7 @@ STEPS.walk = (step) => {
 		b = BOARDS[P.board](d, { ...P.show, mode: step.mode }); ui.main.append(b.el); b.draw({ ...s }); buttons(); ask();
 	}
 	function ask() {
-		if (!all && P.right(s, d) === 'found') { all = true; buttons(); row.querySelector('[data-move="found"]').classList.add('arrives'); }
+		if (!all && late.includes(P.right(s, d))) { all = true; buttons(); late.forEach((id) => row.querySelector(`[data-move="${id}"]`)?.classList.add('arrives')); }
 		ui.say({ ask: guided ? P.prompt(s, d) : null, did: last });
 	}
 	/** The frame and the heading go when the move is undone. The reason stays, and is still true. */
@@ -950,7 +1022,7 @@ STEPS.walk = (step) => {
 		b.draw({ ...s, from: before, move: id });
 		if (P.done(s, d)) finish(); else ask();
 	}
-	function redeal(named) { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${named && step.sentBack ? step.sentBackNamed : step.sentBack ?? `${count(ui.slips, 'slip')} on one list, so this one goes back.`}</p>`)); ui.acts([{ label: step.nextOne ?? 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); reach(); }
+	function redeal(named) { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${named && step.sentBackNamed ? step.sentBackNamed : step.sentBack ?? `${count(ui.slips, 'slip')} on one list, so this one goes back.`}</p>`)); ui.acts([{ label: step.nextOne ?? 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); reach(); }
 	function finish() {
 		over = true;
 		const w = P.solved(s, d, past);
@@ -1026,7 +1098,8 @@ STEPS.chance = (step) => {
 	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.road, .houses, .row') : b.el.querySelectorAll('.tile, .house')[step.answer] }) };
 };
 
-/* ---- Step: a question about the board as it stood at one moment. `won` is what the board shows once the answer is right. */
+/* ---- Step: a question about the board as it stood at one moment. `won` is what the board shows once the answer is right.
+ * An option with `play` shows on the board what it would do, until the learner tries again. */
 STEPS.ask = (step) => {
 	const P = lesson.puzzles[step.puzzle], out = new Set(); let choice = null, bad = null, over = false;
 	ui.head(step.title); ui.main.className = 'asking'; ui.slips = back ? 0 : entry().misses; ui.tally();
@@ -1040,6 +1113,7 @@ STEPS.ask = (step) => {
 	// Choosing is a tap somewhere else, so Check is ready at once.
 	box.addEventListener('change', (e) => { if (over) return; const i = +e.target.value; if (bad !== null) clear(); choice = i; input(i).checked = true; opt.forEach((o, k) => o.classList.toggle('on', k === i)); face(true); delete ui.dock.querySelector('.acts').dataset.born; });
 	function clear() {
+		if (step.options[bad].play) b.draw(step.view);
 		opt[bad].className = 'opt gone-out'; opt[bad].title = 'Already ruled out'; input(bad).disabled = true; input(bad).checked = false; out.add(bad); bad = null; choice = null;
 		box.querySelector('.why-not')?.remove(); face(); ui.fresh(); input(step.options.findIndex((_, i) => !out.has(i))).focus({ preventScroll: true });
 	}
@@ -1047,7 +1121,7 @@ STEPS.ask = (step) => {
 		if (choice === null || over) return;
 		const o = step.options[choice]; opt[choice].classList.remove('on'); ui.say(); ui.fresh();
 		if (!o.right) {
-			bad = choice; opt[choice].classList.add('wrong'); opt[choice].querySelector('.key').innerHTML = ICON.miss; ui.slip(`Chose \u201c${o.text}\u201d`); missed(step); face(); off($('hint'), true);
+			bad = choice; if (o.play) b.draw({ ...step.view, bad: true, from: step.view, ...o.play }); opt[choice].classList.add('wrong'); opt[choice].querySelector('.key').innerHTML = ICON.miss; ui.slip(`Chose \u201c${o.text}\u201d`); missed(step); face(); off($('hint'), true);
 			opt[choice].after(make(`<p class="why-not" role="status">${rich(o.note)}</p>`)); reach(); return see();
 		}
 		over = true; if (step.won) b.draw({ ...step.view, ...step.won }); opt[choice].classList.add('right'); opt[choice].querySelector('.key').innerHTML = ICON.check; opt.forEach((x, k) => { if (k !== choice) { x.classList.add('shut'); input(k).disabled = true; } });
@@ -1087,7 +1161,8 @@ function glide(piece, from, to) {
 }
 
 /* ---- Step: which line is which move. One button is lit, and the learner taps its line. The board plays whatever line was tapped.
- * `start` begins in the middle of a board. A line with its own `play` belongs to no button, so `pieces` can hold a line too many.
+ * `start` begins in the middle of a board. A piece can have two lines of code, and then `short` stands for it in the list of slips.
+ * A line with its own `play` belongs to no button, so `pieces` can hold a line too many.
  * A puzzle without buttons has no rows: then `what` names the line in the slip, and the lit place on the board takes their part. */
 STEPS.lines = (step) => {
 	const P = lesson.puzzles[step.puzzle], d = step.data, moves = P.moves(d), L = step.lines; let s = step.start ?? P.start(d), over = false, replay = null;
@@ -1104,7 +1179,7 @@ STEPS.lines = (step) => {
 		el.dataset.born = performance.now() - SETTLE + 350; settle(); ui.fresh(); const id = el.dataset.line, want = P.right(s, d);
 		if (id !== want) {
 			const next = (L[id].play ?? P.apply)(s, id, d); b.draw({ ...next, from: s, move: id, bad: true }); vars.show(step.vars(id === 'found' ? s : { ...next, mid: s.mid }, d));
-			ui.slip(`Took \`${L[id].code}\` for ${plain(name(want))}`); ui.say({ slip: L[id].does(s, d), title: 'That line, played out' }); replay = ui.later(settle, 1400); return;
+			ui.slip(`Took \`${L[id].short ?? L[id].code}\` for ${plain(name(want))}`); ui.say({ slip: L[id].does(s, d), title: 'That line, played out' }); replay = ui.later(settle, 1400); return;
 		}
 		ui.say(); const slot = row(id)?.querySelector('.line-slot'); if (slot) { slot.innerHTML = `<span>${python(L[id].code)}</span>`; slot.classList.add('full'); glide(el, el.getBoundingClientRect(), slot); }
 		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id }); vars.show(step.vars(s, d)); over = P.done(s, d); paint();
@@ -1113,36 +1188,38 @@ STEPS.lines = (step) => {
 	return { again: true, hint(level) { const id = P.right(s, d); settle(); return { text: L[id].hint[level - 1], ring: level === 1 ? row(id) ?? b.el.querySelector('.slot.lit') : tray.querySelector(`[data-line="${id}"]`) }; } };
 };
 
-/* ---- Step: run the code. The learner taps the line that acts next, and the board and the variables follow it. */
+/* ---- Step: run the code. The learner taps the line that acts next, and the board and the variables follow it.
+ * A move can own two lines: then `lines` holds a list for it. `calc` names the lines that run by themselves, or works them out from the state, and `asides` puts a small word beside a line. */
 STEPS.run = (step) => {
 	const P = lesson.puzzles[step.puzzle], d = step.data, C = step.code, moves = P.moves(d); let s = P.start(d), over = false, calc = null;
-	const tags = Object.fromEntries(Object.entries(C.lines).map(([id, i]) => { const m = moves.find((x) => x.id === id); return [i, m.html]; }));
-	const [left, right] = halves(), b = BOARDS[P.board](d, { mode: 'code' }), vars = readout(), code = listing(C.text, { tap, big: Object.values(C.lines), tags }), show = (now, from) => vars.show(C.vars(now, from ?? now, d));
+	const own = (id) => [C.lines[id]].flat(), auto = () => Object.fromEntries([typeof C.calc === 'function' ? C.calc(s, d) : C.calc].flat().map((i) => [i, 'by'])), all = (id, kind) => Object.fromEntries(own(id).map((i) => [i, kind]));
+	const tags = { ...C.asides, ...Object.fromEntries(Object.keys(C.lines).map((id) => [own(id)[0], moves.find((x) => x.id === id).html])) };
+	const [left, right] = halves(), b = BOARDS[P.board](d, { mode: 'code' }), vars = readout(), code = listing(C.text, { tap, big: Object.values(C.lines).filter((i) => !Array.isArray(i)), tags }), show = (now, from) => vars.show(C.vars(now, from ?? now, d));
 	/** Where the words can cover the code, the line that was tapped comes back into view. */
 	const follow = (i) => code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
 	left.append(ui.head(step.title, step.lead), b.el, vars.el); right.append(code.el); ui.main.classList.add('running');
-	b.draw({ ...s }); show(s); code.mark({ [C.calc]: 'by' });
+	b.draw({ ...s }); show(s); code.mark(auto());
 	function tap(i) {
 		if (over) return;
 		if (calc) { ui.cancel(calc); calc = null; b.draw({ ...s }); show(s); }
 		ui.fresh();
-		const id = Object.keys(C.lines).find((k) => C.lines[k] === i), want = P.right(s, d);
-		if (!id) { code.mark({ [C.calc]: 'by' }); return ui.say({ ask: C.others[i] }); }
-		if (id !== want) { code.mark({ [C.calc]: 'by', [i]: 'no-run' }); ui.slip(C.slip(id, s, d)); ui.say({ slip: C.wrong(id, s, d) }); return follow(i); }
+		const id = Object.keys(C.lines).find((k) => own(k).includes(i)), want = P.right(s, d);
+		if (!id) { code.mark(auto()); return ui.say({ ask: C.others[i] }); }
+		if (id !== want) { code.mark({ ...auto(), ...all(id, 'no-run') }); ui.slip(C.slip(id, s, d)); ui.say({ slip: C.wrong(id, s, d) }); return follow(i); }
 		code.line(i).dataset.born = performance.now() - SETTLE + 350; // the second half of a double tap
 		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id, waiting: !P.done(s, d) });
 		if (P.done(s, d)) {
-			over = true; vars.el.classList.add('hit'); code.mark({ [i]: 'ran' }); show(s); ui.finish({ title: C.returns(s, d), text: C.meaning(s, d) }); follow(i);
+			over = true; vars.el.classList.add('hit'); code.mark(all(id, 'ran')); show(s); ui.finish({ title: C.returns(s, d), text: C.meaning(s, d) }); follow(i);
 			if (C.last !== undefined) ui.later(() => { code.mark({ [C.last]: 'ran' }); follow(C.last); }, 300); // the line that returns, when it runs by itself
 			// Beside the code the words can be taller than the window: the button on them must be in view.
 			if (ui.dock.parentElement === left) ui.dock.scrollIntoView({ block: 'end' });
 			return;
 		}
 		// The marker, its variable and the line move together. The sum, or the next stop, is the next line's work, a moment later.
-		code.mark({ [i]: 'ran' }); show(s, before); ui.say({ did: C.did(before, id, s, d) }); follow(i);
-		calc = ui.later(() => { calc = null; b.draw({ ...s }); show(s); code.mark({ [i]: 'ran', [C.calc]: 'by' }); }, 300);
+		code.mark(all(id, 'ran')); show(s, before); ui.say({ did: C.did(before, id, s, d) }); follow(i);
+		calc = ui.later(() => { calc = null; b.draw({ ...s }); show(s); code.mark({ ...all(id, 'ran'), ...auto() }); }, 300);
 	}
-	return { again: true, hint: (level) => ({ text: C.hint(s, d, level), ring: level === 1 ? vars.el : code.line(C.lines[P.right(s, d)]) }) };
+	return { again: true, hint: (level) => ({ text: C.hint(s, d, level), ring: level === 1 ? vars.el : code.line(own(P.right(s, d))[0]) }) };
 };
 
 /* ---- Step: fill in the code. A tap or a drag puts a piece in a gap. Each wrong piece gets its own reason and flies back.
@@ -1229,6 +1306,24 @@ STEPS.fill = (step) => {
 		if (level === 2 && other) return { text: `${F.gaps[g].hint[1]} That piece is in the other gap: tap it to send it back.`, ring: gap(other) };
 		return { text: F.gaps[g].hint[level - 1], ring: level === 1 ? gap(g) : tray.children[want] };
 	} };
+};
+
+/* ---- Step: move a line. The learner taps the one line that has to go somewhere else, and it glides there. Then the rest of the new function appears, with its gaps still open. */
+STEPS.move = (step) => {
+	let over = false, code; const box = document.createElement('div'); ui.head(step.title, step.lead); ui.main.classList.add('moving'); ui.main.append(box);
+	const put = (list) => { code = list; box.replaceChildren(list.el); }, lines = step.text.split('\n');
+	put(listing(step.text, { tap, big: [...lines.keys()] }));
+	function tap(i) {
+		if (over) return;
+		ui.fresh();
+		if (i !== step.line) { code.mark({ [i]: 'no-run' }); ui.slip(`Chose line ${i + 1} as the one that moves`); ui.say({ slip: step.others[i] }); return code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
+		over = true; const top = (k) => code.line(k).getBoundingClientRect().top, was = [...lines.keys()].map(top), order = [...lines.keys()].filter((k) => k !== step.line); order.splice(step.to, 0, step.line);
+		put(listing(order.map((k) => (k === step.line ? '    ' : '') + lines[k]).join('\n'), { big: [...lines.keys()] })); code.mark({ [step.to]: 'ran' });
+		if (!calm()) order.forEach((k, now) => { const y = was[k] - top(now); if (y) code.line(now).animate([{ transform: `translateY(${y}px)`, zIndex: k === step.line ? 1 : 0 }, { transform: 'none', zIndex: k === step.line ? 1 : 0 }], { duration: 480, easing: 'cubic-bezier(.2, 0, 0, 1)' }); });
+		ui.finish({ title: step.good, text: step.because });
+		ui.later(() => { put(listing(step.next.text, { marks: step.next.marks, moved: true, slot: (t) => { const m = t.match(/^(.*)\{(\w+)\}(.*)$/); return m && `<span>${python(m[1])}</span><span class="gapbox still"><span class="sr">a gap</span></span><span>${python(m[3])}</span>`; } })); reach(); }, calm() ? 0 : 1300);
+	}
+	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? code.el : code.line(step.line) }) };
 };
 
 /* ---- Step: spot the pattern. Tap the parts of a problem that say this method fits. */
@@ -1598,6 +1693,73 @@ BOARDS.pile = (d, o = {}) => {
 	} };
 };
 
+
+/**
+ * A calendar with one price a night. The stay is a frame round the nights from `l` to `r`, and the bar under it lays their prices end to end against the money.
+ * data: list, limit, least (the limit is an amount to reach), bar (what the full width of the bar stands for), name (of the line) and was (its name before this board).
+ * draw(v) gets l, r, best { l, r, n } and moves. Also from, move, bad and waiting as on every board, and over: then the best stay takes the board.
+ * `hole` is a night taken out of the middle. With `tap` the board gets picked [first, last] and tries instead, and `fan` lays out every stay from the anchor.
+ */
+BOARDS.nights = (d, o = {}) => {
+	const n = d.list.length, g = d.limit, { tap, anchor } = o, code = o.mode === 'code' || !!o.names, hide = ['turn', 'solo'].includes(o.mode), T = tap ? 'button type="button"' : 'div', plain = o.bare || (tap && !anchor);
+	const el = make(`<div class="board nights mode-${o.mode ?? 'none'} ${tap ? 'by-tap' : ''}" role="group" aria-label="${n} nights in calendar order, and ${safe(d.name)}" style="--n:${n};--max:${d.bar ?? 300};--t:${g}">
+		<div class="cap">${code ? `<code>prices</code><code>${d.least ? 'goal' : 'budget'} = ${g}</code>` : '<span>price per night, $</span>'}</div>
+		<div class="days"><div class="cells row">${d.list.map((p, i) => `<${T} class="tile" ${tap ? `aria-label="The $${p} night"` : ''}>${code ? `<span class="at" aria-hidden="true">${i}</span>` : ''}<b>${p}</b></${tap ? 'button' : 'div'}>`).join('')}</div><div class="frame none"></div><div class="frame none"></div></div>
+		${plain ? '' : anchor ? `<div class="rail" aria-hidden="true">${mark(anchor.name, anchor.at)}</div>` : rail()}
+		${plain || anchor ? '' : '<div class="kept"><div class="none"><i></i><span></span></div></div>'}
+		${code ? '' : `<div class="bill" aria-hidden="true"><div class="strip">${d.list.map((p) => `<div class="night none" style="--p:${p}"><b>${p}</b></div>`).join('')}<div class="over-line"></div></div><div class="goal-line"></div><div class="goal-name">${safe(d.was ?? d.name)}</div></div>
+		${o.bare || o.marks ? '' : `<div ${tap || hide ? 'role="status"' : ''}><div class="sum"><span class="eq"></span><span class="many"></span></div><div class="notes"><span class="count"></span><span class="gap"></span></div></div>`}
+		${anchor ? '<div class="stays" aria-hidden="true"></div>' : ''}`}
+		<p class="sr told"></p>
+	</div>`);
+	const $$ = (q) => el.querySelector(q), tiles = [...$$('.row').children], blocks = [...el.querySelectorAll('.night')], frames = [...el.querySelectorAll('.frame')], stay = (l, r) => d.list.slice(l, r + 1), add = (list) => list.reduce((a, b) => a + b, 0), nights = (k) => count(k, 'night');
+	if (tap) tiles.forEach((b, i) => { b.title = i === anchor?.at ? '' : o.tip ?? 'Choose this night'; b.addEventListener('click', () => tap(i)); });
+	if (d.was) ui.later(() => { const x = $$('.goal-name'); x.textContent = d.name; x.classList.add('turned'); }, calm() ? 0 : 900);
+	const span = (x, l, r) => { x.classList.toggle('none', l > r); if (l <= r) { x.style.setProperty('--from', l); x.style.setProperty('--to', r); } };
+	/** The blocks of the nights from l to r, end to end. A night that has left lies before the bar, and one that has not come yet waits at its end. */
+	const lay = (l, r, kind, hole) => {
+		if (code) return; let x = 0;
+		blocks.forEach((b, i) => { const on = i >= l && i <= r && i !== hole; b.className = `night ${on ? kind(i) : 'none'}`; b.style.setProperty('--x', i < l ? -d.list[i] : x); if (!on) return;
+			// The number keeps clear of the line for the money.
+			const p = d.list[i], near = Math.abs(x + p / 2 - g) < (d.bar ?? 300) * .055; b.style.setProperty('--mid-at', near ? `${(g - x > p / 2 ? (g - x) / 2 : (g - x + p) / 2) / p * 100}%` : '50%'); x += p; });
+		$$('.over-line').hidden = !!d.least; $$('.bill').style.setProperty('--sum', x); $$('.strip').classList.toggle('long', x > (d.bar ?? 300)); return x;
+	};
+	const sign = (x) => (x > g ? '&gt;' : x < g ? '&lt;' : '='), off = (x) => (x === g ? `exactly $${g}` : x > g ? `$${x - g} over` : `$${g - x} ${d.least ? 'short' : 'left'}`);
+	const line = (x, k, quiet) => { $$('.eq').innerHTML = `<span class="total">$${x}</span><i> ${quiet ? '?' : sign(x)} </i><span class="goal">$${g}</span>`; $$('.many').textContent = typeof k === 'string' ? k : nights(k); };
+	return { el, draw(v) {
+		if (tap) {
+			const [i, j] = v.picked, one = i !== null && (j === null || j === undefined), two = i !== null && !one, l = two ? Math.min(i, j) : i ?? 0, r = two ? Math.max(i, j) : i ?? -1, x = add(stay(l, r)), k = r - l + 1, win = !!v.over, wrong = two && !win && (x > g || !!anchor);
+			el.classList.toggle('miss', wrong); el.classList.toggle('pair', win); span(frames[0], two ? l : 1, two ? r : 0);
+			tiles.forEach((b, t) => { const on = t >= l && t <= r; b.className = `tile ${anchor && t === anchor.at ? tone(anchor.name) : !on ? '' : win ? 'pair' : one ? 'up' : 'in'}`; b.setAttribute('aria-pressed', on); b.setAttribute('aria-disabled', win || t === anchor?.at); });
+			lay(l, r, (t) => (anchor && t === anchor.at ? tone(anchor.name) : ''));
+			if (two) line(x, k); else { $$('.eq').innerHTML = i === null ? '<i>? + ?</i>' : `<span>$${x}</span><i> + ?</i>`; $$('.many').textContent = ''; }
+			$$('.count').textContent = anchor ? '' : `Stays tried: ${v.tries}`;
+			$$('.gap').textContent = !two || win ? '' : anchor ? off(x) : x > g ? `${nights(k)} cost $${x}, $${x - g} too much.` : `${nights(k)} fit, for $${x}. A longer stay fits too.`;
+			if (v.fan) $$('.stays').innerHTML = d.list.slice(i + 1).map((_, t) => { const s = add(stay(i, i + 1 + t)); return `<b class="${i + 1 + t === j ? 'first' : ''} ${s > (d.bar ?? 300) ? 'long' : ''}" style="--sum:${s}">${t + 2} nights, $${s}</b>`; }).join('') + '<span class="goal-line"></span>';
+			if (v.fan) ui.later(() => $$('.stays').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), 60);
+			return;
+		}
+		if (o.bare) return;
+		// While a wrong move is shown nothing is dropped for good by it, and nothing is written down, unless writing is the move.
+		const bad = !!v.bad, held = bad && v.from ? v.from : v, win = !!v.over && !bad, best = v.move === 'best' ? v.best : held.best, late = v.waiting && v.move === 'best' ? v.from.r : v.r, [l, r] = win ? [v.best.l, v.best.r] : [v.l, late], empty = l > r;
+		el.classList.toggle('bad', bad); el.classList.toggle('pair', win); el.classList.toggle('bump', bad && v.move === 'add' && v.from.r === v.r);
+		setMarks(el, { l: Math.min(v.l, n - 1), r: late }); $$('.rail').classList.toggle('both', v.l === late);
+		const face = (i) => (win ? 'pair' : l === r ? 'one' : i === l ? tone('l') : i === r ? tone('r') : 'mid');
+		tiles.forEach((b, i) => { b.className = `tile ${i >= l && i <= r && i !== v.hole ? face(i) : i < held.l || i === v.hole ? 'out' : ''}`; });
+		if (v.hole === undefined) { span(frames[0], l, r); span(frames[1], 1, 0); } else { span(frames[0], l, v.hole - 1); span(frames[1], v.hole + 1, r); }
+		frames.forEach((f) => f.classList.toggle('ends', !win));
+		const kept = $$('.kept'), flag = kept.firstElementChild; kept.classList.toggle('wrong', bad && v.move === 'best'); flag.classList.toggle('none', !best);
+		if (best) { flag.style.setProperty('--from', best.l); flag.style.setProperty('--to', best.r); flag.classList.toggle('late', best.l > n / 2); flag.lastElementChild.textContent = `${d.least ? 'shortest' : 'longest'}${win ? '' : ' so far'}: ${nights(best.n)}`; }
+		$$('.told').textContent = empty ? 'The stay is empty.' : `The stay: ${stay(l, r).filter((_, k) => l + k !== v.hole).join(', ')}.`;
+		if (code) return;
+		const x = lay(l, r, (i) => (win ? '' : face(i) === 'mid' ? '' : face(i)), v.hole); if (o.marks) return;
+		// The first boards write the comparison. Later its place stays open, and the learner makes it.
+		const quiet = hide && !bad && !win, was = v.from && !bad && !win ? add(stay(v.from.l, v.from.r)) : null;
+		line(x, v.hole === undefined ? r - l + 1 : 'in two parts', quiet);
+		$$('.count').textContent = o.mode === 'still' ? '' : o.mode === 'solo' ? (win ? '' : 'One slip allowed') : `Moves: ${held.moves}`;
+		$$('.gap').innerHTML = quiet ? (was === null || o.mode === 'solo' ? '' : `Before: $${was} ${sign(was)} $${g}`) : off(x);
+	} };
+};
 
 /** Two drivers look for the same house on one long street, stop for stop. One goes from door to door, the other always halfway. */
 const race = ({ n, at, slow, fast }) => {
@@ -2371,6 +2533,289 @@ LESSONS['binary-search'] = {
 		},
 		{ id: 'street-card', type: 'card', name: 'Your pattern card' },
 		{ id: 'street-done', type: 'done', name: 'The end', title: 'Binary search, half a street at a time', lead: 'You found it by hand, by halves and in Python.' }
+	]
+};
+
+/* ==================================================================================================
+ * LESSON: sliding window. A hotel stay on one calendar: first the longest stay for $200, then the shortest one that costs $200 or more.
+ * ================================================================================================== */
+const LONGEST_CODE = `def longest_stay(prices, budget):
+    l = total = best = 0
+    for r in range(len(prices)):
+        total += prices[r]
+        while total > budget:
+            total -= prices[l]
+            l += 1
+        best = max(best, r - l + 1)
+    return best`;
+const SHORTEST_CODE = `def shortest_stay(prices, goal):
+    l = total = 0
+    best = len(prices) + 1
+    for r in range(len(prices)):
+        total += prices[r]
+        while {test}:
+            best = {keep}
+            total -= prices[l]
+            l += 1
+    return best`;
+/** The lines of shortest_stay that longest_stay does not have. */
+const SHORTEST_MARKS = [0, 2, 5, 6];
+
+const someNights = (k) => count(k, 'night'), spent = (s, d) => d.list.slice(s.l, s.r + 1).reduce((a, b) => a + b, 0), long = (s) => s.r - s.l + 1;
+
+/** The rules that both puzzles share. A stay counts when it fits, or with `least` when it is enough, and the best one that counts is written down by itself. */
+const stayRules = (least) => {
+	const right = (s, d) => ((least ? spent(s, d) >= d.limit : spent(s, d) > d.limit) ? 'drop' : s.r < d.list.length - 1 ? 'add' : null);
+	const look = (s, d) => {
+		const counts = long(s) > 0 && (least ? spent(s, d) >= d.limit : spent(s, d) <= d.limit), fresh = counts && (!s.best || (least ? long(s) < s.best.n : long(s) > s.best.n));
+		const now = { ...s, fresh, best: fresh ? { l: s.l, r: s.r, n: long(s) } : s.best, first: s.first ?? (counts ? long(s) : null) }; return { ...now, over: right(now, d) === null };
+	};
+	return {
+		board: 'nights', right, late: [],
+		start: (d) => look({ l: 0, r: 0, moves: 0, best: null, last: null }, d),
+		moves: () => [
+			{ id: 'drop', keys: ['ArrowLeft', 'l'], key: '\u2190', tip: 'Take the first night out of the stay', label: 'Drop first', html: `${chip('l')}<span>Drop first</span>` },
+			{ id: 'add', keys: ['ArrowRight', 'r'], key: '\u2192', tip: 'Add the next night to the stay', label: 'Add next', html: `${chip('r')}<span>Add next</span>` }
+		],
+		apply: (s, id, d) => look({ ...s, l: id === 'drop' ? s.l + 1 : id === 'over' ? s.r : s.l, r: id === 'add' ? Math.min(s.r + 1, d.list.length - 1) : s.r, moves: s.moves + 1, last: id }, d),
+		done: (s) => s.over,
+		why(d, past) {
+			const last = past.at(-1), grid = stayGrid(d, [...past, look({ ...last, l: last.l + (last.move === 'drop'), r: last.r + (last.move === 'add') }, d)]), el = document.createElement('div');
+			const words = least ? ['`l` moved on: these stays are longer than one that is enough', 'these stays cost less than one that was short'] : ['`l` moved on: these stays are longer and cost even more', 'these stays are shorter than one that fits'];
+			el.append(grid.el, make(`<ul class="legend by-line">${words.map((x, i) => `<li><i class="cut ${tone('lr'[i])}"></i><span>${rich(x)}</span></li>`).join('')}</ul>`));
+			return { title: 'Why nothing was missed', text: `Each square is one stay: its first night down the side, its last night along the top. A number is a total you looked at. You looked at ${grid.looks} of ${grid.all} stays.`, el };
+		}
+	};
+};
+/** Every stay in a square of first and last nights. The states of a run cross out the rest of a row, or of a column, one after the other. */
+function stayGrid(d, states) {
+	const n = d.list.length, cell = {}, end = states.at(-1);
+	for (const s of states) if (s.move === 'drop') for (let j = s.r + 1; j < n; j++) cell[`${s.l},${j}`] = `cut ${tone('l')}`; else for (let i = s.l + 1; i <= s.r; i++) cell[`${i},${s.r}`] = `cut ${tone('r')}`;
+	for (const s of states) cell[`${s.l},${s.r}`] = `look ${tone(s.move === 'drop' ? 'l' : 'r')}`;
+	cell[`${end.best.l},${end.best.r}`] = 'hit';
+	const rows = d.list.flatMap((p, i) => [`<div class="h ${tone('l')}">${p}</div>`, ...d.list.map((_, j) => (j < i ? '<div></div>' : `<div class="${cell[`${i},${j}`] ?? 'spare'}">${/look|hit/.test(cell[`${i},${j}`]) ? spent({ l: i, r: j }, d) : ''}</div>`))]);
+	return { looks: states.length, all: n * (n + 1) / 2, el: make(`<div class="pairs" style="--n:${n}" role="img" aria-label="${states.length} of ${n * (n + 1) / 2} stays were added up. The others were ruled out without a look."><div class="h"></div>${d.list.map((p) => `<div class="h ${tone('r')}">${p}</div>`).join('')}${rows.join('')}</div>`) };
+}
+
+/** The longest stay for the money. */
+const longest = {
+	...stayRules(false),
+	prompt(s, d) { const x = spent(s, d), g = d.limit; return x > g ? `$${x} is $${x - g} over. What gives way?` : x === g ? `$${x} fits, with nothing left. What now?` : `$${x} fits, with $${g - x} left. What now?`; },
+	did(b, id, s, d) {
+		const x = spent(b, d), y = spent(s, d);
+		if (id === 'drop') return b.last === 'drop' ? `$${x} was still over, so the $${d.list[b.l]} night went too. Now $${y}.` : `$${x} was over, so the $${d.list[b.l]} night went. Now $${y}.`;
+		return x === d.limit ? `$${x} is the whole budget, and it fitted. The $${d.list[s.r]} night joined: now $${y}.` : `$${x} fitted, so the $${d.list[s.r]} night joined. Now $${y}.`;
+	},
+	/** Each reason is true for every wrong move of its kind and false for every right one, before and after it is undone. */
+	wrong(s, id, d) {
+		const x = spent(s, d), k = long(s), p = d.list[s.l];
+		if (id === 'add') return s.r === d.list.length - 1 ? `$${x} is over, and no night is left to add.` : `$${x} was already over. The $${d.list[s.r + 1]} night made it $${x + d.list[s.r + 1]}.`;
+		if (id === 'drop') return k === 1 ? 'That was your only night. Now the stay is empty.' : `$${x} is not over, so nothing has to go. This cut the stay to ${someNights(k - 1)}.`;
+		return x > d.limit ? `This kept 1 night of ${k}. Drop the $${p} night alone, and the other ${k - 1} cost $${x - p} and fit.` : `$${x} is not over. This kept 1 night of ${k}, and all ${k} fitted.`;
+	},
+	slip: (s, id) => ({ add: 'Added a night when the stay was over', drop: 'Dropped a night when the stay fitted', over: 'Started over and lost nights that fitted' })[id],
+	hint(s, d, level) {
+		const x = spent(s, d), g = d.limit;
+		if (x > g) return level === 1 ? `$${x} is over $${g}. Which end can let a night go and keep the newest one?` : `It is $${x - g} too much. Tap Drop first.`;
+		return level === 1 ? `$${x} is not over $${g}. Does anything have to go?` : 'Nothing has to go. Tap Add next.';
+	},
+	solved: (s, d) => ({ text: d.end }),
+	/* By hand: the first and the last night are tapped, in any order. */
+	fits(d, i, j) { const [l, r] = [Math.min(i, j), Math.max(i, j)], k = r - l + 1; return spent({ l, r }, d) <= d.limit && d.list.every((_, a) => a + k >= d.list.length || spent({ l: a, r: a + k }, d) > d.limit); },
+	byHand: (d, i, j) => `The longest stay: ${someNights(Math.abs(i - j) + 1)}`,
+	handText: (d, tries) => `$190, after ${count(tries, 'try', 'tries')}. This calendar has 36 stays, and no 5 nights cost $200 or less.`,
+	handHint(d, one, free, level) {
+		if (one === null) return level === 1 ? { text: `Try any first night. How far does $${d.limit} reach from there?` } : { text: `Start at the $${d.list[free]} night.`, tile: free };
+		const p = d.list[one], end = d.list.findIndex((_, j) => j !== one && longest.fits(d, one, j));
+		if (level === 1) return { text: `$${p} is spent, so $${d.limit - p} is left. How far does that last?` };
+		return end < 0 ? { text: `The longest stay does not start or end here. Tap the $${p} night again to let it go.`, tile: one } : { text: `${end > one ? 'Up' : 'Back'} to the $${d.list[end]} night. Tap it.`, tile: end };
+	}
+};
+/** On the first board, Drop first arrives when the money runs out, together with what most people try first. */
+const longestGuided = {
+	...longest, late: ['drop', 'over'],
+	moves() { const [drop, add] = longest.moves(); return [drop, { id: 'over', keys: ['s'], key: 'S', tip: 'Begin a new stay at the newest night', label: 'Start over', html: '<span>Start over</span>' }, add]; }
+};
+/** The shortest stay that costs enough. */
+const shortest = {
+	...stayRules(true),
+	prompt(s, d) { const x = spent(s, d), g = d.limit; return x < g ? `$${x} is $${g - x} short. What now?` : `$${x} is ${x === g ? 'exactly ' : ''}enough, with ${someNights(long(s))}. What now?`; },
+	did(b, id, s, d) {
+		const x = spent(b, d), y = spent(s, d), p = d.list[b.l];
+		if (id === 'add') return `$${x} was not enough, so the $${d.list[s.r]} night joined. Now $${y}.`;
+		return b.fresh ? `$${x} was enough, so ${someNights(long(b))} are written down. The $${p} night went: now $${y}.` : `$${x} was enough, but not shorter than ${someNights(b.best.n)}. The $${p} night went: now $${y}.`;
+	},
+	wrong(s, id, d) {
+		const x = spent(s, d), k = long(s), p = d.list[s.l];
+		if (id === 'add') return s.r === d.list.length - 1 ? `$${x} is already enough, and no night is left to add.` : `$${x} was already enough. One more night only makes the stay longer: ${someNights(k + 1)}, not ${k}.`;
+		return k === 1 ? 'That was your only night. Now the stay is empty.' : `$${x} was not enough yet. Without the $${p} night it is only $${x - p}.`;
+	},
+	slip: (s, id) => (id === 'add' ? 'Added a night when it was enough' : 'Dropped a night when it was not enough'),
+	hint(s, d, level) {
+		const x = spent(s, d), g = d.limit;
+		if (x >= g) return level === 1 ? `$${x} reaches $${g} with ${someNights(long(s))}. Could fewer nights do it too?` : 'Try one night fewer. Tap Drop first.';
+		return level === 1 ? `$${x} is $${g - x} short of $${g}. Can it help to drop a night?` : 'Only another night can help. Tap Add next.';
+	},
+	solved: (s, d) => ({ text: d.end ?? `${someNights(s.best.n)} for $${spent(s.best, d)}. The first stay that was enough had ${someNights(s.first)}.` })
+};
+
+const stayMoves = () => [...longest.moves(), { id: 'best', label: 'Keep the best', html: `<span class="wordy">Keep the best</span>${chip('best')}` }, { id: 'return', label: 'Return', html: '<span>Return</span>' }];
+/** Three moves, one after the other, each as one piece of code. */
+const threePieces = {
+	board: 'nights', moves: () => stayMoves().slice(0, 3).map((m) => (m.id === 'best' ? { ...m, html: `<span>Keep the best</span>${chip('best')}` } : m)), right: (s) => ['drop', 'add', 'best'][s.turn],
+	apply: (s, id) => ({ ...s, turn: s.turn + 1, move: id, l: s.l + (id === 'drop'), r: s.r + (id === 'add'), best: id === 'best' ? { l: s.l, r: s.r, n: long(s) } : s.best }), done: (s) => s.turn === 3
+};
+/** The loop: a night joins by itself after `best`, and the function returns once every night has been in. */
+const stayLoop = {
+	board: 'nights', moves: stayMoves, start: () => ({ l: 0, r: 0, best: null, last: null, ended: false }),
+	right: (s, d) => (s.ended ? 'return' : spent(s, d) > d.limit ? 'drop' : 'best'),
+	apply(s, id, d) {
+		if (id === 'drop') return { ...s, l: s.l + 1, last: id }; if (id === 'return') return { ...s, over: true, last: id };
+		const more = s.r < d.list.length - 1; return { ...s, best: long(s) > (s.best?.n ?? 0) ? { l: s.l, r: s.r, n: long(s) } : s.best, r: s.r + more, ended: !more, last: id };
+	},
+	done: (s) => !!s.over
+};
+
+const atMost = (list, limit, more) => ({ list, limit, name: `$${limit} budget`, ...more }), atLeast = (list, limit, more) => ({ list, limit, least: true, name: `$${limit}, free parking`, ...more });
+const CALENDAR = [80, 50, 30, 110, 20, 70, 60, 40], LONGEST_MAIN = atMost(CALENDAR, 200, { bar: 300, end: '4 nights for $190, after 11 moves. Starting over each time would have found only 3.' });
+const SHORTEST_MAIN = atLeast(CALENDAR, 200, { bar: 300, end: '3 nights for $200, exactly enough. The first stay that was enough had 4.' });
+const ONE_DEAR_NIGHT = atMost([80, 40, 70, 50, 20, 120, 30, 90, 60], 180, { bar: 330, end: '4 nights for $180. The $120 night pushed out three others, one after another.' });
+const FAIR_AGAIN = atMost([90, 20, 50, 70, 40, 60, 30, 80], 170), PIECES = atMost([90, 60, 70, 40, 50], 180), LOOP = atMost([40, 70, 50, 90, 30], 160);
+const FIRST_BEST = { l: 0, r: 3, n: 4 }, PIECES_START = { l: 0, r: 2, best: { l: 0, r: 1, n: 2 }, turn: 0 };
+/** On each of these calendars every fixed rhythm of taps slips five times or more, and so does the habit of the first puzzle twice. The first stay that is enough is never the shortest. */
+const HOTELS = [[[80, 90, 50, 40, 60, 20, 100, 70, 110], 180, 340], [[50, 30, 90, 100, 20, 60, 110, 40, 80], 190, 330], [[100, 40, 30, 90, 80, 50, 20, 70, 60], 170, 290], [[80, 110, 100, 20, 60, 30, 40, 70, 90], 210, 310], [[80, 90, 40, 60, 20, 110, 70, 50, 100], 230, 390], [[100, 50, 60, 30, 90, 40, 80, 110, 70], 240, 410]].map(([list, limit, bar]) => atLeast(list, limit, { bar }));
+/** What each tapped night would give, from the night at the anchor on. */
+const upTo = (d, i) => { const x = spent({ l: 0, r: i }, d); return x > d.limit ? `Up to the $${d.list[i]} night it costs $${x}, $${x - d.limit} too much. Can it be shorter?` : `Up to the $${d.list[i]} night it costs $${x}, and that fits. Can it be a night longer?`; };
+const WRITES = 'Which line writes a stay down?', NOT_A_TEST = 'is a number of nights, not a question. When should the loop run?', NOT_A_NUMBER = 'is only true or false. `best` needs a number of nights. Which piece gives one?';
+
+LESSONS['sliding-window'] = {
+	name: 'Sliding window', markers: { l: 'a', r: 'b' }, tones: { best: 'c' }, puzzles: { longest, longestGuided, shortest, threePieces, stayLoop },
+	card: {
+		title: 'Sliding window', rule: '`r` lets the next one in, `l` lets the first one out. Neither ever goes back.', picture: ['off', 'off', 'l', 'in', 'in', 'r', 'off', 'off'],
+		table: [['The total is', 'Longest, at most', 'Shortest, at least'], ['below the number', 'keep the best, move `r`', 'move `r`'], ['exactly on it', 'keep the best, move `r`', 'keep the best, move `l`'], ['above it', 'move `l`', 'keep the best, move `l`']],
+		signs: ['What you pick lies in a row', 'You want the longest or the shortest stretch', 'There is a limit, or an amount to reach', 'No value is below zero'],
+		prompt: { text: '`sizes` gives the MB of up to [100,000 photos] in the order taken, [none below 1 MB]. Return the [most photos in a row] that take [at most `cap` MB].', why: 'Over `cap`: move `l`. It fits: keep the best, move `r`.' },
+		always: 'Everything before `l` is settled. No stretch that starts there can beat `best`.',
+		codes: [
+			{ name: 'Longest, at most', code: LONGEST_CODE, note: 'Returns the number of nights, or 0 if not even one fits.' },
+			{ name: 'Shortest, at least', code: written(SHORTEST_CODE, { test: 'total >= goal', keep: 'min(best, r - l + 1)' }), marks: SHORTEST_MARKS, note: 'The marked lines differ. If no stay reaches the goal, it returns one more than there are nights. The goal must be above 0.' }
+		],
+		cost: [['O(n) time', 'Each night comes in once and goes out at most once. 100 nights take 200 moves at most.'], ['O(1) memory', 'Two positions, one total and the best. A longer list adds nothing.']],
+		breaks: 'A refund breaks it. With $100 and nights of 60, 50 and -30, all three fit, for $80. But 60 was dropped before the refund came, so the code finds 2.'
+	},
+	steps: [
+		{ id: 'stay-story', type: 'story', name: 'The longest stay', puzzle: 'longest', data: LONGEST_MAIN, show: { bare: true }, title: 'The longest stay', lead: 'You have $200 for a hotel, and every night has its own price. How many nights in a row can you afford?', button: 'Start' },
+		{ id: 'stay-hand', type: 'pick', name: 'Find it yourself', puzzle: 'longest', data: LONGEST_MAIN, title: 'Find it yourself', lead: 'Tap the first and last night of the longest stay. It may cost $200 at most.' },
+		{ id: 'stay-guided', type: 'walk', mode: 'guided', name: 'One night at a time', puzzle: 'longestGuided', data: LONGEST_MAIN, title: 'One night at a time', lead: 'Add nights while the money lasts. `l` marks the first night of your stay, `r` the last.' },
+		{
+			id: 'stay-fair', type: 'chance', name: 'Was it safe to drop the $80 night?', puzzle: 'longest', data: LONGEST_MAIN, anchor: { name: 'l', at: 0 }, answer: 2, tip: 'End the stay with this night', title: 'Was it safe to drop the $80 night?', lead: 'Look at every stay that starts there. Tap the last night of the longest one that fits.',
+			wrong: upTo, slip: (d, i) => `Took the $${d.list[i]} night as the last one that fits`,
+			hints: ['Start with $80 and keep adding. Where does it pass $200?', 'The $110 night would make it $270. Stop one night before it.'],
+			good: 'Yes. That stay was already counted', because: 'It has 3 nights. Every longer stay from the $80 night costs more than $200, so nothing was lost.',
+			again: { name: 'Was it safe to drop the $90 night?', data: FAIR_AGAIN, title: 'Was it safe to drop the $90 night?', hints: ['Start with $90 and keep adding. Where does it pass $170?', 'The $70 night would make it $230. Stop one night before it.'], because: 'It has 3 nights. Every longer stay from the $90 night costs more than $170, so nothing was lost.' }
+		},
+		{ id: 'stay-turn', type: 'walk', mode: 'turn', growth: { title: '100 nights', slow: ['stays to try one by one', 5050], fast: ['moves with `l` and `r`, at most', 200] }, name: 'One expensive night', puzzle: 'longest', data: ONE_DEAR_NIGHT, title: 'One expensive night', lead: 'New prices, and $180 to spend. Compare the total yourself, then move.' },
+		{ id: 'least-story', type: 'story', name: 'Now spend enough', puzzle: 'shortest', data: { ...SHORTEST_MAIN, was: LONGEST_MAIN.name }, show: { marks: true }, view: { l: 0, r: 0 }, title: 'Now spend enough', lead: 'Same calendar, one change: spend $200 or more on one stay, and parking is free. Which is the shortest stay that gets it?', button: 'Continue' },
+		{ id: 'least-guided', type: 'walk', mode: 'guided', name: 'The shortest stay that is enough', puzzle: 'shortest', data: SHORTEST_MAIN, title: 'The shortest stay that is enough', lead: 'The board keeps the shortest stay that reaches $200. Get it as short as you can.' },
+		{
+			id: 'least-first', type: 'ask', name: 'It is enough. What now?', puzzle: 'shortest', data: atLeast([20, 70, 40, 50, 30, 100, 60], 150), view: { l: 0, r: 3, best: FIRST_BEST }, won: { l: 1, r: 3, best: { l: 1, r: 3, n: 3 } }, title: 'It is enough. What now?', stem: 'The goal is $150. These 4 nights cost $180.',
+			options: [
+				{ text: 'Stop. 4 nights is the answer.', note: 'Later on, 2 nights cost $160. How would you get there?', play: { l: 5, r: 6, bad: false } },
+				{ text: 'Add next, to be safe.', note: '$180 is enough already. What does a fifth night do to the length?', play: { r: 4, move: 'add' } },
+				{ text: 'Take out the $40 night in the middle.', note: 'Then the stay breaks in two. Which nights can go without leaving a gap?', play: { hole: 2 } },
+				{ text: 'Drop first.', right: true }
+			],
+			hints: ['4 nights are written down. What would beat them?', 'Fewer nights would. Which end can lose one?'],
+			good: 'Right. 4 nights is only a start', because: 'Without the $20 night, 3 nights still cost $160. So the same question comes again.',
+			again: {
+				name: 'Exactly on the goal', data: atLeast([60, 30, 20, 80, 110, 40, 50], 190), view: { l: 0, r: 3, best: null }, won: { l: 1, r: 3, best: FIRST_BEST }, title: 'Exactly on the goal', stem: 'The goal is $190. These 4 nights cost exactly $190.',
+				options: [
+					{ text: 'Add next. It has to be more.', note: 'Parking is free from $190. What is still missing?', play: { r: 4, move: 'add' } },
+					{ text: 'Write down 4 nights, then drop first.', right: true },
+					{ text: 'Drop first, and write nothing down.', note: 'What would you have left if no shorter stay came?', play: { l: 1, move: 'drop' } },
+					{ text: 'Write down 4 nights and stop.', note: 'Later on, 2 nights cost $190. How would you get there?', play: { l: 3, r: 4, best: FIRST_BEST, bad: false } }
+				],
+				hints: ['Does exactly $190 count?', 'It is enough, so it counts. After that, try one night fewer.'],
+				good: 'Right. Exactly enough is enough', because: '4 nights are safe now. A shorter stay can only beat them.'
+			}
+		},
+		{ id: 'least-solo', type: 'walk', mode: 'solo', name: 'The shortest stay, alone', puzzle: 'shortest', deals: HOTELS, slipsAllowed: 1, sentBack: 'Two slips, so you get another calendar.', nextOne: 'Next calendar', more: 'Play a new calendar', title: 'The shortest stay, alone', lead: (d) => `Parking is free from $${d.limit} here. Find the shortest stay that reaches it.` },
+		{ id: 'nights-names', type: 'story', name: 'What Python sees', puzzle: 'longest', data: PIECES, show: { names: true }, view: PIECES_START, title: 'What Python sees', lead: 'The calendar is the list `prices`, counted from 0. `l` and `r` hold positions, not prices.', names: [['l', 'position 0'], ['r', 'position 2'], ['prices[r]', 'the night there, *70*'], ['r - l + 1', 'the nights in the stay: `2 - 0 + 1`, so *3*'], ['total', 'what the stay costs: *220*'], ['best', 'the longest stay so far: *2*']], button: 'Continue' },
+		{
+			id: 'nights-lines', type: 'lines', name: 'Your moves as lines', puzzle: 'threePieces', data: PIECES, start: PIECES_START, title: 'Your moves as lines', lead: 'The budget is $180 now. One row is lit. Tap its code.',
+			pieces: ['add', 'drop', 'best'], vars: (s, d) => [['l', s.l], ['r', s.r], ['total', spent(s, d)], ['best', s.best.n]],
+			lines: {
+				drop: { code: 'total -= prices[l]\nl += 1', short: 'total -= prices[l]', does: (s, d) => (s.turn === 1 ? 'These lines take a night out. The stay would be 1 night, for 70.' : 'These lines take a night out, but 170 fits. The stay would be 2 nights.'), hint: ['Drop first makes the stay cheaper. Which piece takes something away?', '`total` loses the price at `l`, and `l` moves up by 1.'] },
+				add: { code: 'r += 1\ntotal += prices[r]', short: 'total += prices[r]', does: (s) => (s.turn === 0 ? 'This piece takes in a night. The stay would cost 260.' : 'This piece takes in a night. The stay would cost 220, and you have 180.'), hint: ['Add next makes the stay cost more. Which piece adds a price?', '`r` moves up by 1, and `total` grows by the price there.'] },
+				best: { code: 'best = max(best,\n           r - l + 1)', short: 'best = max(best, r - l + 1)', does: (s) => (s.turn === 0 ? 'This line would write down 3 nights. They cost 220, and you have 180.' : 'This line only compares lengths. No night comes in.'), hint: ['The stay has 3 nights, and `best` is 2. Which piece compares them?', '`max` keeps the larger one: the old `best`, or the nights from `l` to `r`.'] }
+			},
+			good: 'Three moves, three pieces', because: 'In the loop, the `for` line does `r += 1` for you.'
+		},
+		{
+			id: 'nights-run', type: 'run', wide: true, name: 'Step through the code', puzzle: 'stayLoop', data: LOOP, title: 'Step through the code', lead: 'Which marked line runs next? Tap until the function returns.',
+			code: {
+				text: LONGEST_CODE, lines: { drop: [5, 6], best: 7, return: 8 }, calc: (s) => (s.ended ? 2 : s.last === 'drop' ? 4 : [2, 3, 4]), asides: { 2: '<span class="aside">next night</span>', 4: '<span class="aside">over?</span>' },
+				// After `best`, the next night and its price are the work of the lines that run by themselves, a moment later.
+				vars: (now, from, d) => { const s = now.last === 'best' ? from : now; return [['l', now.l], ['r', s.r], ['total', spent({ l: now.l, r: s.r }, d)], ['best', now.best?.n ?? 0]]; },
+				others: { 0: 'This line names the function and the two things it needs.', 1: 'That ran once, at the start. It set `l`, `total` and `best` to 0.', 2: 'This line moves `r` to the next night by itself, once `best` is up to date.', 3: 'Python has already added this night. Is the stay over the budget now?', 4: 'This line only asks. Which marked line does the answer lead to?' },
+				did(b, id, s, d) {
+					const x = spent(b, d), k = long(b);
+					if (id === 'drop') return `\`${x} > ${d.limit}\` was true, so ${d.list[b.l]} went. \`total\` is ${spent(s, d)} and \`l\` is ${s.l}.`;
+					return `${someNights(k)} ${k === 1 ? 'fits' : 'fit'}, ${k > (b.best?.n ?? 0) ? `so \`best\` is now ${k}` : `but \`best\` stays ${b.best.n}`}. ${s.ended ? 'No night is left, so the `for` loop ends.' : `Then ${d.list[s.r]} joined, and \`total\` is ${spent(s, d)}.`}`;
+				},
+				wrong(id, s, d) {
+					const x = spent(s, d), over = x > d.limit, asks = `\`${x} > ${d.limit}\``;
+					if (id === 'drop') return `Lines 6 and 7 run only while \`total > budget\`. ${asks} is false.`;
+					if (id === 'best') return over ? `Line 8 waits until the \`while\` loop ends. ${asks} is still true.` : 'Line 8 has already run for the last night.';
+					return `Line 9 waits until both loops end. ${over ? `${asks} is still true.` : '`best` has not seen this stay yet.'}`;
+				},
+				slip: (id, s) => (id === 'drop' ? 'Ran lines 6 and 7 when the stay fitted' : id === 'return' ? 'Ran line 9 before both loops had ended' : s.ended ? 'Ran line 8 after the last night' : 'Ran line 8 when the stay was over the budget'),
+				hint(s, d, level) {
+					const x = spent(s, d);
+					if (s.ended) return level === 1 ? 'Every night has been in. What is left to do?' : 'Both loops are done, so line 9 runs.';
+					return level === 1 ? 'Is `total > budget` true right now?' : x > d.limit ? `\`${x} > ${d.limit}\` is true, so lines 6 and 7 run.` : `\`${x} > ${d.limit}\` is false, so line 8 runs.`;
+				},
+				returns: (s) => `It returns ${s.best.n}`, meaning: () => 'The 3 nights were 40, 70 and 50, for exactly 160.'
+			}
+		},
+		{
+			id: 'nights-move', type: 'move', name: 'From at most to at least', title: 'From at most to at least', lead: 'Next, the `while` loop will drop nights as long as the stay is enough. Which line must move into it?',
+			text: LONGEST_CODE, line: 7, to: 5, next: { text: SHORTEST_CODE, marks: SHORTEST_MARKS },
+			others: ['It gets a new name, but it stays on top.', 'This sets things up once, before the first night.', 'The nights still come in one by one.', 'A night still has to be paid before you compare.', 'Its question changes, but it stays here.', 'These two are in the loop already.', 'These two are in the loop already.', '', 'The answer still comes last.'].map((x) => `${x} ${WRITES}`),
+			hints: ['One line writes a stay down. When is the stay still enough?', 'Line 8 runs after the loop, when the stay is too short again.'],
+			good: 'Right. Line 8 moves into the loop', because: 'Left after the loop, it would write down 1 night for $80.'
+		},
+		{
+			id: 'nights-fill', type: 'fill', wide: true, name: 'Fill both gaps', puzzle: 'shortest', data: SHORTEST_MAIN, view: { l: 3, r: 5, best: FIRST_BEST }, vars: [['l', 3], ['r', 5], ['total', 200], ['best', 4], ['goal', 200]], title: 'Fill both gaps', lead: '`best` starts one higher than any stay can be.',
+			fill: {
+				text: SHORTEST_CODE, marks: SHORTEST_MARKS, pieces: ['min(best, r - l)', 'total > goal', 'max(best, r - l + 1)', 'total >= goal', 'min(best, r - l + 1)', 'total < goal'], won: { l: 4, r: 7, over: true, best: { l: 3, r: 5, n: 3 } }, vars: [['l', 4], ['r', 7], ['total', 190], ['best', 3], ['goal', 200]],
+				gaps: {
+					test: {
+						name: 'the `while` line', right: 'total >= goal', hint: ['On the board the total is exactly 200. Is that enough?', 'Exactly the goal counts, so the test needs the equal sign too.'],
+						wrong: { 'total > goal': 'skips a stay of exactly 200. On this calendar it returns 4, not 3. Is $200 enough?', 'total < goal': 'drops nights while the stay is too cheap. The first night would go at once. When may a night go?', 'min(best, r - l)': NOT_A_TEST, 'max(best, r - l + 1)': NOT_A_TEST, 'min(best, r - l + 1)': NOT_A_TEST }
+					},
+					keep: {
+						name: 'the `best` line', right: 'min(best, r - l + 1)', hint: ['On the board 3 nights are enough, and `best` is 4. Which one should stay?', 'The smaller one: `min`, with the nights from `l` to `r`.'],
+						wrong: { 'max(best, r - l + 1)': 'stays at 9, where it started. Which of the two is the shorter stay?', 'min(best, r - l)': 'counts one night too few and returns 2. `l` is 3 and `r` is 5. How many nights is that?', 'total > goal': NOT_A_NUMBER, 'total >= goal': NOT_A_NUMBER, 'total < goal': NOT_A_NUMBER }
+					}
+				},
+				good: 'It returns 3, the shortest stay', because: 'The stay is written down while it is enough. Only then does the first night go.'
+			}
+		},
+		{
+			id: 'nights-clues', type: 'clues', name: 'Would l and r work here?', title: 'Would `l` and `r` work here?', lead: 'Tap each detail that says yes.',
+			parts: [
+				'Flower beds lie along ', { text: 'a 30 m path', note: 'The path\'s length is in no total. Which detail is?' }, '. ',
+				{ text: 'Each one needs some compost', clue: true, ask: 'Can one more bed ever lower the total?', note: 'Never below zero, so each new bed can only raise the total.' }, ', from 2 to 15 kg. ',
+				{ text: 'The roses are red', note: 'The colour is in no total. Which detail is?' }, '. ', { text: 'The spade is new', note: 'The spade adds nothing to a total. Which detail does?' }, ', and your cart holds ',
+				{ text: '40 kg, no more', clue: true, ask: 'When does the first bed have to go?', note: 'A limit, like the budget.' }, '. Feed ',
+				{ text: 'as many beds as you can', clue: true, ask: 'Which stay did you write down?', note: 'The longest stretch that fits.' }, ', ',
+				{ text: 'all side by side', clue: true, ask: 'What do these beds share with the nights of a stay?', note: 'In a row, so only the two ends can move.' }, '.'
+			],
+			good: '`l` and `r` work here', because: 'Add the next bed. Over 40 kg: drop the first one. It fits: keep the longest.'
+		},
+		{ id: 'nights-card', type: 'card', name: 'Your pattern card' },
+		{ id: 'nights-done', type: 'done', name: 'The end', title: 'Sliding window, one night at a time', lead: 'You found it by hand, by rule and in Python.' }
 	]
 };
 
