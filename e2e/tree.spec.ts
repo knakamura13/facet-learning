@@ -14,6 +14,40 @@ const BRANCHES = ['Foundations', 'Sequences and search', 'Data structures', 'Tre
 const label = (page: Page, text: string) => page.locator('.labels .label:not(.measure)', { hasText: new RegExp(`^${text}$`) });
 const title = (page: Page) => page.getByRole('heading', { level: 1, name: 'Facet Learning' });
 
+const map = (page: Page) => page.getByRole('region', { name: 'Mastery tree' });
+
+type Spot = readonly [number, number];
+/** One pointer event on the map, sent by hand so a finger can lift alone and presses can land mid-flight. */
+const point = (page: Page, type: string, id: number, [x, y]: Spot) =>
+	map(page).dispatchEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, button: 0, clientX: x, clientY: y, bubbles: true });
+
+/** Where a branch or path's button sits, which moves with the camera. */
+async function spot(page: Page, name: string): Promise<Spot> {
+	const box = (await page.getByRole('button', { name: new RegExp(`^${name}, `) }).boundingBox())!;
+	return [box.x + box.width / 2, box.y + box.height / 2];
+}
+
+/** The distance on screen between two branches, which grows with the zoom. */
+async function span(page: Page): Promise<number> {
+	const [a, b] = [await spot(page, 'Foundations'), await spot(page, 'Data structures')];
+	return Math.hypot(a[0] - b[0], a[1] - b[1]);
+}
+
+/** The labels shown, once they hold still. The camera settles, and only then do labels change and fade. */
+async function labelsAtRest(page: Page): Promise<string[]> {
+	await page.waitForTimeout(1000);
+	const read = () => page.locator('.labels .label:not(.measure)').evaluateAll((all) => all.filter((one) => Number(getComputedStyle(one).opacity) > 0.9).map((one) => one.textContent!).sort());
+	let last = await read();
+	await expect(async () => {
+		await page.waitForTimeout(400);
+		const now = await read();
+		const same = now.join() === last.join();
+		last = now;
+		expect(same).toBe(true);
+	}).toPass();
+	return last;
+}
+
 async function violations(page: Page) {
 	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
 	return (await new AxeBuilder({ page }).analyze()).violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(', ')}`);
@@ -139,19 +173,45 @@ test('a drag pans the tree, and a wheel step zooms it', async ({ page, isMobile 
 test.describe('camera edge cases', () => {
 	test.use({ viewport: { width: 1440, height: 900 } });
 
+	/** A touch drag to the left. */
+	async function swipe(page: Page) {
+		await point(page, 'pointerdown', 7, [700, 450]);
+		await point(page, 'pointermove', 7, [660, 430]);
+		await point(page, 'pointermove', 7, [600, 400]);
+		await point(page, 'pointerup', 7, [600, 400]);
+	}
+
 	test('a tap on the minimap after a touch drag shows the whole tree', async ({ page, isMobile }) => {
 		test.skip(isMobile, 'the drag is dispatched by hand, the same on every engine');
 		await openTree(page);
 		// A touch drag ends without a click, unlike a mouse drag.
-		const map = page.getByRole('region', { name: 'Mastery tree' });
-		const at = (x: number, y: number) => ({ pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true });
-		await map.dispatchEvent('pointerdown', at(700, 450));
-		await map.dispatchEvent('pointermove', at(660, 430));
-		await map.dispatchEvent('pointermove', at(600, 400));
-		await map.dispatchEvent('pointerup', at(600, 400));
+		await swipe(page);
 		await expect(title(page)).toHaveCSS('opacity', '0');
 		await page.getByRole('button', { name: 'Show the whole tree' }).click();
 		await expect(title(page)).toHaveCSS('opacity', '1');
+	});
+
+	test('the first Enter on a control after a touch drag works', async ({ page }) => {
+		await openTree(page);
+		await swipe(page);
+		await page.getByRole('button', { name: 'Search', exact: true }).focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('dialog', { name: 'Paths and skills' })).toBeVisible();
+	});
+
+	test('lifting one of three fingers keeps the zoom where the pinch left it', async ({ page }) => {
+		await openTree(page);
+		await point(page, 'pointerdown', 1, [500, 450]);
+		await point(page, 'pointerdown', 2, [900, 450]);
+		await point(page, 'pointermove', 2, [1000, 450]);
+		await point(page, 'pointerdown', 3, [1020, 470]);
+		const before = await span(page);
+		await point(page, 'pointerup', 1, [500, 450]);
+		await point(page, 'pointermove', 2, [1001, 450]);
+		expect((await span(page)) / before).toBeGreaterThan(0.8);
+		expect((await span(page)) / before).toBeLessThan(1.2);
+		await point(page, 'pointerup', 2, [1001, 450]);
+		await point(page, 'pointerup', 3, [1020, 470]);
 	});
 
 	test.describe('with full effects', () => {
@@ -166,6 +226,114 @@ test.describe('camera edge cases', () => {
 			await expect(page.locator('.labels')).not.toHaveClass(/stale/);
 			await expect(label(page, 'Arrays and strings')).toBeVisible();
 		});
+
+		// The second press lands at once, or while the camera is on its way.
+		for (const gap of [0, 120]) {
+			test(`a double click on a branch opens it as one click does (${gap} ms apart)`, async ({ page, isMobile }) => {
+				test.skip(isMobile, 'a double click is desktop input');
+				await openTree(page);
+				const [x, y] = await spot(page, 'Foundations');
+				const card = page.getByRole('dialog', { name: 'Foundations' });
+				const atRest = async () => {
+					await expect(card).toBeVisible();
+					await labelsAtRest(page);
+					return span(page);
+				};
+				await page.mouse.click(x, y);
+				const once = await atRest();
+				await page.keyboard.press('Escape');
+				await expect(title(page)).toHaveCSS('opacity', '1');
+				await labelsAtRest(page);
+				for (const clickCount of [1, 2]) {
+					if (clickCount === 2) await page.waitForTimeout(gap);
+					await page.mouse.down({ clickCount });
+					await page.mouse.up({ clickCount });
+				}
+				expect(await atRest()).toBeCloseTo(once, 0);
+			});
+		}
+
+		test('a press while the camera flies home does not strand it on the way', async ({ page }) => {
+			await openTree(page);
+			const home = await span(page);
+			await page.getByRole('button', { name: /^Foundations, / }).dispatchEvent('click');
+			await expect(page.getByRole('dialog', { name: 'Foundations' })).toBeVisible();
+			await page.keyboard.press('Escape');
+			await page.waitForTimeout(150);
+			await point(page, 'pointerdown', 1, [300, 500]);
+			await page.waitForTimeout(50);
+			await point(page, 'pointerup', 1, [300, 500]);
+			await expect(title(page)).toHaveCSS('opacity', '1');
+			await expect.poll(async () => (await span(page)) / home).toBeCloseTo(1, 2);
+			await expect(page.locator('.labels')).not.toHaveClass(/stale/);
+		});
+
+		test('a press that stops a gliding drag places the labels where it stopped', async ({ page }) => {
+			await page.setViewportSize({ width: 390, height: 844 });
+			await openTree(page);
+			await page.getByRole('button', { name: /^Sequences and search, / }).dispatchEvent('click');
+			await expect(page.getByRole('dialog', { name: 'Sequences and search' })).toBeVisible();
+			await expect.poll(async () => (await labelsAtRest(page)).length).toBeGreaterThan(2);
+			// A flick, then a tap to stop it.
+			await page.evaluate(async () => {
+				const target = document.querySelector('section.map')!;
+				const frame = () => new Promise(requestAnimationFrame);
+				const send = (type: string, x: number) =>
+					target.dispatchEvent(new PointerEvent(type, { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: 300, bubbles: true }));
+				send('pointerdown', 360);
+				for (let x = 320; x >= 120; x -= 40) {
+					await frame();
+					send('pointermove', x);
+				}
+				send('pointerup', 120);
+				for (let count = 0; count < 12; count++) await frame();
+				send('pointerdown', 200);
+				await frame();
+				send('pointerup', 200);
+			});
+			const stopped = await labelsAtRest(page);
+			// A drag there and back settles the map again: the labels were already the ones that belong here.
+			await point(page, 'pointerdown', 1, [200, 300]);
+			await point(page, 'pointermove', 1, [210, 300]);
+			await point(page, 'pointermove', 1, [200, 300]);
+			await page.waitForTimeout(100);
+			await point(page, 'pointerup', 1, [200, 300]);
+			expect(await labelsAtRest(page)).toEqual(stopped);
+		});
+
+		test('a second finger turns a held node into a pinch', async ({ page }) => {
+			await openTree(page);
+			const before = await span(page);
+			const [x, y] = await spot(page, 'Foundations');
+			await point(page, 'pointerdown', 1, [x, y]);
+			// Held long enough that a drag would tug the node.
+			await page.waitForTimeout(400);
+			await point(page, 'pointerdown', 2, [x, y + 100]);
+			await point(page, 'pointermove', 2, [x, y + 150]);
+			await point(page, 'pointermove', 2, [x, y + 200]);
+			await expect.poll(async () => (await span(page)) / before).toBeCloseTo(2, 1);
+			await point(page, 'pointerup', 2, [x, y + 200]);
+			await point(page, 'pointerup', 1, [x, y]);
+		});
+	});
+});
+
+// A double tap on a path (its second tap lands while the camera flies) still frames the path.
+test.describe('a double tap on a phone', () => {
+	test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+
+	test('opens the path, framed above its sheet with its labels', async ({ page, isMobile }) => {
+		test.skip(!isMobile, 'a touch screen gesture');
+		await openTree(page);
+		const [x, y] = await spot(page, 'Arrays and strings');
+		await page.touchscreen.tap(x, y);
+		await page.waitForTimeout(120);
+		await page.touchscreen.tap(x, y);
+		const sheet = page.getByRole('dialog', { name: 'Arrays and strings' });
+		await expect(sheet).toBeVisible();
+		await expect(label(page, 'Arrays and strings')).toBeVisible();
+		await expect(page.locator('.labels')).not.toHaveClass(/stale/);
+		expect((await spot(page, 'Arrays and strings'))[1]).toBeLessThan((await sheet.boundingBox())!.y);
 	});
 });
 

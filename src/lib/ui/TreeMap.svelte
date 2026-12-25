@@ -167,6 +167,8 @@
 	let stopFly: (() => void) | null = null;
 	/** Where the running fly is headed. */
 	let flyingTo: TreeCamera | null = null;
+	/** Where a fly that a press stopped was headed. It goes on when the press lifts, unless it became a drag. */
+	let cutFly: TreeCamera | null = null;
 	/** A drag's momentum after release, in px a second. */
 	let glide: { vx: number; vy: number } | null = null;
 	/** A smooth wheel zoom: where it is headed (`raw` keeps counting past the limits), around `anchor`. */
@@ -177,6 +179,7 @@
 		stopFly?.();
 		stopFly = null;
 		flyingTo = null;
+		cutFly = null;
 		glide = null;
 		zoomGoal = null;
 		moving = false;
@@ -184,7 +187,8 @@
 
 	/** The camera is at home, or on its way there: `covered` is the top chrome it was fitted below. */
 	function restingAtHome(layoutNow: ScreenLayout, coveredNow: number): boolean {
-		return isHome(camera, layoutNow, coveredNow) || (flyingTo !== null && isHome(flyingTo, layoutNow, coveredNow));
+		const heading = flyingTo ?? cutFly;
+		return isHome(camera, layoutNow, coveredNow) || (heading !== null && isHome(heading, layoutNow, coveredNow));
 	}
 
 	/** Moves to `target`: a swooping fly with full effects, a cut with a short fade under Reduce effects. */
@@ -466,11 +470,16 @@
 		if (event.button !== 0 || (event.target as Element).closest('.chrome')) return;
 		const at = localPoint(event);
 		pointers.set(event.pointerId, at);
+		const heading = flyingTo ?? cutFly;
 		stopFlying();
+		cutFly = heading;
 		samples = [{ t: event.timeStamp, at }];
 		cancelHold();
-		if (pointers.size === 2) pinch = pinchOf();
-		else if (pointers.size === 1 && !effects.reduced) {
+		if (pointers.size === 2) {
+			// A second finger turns a held node back into a pinch.
+			tug = null;
+			pinch = pinchOf();
+		} else if (pointers.size === 1 && !effects.reduced) {
 			const hit = hitAt(at);
 			if (hit?.kind === 'node') {
 				const id = event.pointerId;
@@ -513,6 +522,7 @@
 			moved = stretchZoom(moved, box, next.mid, next.distance / Math.max(pinch.distance, 1), bounds, screen, covered);
 			camera = moved;
 			pinch = next;
+			cutFly = null;
 			dragged = true;
 			moving = true;
 			samples = [];
@@ -530,6 +540,7 @@
 			}
 			dragging = true;
 		}
+		cutFly = null;
 		dragged = true;
 		moving = true;
 		camera = stretchPan(camera, at[0] - last[0], at[1] - last[1], bounds, screen, covered);
@@ -547,32 +558,39 @@
 	}
 
 	function onpointerup(event: PointerEvent) {
-		pointers.delete(event.pointerId);
+		// A press on a control never started a gesture, so it ends none.
+		if (!pointers.delete(event.pointerId)) return;
 		cancelHold();
-		if (tug && pointers.size === 0) {
-			// Let go: the spring brings the node home.
-			tug = null;
-			return;
+		// With a third finger still down, the pinch goes on from the two that are left.
+		pinch = pointers.size >= 2 ? pinchOf() : null;
+		if (pointers.size > 0) return;
+		// Let go of a tugged node: the spring brings it home.
+		tug = null;
+		dragging = false;
+		// A fly that began under the press (an opened path, a notice) or a wheel zoom settles by itself.
+		if (stopFly || zoomGoal) return;
+		const velocity = moving && event.type === 'pointerup' ? releaseVelocity(event.timeStamp) : null;
+		moving = false;
+		if (cutFly) fly(cutFly);
+		else if (!effects.reduced && velocity && Math.hypot(velocity.vx, velocity.vy) > 120 && inLimits(camera, bounds, screen, covered)) {
+			glide = { vx: Math.max(-4000, Math.min(4000, velocity.vx)), vy: Math.max(-4000, Math.min(4000, velocity.vy)) };
+			moving = true;
 		}
-		if (pointers.size < 2) pinch = null;
-		if (pointers.size === 0) {
-			dragging = false;
-			if (moving) {
-				moving = false;
-				const velocity = event.type === 'pointerup' ? releaseVelocity(event.timeStamp) : null;
-				if (!effects.reduced && velocity && Math.hypot(velocity.vx, velocity.vy) > 120 && inLimits(camera, bounds, screen, covered)) {
-					glide = { vx: Math.max(-4000, Math.min(4000, velocity.vx)), vy: Math.max(-4000, Math.min(4000, velocity.vy)) };
-					moving = true;
-				} else settleBack();
-			}
-		}
+		// Also after a press that only stopped a glide: the map settles where it stopped.
+		else settleBack();
 	}
+
+	/** The first click of a double click was on a node or a control, which may have moved or closed under the pointer since. */
+	let pressedControl = false;
 
 	// A drag that ends on a node must not also press it, and neither must the second click of a
 	// double click: it would close what the first opened.
 	function onclickcapture(event: MouseEvent) {
-		if (dragged || (event.detail > 1 && (event.target as Element).closest('.node'))) {
-			dragged = false;
+		if (event.detail <= 1) pressedControl = (event.target as Element).closest('.chrome, .node') !== null;
+		// A touch drag ends without a click, so the next one may be Enter on a control, which counts 0 clicks.
+		const swallow = event.detail > 0 && (dragged || (event.detail > 1 && (event.target as Element).closest('.node')));
+		dragged = false;
+		if (swallow) {
 			event.stopPropagation();
 			event.preventDefault();
 		}
@@ -580,7 +598,7 @@
 
 	/** A double click zooms in, centering the point clicked; with Shift it zooms out. */
 	function ondblclick(event: MouseEvent) {
-		if ((event.target as Element).closest('.chrome, .node')) return;
+		if (pressedControl || (event.target as Element).closest('.chrome, .node')) return;
 		const [x, y] = toWorld(camera, box, localPoint(event));
 		const zoom = camera.zoom * (event.shiftKey ? 1 / DOUBLE_CLICK_ZOOM : DOUBLE_CLICK_ZOOM);
 		fly(clampCamera({ x, y, zoom }, bounds, screen, covered));
@@ -605,6 +623,7 @@
 		stopFly?.();
 		stopFly = null;
 		flyingTo = null;
+		cutFly = null;
 		glide = null;
 		if (effects.reduced) {
 			camera = zoomAt(camera, box, at, factor, bounds, screen, covered);
