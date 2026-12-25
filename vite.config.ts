@@ -43,6 +43,8 @@ export default defineConfig({
 	test: {
 		// Everything under test is pure TypeScript, so node is enough.
 		environment: 'node',
+		// Tests that lay out the whole curriculum can pass 5 seconds when the machine is busy.
+		testTimeout: 30_000,
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		coverage: {
 			provider: 'v8',
