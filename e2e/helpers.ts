@@ -92,3 +92,36 @@ export async function currentQuestionAny(page: Page): Promise<{ question: Questi
 export function pathNode(page: Page, title: string): Locator {
 	return page.getByRole('button', { name: new RegExp(`^${title}(,|$)`) });
 }
+
+/**
+ * The sides on which a scroll box or a clip cuts off the focus ring of what has focus. A visually
+ * hidden input shows its ring on its label.
+ */
+export function cutRing(page: Page): Promise<string[]> {
+	return page.evaluate(() => {
+		const active = document.activeElement!;
+		const node = active.matches('input') ? (active.closest('label') ?? active) : active;
+		const style = getComputedStyle(node);
+		if (style.outlineStyle === 'none') return [`no ring on ${node.tagName}.${node.className}`];
+		const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+		const ring = node.getBoundingClientRect();
+		const cut = new Set<string>();
+		for (let box = node.parentElement; box; box = box.parentElement) {
+			const { overflowX, overflowY } = getComputedStyle(box);
+			const at = box.getBoundingClientRect();
+			const left = at.left + box.clientLeft;
+			const top = at.top + box.clientTop;
+			if (overflowX !== 'visible') {
+				if (ring.left - reach < left - 0.5) cut.add('left');
+				if (ring.right + reach > left + box.clientWidth + 0.5) cut.add('right');
+			}
+			if (overflowY !== 'visible') {
+				if (ring.top - reach < top - 0.5) cut.add('top');
+				if (ring.bottom + reach > top + box.clientHeight + 0.5) cut.add('bottom');
+			}
+			// A dialog is in the top layer, so nothing around it clips it.
+			if (box.matches('dialog')) break;
+		}
+		return [...cut];
+	});
+}

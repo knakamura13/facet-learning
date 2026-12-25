@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures';
 import { createAccount, signIn } from './account';
+import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { deck, pathNode } from './helpers';
+import { addDays, localDay } from '../src/lib/domain/days.ts';
 import { history, seed } from './seed';
 
 // The home header (UI build slice 7, #209): 'Facet Learning', Search, Review with its count, the offline
@@ -49,6 +51,7 @@ async function nodeCenter(page: Page, name: RegExp) {
 
 const FOUNDATIONS = /^Foundations, /;
 const DATA_STRUCTURES = /^Data structures, /;
+const BRANCHES = ['Data structures', 'Foundations', 'Problem-solving patterns', 'Role-specific topics', 'Sequences and search', 'Trees and graphs'];
 
 /** Goes offline until the notice shows; the offline event is heard only after hydration. */
 async function offlineOnHome(page: Page) {
@@ -93,6 +96,7 @@ for (const screen of SCREENS) {
 			await expect(review(page)).toHaveAccessibleName(`Review, ${deck.questions.length} due`);
 			await expect(review(page)).toContainText(String(deck.questions.length));
 			await expect(review(page)).toHaveAttribute('href', '/review');
+			await expect(review(page)).toHaveCSS('text-decoration-line', 'none');
 			expect(await violations(page)).toEqual([]);
 			await review(page).click();
 			await expect(page).toHaveURL('/review');
@@ -126,13 +130,13 @@ for (const screen of SCREENS) {
 				expect(frame.x).toBe(0);
 				expect(frame.width).toBe(screen.width);
 				expect(frame.y).toBeGreaterThanOrEqual(find.y + find.height);
-				// The tree refits below it: the whole tree at 0.88 of its usual size.
+				// The tree refits below it: the whole tree a little under its usual size.
 				await expect
 					.poll(async () => {
 						const [a, b] = [await nodeCenter(page, FOUNDATIONS), await nodeCenter(page, DATA_STRUCTURES)];
 						return Math.hypot(a.x - b.x, a.y - b.y) / Math.hypot(before.x - beforeFar.x, before.y - beforeFar.y);
 					})
-					.toBeCloseTo(0.88, 1);
+					.toBeCloseTo(0.95, 2);
 				expect((await nodeCenter(page, FOUNDATIONS)).y).not.toBeCloseTo(before.y, 0);
 			} else {
 				// The compact box sits in the header row, 8px left of Search, and the tree does not move.
@@ -255,10 +259,11 @@ test.describe('sync failed on the home', () => {
 });
 
 test('the sign-in notice does not come back when the learner returns to the tree', async ({ page }) => {
+	await seed(page, history(3));
 	await openHome(page, '/?auth=failed');
 	await expect(notice(page)).toHaveText(FAILED);
-	await page.getByRole('link', { name: 'Settings' }).click();
-	await expect(page).toHaveURL('/settings');
+	await review(page).click();
+	await expect(page).toHaveURL('/review');
 	await page.goBack();
 	await expect(page).toHaveURL('/');
 	await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
@@ -361,6 +366,22 @@ test.describe('narrow phones', () => {
 	});
 });
 
+test.describe('the phone strip', () => {
+	for (const depth of ['interview', 'deep'] as const) {
+		test(`every branch keeps its label below it (${depth})`, async ({ page }) => {
+			await page.addInitScript((level) => localStorage.setItem('facet:v1:preferences', JSON.stringify({ depth: level })), depth);
+			await page.setViewportSize({ width: 390, height: 844 });
+			await offlineOnHome(page);
+			for (const [width, height] of [[390, 844], [360, 640], [375, 667], [412, 823], [430, 932], [768, 1024]] as const) {
+				await page.setViewportSize({ width, height });
+				await expect
+					.poll(() => page.locator('.labels .label.branch:not(.measure)').evaluateAll((all) => all.map((one) => one.textContent).sort()), { message: `${width}x${height}` })
+					.toEqual(BRANCHES);
+			}
+		});
+	}
+});
+
 test.describe('a notice while a path is open on a phone', () => {
 	test.use({ viewport: { width: 390, height: 844 } });
 
@@ -381,21 +402,46 @@ test.describe('a notice while a path is open on a phone', () => {
 });
 
 test.describe('Settings from the tree', () => {
-	test.use({ viewport: { width: 1440, height: 900 } });
+	const settings = (page: Page) => page.getByRole('button', { name: 'Settings', exact: true });
 
-	// The header opens no Settings view in place: the stack's gear is a full navigation, so the tree page
-	// is rebuilt on return and reads the learner's depth again (#221).
-	test('a Depth change made in Settings shows on the tree when the learner comes back, with no reload', async ({ page }) => {
+	for (const screen of SCREENS) {
+		test(`opens over the tree and gives the learner's place back (${screen.name})`, async ({ page }) => {
+			await page.setViewportSize({ width: screen.width, height: screen.height });
+			await openHome(page);
+			await page.getByRole('button', { name: 'Zoom in' }).click();
+			await expect(title(page)).toHaveCSS('opacity', '0');
+			const place = await nodeCenter(page, FOUNDATIONS);
+			await settings(page).focus();
+			await page.keyboard.press('Enter');
+			const dialog = page.getByRole('dialog', { name: 'Settings' });
+			await expect(dialog).toBeVisible();
+			await expect(page).toHaveURL('/');
+			await expect(page.locator('canvas.tree')).toBeVisible();
+			expect(await violations(page)).toEqual([]);
+			await page.keyboard.press('Escape');
+			await expect(dialog).toBeHidden();
+			await expect(settings(page)).toBeFocused();
+			expect(await nodeCenter(page, FOUNDATIONS)).toEqual(place);
+		});
+	}
+
+	test('a Depth change saved there shows on the tree and in the Review count when it closes', async ({ page }) => {
+		// Missed three days ago, on a path only Deeper fundamentals shows.
+		const drill = loadCurriculum('content/curriculum', 'content/decks').drills.find((one) => one.pathId === 'bit-manipulation' && one.disposition === 'keep')!;
+		const day = addDays(localDay(new Date()), -3);
+		await seed(page, [{ id: 'deep', at: `${day}T12:00:00.000Z`, day, deckId: drill.deckId, questionId: drill.questionId, pickedId: 'seeded', correct: false }]);
+		await page.setViewportSize({ width: 1440, height: 900 });
 		await openHome(page);
-		await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(0);
-		await page.getByRole('link', { name: 'Settings' }).click();
-		const dialog = page.getByRole('dialog');
+		await expect(page.getByRole('button', { name: 'Review, nothing due' })).toBeVisible();
+		await expect(page.locator('[data-key="path:bit-manipulation"]')).toHaveCount(0);
+		await settings(page).click();
+		const dialog = page.locator('dialog[open]');
 		await dialog.getByRole('button', { name: /^Depth/ }).click();
 		await dialog.getByRole('radio', { name: /Deeper fundamentals/ }).check();
 		await dialog.getByRole('button', { name: 'Save' }).click();
 		await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText('Deeper fundamentals');
-		await page.goBack();
-		await expect(page).toHaveURL('/');
+		await page.keyboard.press('Escape');
 		await expect(page.getByRole('button', { name: /^Bit manipulation, / })).toHaveCount(1);
+		await expect(review(page)).toHaveAccessibleName('Review, 1 due');
 	});
 });

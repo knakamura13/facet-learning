@@ -52,6 +52,23 @@
 			? glyphShapes('checkpoint', 12, 12, 7, row.state as CheckpointState, hue)
 			: glyphShapes('skill', 12, 12, 10, row.state as NodeState, hue);
 
+	// More rows than the panel has room for scroll. The bottom edge fades while some are still below, and a
+	// list with no button in it (a locked path) takes focus itself, so the keyboard can scroll it.
+	let list: HTMLUListElement;
+	let listHeight = $state(0);
+	let scrolls = $state(false);
+	let more = $state(false);
+	function measure() {
+		scrolls = list.scrollHeight > list.clientHeight + 1;
+		more = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
+	}
+	$effect(() => {
+		void listHeight;
+		void sheet.rows;
+		measure();
+	});
+	const keyScroll = $derived(scrolls && !sheet.rows.some((row) => row.selectable));
+
 	let announcement = $state('');
 
 	/**
@@ -97,7 +114,16 @@
 
 	<div class="visually-hidden" role="status" aria-live="polite">{announcement}</div>
 
-	<ul class="rows">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<ul
+		class="rows"
+		class:more
+		bind:this={list}
+		bind:clientHeight={listHeight}
+		onscroll={measure}
+		tabindex={keyScroll ? 0 : undefined}
+		aria-label={keyScroll ? 'Skills and checkpoints' : undefined}
+	>
 		{#each sheet.rows as row (row.key)}
 			<li>
 				{#if row.selectable}
@@ -231,11 +257,28 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		margin: 12px 0 0;
-		padding: 0;
+		/* 4px of room for a row's focus ring, which the scroll box would clip, taken back by the margin. */
+		margin: 8px -4px -4px;
+		padding: 4px;
 		list-style: none;
 		overflow-y: auto;
+		/* A row that takes focus scrolls clear of the edges, with its ring: 4px above, the 32px fade below. */
+		scroll-padding: 4px 0 36px;
 		min-height: 0;
+	}
+
+	/* More rows below: the last one in sight fades into the panel, so the cut reads as a cut. */
+	.rows.more::after {
+		content: '';
+		position: sticky;
+		bottom: -4px;
+		z-index: 1;
+		flex: none;
+		height: 32px;
+		/* Its height and the row gap, so the fade adds nothing to scroll. */
+		margin-top: -36px;
+		background: linear-gradient(to bottom, transparent, var(--color-surface-card));
+		pointer-events: none;
 	}
 
 	.row {

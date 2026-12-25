@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
-import { pathNode } from './helpers';
+import { cutRing, pathNode } from './helpers';
 import { seed } from './seed';
 
 // The path sheet and card (UI build slice 5, #207) at the three screens the design covers.
@@ -144,6 +144,56 @@ test.describe('path sheet states', () => {
 		await expect(locked.locator('button.row')).toHaveCount(0);
 		await expect(locked.locator('.primary')).toHaveText('Continue');
 		await expect(locked.locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
+	});
+
+	test('a locked list longer than its sheet scrolls from the keyboard, and fades while rows remain below', async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 640 });
+		await openPath(page, 'Boundary search');
+		const sheet = page.getByRole('dialog', { name: 'Boundary search' });
+		await expect(sheet.locator('button.row')).toHaveCount(0);
+		const list = sheet.getByRole('list', { name: 'Skills and checkpoints' });
+		// Safari's Tab reaches a scroll box only through a tab stop of its own.
+		await expect(list).toHaveAttribute('tabindex', '0');
+		await expect(list).toHaveClass(/\bmore\b/);
+		expect(await violations(page)).toEqual([]);
+		await list.focus();
+		await page.keyboard.press('End');
+		await expect(list.getByRole('listitem').last()).toBeInViewport({ ratio: 1 });
+		await expect(list).not.toHaveClass(/\bmore\b/);
+	});
+
+	test('a list that fits is not a tab stop, and its rows show their whole focus ring', async ({ page }) => {
+		await openPath(page);
+		const list = panel(page).getByRole('list');
+		await expect(list).not.toHaveAttribute('tabindex');
+		await page.keyboard.press('Tab');
+		for (const row of [list.locator('button.row').first(), list.locator('button.row').last()]) {
+			await row.focus();
+			expect(await cutRing(page)).toEqual([]);
+		}
+	});
+
+	test('in a list longer than its sheet, the fade and the edges leave the focused row clear', async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 640 });
+		await openPath(page);
+		const list = panel(page).getByRole('list');
+		await expect(list).toHaveClass(/\bmore\b/);
+		const rows = list.locator('button.row');
+		const count = await rows.count();
+		// A key press first: the ring shows only for the keyboard. Then focus by script, because WebKit's Tab skips buttons.
+		await page.keyboard.press('Tab');
+		const down = Array.from({ length: count }, (_, index) => index);
+		for (const index of [...down, ...down.toReversed()]) {
+			await rows.nth(index).focus();
+			expect(await cutRing(page), `row ${index + 1}`).toEqual([]);
+			// The fade is a 32px pseudo-element at the bottom edge, there only while rows remain below.
+			const covered = () =>
+				rows.nth(index).evaluate((row) => {
+					const box = row.closest('ul')!;
+					return Math.max(0, row.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + (box.matches('.more') ? 32 : 0));
+				});
+			await expect.poll(covered, { message: `row ${index + 1} under the fade` }).toBe(0);
+		}
 	});
 
 	test('tapping a row moves the highlight and the button with it', async ({ page }) => {

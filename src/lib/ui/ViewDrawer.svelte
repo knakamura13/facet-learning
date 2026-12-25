@@ -28,10 +28,23 @@
 	function close() {
 		dialog.close();
 	}
+
+	// Escape goes back one level when there is one, as the Back control does. The key is caught before
+	// it becomes a close request, because Chrome lets a page refuse only a few of those (`cancel`,
+	// which is also Android's Back). A sheet open over the view answers its own Escape.
+	function onkeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && (event.target as Element).closest('dialog') === dialog) back(event);
+	}
+
+	function back(event: Event) {
+		if (!onback) return;
+		event.preventDefault();
+		onback();
+	}
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class:page={surface === 'page'} aria-labelledby={titleId}
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<dialog bind:this={dialog} class:page={surface === 'page'} aria-labelledby={titleId} {onkeydown} oncancel={back}
 	onclose={() => { open = false; opener?.focus(); }} onclick={(event) => { if (event.target === dialog) close(); }}>
 	<div class="view" class:flush>
 		<header>
@@ -80,4 +93,6 @@
 	.view { --edge-left: max(16px, calc(var(--safe-left) - (100vw - 100%))); --edge-right: max(16px, var(--safe-right)); }
 	.flush header { padding-inline: var(--edge-left) var(--edge-right); }
 	.content { overflow: auto; overscroll-behavior: contain; }
+	/* Room for the focus ring, which the scroll box would clip. Flush rows draw theirs inside. */
+	.view:not(.flush) .content { margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0; padding: var(--space-1); }
 </style>

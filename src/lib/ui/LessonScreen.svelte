@@ -157,6 +157,7 @@
 	});
 
 	let quitOpen = $state(false);
+	let quitButton: HTMLButtonElement | undefined;
 	let exampleOpen = $state(false);
 	/** The learner opened the example from its link, so it no longer needs to open by itself. */
 	let exampleUsed = false;
@@ -330,7 +331,8 @@
 		void goto(resolve('/'));
 	}
 
-	function quit() {
+	function quit(event: { currentTarget: HTMLButtonElement }) {
+		quitButton = event.currentTarget;
 		if (lesson.pristine) leave();
 		else quitOpen = true;
 	}
@@ -491,7 +493,9 @@
 	{/if}
 </div>
 
-<Sheet bind:open={quitOpen} title={quitText.title}>
+<!-- Focus goes back to the control by hand in both sheets: Safari never focuses a tapped button, so the
+     dialog alone would return it to the page. -->
+<Sheet bind:open={quitOpen} title={quitText.title} onclose={() => quitButton?.focus()}>
 	<p>{quitText.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>
@@ -499,8 +503,6 @@
 	{/snippet}
 </Sheet>
 
-<!-- Focus goes back to the link by hand: Safari never focuses a tapped button, so the dialog alone
-     would return it to the page. -->
 <Sheet bind:open={exampleOpen} title="Worked example" onclose={() => exampleLink?.focus()}>
 	<div class="worked-example"><Prose source={view?.workedExample ?? ''} /></div>
 	{#snippet actions()}
@@ -712,6 +714,15 @@
 
 	:global([data-layout='landscape']) .playing .content {
 		grid-row: 1 / -1;
+	}
+
+	/* The stage, the footer and its feedback clip sideways too, so each leaves a focus ring the same 4px. */
+	:global([data-layout='landscape']) .playing .stage,
+	:global([data-layout='landscape']) .playing .foot,
+	:global([data-layout='landscape']) .playing .foot > :global(.slot) {
+		width: auto;
+		margin: 0 calc(-1 * var(--space-1));
+		padding: 0 var(--space-1);
 	}
 
 	/* Each column scrolls on its own. 4px each side keeps a focus ring (2px, offset 2px) inside the

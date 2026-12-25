@@ -21,7 +21,7 @@
 		title: string;
 		total?: number;
 		done?: number;
-		onquit: () => void;
+		onquit: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
 		quitLabel?: string;
 		/** Shows the offline ghost button. A screen that has no `OfflineNotice` to reopen turns it off. */
 		ghost?: boolean;

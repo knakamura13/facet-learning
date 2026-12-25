@@ -32,6 +32,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
+	import { devicePixelRatio } from 'svelte/reactivity/window';
+	import type { Curriculum } from '#lib/content/curriculum.ts';
+	import type { Deck } from '#lib/content/schema.ts';
 	import type { TreeView } from '#lib/domain/mastery.ts';
 	import type { SkipTarget } from '#lib/storage/types.ts';
 	import { APP_NAME } from '#lib/config.ts';
@@ -82,6 +85,7 @@
 	import { treeScene, type SceneNode } from './treeScene';
 	import BranchPanel from './BranchPanel.svelte';
 	import PathPanel from './PathPanel.svelte';
+	import SettingsView from './SettingsView.svelte';
 	import { pathSheet } from './pathSheet';
 	import { CARD_GAP, cornerCard, placeCard } from './cardPlacement';
 
@@ -90,7 +94,10 @@
 		view,
 		ready,
 		open = $bindable(null),
-		onskip
+		settingsOpen = $bindable(false),
+		onskip,
+		curriculum,
+		loadDeck
 	}: {
 		layout: TreeLayout;
 		view: TreeView;
@@ -98,8 +105,13 @@
 		ready: boolean;
 		/** The open path's id. */
 		open?: string | null;
+		/** Settings is open over the tree. */
+		settingsOpen?: boolean;
 		/** 'I know this' on the open path's sheet (#210): the page records the skip in the attempt log. */
 		onskip?: (target: SkipTarget) => void;
+		/** For Settings, which opens over the tree: the flagged questions' paths and text. */
+		curriculum: Curriculum;
+		loadDeck: (deckId: string) => Promise<Deck | undefined>;
 	} = $props();
 
 	let box = $state({ w: 0, h: 0 });
@@ -109,6 +121,7 @@
 	// a strip under the header, and the whole tree refits below it. `topH` is the header plus strip.
 	let searchButton = $state<HTMLButtonElement>();
 	let listOpen = $state(false);
+	let settingsButton = $state<HTMLButtonElement>();
 	let topH = $state(0);
 	const noticeShown = $derived(signInNotice.failure !== null || noticeOpen());
 	const covered = $derived(screen === 'portrait' && noticeShown ? topH : 0);
@@ -167,6 +180,8 @@
 	let stopFly: (() => void) | null = null;
 	/** Where the running fly is headed. */
 	let flyingTo: TreeCamera | null = null;
+	/** Where a fly that a press stopped was headed. It goes on when the press lifts, unless it became a drag. */
+	let cutFly: TreeCamera | null = null;
 	/** A drag's momentum after release, in px a second. */
 	let glide: { vx: number; vy: number } | null = null;
 	/** A smooth wheel zoom: where it is headed (`raw` keeps counting past the limits), around `anchor`. */
@@ -177,6 +192,7 @@
 		stopFly?.();
 		stopFly = null;
 		flyingTo = null;
+		cutFly = null;
 		glide = null;
 		zoomGoal = null;
 		moving = false;
@@ -184,7 +200,8 @@
 
 	/** The camera is at home, or on its way there: `covered` is the top chrome it was fitted below. */
 	function restingAtHome(layoutNow: ScreenLayout, coveredNow: number): boolean {
-		return isHome(camera, layoutNow, coveredNow) || (flyingTo !== null && isHome(flyingTo, layoutNow, coveredNow));
+		const heading = flyingTo ?? cutFly;
+		return isHome(camera, layoutNow, coveredNow) || (heading !== null && isHome(heading, layoutNow, coveredNow));
 	}
 
 	/** Moves to `target`: a swooping fly with full effects, a cut with a short fade under Reduce effects. */
@@ -226,8 +243,9 @@
 		fly(homeCamera(screen, covered));
 	}
 
+	/** One zoom step, counted from where a running fly is headed, so quick presses add up. */
 	function zoomBy(factor: number) {
-		fly(zoomAt(camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
+		fly(zoomAt(flyingTo ?? camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
 	}
 
 	function select(node: TreeNode) {
@@ -466,11 +484,16 @@
 		if (event.button !== 0 || (event.target as Element).closest('.chrome')) return;
 		const at = localPoint(event);
 		pointers.set(event.pointerId, at);
+		const heading = flyingTo ?? cutFly;
 		stopFlying();
+		cutFly = heading;
 		samples = [{ t: event.timeStamp, at }];
 		cancelHold();
-		if (pointers.size === 2) pinch = pinchOf();
-		else if (pointers.size === 1 && !effects.reduced) {
+		if (pointers.size === 2) {
+			// A second finger turns a held node back into a pinch.
+			tug = null;
+			pinch = pinchOf();
+		} else if (pointers.size === 1 && !effects.reduced) {
 			const hit = hitAt(at);
 			if (hit?.kind === 'node') {
 				const id = event.pointerId;
@@ -513,6 +536,7 @@
 			moved = stretchZoom(moved, box, next.mid, next.distance / Math.max(pinch.distance, 1), bounds, screen, covered);
 			camera = moved;
 			pinch = next;
+			cutFly = null;
 			dragged = true;
 			moving = true;
 			samples = [];
@@ -530,6 +554,7 @@
 			}
 			dragging = true;
 		}
+		cutFly = null;
 		dragged = true;
 		moving = true;
 		camera = stretchPan(camera, at[0] - last[0], at[1] - last[1], bounds, screen, covered);
@@ -547,32 +572,39 @@
 	}
 
 	function onpointerup(event: PointerEvent) {
-		pointers.delete(event.pointerId);
+		// A press on a control never started a gesture, so it ends none.
+		if (!pointers.delete(event.pointerId)) return;
 		cancelHold();
-		if (tug && pointers.size === 0) {
-			// Let go: the spring brings the node home.
-			tug = null;
-			return;
+		// With a third finger still down, the pinch goes on from the two that are left.
+		pinch = pointers.size >= 2 ? pinchOf() : null;
+		if (pointers.size > 0) return;
+		// Let go of a tugged node: the spring brings it home.
+		tug = null;
+		dragging = false;
+		// A fly that began under the press (an opened path, a notice) or a wheel zoom settles by itself.
+		if (stopFly || zoomGoal) return;
+		const velocity = moving && event.type === 'pointerup' ? releaseVelocity(event.timeStamp) : null;
+		moving = false;
+		if (cutFly) fly(cutFly);
+		else if (!effects.reduced && velocity && Math.hypot(velocity.vx, velocity.vy) > 120 && inLimits(camera, bounds, screen, covered)) {
+			glide = { vx: Math.max(-4000, Math.min(4000, velocity.vx)), vy: Math.max(-4000, Math.min(4000, velocity.vy)) };
+			moving = true;
 		}
-		if (pointers.size < 2) pinch = null;
-		if (pointers.size === 0) {
-			dragging = false;
-			if (moving) {
-				moving = false;
-				const velocity = event.type === 'pointerup' ? releaseVelocity(event.timeStamp) : null;
-				if (!effects.reduced && velocity && Math.hypot(velocity.vx, velocity.vy) > 120 && inLimits(camera, bounds, screen, covered)) {
-					glide = { vx: Math.max(-4000, Math.min(4000, velocity.vx)), vy: Math.max(-4000, Math.min(4000, velocity.vy)) };
-					moving = true;
-				} else settleBack();
-			}
-		}
+		// Also after a press that only stopped a glide: the map settles where it stopped.
+		else settleBack();
 	}
+
+	/** The first click of a double click was on a node or a control, which may have moved or closed under the pointer since. */
+	let pressedControl = false;
 
 	// A drag that ends on a node must not also press it, and neither must the second click of a
 	// double click: it would close what the first opened.
 	function onclickcapture(event: MouseEvent) {
-		if (dragged || (event.detail > 1 && (event.target as Element).closest('.node'))) {
-			dragged = false;
+		if (event.detail <= 1) pressedControl = (event.target as Element).closest('.chrome, .node') !== null;
+		// A touch drag ends without a click, so the next one may be Enter on a control, which counts 0 clicks.
+		const swallow = event.detail > 0 && (dragged || (event.detail > 1 && (event.target as Element).closest('.node')));
+		dragged = false;
+		if (swallow) {
 			event.stopPropagation();
 			event.preventDefault();
 		}
@@ -580,7 +612,7 @@
 
 	/** A double click zooms in, centering the point clicked; with Shift it zooms out. */
 	function ondblclick(event: MouseEvent) {
-		if ((event.target as Element).closest('.chrome, .node')) return;
+		if (pressedControl || (event.target as Element).closest('.chrome, .node')) return;
 		const [x, y] = toWorld(camera, box, localPoint(event));
 		const zoom = camera.zoom * (event.shiftKey ? 1 / DOUBLE_CLICK_ZOOM : DOUBLE_CLICK_ZOOM);
 		fly(clampCamera({ x, y, zoom }, bounds, screen, covered));
@@ -605,6 +637,7 @@
 		stopFly?.();
 		stopFly = null;
 		flyingTo = null;
+		cutFly = null;
 		glide = null;
 		if (effects.reduced) {
 			camera = zoomAt(camera, box, at, factor, bounds, screen, covered);
@@ -1279,6 +1312,8 @@
 		void box.w;
 		void box.h;
 		void minimapSize;
+		// The window can move to a sharper or a softer screen at the same size.
+		void devicePixelRatio.current;
 		if (canvas) resizeCanvases();
 	});
 
@@ -1308,7 +1343,8 @@
 			const dt = Math.min(1 / 30, (now - last) / 1000);
 			const time = now / 1000;
 			last = now;
-			if (box.w > 0) {
+			// A phone's list or Settings covers the whole map: nothing to step or draw until it closes.
+			if (box.w > 0 && !(screen === 'portrait' && (listOpen || settingsOpen))) {
 				stepCamera(dt, now);
 				let springing = false;
 				for (const spring of springs.values()) springing = spring.step(dt) || springing;
@@ -1492,7 +1528,7 @@
 	<div class="chrome stack" data-chrome>
 		<button type="button" class="control" aria-label="Zoom in" title="Zoom in" disabled={zoomedIn} onclick={() => zoomBy(ZOOM_STEP)}><Icon name="plus" /></button>
 		<button type="button" class="control" aria-label="Zoom out" title="Zoom out" disabled={zoomedOut} onclick={() => zoomBy(1 / ZOOM_STEP)}><Icon name="minus" /></button>
-		<a class="control" href={resolve('/settings')} aria-label="Settings" title="Open settings"><Icon name="settings" /></a>
+		<button type="button" class="control" bind:this={settingsButton} aria-label="Settings" title="Open settings" aria-haspopup="dialog" onclick={() => (settingsOpen = true)}><Icon name="settings" /></button>
 	</div>
 
 	{#if branchOpen}
@@ -1540,6 +1576,7 @@
 
 <!-- Outside the map: its pointer and wheel handlers would pan the tree behind the list. -->
 <ListView tree={view} opener={searchButton} bind:open={listOpen} />
+<SettingsView {curriculum} {loadDeck} opener={settingsButton} bind:open={settingsOpen} />
 
 <style>
 	.map {
@@ -1677,6 +1714,8 @@
 		background: var(--color-surface-card);
 		box-shadow: inset 0 1px 0 var(--color-card-edge);
 		color: var(--color-text-primary);
+		/* Review is a link while something is due. */
+		text-decoration: none;
 		cursor: pointer;
 		transition:
 			background-color var(--dur-state) var(--ease),

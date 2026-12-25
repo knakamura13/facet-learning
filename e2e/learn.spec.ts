@@ -164,6 +164,17 @@ test('quitting before any answer leaves at once; after one it asks first', async
 	await expect(page).toHaveURL(/\/$/);
 });
 
+test('staying in the lesson puts focus back on Quit, even when the tap never focused it', async ({ page }) => {
+	await answerRight(page, await onScreen(page));
+	const quit = page.getByRole('button', { name: 'Quit lesson' });
+	// Safari does not focus a tapped button; a click from script leaves focus where it was in every engine.
+	await quit.evaluate((button: HTMLButtonElement) => button.click());
+	const sheet = page.getByRole('dialog', { name: 'Quit this lesson?' });
+	await sheet.getByRole('button', { name: 'Continue' }).click();
+	await expect(sheet).toBeHidden();
+	await expect(quit).toBeFocused();
+});
+
 test('a number key picks that answer and Enter checks it', async ({ page }) => {
 	const question = await firstChoice(page);
 	const labels = (await tiles(page).allInnerTexts()).map((label) => label.trim());

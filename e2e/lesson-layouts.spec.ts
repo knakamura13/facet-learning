@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { isCellStep, isDragPointersQuestion, isStepTraceQuestion } from '../src/lib/content/schema.ts';
+import { cutRing } from './helpers.ts';
 import { answerRight, cell, deck, decks, onScreen, optionLabel, panel, pick, placePointer, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
 
 /** A multiple-choice question, so the answer column holds tiles. */
@@ -73,6 +74,22 @@ test.describe('landscape 844x390', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 		expect(await pageScrolls(page)).toBe(false);
 		expect(await violations(page)).toEqual([]);
+	});
+
+	test('the answers, Check and Continue show their whole focus ring', async ({ page }) => {
+		await openChoice(page);
+		await page.keyboard.press('Tab');
+		await page.getByRole('radio').first().focus();
+		expect(await cutRing(page), 'an answer').toEqual([]);
+		await page.keyboard.press('Space');
+		await primary(page).focus();
+		expect(await cutRing(page), 'Check').toEqual([]);
+		await page.keyboard.press('Enter');
+		await expect(primary(page)).toHaveText('Continue');
+		await settled(page);
+		await primary(page).scrollIntoViewIfNeeded();
+		await expect(primary(page)).toBeFocused();
+		expect(await cutRing(page), 'Continue').toEqual([]);
 	});
 
 	test('dialogs are the centered 560 dialog', async ({ page }) => {
