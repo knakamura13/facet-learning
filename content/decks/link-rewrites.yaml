@@ -285,8 +285,6 @@ questions:
       p.next = p.next.next
       print(values(head))
       ```
-
-      What does this print?
     options:
       - id: skips-next
         text: '`[1, 5, 2]`'
@@ -530,7 +528,7 @@ questions:
       print(values(nums))
       ```
 
-      `values(n)` lists the values a walk from `n` reaches. What does this print?
+      `values(n)` lists the values a walk from `n` reaches.
     options:
       - id: unchanged
         text: "`[4, 8]`"
@@ -701,22 +699,16 @@ questions:
     id: merge-sorted-drag
     heading: Where do the names go?
     workedExample: |-
-      Consider `merge` on `a = 2 -> 7` and `b = 5`. Each pass links the smaller of the two front
-      nodes after `tail`, moves that list's name one node on, and moves `tail` onto the node just
-      linked.
+      Consider `a = 2 -> 7` and `b = 5`. Each pass links the smaller front node after `tail`, then
+      moves that list's name and `tail`.
 
-      1. 2 is at most 5, so the 2 is linked after `dummy`, `a` moves to the 7, and `tail` moves
-         onto the 2.
-      2. 7 is more than 5, so the 5 is linked after the 2, `b` moves to `None`, and `tail` moves
-         onto the 5.
-      3. `b` is `None`, so the loop ends. `a` is still on the 7, so `tail.next = a` links the 7
-         and the call returns `2 -> 5 -> 7`.
+      1. 2 is at most 5, so the 2 is linked, `a` moves to the 7 and `tail` to the 2.
+      2. 7 is more than 5, so the 5 is linked, `b` moves to `None` and `tail` to the 5.
+      3. `b` is `None`, so the loop ends and `tail.next = a` links the 7: `2 -> 5 -> 7`.
     prompt: >-
-      `merge` joins two sorted lists into one sorted list by relinking their nodes. `dummy` is a
-      node placed before the result, so the first node is linked on like any other, and `tail` is
-      the last node linked so far. The cells show the dummy, then list `a` (`1 -> 4 -> 6`), then
-      list `b` (`2 -> 3 -> 9`), in their original order. Drag `tail`, `a` and `b` to where they sit
-      after three passes of the loop.
+      `merge` joins two sorted lists by relinking their nodes. `dummy` sits before the result, and
+      `tail` is the last node linked. The cells show the dummy, then `a` (`1 -> 4 -> 6`), then `b`
+      (`2 -> 3 -> 9`). Drag `tail`, `a` and `b` to where they sit after three passes.
     code: |
       def merge(a, b):
           dummy = Node(0)
@@ -741,49 +733,32 @@ questions:
       - name: tail
         start: 0
         correct: 5
-        explanation: >-
-          The three passes link the 1, the 2 and the 3, and `tail` moves onto each node as it is
-          linked. So it ends on the 3, the last node linked.
+        explanation: The passes link 1, 2 and 3, so `tail` ends on the 3.
         misses:
           - index: 4
-            explanation: >-
-              That is where `tail` sits after two passes. The third pass compares 4 with 3, links
-              the 3, and moves `tail` onto it.
+            explanation: That is two passes. The third links the 3.
           - index: 2
-            explanation: >-
-              The 4 has not been linked yet. In the third pass 3 is smaller than 4, so the 3 is
-              linked from `b`.
+            explanation: The 3 is smaller than the 4, so it is linked first.
           - index: 1
-            explanation: '`tail` moves on every pass, not only when a node is taken from `a`.'
+            explanation: '`tail` moves on every pass, whichever list gives the node.'
         elsewhere: '`tail` ends on the last node linked, the 3.'
       - name: a
         start: 1
         correct: 2
-        explanation: >-
-          Only the first pass takes a node from `a`, the 1, so `a` moves once, to the 4. The 4
-          loses to the 2 and then to the 3, so `a` stays there.
+        explanation: '`a` gave only the 1. The 4 lost to the 2 and the 3.'
         misses:
           - index: 3
-            explanation: >-
-              `a` moves only when its node is linked. After the 1, the 4 lost both comparisons, so
-              `a` is still on it.
+            explanation: '`a` moves only when its node is linked, and the 4 was not.'
           - index: 1
-            explanation: >-
-              The first pass linked the 1, since 1 is at most 2, and moved `a` on to the 4.
-        elsewhere: '`a` moved once, after its 1 was linked, so it is on the 4.'
+            explanation: The first pass linked the 1, so `a` moved on.
+        elsewhere: '`a` gave only the 1, so it is on the 4.'
       - name: b
         start: 4
         correct: 6
-        explanation: >-
-          The second and third passes take the 2 and the 3 from `b`, so `b` moves twice and ends on
-          the 9. Two more passes link the 4 and the 6, and then `a` is `None`, so `tail.next = b`
-          links the 9 in one step.
+        explanation: '`b` gave the 2 and the 3, so it is on the 9.'
         misses:
           - index: 5
-            explanation: >-
-              That is `b` after one move. The third pass links the 3 as well, so `b` moves on to
-              the 9.
+            explanation: That is one move. The third pass links the 3 too.
           - index: 4
-            explanation: >-
-              The 2 was linked in the second pass, since 4 is more than 2, and `b` moved on.
-        elsewhere: '`b` gave the 2 and the 3, so it moved twice, onto the 9.'
+            explanation: The second pass linked the 2, so `b` moved on.
+        elsewhere: '`b` moved twice, onto the 9.'

@@ -20,8 +20,6 @@ questions:
       c = process(a, b)
       print(a, b, c)
       ```
-
-      What does this print?
     options:
       - id: traced
         text: "`[7, 2] [2, 3] [-1, 3, 0]`"
@@ -126,8 +124,6 @@ questions:
       add(base, 'blue', 'cy')
       print(snapshot)
       ```
-
-      What does this print?
     options:
       - id: shared-values
         text: "`{'red': ['ana', 'bo']}`"
@@ -200,8 +196,6 @@ questions:
       pad_all(grid)
       print(grid)
       ```
-
-      What does this print?
     options:
       - id: appends-only
         text: "`[[1, 0], [2, 0]]`"
@@ -264,7 +258,7 @@ questions:
     heading: Which line is wrong?
     prompt: |-
       A suggested solution should return a new list with every value doubled, and leave the
-      caller's list as it was. After the call below, `scores` prints `[6, 8]`. Which line is wrong?
+      caller's list as it was. After the call below, `scores` prints `[6, 8]`.
 
       ```python
       def doubled(nums):

@@ -8,19 +8,14 @@ questions:
     id: two-names-one-list
     heading: Which list does each name refer to?
     workedExample: |-
-      In Python a name does not hold a list: it refers to one, like an arrow pointing at an
-      object. Consider `x = [1]` followed by `y = x`. Assigning with `=` points the name on the
-      left at the object the right side gives.
+      A name refers to a list, like an arrow pointing at it. Consider `x = [1]` followed by `y = x`.
 
       1. `x = [1]` builds one list and points `x` at it.
-      2. The right side of `y = x` is `x`, which gives the list `x` points to. So `y` is pointed at
-         that same list too, and no new list is built.
-      3. So there is one list with two names on it: `y = x` copied the arrow, not the list, and
-         `y is x` is `True`.
+      2. `y = x` points `y` at whatever `x` points at, and builds nothing.
+      3. So one list has two names, and `y is x` is `True`.
     prompt: >-
-      Cell 0 is the list that line 1 builds and cell 1 is the list that line 3 builds. They hold
-      equal values but are separate objects. Drag `q`, `r` and `s` to the list each one refers to
-      after the code runs.
+      Cell 0 is the list line 1 builds. Cell 1 is the list line 3 builds. Drag `q`, `r` and `s` to
+      the list each one refers to after the code runs.
     code: |
       p = [2, 9]
       q = p
@@ -35,39 +30,29 @@ questions:
       - name: q
         start: 1
         correct: 0
-        explanation: >-
-          `q = p` makes `q` refer to whatever `p` refers to, the list from line 1. No new list is
-          built, so `p` and `q` are two names for one object.
+        explanation: '`q = p` points `q` at the list `p` names. No new list is built.'
         misses:
           - index: 1
-            explanation: >-
-              Plain assignment never builds a list. `q = p` points `q` at the list `p` already
-              names, so `q` sits on cell 0 with `p`.
-        elsewhere: '`q = p` points `q` at the list `p` names, cell 0.'
+            explanation: Plain assignment never builds a list. `q` joins `p` on cell 0.
+        elsewhere: '`q` joins `p` on cell 0.'
       - name: r
         start: 0
         correct: 1
-        explanation: >-
-          `list(q)` builds a new list holding the same items. `r` names that new list, so changing
-          `r` later would leave `p` and `q` alone.
+        explanation: '`list(q)` builds a new list with the same items, and `r` names it.'
         misses:
           - index: 0
             explanation: >-
-              `list(q)` is a call that builds a fresh list from the items of `q`. Its values equal
-              cell 0's, but it is cell 1, a separate object.
-        elsewhere: '`r` names the list that `list(q)` builds on line 3, cell 1.'
+              `list(q)` builds a separate list. The values match cell 0, but it is cell 1.
+        elsewhere: '`r` names the new list, cell 1.'
       - name: s
         start: 0
         correct: 1
-        explanation: >-
-          `s = r` copies the arrow from `r`, so `s` joins `r` on the list from line 3. A name
-          follows the object the right-hand name refers to at that moment.
+        explanation: '`s = r` points `s` at the list `r` names.'
         misses:
           - index: 0
             explanation: >-
-              `s = r` does not trace back to where `r`'s values came from. It points `s` at the
-              object `r` refers to now, the copy in cell 1.
-        elsewhere: '`s = r` points `s` at the list `r` names, cell 1.'
+              `s = r` points `s` at the list `r` names, the copy in cell 1, not the original.
+        elsewhere: '`s` joins `r` on cell 1.'
 
   - id: one-in-place-write
     heading: What does this print?
@@ -82,7 +67,7 @@ questions:
          changes the list it came from.
     prompt: |-
       Line 2 gives `a`'s list a second name, and line 3 builds a slice. Then one write goes
-      through each name. What does this print?
+      through each name.
 
       ```python
       a = [1, 2, 3, 4]
@@ -167,7 +152,6 @@ questions:
       3. By step 1 they are two separate objects, so `[5] is [5]` is `False`.
     prompt: |-
       `==` asks whether two values are equal, and `is` asks whether both sides are one object.
-      What does this print?
 
       ```python
       a = [1, 2]
@@ -350,7 +334,7 @@ questions:
       3. Nothing changed the old list, so `p` still shows `[5]`, and only `q` shows `[5, 6]`.
     prompt: |-
       A change made in place alters the object itself, so every name on it sees it. On a list,
-      `b += [2]` adds the items in place, the same way `append` does. What does this print?
+      `b += [2]` adds the items in place, the same way `append` does.
 
       ```python
       a = [1]
@@ -571,8 +555,6 @@ questions:
       second = add_tag(base, 'z')
       print(base, first)
       ```
-
-      What does this print?
     options:
       - id: all-shared
         text: "`['x', 'y', 'z'] ['x', 'y', 'z']`"
@@ -633,7 +615,7 @@ questions:
          The append makes it `[4, 9]`, and the call returns 2, not 1.
     prompt: |-
       A default value, such as `bag=[]`, is built once, when the `def` line runs, not on each
-      call. What does this print?
+      call.
 
       ```python
       def add_item(item, bag=[]):
@@ -705,8 +687,7 @@ questions:
          `[['x', '-'], ['x', '-'], ['x', '-']]`.
     prompt: |-
       A cell of a list refers to an object the same way a name does. `*` on a list repeats what
-      its cells refer to, without copying the objects, so `[0] * 3` is `[0, 0, 0]`. What does this
-      print?
+      its cells refer to, without copying the objects, so `[0] * 3` is `[0, 0, 0]`.
 
       ```python
       grid = [[0] * 3] * 2

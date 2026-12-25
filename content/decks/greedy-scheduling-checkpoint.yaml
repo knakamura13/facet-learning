@@ -71,7 +71,7 @@ questions:
     heading: Predict each step
     prompt: >-
       Each booking `[a, b]` holds a room on days `a` through `b`, both included. The board shows
-      `days` after the sort. Predict each step before it is shown.
+      `days` after the sort.
     code: |
       def most_bookings(days):
           days = sorted(days, key=lambda b: b[1])

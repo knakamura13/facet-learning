@@ -153,8 +153,7 @@ questions:
     prompt: >-
       BFS labels each node with its distance, the fewest moves from the start. A node gets its label
       when it is found: `dist[nb] = dist[node] + 1`, where `node` is the node being processed. The
-      node being processed has label 4 and finds a neighbor with no label yet. What label does the
-      neighbor get?
+      node being processed has label 4 and finds a neighbor with no label yet.
     options:
       - id: five
         text: '5'
@@ -214,7 +213,7 @@ questions:
       3. That is at least `1 + 3 + 1`, which is 5 moves, and going down, right 3 times, then up
          takes exactly 5. So T's label is 5.
     prompt: |-
-      BFS from S labels each open cell with its fewest moves. `#` is a wall, and each move goes one cell up, down, left or right onto an open cell. What label does T get?
+      BFS from S labels each open cell with its fewest moves. `#` is a wall, and each move goes one cell up, down, left or right onto an open cell.
 
       ```text
       S#T
@@ -302,7 +301,7 @@ questions:
                   queue.append(nb)
       ```
 
-      Popping S labels A and B with 1, so the queue is `["A", "B"]`. Popping A then finds B along the edge between them. What happens to B?
+      Popping S labels A and B with 1, so the queue is `["A", "B"]`. Popping A then finds B along the edge between them.
     options:
       - id: keeps
         text: B keeps label 1 and does not join the queue again

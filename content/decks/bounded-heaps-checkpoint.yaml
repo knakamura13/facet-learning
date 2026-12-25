@@ -111,8 +111,6 @@ questions:
       pts = [("a", 5), ("b", 2), ("c", 8), ("d", 1), ("e", 6)]
       print(closest(pts, 2))
       ```
-
-      What does it print?
     options:
       - id: nearest
         text: "`['b', 'd']`"
@@ -278,8 +276,6 @@ questions:
 
       print(top_k([3, 5, 8, 3, 1, 5, 3, 8, 1], 2))
       ```
-
-      What does it print?
     options:
       - id: largest-tied
         text: '`[3, 8]`'

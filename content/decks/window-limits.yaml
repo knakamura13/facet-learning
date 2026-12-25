@@ -20,11 +20,10 @@ questions:
       3. The total is now 4, below 7, so the loop stops. No passes are left, so the call returns 2.
     prompt: >-
       The loop below is the shortest-subarray template, a loop shape many tasks reuse. It returns
-      the length of the shortest subarray whose total is at least `T`. Each pass adds
-      `nums[right]`, and while the total is at least `T`, the inner loop records the window's
-      size, drops `nums[left]` and moves `left` one cell right. Here every value is 0 or more and
-      `T = 7`. The passes with `right` at 0 and 1 have run, so `total` is 5. Predict each step
-      before it is shown.
+      the length of the shortest subarray whose total is at least `T`. Each pass adds `nums[right]`,
+      and while the total is at least `T`, the inner loop records the window's size, drops
+      `nums[left]` and moves `left` one cell right. Here every value is 0 or more and `T = 7`. The
+      passes with `right` at 0 and 1 have run, so `total` is 5.
     code: |
       def shortest(nums, T):
           best = None
@@ -262,8 +261,8 @@ questions:
       3. So a shorter subarray reaches `T` while the window does not. When every value is 0 or
          more, dropping one never raises the total, so this happens only because -2 is negative.
     prompt: >-
-      Below, the shortest-subarray template runs on a list with one negative value and `T = 7`.
-      The passes with `right` at 0 to 2 have run, so `total` is 3. Predict each step.
+      Below, the shortest-subarray template runs on a list with one negative value and `T = 7`. The
+      passes with `right` at 0 to 2 have run, so `total` is 3.
     code: |
       def shortest(nums, T):
           best = None

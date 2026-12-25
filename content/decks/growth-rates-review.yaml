@@ -13,8 +13,6 @@ questions:
           steps += 1
       print(steps)
       ```
-
-      What does it print?
     options:
       - id: right
         text: '4'
@@ -213,8 +211,6 @@ questions:
           steps += 1
       print(steps, n)
       ```
-
-      What does it print?
     options:
       - id: right
         text: '`3 -1`'
@@ -402,9 +398,7 @@ questions:
   - id: trace-step-two-review
     format: step-trace
     heading: Predict each step
-    prompt: >-
-      The row shows the indices 0 to 6. Step through the loop and predict each step before it is
-      shown.
+    prompt: The row shows the indices 0 to 6.
     code: |
       n = 6
       steps = 0

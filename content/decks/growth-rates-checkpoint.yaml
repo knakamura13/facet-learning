@@ -337,7 +337,7 @@ questions:
     prompt: |-
       A suggested solution should return, for each index `i`, the sum of `nums[i]` and the two
       values after it (fewer near the end), in O(n) steps. Its answers are right, but on long
-      lists it takes far more steps than that. Which line is wrong?
+      lists it takes far more steps than that.
 
       ```python
       def sum_next_three(nums):

@@ -14,8 +14,6 @@ questions:
       names.sort()
       print(first[0], ranked[0])
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`Bea al`"

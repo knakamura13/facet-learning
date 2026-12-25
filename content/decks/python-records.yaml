@@ -26,8 +26,6 @@ questions:
       fields = line.split(",")
       print(fields)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`['2026-03-04', 'north', '1250']`"
@@ -297,8 +295,6 @@ questions:
           by_total[name] += amt
       print(by_count["ana"], by_total["ana"])
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`2 50`"
@@ -358,10 +354,9 @@ questions:
       3. `a` and `c` tie at 3. The sort is stable even with `reverse=True`, so they keep their
          order from step 1. The result is `[("b", 5), ("a", 3), ("c", 3)]`.
     prompt: >-
-      `d.items()` gives each key of `d` with its value, as `(key, value)` pairs, in the order
-      the keys were first added. `reverse=True` puts the largest sort key first, and the sort
-      stays stable: pairs whose sort keys tie keep the order they came in. Tap the region this
-      code prints.
+      `d.items()` gives each key of `d` with its value, as `(key, value)` pairs, in the order the
+      keys were first added. `reverse=True` puts the largest sort key first, and the sort stays
+      stable: pairs whose sort keys tie keep the order they came in.
     code: |
       totals = {"east": 4, "west": 9, "south": 9, "north": 6}
       ranked = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
@@ -495,8 +490,6 @@ questions:
       }
       print(data["orders"][1]["items"][0]["sku"])
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`ink`"
@@ -586,8 +579,6 @@ questions:
       offs = [o.get("coupon", {}).get("off", 0) for o in orders]
       print(offs)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[5, 0, 0]`"
