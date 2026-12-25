@@ -28,8 +28,6 @@ questions:
       stack.pop()
       print(stack[-1][1])
       ```
-
-      What does this print?
     options:
       - id: bottom-only
         text: '`8`'

@@ -33,8 +33,6 @@ questions:
           events.append((e, -1))
       print(events)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[(8, 1), (10, -1), (9, 1), (13, -1)]`"
@@ -389,9 +387,8 @@ questions:
       3. `(5, -1)` adds -1 to that 2, so `active = 1`. `max(2, 1)` is 2, so `peak` stays 2, and the
          loop ends with `peak = 2`.
     prompt: >-
-      The cells are the sorted events of `[[6, 9], [7, 12], [9, 11]]`, written without spaces.
-      The pass with `i` at 0 has already run, so `active` is 1. Predict each
-      step before it is shown.
+      The cells are the sorted events of `[[6, 9], [7, 12], [9, 11]]`, written without spaces. The
+      pass with `i` at 0 has already run, so `active` is 1.
     code: |
       events.sort()
       active = peak = 0

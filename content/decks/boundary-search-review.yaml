@@ -346,8 +346,6 @@ questions:
       a = [3, 8, 8, 14, 14, 14, 20]
       print(bisect_left(a, 14), bisect_right(a, 14))
       ```
-
-      What does it print?
     options:
       - id: three-six
         text: "`3 6`"
@@ -477,7 +475,7 @@ questions:
     heading: Predict each step
     prompt: >-
       This search for 3 runs on a rotated list. On every pass it first decides which part is in
-      order. Predict each step before it is shown.
+      order.
     code: |
       a = [11, 16, 22, 27, 35, 41, 48, 3]
       t = 3

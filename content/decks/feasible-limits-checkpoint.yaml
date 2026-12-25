@@ -8,9 +8,8 @@ questions:
     format: step-trace
     heading: Predict each step
     prompt: >-
-      `sessions(sizes, x)` packs the files in order and opens a new session when the next file
-      would push the load over `x`. Each cell is a candidate limit. Predict each step before it is
-      shown.
+      `sessions(sizes, x)` packs the files in order and opens a new session when the next file would
+      push the load over `x`. Each cell is a candidate limit.
     code: |
       sizes, d = [4, 5, 3], 2
       lo, hi = max(sizes), sum(sizes)

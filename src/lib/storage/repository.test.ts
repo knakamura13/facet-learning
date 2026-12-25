@@ -23,8 +23,6 @@ const brokenStore: KeyValueStore = {
 
 const fixedNow = () => new Date(2026, 9, 10, 12, 0, 0, 0);
 const AT = fixedNow().toISOString();
-/** One millisecond later: a skip is always dated after everything held. */
-const NEXT = new Date(fixedNow().getTime() + 1).toISOString();
 
 /** Ids that sort in creation order, so same-instant attempts keep their order. */
 function counter(prefix = 'a') {
@@ -210,12 +208,15 @@ describe('attempts', () => {
 describe('skips (#210)', () => {
 	const target = { kind: 'skill', id: 'read-binary' } as const;
 	const remoteSkip = (id: string, at = AT): Skip => ({ id, at, skip: target });
+	/** The skip above covers `deck/q1`. */
+	const covered = (store: KeyValueStore, now: () => Date, prefix?: string) =>
+		new Repository(store, now, counter(prefix), undefined, undefined, { 'deck/q1': 'skill:read-binary' });
 
 	it('records a skip as its own event: in the log, never among the answers', () => {
 		const repo = new Repository(memoryStore(), fixedNow, counter());
 		repo.recordAttempt(attempt('q1'));
 		const skip = repo.recordSkip(target);
-		expect(skip).toEqual({ id: 'a000002', at: NEXT, skip: target });
+		expect(skip).toEqual({ id: 'a000002', at: AT, skip: target });
 		expect(repo.log().map((entry) => entry.id)).toEqual(['a000001', 'a000002']);
 		expect(repo.log().filter(isSkip)).toEqual([skip]);
 		expect(repo.attempts().map((entry) => entry.id)).toEqual(['a000001']);
@@ -232,13 +233,32 @@ describe('skips (#210)', () => {
 
 	it('dates a skip and the answer that undoes it in the order they were made, with the clock ahead', () => {
 		let now = new Date(fixedNow().getTime() + 90_000);
-		const repo = new Repository(memoryStore(), () => now, counter());
+		const repo = covered(memoryStore(), () => now);
 		const early = repo.recordAttempt(attempt('q1'));
 		now = fixedNow();
 		const skip = repo.recordSkip(target);
 		const undo = repo.recordAttempt(attempt('q1', false));
 		expect(skip.at > early.at).toBe(true);
 		expect(undo.at > skip.at).toBe(true);
+		// Skipped again after the undo, the latest skip counts.
+		expect(repo.recordSkip(target).at > undo.at).toBe(true);
+	});
+
+	it('keeps the real time on what a skip does not cover, so a future-dated one does not put other answers out of order', () => {
+		const ahead = remote('ahead', '2027-10-10T12:00:00.000Z');
+		const device = (day: number, prefix: string) =>
+			covered(memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) }), () => new Date(2026, 9, day, 12), prefix);
+		const laptop = device(9, 'l');
+		const unrelated = laptop.recordSkip({ kind: 'skill', id: 'push-pop-recent' });
+		expect(unrelated.at).toBe(new Date(2026, 9, 9, 12).toISOString());
+		const skip = laptop.recordSkip(target);
+		expect(skip.at > ahead.at).toBe(true);
+		const miss = laptop.recordAttempt(attempt('q2', false));
+		const phone = device(10, 'p');
+		const right = phone.recordAttempt(attempt('q2'));
+		phone.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: [unrelated, skip, miss], flags: [] });
+		expect(phone.attempts().filter((entry) => entry.questionId === 'q2')).toEqual([miss, right]);
+		expect(phone.recordAttempt(attempt('q1')).at > skip.at).toBe(true);
 	});
 
 	it('never trims a skip, however many answers follow it', () => {

@@ -102,6 +102,9 @@ test.describe('release journey', () => {
 		const reviewed: number[] = [];
 		for (let day = 1; day <= 14 && opened === null; day++) {
 			await page.clock.setSystemTime(noon(day));
+			// The path stays open when the page loads again, and Review is out of the way while it is.
+			await panel(page, path.title).getByRole('button', { name: 'Close' }).click();
+			await expect(panel(page, path.title)).toHaveCount(0);
 			await home(page, path.title);
 			const due = page.getByRole('link', { name: /^Review, \d+ due$/ });
 			await expect(due.or(page.getByRole('button', { name: 'Review, nothing due' }))).toBeVisible();

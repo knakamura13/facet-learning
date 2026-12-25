@@ -169,84 +169,75 @@ questions:
   - id: checkpoint-pick-boundary-loop
     heading: Which loop is correct?
     prompt: >-
-      A sorted list `a` may hold copies of a value. You need the first index `i` with
-      `a[i] >= x`, or `len(a)` when there is none, which is what `bisect_left(a, x)` returns. For
-      `a = [2, 4, 4, 4, 9, 11]` and `x = 4` it is 1. Each loop starts `lo` at 0, probes
-      `mid = (lo + hi) // 2`, moves either `lo` or `hi` after each probe, and ends with
-      `return lo`. All four move `lo` the same way, after the same probes, and that part is right.
-      They differ only in where `hi` starts, the loop test, and what `hi` becomes when it moves.
-      Which loop returns the right index for every sorted list and every `x`?
+      For a sorted list `a`, `bisect_left(a, x)` returns the first index `i` with `a[i] >= x`, or
+      `len(a)` when there is none. Each loop starts `lo` at 0, probes `mid = (lo + hi) // 2`, moves
+      `lo` or `hi`, and returns `lo`. All four move `lo` correctly. Which start for `hi`, loop test
+      and move of `hi` give the right index for every sorted `a` and every `x`?
     options:
       - id: lt-moves-right
-        text: "`hi` starts at `len(a)`, the loop runs while `lo < hi`, and `hi` moves to `mid`"
+        text: '`hi = len(a)`, `while lo < hi`, `hi = mid`'
         explanation: >-
-          The answer always lies from `lo` to `hi`, both included, and with `hi` starting at
-          `len(a)` that covers the answer past the end. `hi` moves only after a probe that may be
-          the answer, so `hi = mid` keeps it. When `lo == hi`, one index is left, and it is the
-          answer, possibly `len(a)`.
+          Starting at `len(a)` keeps the answer past the end in range, `hi = mid` keeps a probe that
+          may be the answer, and the loop stops when one index is left.
       - id: le-loop
-        text: "`hi` starts at `len(a)`, the loop runs while `lo <= hi`, and `hi` moves to `mid`"
+        text: '`hi = len(a)`, `while lo <= hi`, `hi = mid`'
         explanation: >-
-          With `lo <= hi` the loop runs again when `lo == hi`, though that index is already the
-          answer. On this list with `x = 20`, `lo` reaches 6 and the loop reads `a[6]`, past the
-          end. With `x = 10`, it reaches `lo = hi = 5`, probes the 11, and `hi` moves to 5 again,
-          so it loops forever.
+          On `[2, 4, 4, 4, 9, 11]` with `x = 10`, `lo` and `hi` meet at 5, then `hi` is set to 5
+          again, forever.
       - id: hi-len-minus-one
-        text: "`hi` starts at `len(a) - 1`, the loop runs while `lo < hi`, and `hi` moves to `mid`"
+        text: '`hi = len(a) - 1`, `while lo < hi`, `hi = mid`'
         explanation: >-
-          Starting `hi` at `len(a) - 1` means the loop can never end on `len(a)`, so it can't
-          report that every value is below `x`. With `x = 20` it returns 5, but the right answer
-          is 6.
+          It can never return `len(a)`. On `[2, 4, 4, 4, 9, 11]` with `x = 20` it returns 5, not 6.
       - id: hi-minus-one
-        text: "`hi` starts at `len(a)`, the loop runs while `lo < hi`, and `hi` moves to `mid - 1`"
+        text: '`hi = len(a)`, `while lo < hi`, `hi = mid - 1`'
         explanation: >-
-          `hi` moves after a probe that may be the answer, and `mid - 1` throws that probe away.
-          On this list with `x = 10`, the probe at index 5 reads 11, larger than 10, so `hi` drops
-          to 4 and the call returns 4. The right answer is 5, the 11.
+          It drops a probe that may be the answer. On `[2, 4, 4, 4, 9, 11]` with `x = 10` it returns
+          4, not 5.
     correct: lt-moves-right
     followUps:
       le-loop:
         prompt: >-
-          On `[2, 4, 4, 4, 9, 11]` with `x = 20`, `lo` reaches 6 while `hi` is 6. What does
-          `while lo <= hi` do next?
+          On `[2, 4, 4, 4, 9, 11]` with `x = 20`, `lo` and `hi` are both 6. What does
+          `while lo <= hi` do?
         options:
           - id: past-end
-            text: It probes index 6, past the end, and raises `IndexError`
+            text: Reads `a[6]` and raises `IndexError`
           - id: returns
-            text: It returns 6, since the bounds have met
+            text: Returns 6
           - id: moves-hi
-            text: It moves `hi` to 5 and stops
+            text: Moves `hi` to 5 and stops
         correct: past-end
         explanation: >-
-          `hi` starts at `len(a)`, which is never a real cell, so when `lo == hi` nothing is left
-          to read. `while lo < hi` stops there and returns 6.
+          Index 6 is past the last cell, so nothing is left to read when `lo == hi`. `while lo < hi`
+          stops there and returns 6.
       hi-len-minus-one:
         prompt: How many insertion points does a list of `len(a)` values have?
         options:
           - id: len-plus-one
-            text: "`len(a) + 1`: in front of each value, or after the last"
+            text: '`len(a) + 1`'
           - id: len-answers
-            text: "`len(a)`: one per value, so `hi = len(a) - 1` covers them"
+            text: '`len(a)`'
           - id: hi-irrelevant
-            text: The starting `hi` does not matter, because the loop returns `lo`
+            text: It depends on `x`
         correct: len-plus-one
         explanation: >-
-          An insertion point can sit in front of each value or after the last one, which is
-          `len(a) + 1` choices. Starting at `hi = len(a) - 1` offers only `len(a)` of them and
-          never the one after the end.
+          One in front of each value and one after the last. Starting `hi` at `len(a) - 1` leaves
+          out the one after the last.
       hi-minus-one:
-        prompt: On `[2, 4, 4, 4, 9, 11]` with `x = 10`, a probe reads 11 at index 5. Can index 5 be the answer?
+        prompt: >-
+          On `[2, 4, 4, 4, 9, 11]` with `x = 10`, a probe reads the 11 at index 5. Can index 5 be the
+          answer?
         options:
           - id: keep
-            text: Yes, 11 is larger than 10, so `hi` has to keep index 5
+            text: Yes, 11 is at least 10
           - id: drop
-            text: No, 11 is not 10, so index 5 can go
+            text: No, 11 is not 10
           - id: last
-            text: Only because 11 is the last value
+            text: Only because it is the last index
         correct: keep
         explanation: >-
-          The answer is the first index whose value is at least `x`, so a probe larger than `x`
-          can be it. Moving `hi` to `mid` keeps it, and `mid - 1` throws it away.
+          Any value that is at least `x` may be the first one. `hi = mid` keeps it, and `mid - 1`
+          throws it away.
 
   - id: checkpoint-debug-contains
     heading: Which call does it fail on?

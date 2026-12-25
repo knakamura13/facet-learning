@@ -42,3 +42,8 @@ declare module 'virtual:depths' {
 declare module 'virtual:exam-items' {
 	export const examItems: string[];
 }
+
+/** The skip (`skill:<id>` or `path:<id>`) that covers each question 'I know this' can skip, by card key. */
+declare module 'virtual:skip-of' {
+	export const skipOf: Record<string, string>;
+}

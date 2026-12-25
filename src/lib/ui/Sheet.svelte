@@ -31,12 +31,22 @@
 	$effect(() => {
 		if (open && !dialog.open) {
 			dialog.showModal();
-			// showModal focuses the first control and scrolls down to it, in WebKit only at the next frame.
-			// A sheet opens at its title.
-			requestAnimationFrame(() => (dialog.scrollTop = 0));
-		}
-		else if (!open && dialog.open) dialog.close();
+			stayAtTitle();
+		} else if (!open && dialog.open) dialog.close();
 	});
+
+	/**
+	 * showModal focuses the first control and scrolls down to it, in WebKit some frames later. A sheet
+	 * opens at its title, so every scroll before the learner's first input is undone.
+	 */
+	function stayAtTitle() {
+		const opening = new AbortController();
+		const { signal } = opening;
+		dialog.scrollTop = 0;
+		dialog.addEventListener('scroll', () => (dialog.scrollTop = 0), { signal });
+		for (const input of ['pointerdown', 'wheel', 'keydown', 'close'])
+			dialog.addEventListener(input, () => opening.abort(), { signal, passive: true });
+	}
 
 	function closed() {
 		open = false;

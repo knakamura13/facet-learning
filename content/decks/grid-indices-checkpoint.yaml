@@ -236,8 +236,6 @@ questions:
       transpose(m)
       print(m)
       ```
-
-      What does this print?
     options:
       - id: clockwise
         text: "`[[5, 8, 2], [9, 3, 7], [4, 6, 1]]`"

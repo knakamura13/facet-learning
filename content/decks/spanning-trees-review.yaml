@@ -207,8 +207,8 @@ questions:
     heading: Which node joins next?
     prompt: >-
       Prim's algorithm grows one tree from `S` and adds the cheapest edge with exactly one end in
-      the tree. Edges can be walked both ways. The tree holds `S`, `C` and `E`, joined by `S-C`
-      and `C-E`. Which node joins next? Tap it.
+      the tree. Edges can be walked both ways. The tree holds `S`, `C` and `E`, joined by `S-C` and
+      `C-E`. Tap the node.
     code: |
       edges = [("S", "C", 2), ("C", "E", 1), ("S", "A", 6),
                ("C", "B", 7), ("E", "B", 5), ("E", "D", 8),

@@ -88,8 +88,6 @@ questions:
       c     1                   2
       d     2                   6
       ```
-
-      In what order do the jobs run?
     options:
       - id: by-arrival-and-priority
         text: "`a`, `c`, `d`, `b`"

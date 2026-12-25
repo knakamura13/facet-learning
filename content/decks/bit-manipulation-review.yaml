@@ -7,8 +7,7 @@ questions:
   - format: tap-cell
     id: bits-review-bit-worth
     heading: Tap the bit worth 16
-    prompt: >-
-      The cells show `x` from line 1, highest bit first. Tap the bit worth 16.
+    prompt: The cells show `x` from line 1, highest bit first.
     code: |
       x = 0b01110010
     sequence:
@@ -46,8 +45,6 @@ questions:
       ```python
       print(0b1011001)
       ```
-
-      What does this print?
     options:
       - id: eighty-nine
         text: "`89`"
@@ -109,8 +106,6 @@ questions:
       x = 0b10110110
       print(x & 0b1111)
       ```
-
-      What does this print?
     options:
       - id: six
         text: "`6`"
@@ -172,8 +167,6 @@ questions:
       ```python
       print(13 ^ 6)
       ```
-
-      What does this print?
     options:
       - id: eleven
         text: "`11`"
@@ -597,8 +590,6 @@ questions:
       m ^= 1 << 1
       print(m)
       ```
-
-      What does this print?
     options:
       - id: three
         text: "`3`"

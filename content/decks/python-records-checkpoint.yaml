@@ -21,8 +21,6 @@ questions:
               units[item] = units.get(item, 0) + int(n)
       print(units)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`{'tea': 14, 'cake': 1}`"
@@ -101,8 +99,6 @@ questions:
       ranked = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
       print(ranked[:2])
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`[('ivy', 45), ('bao', 45)]`"
@@ -182,8 +178,6 @@ questions:
               qty[sku] = qty.get(sku, 0) + item.get("qty", 1)
       print(qty)
       ```
-
-      What does it print?
     options:
       - id: right
         text: "`{'mug': 3, 'tee': 4}`"
@@ -248,8 +242,7 @@ questions:
     id: checkpoint-string-ranking
     heading: Tap the name it prints
     prompt: >-
-      A quiz export writes each player's best score first and the player's name second. Tap
-      the name that this code prints.
+      A quiz export writes each player's best score first and the player's name second.
     code: |
       rows = ["9,kim", "30,lu", "9,ota", "12,pia"]
       pairs = [row.split(",") for row in rows]

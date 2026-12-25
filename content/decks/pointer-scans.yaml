@@ -7,90 +7,73 @@ questions:
   - id: too-large-sum
     heading: Which end moves?
     workedExample: |-
-      Given a sorted list and a target, the task is to find two values at different indices that
-      add up to the target. A scan from both ends starts `l` at the first index and `r` at the
-      last, and each step moves one of them inward. Consider `nums = [2, 3, 6, 8]` with target
-      `11`, `l = 0` and `r = 3`. The list is sorted, so `nums[r]` is the largest value from `l` to
-      `r`.
+      Consider `nums = [2, 3, 6, 8]`, target `11`, `l = 0` and `r = 3`. The list is sorted, so
+      `nums[r]` is the largest value left.
 
-      1. The sum is `nums[0] + nums[3] = 2 + 8 = 10`, which is below 11.
-      2. Since 8 is the largest value the 2 can pair with, every sum that uses the 2 is at most 10,
-         still below 11.
-      3. So the 2 can be in no answer pair, and the scan drops it: `l` moves right to 1. Nothing
-         has ruled out the 8 yet, so `r` stays at 3.
+      1. `2 + 8 = 10` is below 11.
+      2. Since 8 is the largest partner the 2 has, no pair with the 2 can reach 11.
+      3. So the scan drops the 2: `l` moves to 1. The 8 may still fit a larger
+         partner, so `r` stays.
     prompt: |-
-      In a sorted list, the task is to find two values at different indices that add up to a
-      target. A scan from both ends starts `l` at the first index and `r` at the last, and each
-      step moves one of them inward.
+      Find two values at different indices of a sorted list that add up to a target. `l` starts at
+      the first index, `r` at the last, and each step moves one of them inward.
 
-      `nums = [1, 4, 6, 7, 11]` and the target is 10. With `l = 0` and `r = 4` the sum is
-      `1 + 11 = 12`, too large. What is the next move?
+      `nums = [1, 4, 6, 7, 11]`, target 10: `1 + 11 = 12` is too large. What is the next move?
     options:
       - id: move-r
-        text: "`r -= 1`"
+        text: '`r -= 1`'
         explanation: >-
-          The smallest partner 11 can have is the 1 at `l`, and even that sum overshoots. So no
-          remaining pair that uses 11 can reach 10, and `r` steps left past it. The 1 is
-          untouched, because a too-large sum says nothing against it.
+          11 overshoots even with the smallest value, 1. So no pair with 11 works, and `r` drops it.
+          The 1 may still fit a smaller partner.
       - id: move-l
-        text: "`l += 1`"
-        explanation: >-
-          In a sorted list the next value at `l` is at least as big, so the next sum would be
-          `4 + 11 = 15`. The sum is already too large, and this step only raises it.
+        text: '`l += 1`'
+        explanation: That reads `4 + 11 = 15`, further from 10.
       - id: move-both
-        text: "`l += 1` and `r -= 1`"
+        text: '`l += 1` and `r -= 1`'
         explanation: >-
-          The 11 is ruled out, but the 1 is not. Dropping both can skip a pair that uses the
-          value at `l`: on `[1, 4, 9, 11]` with target 10 it moves to `4 + 9` and never tries
+          The 11 is ruled out, but the 1 is not. On `[1, 4, 9, 11]` with target 10, this skips
           `1 + 9`.
       - id: give-up
         text: Return `False`, since the sum missed
-        explanation: >-
-          One sum rules out one value, not the whole list. `4 + 6 = 10` is still ahead, and the
-          scan reaches it by moving `r` in.
+        explanation: 'One sum does not settle the whole list: `4 + 6 = 10` is still ahead.'
     correct: move-r
     followUps:
       move-l:
-        prompt: "`nums` is sorted. When `l` moves right, what happens to `nums[l] + nums[r]`?"
+        prompt: '`nums` is sorted. What does moving `l` right do to the sum?'
         options:
           - id: same-or-up
-            text: It stays the same or goes up
+            text: Keeps or raises it
           - id: down
-            text: It goes down
+            text: Lowers it
           - id: either
-            text: It could go either way
+            text: It could do either
         correct: same-or-up
         explanation: >-
-          Values to the right are at least as large, so moving `l` can only keep or raise the sum.
-          Moving `r` left is the only way to lower it.
+          Values to the right are at least as large. Only moving `r` left can lower the sum.
       move-both:
         prompt: >-
-          On `[1, 4, 9, 11]` with target 10, the first sum is `1 + 11 = 12`. Can the 1 still be
-          part of a pair?
+          On `[1, 4, 9, 11]` with target 10, `1 + 11` is too large. Can the 1 still be in a pair
+          that adds up to 10?
         options:
           - id: still-open
-            text: Yes, `1 + 9` is 10, so `l` must stay where it is
+            text: Yes, with the 9
           - id: used-up
-            text: No, the 1 was already in a sum that missed
+            text: No, its sum missed
           - id: too-small
-            text: No, the 1 is too small to reach 10
+            text: No, it is too small
         correct: still-open
-        explanation: >-
-          A too-large sum condemns only the value at `r`, because that value overshoots even with
-          the smallest partner. The value at `l` might still pair with something smaller than 11.
+        explanation: '`1 + 9` is 10. A too-large sum rules out only the value at `r`.'
       give-up:
-        prompt: The sum `1 + 11` is 12, above the target 10. Which pairs does that rule out?
+        prompt: '`1 + 11` is above 10. Which pairs does that rule out?'
         options:
           - id: with-eleven
-            text: Only the pairs that use 11
+            text: Those with 11
           - id: everything
-            text: Every pair in the list
+            text: All of them
           - id: with-one
-            text: Only the pairs that use 1
+            text: Those with 1
         correct: with-eleven
-        explanation: >-
-          11 overshoots with the smallest partner on offer, so it can't pair with anything. Pairs
-          among the other values, such as `4 + 6`, are still open.
+        explanation: Every other partner of 11 is larger than 1, so those sums are too large too.
 
   - id: ruled-out-pairs
     heading: Which pairs were skipped safely?
@@ -614,8 +597,7 @@ questions:
          so the loop stops there, and so does the scan. `out` holds one pair.
     prompt: >-
       The scan collects each distinct pair of values once: after a match, both pointers step over
-      their runs of copies. Step through it and predict each step before it is shown. Every step
-      starts from the true state.
+      their runs of copies. Every step starts from the true state.
     code: |
       nums = [1, 3, 3, 4, 5, 6, 6, 8]
       target = 9
@@ -893,10 +875,9 @@ questions:
          and `nums` is `[2, 1, 5, 1]`: indices 2 and 3 were never written, so they keep their old
          values.
     prompt: >-
-      `drop_value` removes every copy of `val` in place and returns how many values it kept.
-      Step through the call and predict each step before it is shown. The cells show `nums` as the
-      call received it. The board does not redraw a cell when line 5 copies a value into it, so keep
-      track of overwritten cells yourself.
+      `drop_value` removes every copy of `val` in place and returns how many values it kept. The
+      cells show `nums` as the call received it. The board does not redraw a cell when line 5 copies
+      a value into it, so keep track of overwritten cells yourself.
     code: |
       def drop_value(nums, val):
           write = 0

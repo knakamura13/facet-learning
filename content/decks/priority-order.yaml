@@ -266,7 +266,7 @@ questions:
       print(h)
       ```
 
-      This prints `[3, 4, 12, 10, 6]`. Is the heap broken?
+      This prints `[3, 4, 12, 10, 6]`.
     options:
       - id: fine
         text: No, only `h[0]` has to be the smallest, and the rest is partly ordered
@@ -351,8 +351,6 @@ questions:
           heappush(h, x)
       print(heappop(h), h[0])
       ```
-
-      What does this print?
     options:
       - id: min-then-next
         text: "`6 9`"
@@ -436,8 +434,6 @@ questions:
       heappush(h, 1)
       print(h[0], len(h))
       ```
-
-      What does this print?
     options:
       - id: new-root
         text: "`1 4`"
@@ -599,8 +595,6 @@ questions:
           heappush(h, -x)
       print(-heappop(h))
       ```
-
-      What does it print?
     options:
       - id: eleven
         text: "`11`"

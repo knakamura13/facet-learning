@@ -24,8 +24,8 @@ questions:
       Files of the sizes in `sizes` upload in their given order, whole, in sessions that share one
       size limit `x`. A limit is feasible when the files fit into at most `d` sessions whose loads
       are each at most `x`. `sessions` tests one limit with a greedy pass: a session takes files
-      until the next one would push its load over `x`, and then a new session opens. Here
-      `x = 10` and `d = 3`. Predict each step before it is shown.
+      until the next one would push its load over `x`, and then a new session opens. Here `x = 10`
+      and `d = 3`.
     code: |
       def sessions(sizes, x):
           count, load = 1, 0
@@ -293,8 +293,8 @@ questions:
       3. Step 1 ruled out every smaller limit, so 23 is the first feasible limit. The smallest
          feasible limit is 23, at `needs[3]`.
     prompt: >-
-      Below, `needs[i]` is the count at limit `9 + i`, and `d = 4`. Tap the entry for the
-      smallest feasible limit.
+      Below, `needs[i]` is the count at limit `9 + i`, and `d = 4`. Tap the entry for the smallest
+      feasible limit.
     code: |
       sizes = [3, 2, 6, 5, 9, 6]
       d = 4
@@ -483,8 +483,8 @@ questions:
          `lo = 31`.
       3. Now `lo == hi == 31`, so the loop stops and prints 31, the first feasible limit.
     prompt: >-
-      Here the cells are the limits 12 to 19, and `sessions(sizes, x) <= d` holds for every `x`
-      from 16 up. Predict each step before it is shown.
+      Here the cells are the limits 12 to 19, and `sessions(sizes, x) <= d` holds for every `x` from
+      16 up.
     code: |
       lo, hi = 12, 19
       while lo < hi:

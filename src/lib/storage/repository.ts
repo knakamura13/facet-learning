@@ -109,6 +109,7 @@ export class Repository {
 	readonly #newId: () => string;
 	readonly #onFull: (full: boolean) => void;
 	readonly #examItems: ReadonlySet<string>;
+	readonly #skipOf: Readonly<Record<string, string>>;
 	readonly #memory = new Map<string, string>();
 	/** Keys whose newest value the store did not take. It is in `#memory`, and the next write of any key tries again. */
 	readonly #unsaved = new Set<string>();
@@ -124,13 +125,16 @@ export class Repository {
 		/** Told when the store starts refusing writes, and when it holds everything again. */
 		onFull: (full: boolean) => void = () => {},
 		/** The card keys of every exam item, whose answers the cap never drops. */
-		examItems: ReadonlySet<string> = new Set()
+		examItems: ReadonlySet<string> = new Set(),
+		/** For the card key of each question a skip can cover: that skip, as `skill:<id>` or `path:<id>`. */
+		skipOf: Readonly<Record<string, string>> = {}
 	) {
 		this.#store = store;
 		this.#now = now;
 		this.#newId = newId;
 		this.#onFull = onFull;
 		this.#examItems = examItems;
+		this.#skipOf = skipOf;
 	}
 
 	#readStore(key: string): string | null {
@@ -292,23 +296,29 @@ export class Repository {
 	}
 
 	/**
-	 * Whether a new answer must replay after `held`: a skip it may undo, an answer to the same question
+	 * Whether a new answer must replay after `held`: a skip it undoes, an answer to the same question
 	 * (or to a fresh variant of it), or, for an exam item, any exam answer, since a sitting is judged on
 	 * the day of its last one. Every other answer keeps its real time: dating it after a far-future
 	 * entry would put it out of order with the answers of a device not yet synced.
 	 */
 	#outranks(input: Pick<Attempt, 'deckId' | 'questionId' | 'reviewOf'>, held: LogEntry): boolean {
-		if (!isAnswer(held)) return true;
+		if (!isAnswer(held)) return this.#covers(held.skip, input);
 		const keysOf = (entry: typeof input) => [entry, entry.reviewOf].flatMap((ref) => (ref ? [cardKey(ref.deckId, ref.questionId)] : []));
 		const isExamItem = (entry: typeof input) => this.#examItems.has(cardKey(entry.deckId, entry.questionId));
 		const heldKeys = keysOf(held);
 		return keysOf(input).some((key) => heldKeys.includes(key)) || (isExamItem(input) && isExamItem(held));
 	}
 
+	/** Whether an answer to the question undoes a skip of `target` (`standing` in mastery.ts). */
+	#covers(target: SkipTarget, { deckId, questionId }: QuestionRef): boolean {
+		return this.#skipOf[cardKey(deckId, questionId)] === `${target.kind}:${target.id}`;
+	}
+
 	/** 'I know this': records the skip as its own event in the log, to sync like an attempt. */
 	recordSkip(target: SkipTarget): Skip {
 		const log = this.log();
-		const skip: Skip = { id: this.#newId(), at: this.#stampAfter(log.at(-1)), skip: { kind: target.kind, id: target.id } };
+		const newest = log.findLast((held) => isAnswer(held) && this.#covers(target, held));
+		const skip: Skip = { id: this.#newId(), at: this.#stampAfter(newest), skip: { kind: target.kind, id: target.id } };
 		this.#append(log, skip);
 		return skip;
 	}
@@ -350,7 +360,7 @@ export class Repository {
 
 	/**
 	 * A change to a flag or a save is stamped later than the copy this device holds, a skip later than
-	 * the newest event in the log and an answer later than what it outranks (`#outranks`), even when this
+	 * the answers on what it skips and an answer later than what it outranks (`#outranks`), even when this
 	 * clock is behind the one that wrote it, so the learner's latest action wins the merge and the replay.
 	 * An answer's `day` stays the real one. `time` is when the change was made, if that was not now.
 	 */
