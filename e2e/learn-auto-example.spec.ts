@@ -130,7 +130,8 @@ test.describe('on a slow connection', () => {
 		// The example on screen belongs to this question, so it stays until the example closes.
 		expect((await onScreen(page)).id).toBe(deck.questions[0]!.id);
 		await sheet(page).getByRole('button', { name: 'Close' }).click();
-		await expect.poll(async () => (await onScreen(page)).id).toBe(deck.questions[1]!.id);
+		// Reading the question takes several steps, and the plan can change between them, so a read that throws is tried again.
+		await expect(async () => expect((await onScreen(page)).id).toBe(deck.questions[1]!.id)).toPass({ timeout: 15_000 });
 		await expect(sheet(page)).toBeHidden();
 	});
 

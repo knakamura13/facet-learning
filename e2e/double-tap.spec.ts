@@ -21,7 +21,8 @@ async function doubleTap(page: Page, target: Locator) {
 	const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
 	const tap = () => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
 	await tap();
-	await page.waitForTimeout(150);
+	// Short, because a busy machine stretches it: a tap after the pause is a press of its own.
+	await page.waitForTimeout(50);
 	await tap();
 	// Longer than the pause itself, so a press that got through would show by now.
 	await page.waitForTimeout(600);
