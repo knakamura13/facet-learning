@@ -242,7 +242,8 @@ test.describe('camera edge cases', () => {
 	});
 
 	test.describe('with full effects', () => {
-		test.use({ reducedMotion: 'no-preference' });
+		// One pixel per point: CI draws without a GPU, and at a phone's 3x these flights take seconds.
+		test.use({ reducedMotion: 'no-preference', deviceScaleFactor: 1 });
 
 		test('a wheel that interrupts a fly still leaves labels placed', async ({ page, isMobile }) => {
 			test.skip(isMobile, 'a mouse wheel is desktop input');
@@ -395,14 +396,37 @@ test.describe('camera edge cases', () => {
 
 // A double tap on a path (its second tap lands while the camera flies) still frames the path.
 test.describe('a double tap on a phone', () => {
-	test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference' });
+	test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'no-preference', deviceScaleFactor: 1 });
 
-	test('opens the path, framed above its sheet with its labels', async ({ page, isMobile }) => {
+	test('opens the path, framed above its sheet with its labels, however late a busy phone handles the second tap', async ({ page, isMobile }) => {
 		test.skip(!isMobile, 'a touch screen gesture');
 		await openTree(page);
+		// A phone stamps a press when the finger lands. Playwright stamps it when the page gets to it,
+		// so the second press is stamped here, 150 ms after the first, and the page is kept busy past
+		// the 400 ms in which a second tap does not count.
+		await page.evaluate(() => {
+			const stamp = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp')!.get!;
+			let first: number | null = null;
+			addEventListener(
+				'pointerdown',
+				(event) => {
+					const landed = first === null ? stamp.call(event) : first + 150;
+					first ??= landed;
+					Object.defineProperty(event, 'timeStamp', { value: landed });
+				},
+				true
+			);
+			addEventListener(
+				'click',
+				() => {
+					const end = performance.now() + 600;
+					while (performance.now() < end);
+				},
+				{ once: true }
+			);
+		});
 		const [x, y] = await spot(page, 'Arrays and strings');
 		await page.touchscreen.tap(x, y);
-		await page.waitForTimeout(120);
 		await page.touchscreen.tap(x, y);
 		const sheet = page.getByRole('dialog', { name: 'Arrays and strings' });
 		await expect(sheet).toBeVisible();

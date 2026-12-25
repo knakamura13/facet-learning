@@ -497,6 +497,7 @@
 	}
 
 	function onpointerdown(event: PointerEvent) {
+		pressedAt = event.timeStamp;
 		// A new press anywhere ends the last drag, so a tap on a control after a swipe still works.
 		if (pointers.size === 0) {
 			dragged = false;
@@ -615,16 +616,20 @@
 		else settleBack();
 	}
 
+	/** When the press behind the next click landed. A click without a press, from assistive tech, has none. */
+	let pressedAt: number | null = null;
 	/** The first click of a double click was on a node or a control, which may have moved or closed under the pointer since. */
 	let pressedControl = false;
 
 	// A drag that ends on a node must not also press it, and neither must the second click of a
 	// double click: it would close what the first opened. Safari counts the second tap of a double tap
-	// as a first click, so the time since a node opened tells there. A key press always counts.
+	// as a first click, so the time from a node opening to the press tells there: a busy phone can
+	// handle the tap long after the finger landed. A key press always counts.
 	function onclickcapture(event: MouseEvent) {
 		if (event.detail <= 1) pressedControl = (event.target as Element).closest('.chrome, .node') !== null;
 		// A touch drag ends without a click, so the next one may be Enter on a control, which counts 0 clicks.
-		const second = event.detail > 1 || performance.now() - openedAt < DOUBLE_TAP_MS;
+		const second = event.detail > 1 || (pressedAt ?? event.timeStamp) - openedAt < DOUBLE_TAP_MS;
+		pressedAt = null;
 		const swallow = event.detail > 0 && (dragged || (second && (event.target as Element).closest('.node')));
 		dragged = false;
 		if (swallow) {
