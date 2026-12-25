@@ -111,7 +111,7 @@ railway config apply                # creates the service from the file
 railway domain                      # generates the public *.up.railway.app domain, once
 ```
 
-The service deploys from the `main` branch of this repo, so the Railway GitHub app needs access to it. After the first apply, every push to `main` redeploys. `railway link` attaches an existing project instead of creating one.
+The service deploys from the `main` branch of this repo, so the Railway GitHub app needs access to it. After the first apply, a push to `main` redeploys when it changes a path listed under `watchPatterns` in `.railway/railway.ts`. A push that changes only this README, `docs/`, `e2e/` or CI does not. `railway link` attaches an existing project instead of creating one.
 
 Railway never reads `.railway/railway.ts` during a deploy. Pushing or merging an edit changes nothing live until `railway config apply` runs, so the file and the project can quietly disagree. Run the read-only `railway config plan` before each apply, and apply right after merging any change to the file.
 
