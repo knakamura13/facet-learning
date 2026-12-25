@@ -29,6 +29,13 @@
 		dialog.close();
 	}
 
+	function closed() {
+		// The event comes a moment after the close, and Forward may have opened the view again by then.
+		if (dialog.open) return;
+		open = false;
+		opener?.focus();
+	}
+
 	// Escape goes back one level when there is one, as the Back control does. The key is caught before
 	// it becomes a close request, because Chrome lets a page refuse only a few of those (`cancel`,
 	// which is also Android's Back). A sheet open over the view answers its own Escape.
@@ -45,7 +52,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <dialog bind:this={dialog} class:page={surface === 'page'} aria-labelledby={titleId} {onkeydown} oncancel={back}
-	onclose={() => { open = false; opener?.focus(); }} onclick={(event) => { if (event.target === dialog) close(); }}>
+	onclose={closed} onclick={(event) => { if (event.target === dialog) close(); }}>
 	<div class="view" class:flush>
 		<header>
 			{#if onback}

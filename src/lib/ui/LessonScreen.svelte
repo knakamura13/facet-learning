@@ -8,8 +8,7 @@
 	becomes the feedback panel, and a follow-up opens with a recap of the question. The quit control asks first once anything has been answered. Phone first; from 1024px the same parts sit in a 640px column.
 -->
 <script lang="ts">
-	import { beforeNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { beforeNavigate } from '$app/navigation';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { answersOnTap, hintFor, type LessonView, type Summary } from '#lib/domain/lesson.ts';
@@ -17,6 +16,7 @@
 	import type { LessonTrail } from '#lib/domain/trail.ts';
 	import { createLessonController, type LessonSource } from '#lib/lesson/controller.svelte.ts';
 	import { plainText, renderInline } from '#lib/markdown/render.ts';
+	import { returnToTree } from '#lib/nav/layers.svelte.ts';
 	import { playAnswerSound, vibrateAnswer } from '#lib/preferences/feedback.ts';
 	import { initPreferences, markHintSeen, preferences } from '#lib/preferences/store.svelte.ts';
 	import { shortcuts } from '#lib/settings/shortcuts.svelte.ts';
@@ -327,13 +327,9 @@
 		exampleOpen = true;
 	}
 
-	function leave() {
-		void goto(resolve('/'));
-	}
-
 	function quit(event: { currentTarget: HTMLButtonElement }) {
 		quitButton = event.currentTarget;
-		if (lesson.pristine) leave();
+		if (lesson.pristine) returnToTree();
 		else quitOpen = true;
 	}
 
@@ -476,20 +472,20 @@
 		{/if}
 		</div>
 	{:else if lesson.summary && result}
-		{@render result(lesson.summary, { retry: () => lesson.restart(), done: leave })}
+		{@render result(lesson.summary, { retry: () => lesson.restart(), done: returnToTree })}
 	{:else if lesson.summary && trail && splitLayout.current}
 		<!-- Desktop and landscape (#220, frame 43675): the split with the lesson's path zoomed. -->
 		{@const summary = lesson.summary}
 		{@const pathId = lessonPath(curriculumAt(curriculum, learnerDepth()), summary.answered)}
 		{@const focus: ResultFocus = pathId ? { kind: 'path', pathId } : { kind: 'whole' }}
 		{#snippet actions()}
-			<Button onclick={leave}>Done</Button>
+			<Button onclick={returnToTree}>Done</Button>
 			<Button variant="secondary" onclick={() => lesson.restart()}>Retry</Button>
 		{/snippet}
 		<SplitResult title="Lesson complete!" {summary} {focus} branchOf={() => branch} {actions} />
 	{:else if lesson.summary && trail}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->
-		<LessonSummary summary={lesson.summary} trail={trail()} ondone={leave} onretry={() => lesson.restart()} />
+		<LessonSummary summary={lesson.summary} trail={trail()} ondone={returnToTree} onretry={() => lesson.restart()} />
 	{/if}
 </div>
 
@@ -499,7 +495,7 @@
 	<p>{quitText.body}</p>
 	{#snippet actions()}
 		<Button onclick={() => (quitOpen = false)}>Continue</Button>
-		<Button variant="secondary" onclick={leave}>Quit</Button>
+		<Button variant="secondary" onclick={returnToTree}>Quit</Button>
 	{/snippet}
 </Sheet>
 

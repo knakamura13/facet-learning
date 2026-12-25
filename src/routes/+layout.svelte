@@ -4,6 +4,7 @@
 	import { beforeNavigate, onNavigate } from '$app/navigation';
 	import { onMount, type Snippet } from 'svelte';
 	import { initPreferences } from '#lib/preferences/store.svelte.ts';
+	import { rememberTree, stepsFromTree } from '#lib/nav/layers.svelte.ts';
 	import { leaveForNewBuild, registerServiceWorker } from '#lib/pwa/register.ts';
 	import { loadShortcuts } from '#lib/settings/shortcuts.svelte.ts';
 	import { effects } from '#lib/ui/effects.svelte.ts';
@@ -23,6 +24,10 @@
 
 	// Page changes cross-fade where the browser supports it. Reduced motion skips the fade.
 	onNavigate((navigation) => {
+		// Opening or closing something over the page changes only the history entry.
+		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
+		const steps = stepsFromTree(navigation);
+		if (steps) void navigation.complete.then(() => rememberTree(steps), () => undefined);
 		if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
