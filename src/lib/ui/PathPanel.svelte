@@ -262,6 +262,8 @@
 		padding: 4px;
 		list-style: none;
 		overflow-y: auto;
+		/* A row that takes focus scrolls clear of the edges, with its ring: 4px above, the 32px fade below. */
+		scroll-padding: 4px 0 36px;
 		min-height: 0;
 	}
 
