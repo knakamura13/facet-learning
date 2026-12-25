@@ -121,7 +121,7 @@ test('a heading that holds code shows it as code, and as plain words in names an
 	const question = (await reach(page, 'feasible-limits', 'upper-bound')) as ChoiceQuestion;
 	expect(question.heading).toBe('Which `hi` is safe?');
 	const heading = page.getByRole('heading', { level: 1 });
-	await expect(heading).toHaveText('Which hi is safe?');
+	await expect(heading).toHaveText(/^Question \d+ of \d+: Which hi is safe\?$/);
 	await expect(heading.locator('code')).toHaveText('hi');
 	await expect(page.getByRole('group', { name: 'Which hi is safe?' })).toBeVisible();
 	await page.getByRole('button', { name: 'More options' }).click();
@@ -162,6 +162,17 @@ test('quitting before any answer leaves at once; after one it asks first', async
 	await page.getByRole('button', { name: 'Quit lesson' }).click();
 	await sheet.getByRole('button', { name: 'Quit' }).click();
 	await expect(page).toHaveURL(/\/$/);
+});
+
+test('staying in the lesson puts focus back on Quit, even when the tap never focused it', async ({ page }) => {
+	await answerRight(page, await onScreen(page));
+	const quit = page.getByRole('button', { name: 'Quit lesson' });
+	// Safari does not focus a tapped button; a click from script leaves focus where it was in every engine.
+	await quit.evaluate((button: HTMLButtonElement) => button.click());
+	const sheet = page.getByRole('dialog', { name: 'Quit this lesson?' });
+	await sheet.getByRole('button', { name: 'Continue' }).click();
+	await expect(sheet).toBeHidden();
+	await expect(quit).toBeFocused();
 });
 
 test('a number key picks that answer and Enter checks it', async ({ page }) => {
@@ -610,8 +621,6 @@ test.describe('tap the cell', () => {
 	});
 
 	test('markers sit under their cells, and the slot past the end is dashed with its own index', async ({ page }) => {
-		// Plays two decks up to a card, and the lesson takes no click for 400 ms after each screen change.
-		test.slow();
 		// Two review decks that open on such a card, and have no worked example to open over it.
 		const marked = (await reach(page, 'heap-operations-review', 'sift-up-rest-review')) as TapCellQuestion;
 		expect(marked.markers?.length).toBeGreaterThan(0);
@@ -786,6 +795,8 @@ test.describe('motion (lesson Round 7)', () => {
 		});
 
 		test(`the drawer ${full ? 'drifts the tree while dragged' : 'crossfades the tree with Reduce effects'}`, async ({ page }) => {
+			// Plays the whole deck, and the lesson takes no click for 400 ms after each screen change.
+			test.slow();
 			await page.emulateMedia({ reducedMotion: motion });
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.goto(URL);
@@ -836,7 +847,7 @@ test.describe('drag the pointers', () => {
 		await cellButton(page, 5).click();
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 5');
 		await expect(tab(page, 'lo')).toHaveAttribute('aria-pressed', 'false');
-		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 5.' })).toHaveCount(1);
+		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 5, 30.' })).toHaveCount(1);
 		await expect(primary(page)).toBeEnabled();
 		expect(Math.abs((await center(tab(page, 'lo'))) - (await center(cellButton(page, 5))))).toBeLessThan(2);
 		expect(await violations(page)).toEqual([]);
@@ -850,6 +861,7 @@ test.describe('drag the pointers', () => {
 		await expect(tab(page, 'lo')).toBeFocused();
 		await page.keyboard.press('End');
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 7');
+		await expect(page.getByRole('status').filter({ hasText: 'lo moved to index 7, past the end.' })).toHaveCount(1);
 		await page.keyboard.press('Home');
 		await expect(tab(page, 'lo')).toHaveAccessibleName('lo pointer, at index 0');
 	});

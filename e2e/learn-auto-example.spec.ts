@@ -60,7 +60,7 @@ test('a worked example taller than the screen opens at its title, not at its las
 	await page.setViewportSize({ width: 844, height: 390 });
 	await page.goto('/play/arrays-and-strings');
 	await expect(sheet(page)).toBeVisible();
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 	expect(await sheet(page).evaluate((dialog) => dialog.scrollHeight > dialog.clientHeight)).toBe(true);
 	await expect(sheet(page).getByRole('heading', { name: 'Worked example' })).toBeInViewport({ ratio: 1 });
 	// The keyboard still starts on the sheet's own control.

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { examItemKeys, skipOfItems } from './curriculum.ts';
 import { depthMap } from './depth.ts';
-import { curriculumFiles, loadCurriculum } from './loadCurriculum.ts';
+import { curriculumFiles, examsFile, loadCurriculum } from './loadCurriculum.ts';
 import { deckFiles, loadDecks } from './loadDecks.ts';
 import type { Deck, DeckSummary } from './schema.ts';
 
@@ -76,7 +76,7 @@ export function decksPlugin(contentDir = 'content/decks', curriculumContentDir =
 			if (!id.startsWith('\0virtual:')) return undefined;
 			const name = id.slice(1);
 			if (name === CURRICULUM || name === DEPTHS || name === EXAMS || name === SKIPS) {
-				for (const file of curriculumFiles(curriculumDir)) this.addWatchFile(file);
+				for (const file of [...curriculumFiles(curriculumDir), examsFile(curriculumDir)]) this.addWatchFile(file);
 				const curriculum = loadCurriculum(curriculumDir, dir);
 				if (name === DEPTHS) return dataModule('depths', depthMap(curriculum));
 				if (name === EXAMS) return dataModule('examItems', examItemKeys(curriculum));
@@ -106,10 +106,10 @@ export function decksPlugin(contentDir = 'content/decks', curriculumContentDir =
 		},
 		configureServer(server) {
 			server.watcher.add(dir);
-			server.watcher.add(curriculumDir);
+			server.watcher.add([curriculumDir, examsFile(curriculumDir)]);
 			const reload = (file: string) => {
 				const deckChange = file.startsWith(dir);
-				const curriculumChange = file.startsWith(curriculumDir);
+				const curriculumChange = file.startsWith(curriculumDir) || file === examsFile(curriculumDir);
 				if (!deckChange && !curriculumChange) return;
 				const ids = [
 					INDEX,

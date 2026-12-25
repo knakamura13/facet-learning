@@ -1,10 +1,10 @@
 /**
  * One small line icon per curriculum branch, ported from the tree mock's `branchIcon`. Built as the
- * same `Shape` geometry as the status glyphs, so `drawShapes` draws it on a canvas and
+ * same `Shape` geometry as the status glyphs, so `drawShapes` can draw it on a canvas and
  * `BranchIcon.svelte` renders it as SVG. `u` is the icon's half-size: it spans about 2u.
  */
 
-import { drawShapes, type Seg, type Shape } from './glyphs';
+import type { Seg, Shape } from './glyphs';
 
 const TAU = Math.PI * 2;
 const line = (x0: number, y0: number, x1: number, y1: number): Seg[] => [
@@ -98,8 +98,4 @@ export function branchIconShapes(id: string, x: number, y: number, u: number, co
 		default:
 			return [stroke([...line(x, y - 0.7 * u, x, y + 0.7 * u), ...line(x - 0.7 * u, y, x + 0.7 * u, y)])];
 	}
-}
-
-export function drawBranchIcon(g: CanvasRenderingContext2D, id: string, x: number, y: number, u: number, color: string): void {
-	drawShapes(g, branchIconShapes(id, x, y, u, color));
 }

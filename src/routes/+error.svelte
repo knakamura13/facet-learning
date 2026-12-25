@@ -24,9 +24,9 @@
 	</div>
 	<div class="actions">
 		{#if !notFound}
-			<Button onclick={() => location.reload()}>Try again</Button>
+			<Button title="Load the page again" onclick={() => location.reload()}>Try again</Button>
 		{/if}
-		<Button variant={notFound ? 'primary' : 'secondary'} href={resolve('/')}>Back to the tree</Button>
+		<Button variant={notFound ? 'primary' : 'secondary'} href={resolve('/')} title="Go to the skill tree">Back to the tree</Button>
 	</div>
 </main>
 

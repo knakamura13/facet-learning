@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './fixtures';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
-import { pathNode } from './helpers';
+import { cutRing, pathNode } from './helpers';
 import { seed } from './seed';
 
 // The path sheet and card (UI build slice 5, #207) at the three screens the design covers.
@@ -47,7 +47,7 @@ async function openPath(page: Page, title = path.title) {
 }
 
 async function violations(page: Page) {
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 	return (await new AxeBuilder({ page }).analyze()).violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(', ')}`);
 }
 
@@ -111,6 +111,7 @@ test.describe('path sheet states', () => {
 		await expect(primary(page)).toHaveText('Take exam');
 		await expect(primary(page)).toHaveAttribute('href', `/exam/${CHECKPOINT.id}`);
 		await expect(highlighted(page)).toContainText(CHECKPOINT.title);
+		await expect(highlighted(page)).toContainText('You can miss 1 of 5 questions');
 	});
 
 	test('state 3: a sitting failed today says Retake tomorrow and Review retests the skills', async ({ page }) => {
@@ -126,6 +127,41 @@ test.describe('path sheet states', () => {
 		await openPath(page);
 		await expect(primary(page)).toHaveText('Practice');
 		await expect(highlighted(page)).toHaveCount(0);
+	});
+
+	test('a finished lesson with nothing due says when Review goes on and offers Practice, and the list agrees', async ({ page }) => {
+		await seed(page, answers(teaching.filter((drill) => !drill.variant), () => true, 0, 'lesson'));
+		await openPath(page);
+		const row = panel(page).getByRole('listitem').filter({ hasText: CHECKPOINT.title });
+		await expect(row).toContainText('More in Review tomorrow');
+		await expect(panel(page)).not.toContainText(/Needs \d/);
+		await expect(primary(page)).toHaveText('Practice');
+		await expect(primary(page)).toHaveAttribute('href', `/practice?path=${path.id}`);
+		await expect(highlighted(page)).toHaveCount(0);
+		expect(await violations(page)).toEqual([]);
+
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		const next = page.getByRole('dialog', { name: 'Paths and skills' }).getByRole('link', { name: /next step/ });
+		await expect(next).toHaveAccessibleName(/more in review tomorrow, next step$/);
+		await expect(next).toHaveAttribute('href', `/practice?path=${path.id}`);
+	});
+
+	test('a finished lesson with cards due offers Review', async ({ page }) => {
+		await seed(page, answers(teaching.filter((drill) => !drill.variant), () => true, 1, 'lesson'));
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Review');
+		await expect(primary(page)).toHaveAttribute('href', `/review?skill=${path.skills[0]!.id}`);
+		await primary(page).click();
+		await expect(page.getByRole('progressbar')).toBeVisible();
+	});
+
+	test('a lesson left halfway still offers Continue on a day when its cards are due', async ({ page }) => {
+		const lesson = teaching.filter((drill) => !drill.variant);
+		await seed(page, answers(lesson.slice(0, -1), () => true, 1, 'half'));
+		await openPath(page);
+		await expect(primary(page)).toHaveText('Continue');
+		await expect(primary(page)).toHaveAttribute('href', `/play/${lesson[0]!.deckId}`);
 	});
 
 	test('a checkpoint still sealed by skills says what it needs', async ({ page }) => {
@@ -146,6 +182,67 @@ test.describe('path sheet states', () => {
 		await expect(locked.locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
 	});
 
+	test('a path locked behind a ready exam says what passing takes above the button that opens it', async ({ page }) => {
+		await seed(page, mastered());
+		await openPath(page, 'Pointer scans');
+		const locked = page.getByRole('dialog', { name: 'Pointer scans' });
+		await expect(locked.locator('.primary')).toHaveText('Continue');
+		await expect(locked.locator('.primary')).toHaveAttribute('href', `/exam/${CHECKPOINT.id}`);
+		await expect(locked.locator('.rule')).toHaveText('The exam is next. You can miss 1 of 5 questions');
+		await expect(locked.locator('.rule')).toBeInViewport({ ratio: 1 });
+		expect(await violations(page)).toEqual([]);
+	});
+
+	test('a locked list longer than its sheet scrolls from the keyboard, and fades while rows remain below', async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 640 });
+		await openPath(page, 'Boundary search');
+		const sheet = page.getByRole('dialog', { name: 'Boundary search' });
+		await expect(sheet.locator('button.row')).toHaveCount(0);
+		const list = sheet.getByRole('list', { name: 'Skills and checkpoints' });
+		// Safari's Tab reaches a scroll box only through a tab stop of its own.
+		await expect(list).toHaveAttribute('tabindex', '0');
+		await expect(list).toHaveClass(/\bmore\b/);
+		expect(await violations(page)).toEqual([]);
+		await list.focus();
+		await page.keyboard.press('End');
+		await expect(list.getByRole('listitem').last()).toBeInViewport({ ratio: 1 });
+		await expect(list).not.toHaveClass(/\bmore\b/);
+	});
+
+	test('a list that fits is not a tab stop, and its rows show their whole focus ring', async ({ page }) => {
+		await openPath(page);
+		const list = panel(page).getByRole('list');
+		await expect(list).not.toHaveAttribute('tabindex');
+		await page.keyboard.press('Tab');
+		for (const row of [list.locator('button.row').first(), list.locator('button.row').last()]) {
+			await row.focus();
+			expect(await cutRing(page)).toEqual([]);
+		}
+	});
+
+	test('in a list longer than its sheet, the fade and the edges leave the focused row clear', async ({ page }) => {
+		await page.setViewportSize({ width: 360, height: 640 });
+		await openPath(page);
+		const list = panel(page).getByRole('list');
+		await expect(list).toHaveClass(/\bmore\b/);
+		const rows = list.locator('button.row');
+		const count = await rows.count();
+		// A key press first: the ring shows only for the keyboard. Then focus by script, because WebKit's Tab skips buttons.
+		await page.keyboard.press('Tab');
+		const down = Array.from({ length: count }, (_, index) => index);
+		for (const index of [...down, ...down.toReversed()]) {
+			await rows.nth(index).focus();
+			expect(await cutRing(page), `row ${index + 1}`).toEqual([]);
+			// The fade is a 32px pseudo-element at the bottom edge, there only while rows remain below.
+			const covered = () =>
+				rows.nth(index).evaluate((row) => {
+					const box = row.closest('ul')!;
+					return Math.max(0, row.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + (box.matches('.more') ? 32 : 0));
+				});
+			await expect.poll(covered, { message: `row ${index + 1} under the fade` }).toBe(0);
+		}
+	});
+
 	test('tapping a row moves the highlight and the button with it', async ({ page }) => {
 		await seed(page, answers(teaching.slice(0, 1), () => true, 3, 'one'));
 		await openPath(page);
@@ -155,6 +252,17 @@ test.describe('path sheet states', () => {
 		await expect(first).toHaveAttribute('aria-current', 'true');
 		await expect(primary(page)).toHaveText('Continue');
 	});
+});
+
+test('at 400 percent zoom the path card is all on screen, and scrolls to its last row', async ({ page }) => {
+	// A 1280x1024 window at 400 percent.
+	await page.setViewportSize({ width: 320, height: 256 });
+	await openPath(page);
+	await expect(panel(page)).toBeInViewport({ ratio: 1 });
+	await panel(page).getByRole('listitem').last().scrollIntoViewIfNeeded();
+	await expect(panel(page).getByRole('listitem').last()).toBeInViewport();
+	await panel(page).getByRole('button', { name: 'Close' }).click();
+	await expect(panel(page)).toHaveCount(0);
 });
 
 test.describe('opening paths one after another', () => {

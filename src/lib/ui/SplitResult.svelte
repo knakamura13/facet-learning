@@ -46,6 +46,7 @@
 	let {
 		title,
 		summary,
+		note,
 		focus,
 		branchOf,
 		place,
@@ -53,6 +54,8 @@
 	}: {
 		title: string;
 		summary: Summary;
+		/** One line under the title: why an exam did not pass. */
+		note?: string;
 		focus: ResultFocus;
 		/** Each card's branch, for its icons' hue. */
 		branchOf: (card: AnsweredQuestion) => string | null;
@@ -151,6 +154,7 @@
 				<span class="title" class:hidden={flying} bind:this={titleText}>{title}</span>
 				<span class="score">{right} of {summary.results.length}<span class="visually-hidden"> right the first time</span></span>
 			</h1>
+			{#if note}<p class="note">{note}</p>{/if}
 			<ol class="cards" aria-label="Questions">
 				{#each summary.answered as card, index (`${card.deckId}/${card.questionId}`)}
 					{@const miss = summary.results[index] ? null : missOf(card)}
@@ -197,7 +201,8 @@
 
 	/* Landscape: 16 above the button and 21 (or the safe area) below it, under the column only. */
 	.split.landscape {
-		--column: 372px;
+		/* Narrower only on a screen under 404 wide: a window zoomed to 400 percent. */
+		--column: min(372px, calc(100vw - 32px));
 		--right: calc(16px + env(safe-area-inset-right));
 		--footer: calc(69px + max(21px, env(safe-area-inset-bottom)));
 	}
@@ -293,6 +298,16 @@
 		font-size: 16px;
 		line-height: 24px;
 		font-weight: 600;
+		animation: fade var(--dur-state) var(--ease) backwards;
+		animation-delay: var(--first);
+	}
+
+	/* Closer to the title than to the first card. */
+	.note {
+		margin: -8px 0 16px;
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
 		animation: fade var(--dur-state) var(--ease) backwards;
 		animation-delay: var(--first);
 	}
@@ -410,6 +425,7 @@
 	/* At rest after a rotation, nothing animates again. */
 	.still .tree-area,
 	.still .score,
+	.still .note,
 	.still .card,
 	.still .footer {
 		animation: none;

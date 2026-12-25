@@ -194,6 +194,7 @@
 						type="button"
 						class="grab"
 						aria-label="Missed questions"
+						title={open ? 'Hide the missed questions' : 'Show the missed questions'}
 						aria-expanded={open}
 						aria-controls="summary-misses"
 						bind:this={grab}
@@ -214,8 +215,8 @@
 
 	<footer class="actions">
 		<div class="buttons">
-			<Button onclick={ondone}>Done</Button>
-			<Button variant="secondary" onclick={onretry}>Retry</Button>
+			<Button title="Go back to the tree" onclick={ondone}>Done</Button>
+			<Button variant="secondary" title="Answer the same questions again" onclick={onretry}>Retry</Button>
 		</div>
 	</footer>
 </div>
@@ -362,6 +363,18 @@
 		height: 4px;
 		border-radius: 2px;
 		background: var(--color-border-strong);
+		transition: background-color var(--dur-state) var(--ease);
+	}
+
+	/* The bar shows the handle's states: a fill would run into the first row. */
+	@media (hover: hover) {
+		.grab:hover .grabber {
+			background: var(--color-icon-muted);
+		}
+	}
+
+	.grab:active .grabber {
+		background: var(--color-text-secondary);
 	}
 
 	.sheet .scroll {

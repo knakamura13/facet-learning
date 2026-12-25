@@ -10,7 +10,7 @@
 	const id = $props.id();
 </script>
 
-<label class="row">
+<label class="row pressable list-row" title={checked ? 'Turn this off' : 'Turn this on'}>
 	<span class="copy">
 		<span class="name" id="{id}-name">{label}</span>
 		<span class="hint" id="{id}-hint">{hint}</span>
@@ -34,8 +34,7 @@
 		align-items: center;
 		gap: var(--space-4);
 		min-height: 56px;
-		padding: var(--space-3) 0;
-		cursor: pointer;
+		padding-block: var(--space-3);
 	}
 
 	.copy {

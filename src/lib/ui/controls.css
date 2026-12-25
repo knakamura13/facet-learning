@@ -1,0 +1,114 @@
+/*
+ * One look for every control's hover and pressed states, first made for the tree map's controls (#268).
+ * Dusk on hover, Twilight when pressed, both with the strong border.
+ *
+ * A component puts `pressable` on a control only while a press does something: never on a selected,
+ * right, wrong or disabled one. It changes the look through the three properties below, not with
+ * `:hover` rules of its own. Hover shows only where the device can hover, so it never sticks after a
+ * tap; pressed shows everywhere. A fill keeps 8px clear of the nearest content, and a `title` says what
+ * the press does.
+ *
+ * Only colors move, for `--dur-state`, so Reduce effects has nothing to turn off here.
+ */
+
+.pressable {
+	--hover-fill: var(--color-surface-hover);
+	--pressed-fill: var(--neutral-twilight);
+	--state-border: var(--color-border-strong);
+	cursor: pointer;
+	transition:
+		background-color var(--dur-state) var(--ease),
+		border-color var(--dur-state) var(--ease),
+		color var(--dur-state) var(--ease);
+}
+
+@media (hover: hover) {
+	.pressable:hover:not(:disabled) {
+		background-color: var(--hover-fill);
+		border-color: var(--state-border);
+	}
+}
+
+.pressable:active:not(:disabled) {
+	background-color: var(--pressed-fill);
+	border-color: var(--state-border);
+}
+
+/* A control that is Dusk at rest, or sits on Dusk, takes each state one step further up. */
+.on-dusk,
+.raised {
+	--hover-fill: var(--neutral-twilight);
+	--pressed-fill: color-mix(in srgb, var(--neutral-twilight), var(--neutral-shade));
+}
+
+/* Dusk with a border: the secondary button, a panel's Close. */
+.raised {
+	border: 1px solid var(--color-border-default);
+	background: var(--color-surface-hover);
+	color: var(--color-text-primary);
+}
+
+/* Filled with `--hue`, a path's or branch's color, with Midnight text. */
+.hued {
+	--hover-fill: color-mix(in srgb, var(--hue) 86%, var(--neutral-midnight));
+	--pressed-fill: color-mix(in srgb, var(--hue) 72%, var(--neutral-midnight));
+	background: var(--hue);
+	color: var(--color-action-on-primary);
+}
+
+/* An icon button in a 44px box with a border. The tree map's sit on Night; `raised` is for a Night panel. */
+.control {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid var(--color-border-default);
+	border-radius: var(--radius-control);
+	color: var(--color-text-primary);
+}
+
+/* An icon button with no box of its own: a 44px target whose fill is 36px, so what sits 4px outside the
+   target is still 8px from the fill. */
+.icon-button {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	padding: 4px;
+	border: 0;
+	border-radius: var(--radius-card);
+	background-clip: content-box;
+}
+
+/* A row of plain text whose fill reaches 12px past the text on both sides, so the text keeps its place. */
+.list-row {
+	width: calc(100% + 2 * var(--space-3));
+	margin-inline: calc(-1 * var(--space-3));
+	padding-inline: var(--space-3);
+	border-radius: var(--radius-control);
+}
+
+/* An underlined action inside a line of text: no fill, so the text and its line change instead. */
+.text-link {
+	cursor: pointer;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	transition:
+		color var(--dur-state) var(--ease),
+		text-decoration-thickness var(--dur-state) var(--ease);
+}
+
+@media (hover: hover) {
+	.text-link:hover:not(:disabled) {
+		color: var(--color-text-primary);
+		text-decoration-thickness: 2px;
+	}
+}
+
+.text-link:active:not(:disabled) {
+	color: var(--color-text-secondary);
+}

@@ -2,7 +2,7 @@
 	The lesson button (FigCraft Components: Button). One verb, one primary action per screen. Primary
 	is neutral, Starlight with Midnight text; branch color never fills a button. Secondary is Dusk
 	with a Twilight border (Retry, Quit). Full width, 52 tall. Focus uses the global ring in the
-	branch accent, 2px outside.
+	branch accent, 2px outside. Hover and pressed come from controls.css.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -15,17 +15,20 @@
 		variant = 'primary',
 		href,
 		external = false,
+		title,
 		children,
 		...rest
 	}: { variant?: 'primary' | 'secondary'; href?: string; external?: boolean; children: Snippet } & HTMLButtonAttributes = $props();
+
+	const look = $derived(`button pressable ${variant === 'secondary' ? 'raised' : 'primary'}`);
 </script>
 
 {#if href && external}
-	<a class="button {variant}" {href} target="_blank" rel="noopener noreferrer">{@render children()}</a>
+	<a class={look} {href} {title} target="_blank" rel="noopener noreferrer">{@render children()}</a>
 {:else if href}
-	<a class="button {variant}" {href} data-sveltekit-reload>{@render children()}</a>
+	<a class={look} {href} {title} data-sveltekit-reload>{@render children()}</a>
 {:else}
-	<button type="button" class="button {variant}" {...rest}>{@render children()}</button>
+	<button type="button" class={look} {title} {...rest}>{@render children()}</button>
 {/if}
 
 <style>
@@ -37,37 +40,18 @@
 		min-height: 52px;
 		padding: 0 var(--space-4);
 		appearance: none;
-		border: 0;
 		border-radius: var(--radius-control);
-		cursor: pointer;
 		font-size: var(--text-button-size);
 		line-height: var(--text-button-line);
 		font-weight: var(--text-button-weight);
 		text-decoration: none;
-		transition:
-			background-color var(--dur-state) var(--ease),
-			border-color var(--dur-state) var(--ease),
-			color var(--dur-state) var(--ease);
 	}
 
 	.primary {
+		--hover-fill: var(--neutral-frost);
+		--pressed-fill: var(--color-action-primary-pressed);
 		background: var(--color-action-primary);
 		color: var(--color-action-on-primary);
-	}
-
-	.primary:active:not(:disabled) {
-		background: var(--color-action-primary-pressed);
-	}
-
-	.secondary {
-		background: var(--color-surface-hover);
-		border: 1px solid var(--color-border-default);
-		color: var(--color-text-primary);
-	}
-
-	.secondary:active:not(:disabled) {
-		background: var(--neutral-twilight);
-		border-color: var(--color-border-strong);
 	}
 
 	.button:disabled {

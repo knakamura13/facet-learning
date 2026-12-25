@@ -21,7 +21,7 @@
 		title: string;
 		total?: number;
 		done?: number;
-		onquit: () => void;
+		onquit: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
 		quitLabel?: string;
 		/** Shows the offline ghost button. A screen that has no `OfflineNotice` to reopen turns it off. */
 		ghost?: boolean;
@@ -33,7 +33,7 @@
 
 <header class="bar">
 	<div class="row">
-		<button type="button" class="quit" aria-label={quitLabel} onclick={onquit}><Icon name="close" /></button>
+		<button type="button" class="quit pressable icon-button" aria-label={quitLabel} title={quitLabel} onclick={onquit}><Icon name="close" /></button>
 		<p class="title">{title}</p>
 		<span class="end">
 			{#if ghost}<OfflineGhost />{/if}
@@ -67,12 +67,7 @@
 
 	/* A 44px touch target around the 24px icon, aligned to the screen edge. */
 	.quit {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
 		margin: -10px 0 -10px -10px;
-		border-radius: var(--radius-control);
 	}
 
 	/* The right end: the ghost, then the screen's own actions. Each action brings its own edge margin. The

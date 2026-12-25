@@ -20,7 +20,6 @@ import {
 	homeZoom,
 	isHome,
 	MAX_ZOOM,
-	panBy,
 	pathCamera,
 	STRIP_FIT,
 	toWorld,
@@ -44,7 +43,7 @@ describe('tree camera', () => {
 		expect(isHome({ x: 0, y: 0, zoom: 0.4 }, 'portrait')).toBe(false);
 	});
 
-	it('refits below a phone strip at 0.88 of the whole-tree zoom, centered in what the strip leaves', () => {
+	it('refits below a phone strip at a little under the whole-tree zoom, centered in what the strip leaves', () => {
 		const covered = 117;
 		const camera = homeCamera('portrait', covered);
 		expect(camera.zoom).toBeCloseTo(HOME_ZOOM * STRIP_FIT);
@@ -109,14 +108,6 @@ describe('tree camera', () => {
 		expect(clampCamera({ x: 0, y: 0, zoom: 0.1 }, bounds, 'desktop').zoom).toBe(DESKTOP_HOME_ZOOM);
 	});
 
-	it('pans with the drag and keeps the screen center over the tree', () => {
-		const moved = panBy({ x: 0, y: 0, zoom: 0.5 }, 50, -20, bounds, 'portrait');
-		expect(moved).toEqual({ x: -100, y: 40, zoom: 0.5 });
-		const far = panBy({ x: 0, y: 0, zoom: 0.5 }, -1e6, -1e6, bounds, 'portrait');
-		expect(far.x).toBe(bounds.maxX);
-		expect(far.y).toBe(bounds.maxY);
-	});
-
 	it('opens a path at the path zoom, centered on the path and its fan', () => {
 		const camera = pathCamera(layout, 'arrays-and-strings')!;
 		expect(camera.zoom).toBe(PATH_ZOOM);
@@ -175,7 +166,7 @@ describe('mouse and trackpad (2026-12-01)', () => {
 
 	it('pans freely inside the limits, and gives less and less past them', () => {
 		const camera = { x: 0, y: 0, zoom: 1 };
-		expect(stretchPan(camera, 30, -20, bounds, 'desktop')).toEqual(panBy(camera, 30, -20, bounds, 'desktop'));
+		expect(stretchPan(camera, 30, -20, bounds, 'desktop')).toEqual({ x: -30, y: 20, zoom: 1 });
 		// At the left limit, dragging right pushes further out.
 		let past = { x: bounds.minX, y: 0, zoom: 1 };
 		const steps: number[] = [];

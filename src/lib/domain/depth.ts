@@ -1,9 +1,11 @@
 import type { Curriculum, CurriculumCheckpoint, CurriculumDrill, CurriculumPath } from '#lib/content/curriculum.ts';
 import { DEFAULT_DEPTH, DEPTHS, visibleAt, type Depth, type DepthMap } from '#lib/content/depth.ts';
+import { examDrills, examPool, poolAt, type ExamItem, type ExamPool } from '#lib/content/examPool.ts';
 import type { Attempt } from '#lib/storage/types.ts';
-import { examPassed } from './exam';
-import type { CountedLog } from './srs';
-import { examDrills, teachingBySkill } from './mastery';
+import { addDays } from './days';
+import { examPassed, failureLine, lastSitting, sittingFailure } from './exam';
+import { countedAttempts, type CountedLog } from './srs';
+import { teachingBySkill } from './mastery';
 // mastery.ts imports this module too. The cycle is safe while every use across it sits inside a function.
 
 /**
@@ -78,9 +80,8 @@ function checkpointAt(
 ): { checkpoint: CurriculumCheckpoint; pool: CurriculumDrill[] } | null {
 	const requires = checkpoint.requires.filter((id) => visibleAt(depthOfSkill.get(id) ?? DEFAULT_DEPTH, level));
 	if (requires.length === 0) return null;
-	const shown = pool.filter((drill) => visibleAt(drill.depth, level));
-	const covered = new Set(shown.flatMap((drill) => drill.covers));
-	return { checkpoint: { ...checkpoint, requires, mix: checkpoint.mix.filter((kind) => covered.has(kind)) }, pool: shown };
+	const { items, mix } = poolAt(pool, checkpoint.mix, level);
+	return { checkpoint: { ...checkpoint, requires, mix }, pool: items };
 }
 
 /**
@@ -152,9 +153,22 @@ export function decksAt<D extends { questions: readonly { id: string }[] }>(deck
 }
 
 /**
+ * Days a former version of an exam still counts after the new one was recorded. A change reaches a
+ * learner after it is recorded (the merge, the deploy, a phone that was offline), and until then the
+ * app draws the old exam.
+ */
+export const FORMER_EXAM_DAYS = 30;
+
+/**
  * Whether a checkpoint is passed at any level where it is visible, so a pass
  * earned at one level counts at every level (#155, answer 1). Each level's pool
  * comes from the full curriculum's pairing, so it matches `curriculumAt`.
+ *
+ * Each sitting is measured against the exam as it was on its day (`examRecord.ts`), so an edit to the
+ * exam neither takes a pass away nor gives one to an older sitting. Around a change both versions
+ * count: the new one from the day before, since a learner's date can be behind the author's, and the
+ * old one for `FORMER_EXAM_DAYS` more.
+ *
  * `full` must be the unfiltered curriculum. False for an unknown checkpoint, and
  * for one with no exam drill at any level (`examPassed` cannot pass an empty
  * pool; `projectCurriculum` decides what an unsittable checkpoint means).
@@ -163,11 +177,27 @@ export function checkpointPassed(full: Curriculum, checkpointId: string, attempt
 	const path = full.branches.flatMap((branch) => branch.paths).find((item) => item.checkpoints.some((checkpoint) => checkpoint.id === checkpointId));
 	const checkpoint = path?.checkpoints.find((item) => item.id === checkpointId);
 	if (!path || !checkpoint) return false;
-	const pool = examDrills(path, full.drills).get(checkpointId) ?? [];
-	const depthOfSkill = skillDepths(full);
-	return DEPTHS.some((level) => {
-		if (!visibleAt(path.depth, level) || !path.skills.some((skill) => visibleAt(skill.depth, level))) return false;
-		const at = checkpointAt(checkpoint, pool, depthOfSkill, level);
-		return at !== null && examPassed(at.pool, at.checkpoint.mix, attempts);
-	});
+	const passes = (pool: ExamPool, from?: string, until?: string) => {
+		const first = from && addDays(from, -1);
+		const last = until && addDays(until, FORMER_EXAM_DAYS);
+		return DEPTHS.some((level) => {
+			if (!visibleAt(pool.depth, level)) return false;
+			const { items, mix } = poolAt(pool.items, pool.mix, level);
+			return examPassed(items, mix, attempts, (day) => (!first || day >= first) && (!last || day <= last));
+		});
+	};
+	const now = examPool(full, path, checkpoint);
+	return (now !== null && passes(now, checkpoint.since)) || (checkpoint.former ?? []).some((pool) => passes(pool, pool.from, pool.until));
+}
+
+/**
+ * Why the sitting just finished did not pass, in the line its result shows. Undefined when it passed. The
+ * misses are the ones that count, which another device may have answered first. Just after an exam
+ * changed, the tree also accepts its former rule, so the result does too.
+ */
+export function failedSitting(full: Curriculum, checkpointId: string, pool: readonly ExamItem[], mix: readonly string[], attempts: readonly Attempt[]): string | undefined {
+	const sitting = countedAttempts(lastSitting(pool, attempts));
+	const failure = sittingFailure(pool, mix, sitting);
+	if (failure === null || checkpointPassed(full, checkpointId, sitting)) return undefined;
+	return failureLine(failure, sitting.filter((attempt) => !attempt.correct).length, pool.length);
 }

@@ -73,7 +73,7 @@ We played the live site signed out: portrait and landscape at phone size, deskto
 **Bugs found on the way, not design problems.**
 - After a perfect lesson, the path still says "Needs 3 more", and its button reopens the same 11 questions. The wait for a later review may be intended. The button is not useful either way.
 - Long code lines are cut at the right edge on a phone, with no sign that they scroll.
-- Answer cells have no hover state on desktop. The owner noted this on 1 December, and it is still true.
+- Answer cells had no hover state on desktop. The owner noted this on 1 December. Fixed since.
 - The README says a wrong answer is always followed by a question. F1 shows that it is not.
 
 ## 1. The 12 most useful interaction patterns, ranked

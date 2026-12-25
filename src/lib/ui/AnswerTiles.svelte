@@ -3,7 +3,7 @@
 	inputs, so arrow keys move between answers and screen readers announce a radio group. With
 	"Check on tap" on, a pick is the answer, so the tiles become buttons instead: arrow keys
 	only move focus, and Enter, Space or a tap answers.
-	Before Check: rest, pressed and selected. After Check: the right answer takes the branch tint and
+	Before Check: rest (with hover and pressed, from controls.css) and selected. After Check: the right answer takes the branch tint and
 	border with a check, a wrong pick a rose border and '!', and every other answer dims to Mist.
 -->
 <script lang="ts">
@@ -55,11 +55,11 @@
 	{#each options as option, index (option.id)}
 		{@const state = look(option)}
 		{#if atOnce}
-			<button type="button" class="tile {state}" tabindex={index === 0 ? 0 : -1} onkeydown={roving} onclick={() => onselect(option.id)}>
+			<button type="button" class="tile {state}" class:pressable={state === 'rest'} title={state === 'rest' ? 'Answer with this' : undefined} tabindex={index === 0 ? 0 : -1} onkeydown={roving} onclick={() => onselect(option.id)}>
 				{@render face(option, state)}
 			</button>
 		{:else}
-			<label class="tile {state}">
+			<label class="tile {state}" class:pressable={state === 'rest'} title={state === 'rest' ? 'Pick this answer' : undefined}>
 				<input
 					class="radio"
 					type="radio"
@@ -108,11 +108,6 @@
 		background: var(--color-surface-hover);
 		border-color: transparent;
 		box-shadow: inset 0 0 0 2px var(--color-text-primary);
-	}
-
-	.rest:active {
-		background: var(--color-surface-hover);
-		border-color: var(--color-border-strong);
 	}
 
 	.correct {

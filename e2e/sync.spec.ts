@@ -15,7 +15,7 @@ test.describe('accounts and sync', () => {
 	test('signed out, settings offers Google sign-in and everything still works locally', async ({ page }) => {
 		await page.goto('/');
 		await expect(page.getByRole('button', { name: /^Foundations, / })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('href', '/settings');
+		await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
 		await expect(page.getByRole('link', { name: /Sign in/ })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
 		expect(await violations(page)).toEqual([]);
@@ -51,7 +51,7 @@ test.describe('accounts and sync', () => {
 	});
 
 	test('answers made on one device show up on another with no save step', async ({ browser, page, request, baseURL }) => {
-		// Plays the deck more than once, and the lesson takes no click for 400 ms after each screen change.
+		// Plays the deck more than once.
 		test.slow();
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
@@ -272,7 +272,7 @@ test.describe('accounts and sync', () => {
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
 		await page.goto('/');
-		await expect(page.getByText(account.email)).toHaveCount(0);
+		await expect(page.getByText(account.email)).toBeHidden();
 		await page.goto('/settings');
 		await expect(page.getByText(account.email)).toBeVisible();
 

@@ -8,8 +8,7 @@
 	becomes the feedback panel, and a follow-up opens with a recap of the question. The quit control asks first once anything has been answered. Phone first; from 1024px the same parts sit in a 640px column.
 -->
 <script lang="ts">
-	import { beforeNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { beforeNavigate } from '$app/navigation';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { answersOnTap, hintFor, type LessonView, type Summary } from '#lib/domain/lesson.ts';
@@ -17,6 +16,7 @@
 	import type { LessonTrail } from '#lib/domain/trail.ts';
 	import { createLessonController, type LessonSource } from '#lib/lesson/controller.svelte.ts';
 	import { plainText, renderInline } from '#lib/markdown/render.ts';
+	import { returnToTree } from '#lib/nav/layers.svelte.ts';
 	import { playAnswerSound, vibrateAnswer } from '#lib/preferences/feedback.ts';
 	import { initPreferences, markHintSeen, preferences } from '#lib/preferences/store.svelte.ts';
 	import { shortcuts } from '#lib/settings/shortcuts.svelte.ts';
@@ -47,6 +47,7 @@
 	import Sheet from './Sheet.svelte';
 	import StepTrace from './StepTrace.svelte';
 	import { applyBranch, type BranchId } from './branch';
+	import { DOUBLE_TAP_MS } from './doubleTap';
 	import { hold } from './hold.ts';
 
 	let {
@@ -157,6 +158,7 @@
 	});
 
 	let quitOpen = $state(false);
+	let quitButton: HTMLButtonElement | undefined;
 	let exampleOpen = $state(false);
 	/** The learner opened the example from its link, so it no longer needs to open by itself. */
 	let exampleUsed = false;
@@ -276,7 +278,6 @@
 	// The screen can change under a finger: Continue comes up where Check was, and the next step's
 	// answers where Next step was. The second tap of a double tap would press what arrived, so for a
 	// moment after each change the controls take no pointer. The keyboard is never held up.
-	const DOUBLE_TAP_MS = 400;
 	let settling = $state(false);
 	// Derived, so a pick, which changes the lesson but not the screen, never starts the pause.
 	const screenKey = $derived(`${lesson.stepKey}:${Boolean(view?.verdict)}`);
@@ -333,12 +334,9 @@
 		exampleOpen = true;
 	}
 
-	function leave() {
-		void goto(resolve('/'));
-	}
-
-	function quit() {
-		if (lesson.pristine) leave();
+	function quit(event: { currentTarget: HTMLButtonElement }) {
+		quitButton = event.currentTarget;
+		if (lesson.pristine) returnToTree();
 		else quitOpen = true;
 	}
 
@@ -381,12 +379,13 @@
 						<p class="label">Follow-up</p>
 						<RecapCard title={view.heading ?? 'The question'} prompt={view.prompt} picked={view.mainPickText ?? ''} />
 						<h1 class="follow-up" tabindex="-1" {@attach holdHeading}>
-							<Prose source={view.followUpPrompt ?? ''} />
+							<span class="visually-hidden">Follow-up:</span>{' '}<Prose source={view.followUpPrompt ?? ''} />
 						</h1>
 					{:else}
 						{#if view.heading}
-							<!-- renderInline escapes HTML first, so the output is safe to inject. -->
-							<h1 class="heading" tabindex="-1" {@attach holdHeading}>{@html renderInline(view.heading)}</h1>
+							<!-- Focus lands here, and questions in a row can share a heading, so it opens with the number.
+							     renderInline escapes HTML first, so the output is safe to inject. -->
+							<h1 class="heading" tabindex="-1" {@attach holdHeading}><span class="visually-hidden">Question {view.position} of {view.total}:</span>{' '}{@html renderInline(view.heading)}</h1>
 						{:else}
 							<!-- Some decks have no heading: the prompt is the question. Screen readers still get a
 							     heading to land on, and the progress the screen shows only as segments. -->
@@ -397,7 +396,7 @@
 							<!-- Lesson Round 2, Example 10: a line under the prompt opens the worked example. -->
 							<p class="help">
 								Need help?
-								<button type="button" class="example-link" {@attach holdExampleLink} onclick={openExample}>
+								<button type="button" class="example-link text-link" title="Open the worked example" {@attach holdExampleLink} onclick={openExample}>
 									Walk through a worked example
 								</button>
 							</p>
@@ -426,7 +425,6 @@
 						<div class="board">
 							<PointerStrip
 								board={view.board}
-								name="pointers-{lesson.stepKey}"
 								checked={Boolean(view.verdict)}
 								onplace={(pointer, at) => lesson.place(pointer, at)}
 							/>
@@ -434,10 +432,7 @@
 					{:else if view.format === 'tap-cell' && view.board}
 						<CellStrip
 							board={view.board}
-							name="cell-{lesson.stepKey}"
-							selectedId={lesson.selectedId}
 							checked={Boolean(view.verdict)}
-							{atOnce}
 							onselect={(id) => lesson.select(id, atOnce)}
 						/>
 					{:else}
@@ -473,7 +468,7 @@
 			/>
 		{:else if !atOnce}
 			<LessonFooter hint={hint === 'pickThenCheck' || hint === 'placeThenCheck' ? hintLine : undefined}>
-				<Button disabled={!view.canCheck} onclick={() => lesson.check()}>Check</Button>
+				<Button title="Check your answer" disabled={!view.canCheck} onclick={() => lesson.check()}>Check</Button>
 			</LessonFooter>
 		{:else if hint === 'tapToCheck'}
 			<!-- Where Check would be: the question answers on tap, so there is no footer. -->
@@ -481,37 +476,37 @@
 		{/if}
 		</div>
 	{:else if lesson.summary && result}
-		{@render result(lesson.summary, { retry: () => lesson.restart(), done: leave })}
+		{@render result(lesson.summary, { retry: () => lesson.restart(), done: returnToTree })}
 	{:else if lesson.summary && trail && splitLayout.current}
 		<!-- Desktop and landscape (#220, frame 43675): the split with the lesson's path zoomed. -->
 		{@const summary = lesson.summary}
 		{@const pathId = lessonPath(curriculumAt(curriculum, learnerDepth()), summary.answered)}
 		{@const focus: ResultFocus = pathId ? { kind: 'path', pathId } : { kind: 'whole' }}
 		{#snippet actions()}
-			<Button onclick={leave}>Done</Button>
-			<Button variant="secondary" onclick={() => lesson.restart()}>Retry</Button>
+			<Button title="Go back to the tree" onclick={returnToTree}>Done</Button>
+			<Button variant="secondary" title="Answer the same questions again" onclick={() => lesson.restart()}>Retry</Button>
 		{/snippet}
 		<SplitResult title="Lesson complete!" {summary} {focus} branchOf={() => branch} {actions} />
 	{:else if lesson.summary && trail}
 		<!-- Read when the summary appears, so the lesson just saved counts toward the path's mastery. -->
-		<LessonSummary summary={lesson.summary} trail={trail()} ondone={leave} onretry={() => lesson.restart()} />
+		<LessonSummary summary={lesson.summary} trail={trail()} ondone={returnToTree} onretry={() => lesson.restart()} />
 	{/if}
 </div>
 
-<Sheet bind:open={quitOpen} title={quitText.title}>
+<!-- Focus goes back to the control by hand in both sheets: Safari never focuses a tapped button, so the
+     dialog alone would return it to the page. -->
+<Sheet bind:open={quitOpen} title={quitText.title} described onclose={() => quitButton?.focus()}>
 	<p>{quitText.body}</p>
 	{#snippet actions()}
-		<Button onclick={() => (quitOpen = false)}>Continue</Button>
-		<Button variant="secondary" onclick={leave}>Quit</Button>
+		<Button title="Go back to the question" onclick={() => (quitOpen = false)}>Continue</Button>
+		<Button variant="secondary" title="Leave and go back to the tree" onclick={returnToTree}>Quit</Button>
 	{/snippet}
 </Sheet>
 
-<!-- Focus goes back to the link by hand: Safari never focuses a tapped button, so the dialog alone
-     would return it to the page. -->
 <Sheet bind:open={exampleOpen} title="Worked example" onclose={() => exampleLink?.focus()}>
 	<div class="worked-example"><Prose source={view?.workedExample ?? ''} /></div>
 	{#snippet actions()}
-		<Button onclick={() => (exampleOpen = false)}>Close</Button>
+		<Button title="Close the worked example" onclick={() => (exampleOpen = false)}>Close</Button>
 	{/snippet}
 </Sheet>
 
@@ -649,9 +644,6 @@
 		background: none;
 		color: var(--neutral-frost);
 		font: inherit;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		cursor: pointer;
 	}
 
 	/* Portrait and desktop: the question and its answer read as one column. */
@@ -719,6 +711,15 @@
 
 	:global([data-layout='landscape']) .playing .content {
 		grid-row: 1 / -1;
+	}
+
+	/* The stage, the footer and its feedback clip sideways too, so each leaves a focus ring the same 4px. */
+	:global([data-layout='landscape']) .playing .stage,
+	:global([data-layout='landscape']) .playing .foot,
+	:global([data-layout='landscape']) .playing .foot > :global(.slot) {
+		width: auto;
+		margin: 0 calc(-1 * var(--space-1));
+		padding: 0 var(--space-1);
 	}
 
 	/* Each column scrolls on its own. 4px each side keeps a focus ring (2px, offset 2px) inside the

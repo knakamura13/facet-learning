@@ -63,19 +63,50 @@ export function retestHref(checkpoint: CheckpointView, path: PathView): string {
 }
 
 /**
- * Where a missed or owed skill is put right: the review of the sitting failed today that tests it,
+ * Where a skill with something in Review goes, such as a missed or owed one: the review of the sitting failed today that tests it,
  * else its own Review. Never its lesson, which may not hold the question.
  */
-export function missedSkillHref(skill: SkillView, path: PathView): string {
+export function skillReviewHref(skill: SkillView, path: PathView): string {
 	const failed = path.checkpoints.find((one) => one.failedToday && one.retest.includes(skill.id));
 	return failed ? retestHref(failed, path) : `/review?skill=${skill.id}`;
 }
 
+/** Mixed practice for a path (#216). */
+export const practiceHref = (pathId: string) => `/practice?path=${pathId}`;
+
+/**
+ * What an unlocked skill offers now, for the path sheet's button and the list's row. `missed` is its
+ * node state, which a sitting failed today can set too.
+ *
+ * - A miss, a miss put right yesterday or earlier (`owed`), or a finished lesson with cards due: Review.
+ * - A finished lesson with nothing due: Practice. Its lesson would only ask the same questions again,
+ *   and the rest comes in Review on a later day (`SkillView.reviewIn`).
+ * - Otherwise its lesson, also on a day when some of its cards are due.
+ */
+export function skillStep(skill: SkillView, path: PathView, missed: boolean): { kind: 'review' | 'practice' | 'lesson'; href: string } | null {
+	if (missed || skill.owed || skill.reviewIn === 0) return { kind: 'review', href: skillReviewHref(skill, path) };
+	if (skill.reviewIn !== null) return { kind: 'practice', href: practiceHref(path.id) };
+	const href = skillLessonHref(skill);
+	return href ? { kind: 'lesson', href } : null;
+}
+
+/** Whether only a later day's Review can move the skill on: its lesson is finished and nothing is due. */
+export const waitsForReview = (skill: { reviewIn: number | null }): boolean => skill.reviewIn !== null && skill.reviewIn > 0;
+
+/** Says when a finished lesson goes on, `days` from today. */
+export function reviewLine(days: number): string {
+	return days === 1 ? 'More in Review tomorrow' : `More in Review in ${days} days`;
+}
+
 /**
  * What a checkpoint sealed by unmastered skills still needs, in one line: their count and the first
- * in requirement order. The path sheet's row and the list view both say it, so they never differ.
+ * in requirement order, or when Review goes on once every one of them only waits for that. The path
+ * sheet's row and the list view both say it, so they never differ.
  */
 export function checkpointNeeds(checkpoint: CheckpointView): string | null {
+	if (checkpoint.remaining.length > 0 && checkpoint.remaining.every(waitsForReview)) {
+		return reviewLine(Math.min(...checkpoint.remaining.map((skill) => skill.reviewIn!)));
+	}
 	const first = checkpoint.remaining[0];
 	return first ? `Needs ${checkpoint.remaining.length} more: ${first.title}` : null;
 }

@@ -30,7 +30,7 @@
 	--color-text-secondary: var(--neutral-mist);
 	--color-icon-muted: var(--neutral-haze);
 	--color-action-primary: var(--neutral-starlight);
-	--color-action-primary-pressed: var(--neutral-frost);
+	--color-action-primary-pressed: var(--neutral-mist);
 	--color-action-on-primary: var(--neutral-midnight);
 	--color-focus-ring: var(--accent);
 	--color-status-missed: var(--hue-rose);

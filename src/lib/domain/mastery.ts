@@ -1,14 +1,16 @@
 import type { Curriculum, CurriculumDrill, CurriculumPath, Disposition } from '#lib/content/curriculum.ts';
 import type { Depth } from '#lib/content/depth.ts';
+import { examDrills, pairInOrder } from '#lib/content/examPool.ts';
 import { compareAttempts } from '#lib/storage/guards.ts';
 import { isAnswer, isSkip, type Attempt, type LogEntry } from '#lib/storage/types.ts';
+import { daysBetween } from './days';
 import { checkpointPassed, curriculumAt } from './depth';
-import { failedToday, PASS_RULE, sittingSize } from './exam';
+import { examRule, failedToday, sittingSize } from './exam';
 import { cardKey, countedByQuestion, dueCards, replay, type CountedLog } from './srs';
 
 /**
  * PLACEHOLDER mastery, until curriculum design settles a threshold.
- * Change `skillState`, `pairInOrder`, and the two strings below together.
+ * Change `skillState`, `pairInOrder` and this comment together.
  *
  * Keep and rewrite drills are the teaching sequence. Exam drills are reserved
  * for checkpoints. Retired drills count toward neither. A drill whose mapping
@@ -27,29 +29,27 @@ import { cardKey, countedByQuestion, dueCards, replay, type CountedLog } from '.
  * until an attempt on its own drills is logged after the skip: from then on the attempts decide
  * (`standing`). Starting a skipped primer is the whole undo.
  *
- * The evidence is an attempt the log can count. Today that attempt is a
- * multiple-choice question. A richer lesson (#18) can feed `skillState` once
- * it writes an attempt, or replace the drill list here, without `examGate`
- * learning the lesson format.
+ * The evidence is an attempt the log can count. Every question format writes
+ * the same kind of attempt, so nothing here depends on the format.
  *
  * Decay is by recent miss only. Decay by time alone (a drill left unreviewed
  * far past its interval) is not decided. A skill that leaves the mastered set
  * locks an exam that has not been passed. A passed exam stays passed
  * (`examGate`). Quizzes (#20) are not a node and not a disposition. Keep and rewrite drills
  * are the only evidence that moves a skill.
- */
-export const MASTERY_RULE =
-	'Placeholder: a keep or rewrite drill counts toward the skill its mapping names, or toward a skill chosen by list order when it names none. A skill is mastered while the latest first-try-of-the-day answer on every paired drill was right, so a later miss drops it back to practicing. Exam and retired drills do not count, and a skill with no paired drill stays not started. A skipped skill counts as mastered until a later answer on its own drills lets the log decide again.';
-
-/**
+ *
  * The lock is the gate rule: every skill in `requires` must be mastered,
  * including skills from other paths. Passed is derived from the attempt log by
  * `examPassed` (see `exam.ts`): a full sitting of exam drills on one day with
  * at most one first-try miss, and every kind the checkpoint requires answered
  * right. A passed checkpoint stays passed: the gate only locks an exam that
- * has not been passed.
+ * has not been passed, and a sitting is measured against the exam as it was on
+ * its day (`checkpointPassed`), so a later edit to the exam takes no pass away. A path the
+ * learner skipped counts as cleared until an answer on its exam says otherwise; an
+ * answer on one of its skills brings back only that skill.
  */
-export const EXAM_RULE = `An exam stays locked until every skill it lists is mastered, including skills from other paths that lead into it. ${PASS_RULE} A path the learner skipped counts as cleared until an answer on its exam says otherwise; an answer on one of its skills brings back only that skill.`;
+
+export { examDrills, pairInOrder };
 
 export type SkillState = 'mastered' | 'practicing' | 'unexplored';
 export type ExamState = 'locked' | 'available' | 'passed';
@@ -73,17 +73,6 @@ export function examGate(requires: readonly string[], mastered: ReadonlySet<stri
 	return { state: 'available', remaining: [] };
 }
 
-/** Pairs `items` with `ids` in order. Further items join the last id. */
-export function pairInOrder<T>(ids: readonly string[], items: readonly T[]): Map<string, T[]> {
-	const paired = new Map<string, T[]>(ids.map((id) => [id, []]));
-	if (ids.length === 0) return paired;
-	const last = ids.length - 1;
-	items.forEach((item, index) => {
-		paired.get(ids[Math.min(index, last)]!)!.push(item);
-	});
-	return paired;
-}
-
 export function rollup(states: readonly SkillState[]): SkillState {
 	if (states.length === 0 || states.every((state) => state === 'unexplored')) return 'unexplored';
 	if (states.every((state) => state === 'mastered')) return 'mastered';
@@ -103,19 +92,12 @@ export function examLabel(gate: ExamGate): string {
 	return `Locked · ${count} still needed`;
 }
 
-export function dispositionLabel(disposition: Disposition): string {
-	if (disposition === 'keep') return 'Keep';
-	if (disposition === 'rewrite') return 'Rewrite';
-	if (disposition === 'exam') return 'Exam';
-	return 'Retire';
-}
-
 interface DrillRef {
 	deckId: string;
 	questionId: string;
 }
 
-/** Placeholder skill state. See `MASTERY_RULE`. */
+/** Placeholder skill state. See the rule at the top of this file. */
 export function skillState(drills: readonly DrillRef[], attempts: readonly Attempt[] | CountedLog): SkillState {
 	if (drills.length === 0) return 'unexplored';
 	const counted = countedByQuestion(attempts);
@@ -123,23 +105,6 @@ export function skillState(drills: readonly DrillRef[], attempts: readonly Attem
 	if (latest.every((attempt) => attempt?.correct)) return 'mastered';
 	if (latest.some((attempt) => attempt !== undefined)) return 'practicing';
 	return 'unexplored';
-}
-
-/**
- * The exam drills each of a path's checkpoints draws from. A drill that names
- * its checkpoint goes there. The rest are paired by list position, so a path
- * with one checkpoint gives it every unnamed exam drill.
- */
-export function examDrills(path: CurriculumPath, drills: readonly CurriculumDrill[]): Map<string, CurriculumDrill[]> {
-	const exams = drills.filter((drill) => drill.pathId === path.id && drill.disposition === 'exam');
-	const paired = pairInOrder(
-		path.checkpoints.map((checkpoint) => checkpoint.id),
-		exams.filter((drill) => !drill.checkpointId)
-	);
-	for (const drill of exams) {
-		if (drill.checkpointId) paired.get(drill.checkpointId)?.push(drill);
-	}
-	return paired;
 }
 
 /**
@@ -221,7 +186,6 @@ export interface DrillView {
 	deckId: string;
 	deckTitle: string;
 	disposition: Disposition;
-	dispositionLabel: string;
 }
 
 export interface SkillView {
@@ -248,6 +212,13 @@ export interface SkillView {
 	missed: boolean;
 	/** Any of its drills is owed (`owedQuestions`), so only its Review is sure to ask it. False when `today` is not given. */
 	owed: boolean;
+	/**
+	 * Days until Review next holds one of its drills, 0 being today, once its lesson has nothing left
+	 * to add: every drill that is not a fresh variant was last answered right, yet the skill is not
+	 * mastered. What it still needs comes only in Review. Null while its lesson has a drill to answer,
+	 * once it is mastered or skipped, and when `today` is not given.
+	 */
+	reviewIn: number | null;
 	drills: readonly DrillView[];
 	decks: readonly { deckId: string; deckTitle: string }[];
 }
@@ -276,7 +247,10 @@ export interface CheckpointView {
 	lit: boolean;
 	/** Items in one sitting at this level: fewer than `EXAM_SIZE` when the level's pool is smaller. */
 	sitting: number;
-	remaining: readonly { id: string; title: string; pathTitle: string; branchTitle: string }[];
+	/** What passing takes at this level, in one line for the learner. */
+	rule: string;
+	/** The skills it still waits on, in requirement order, each with its `SkillView.reviewIn`. */
+	remaining: readonly { id: string; title: string; pathTitle: string; branchTitle: string; reviewIn: number | null }[];
 	drills: readonly DrillView[];
 	/**
 	 * Today's sitting, begun and not passed (left partway counts, #218), so a retake counts only
@@ -373,8 +347,7 @@ function toDrillView(drill: CurriculumDrill, deckTitles: ReadonlyMap<string, str
 		questionId: drill.questionId,
 		deckId: drill.deckId,
 		deckTitle: deckTitles.get(drill.deckId) ?? drill.deckId,
-		disposition: drill.disposition,
-		dispositionLabel: dispositionLabel(drill.disposition)
+		disposition: drill.disposition
 	};
 }
 
@@ -413,7 +386,19 @@ export function projectCurriculum(
 		}
 	}
 
+	/** `SkillView.reviewIn`, for a skill that is neither mastered nor skipped. */
+	function reviewIn(drills: readonly CurriculumDrill[]): number | null {
+		const keyOf = (drill: CurriculumDrill) => cardKey(drill.deckId, drill.questionId);
+		const lesson = drills.filter((drill) => !drill.variant).map(keyOf);
+		if (!today || lesson.length === 0 || !lesson.every((key) => counted.has(key) && !missedKeys.has(key))) return null;
+		const answered = drills.map(keyOf).filter((key) => counted.has(key));
+		if (answered.some((key) => missedKeys.has(key) || dueKeys.has(key))) return 0;
+		// A miss put right today is owed from tomorrow, however far off its card is due (`owedQuestions`).
+		return Math.min(...answered.map((key) => (counted.get(key)!.at(-1)!.correct ? daysBetween(today, cards.get(key)!.due) : 1)));
+	}
+
 	const stateOf = new Map<string, SkillState>();
+	const reviewInOf = new Map<string, number | null>();
 	const skippedSkills = new Set<string>();
 	const skippable = new Set<string>();
 	for (const branch of curriculum.branches) {
@@ -431,6 +416,7 @@ export function projectCurriculum(
 					stateOf.set(skill.id, 'mastered');
 				} else {
 					stateOf.set(skill.id, state);
+					if (state !== 'mastered') reviewInOf.set(skill.id, reviewIn(drills));
 				}
 			}
 		}
@@ -497,6 +483,7 @@ export function projectCurriculum(
 			due: drills.filter((drill) => dueKeys.has(cardKey(drill.deckId, drill.questionId))).length,
 			missed: !wasSkipped && drills.some((drill) => missedKeys.has(cardKey(drill.deckId, drill.questionId))),
 			owed: !wasSkipped && drills.some((drill) => owedKeys.has(cardKey(drill.deckId, drill.questionId))),
+			reviewIn: reviewInOf.get(skillId) ?? null,
 			drills: views,
 			decks
 		};
@@ -529,14 +516,16 @@ export function projectCurriculum(
 					status: wasSkipped ? 'Skipped' : examLabel(gate),
 					skipped: wasSkipped,
 					lit: gate.state !== 'locked',
-					sitting: sittingSize((examPaired.get(checkpoint.id) ?? []).length),
+					sitting: sittingSize(pool.length),
+					rule: examRule(pool.length, checkpoint.mix),
 					remaining: gate.remaining.map((id) => {
 						const meta = skillMeta.get(id);
 						return {
 							id,
 							title: meta?.title ?? id,
 							pathTitle: meta?.pathTitle ?? '',
-							branchTitle: meta?.branchTitle ?? ''
+							branchTitle: meta?.branchTitle ?? '',
+							reviewIn: reviewInOf.get(id) ?? null
 						};
 					}),
 					drills: drillViews

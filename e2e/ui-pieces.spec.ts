@@ -6,7 +6,7 @@ import { expect, test, type Page } from './fixtures';
 // The new UI keeps its fades under reduced motion, so axe waits for them: mid-fade, text shows
 // through a half-transparent sheet or panel and fails contrast it passes once settled.
 async function violations(page: Page) {
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 	return (await new AxeBuilder({ page }).analyze()).violations;
 }
 

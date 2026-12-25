@@ -12,6 +12,7 @@
 -->
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
+	import { cellContent } from '#lib/domain/board.ts';
 	import type { BoardView, OptionState, PointerView } from '#lib/domain/lesson.ts';
 	import CellStrip from './CellStrip.svelte';
 	import Icon from './Icon.svelte';
@@ -20,10 +21,7 @@
 	let {
 		board,
 		checked,
-		name,
 		onplace,
-		selectedId = null,
-		atOnce = false,
 		onselect,
 		readonly = false,
 		lit = null
@@ -31,12 +29,9 @@
 		board: BoardView;
 		/** True once the answer has been checked: the tabs show the result and stop moving. */
 		checked: boolean;
-		name: string;
 		/** Placing pointers (drag-pointers). Without it the tabs are only shown and a cell is picked. */
 		onplace?: (pointer: string, at: number) => void;
 		/** Picking a cell (step-trace): as in a tap-cell question. */
-		selectedId?: string | null;
-		atOnce?: boolean;
 		onselect?: (id: string) => void;
 		/** Only shown: the board beside a step-trace value step. */
 		readonly?: boolean;
@@ -124,7 +119,7 @@
 		const pointer = pointers.find((one) => one.name === pointerName);
 		if (!pointer || pointer.at === at || !onplace) return;
 		onplace(pointerName, at);
-		announcement = `${pointerName} moved to index ${at}.`;
+		announcement = `${pointerName} moved to index ${at}, ${cellContent(board.cells[at]!)}.`;
 	}
 
 	function cellTapped(index: number) {
@@ -242,6 +237,12 @@
 		else if (pointer.tone === 'wrong') parts.push(`not right, it belongs at index ${pointer.correctAt}`);
 		return parts.join(', ');
 	}
+
+	function tabTitle(pointer: PointerView): string | undefined {
+		if (checked) return undefined;
+		if (lone) return 'Drag this pointer to a cell';
+		return armed === pointer.name ? 'Put this pointer down' : 'Pick up this pointer';
+	}
 </script>
 
 {#snippet tabLayer()}
@@ -261,9 +262,11 @@
 				{@const dragging = drag?.name === pointer.name}
 				<button
 					type="button"
-					class="tab {pointer.tone}"
+					class="tab on-dusk {pointer.tone}"
 					class:armed={!checked && target === pointer.name && !lone}
 					class:dragging
+					class:pressable={!checked && !dragging}
+					title={tabTitle(pointer)}
 					data-pointer={pointer.name}
 					aria-label={tabName(pointer)}
 					aria-pressed={checked || lone ? undefined : armed === pointer.name}
@@ -301,16 +304,15 @@
 {#if placing}
 	<CellStrip
 		{board}
-		{name}
-		selectedId={null}
 		{checked}
 		oncell={cellTapped}
+		armed={target !== null}
 		hint="Drag a pointer to a cell, or tap a pointer and then a cell. With a pointer focused, the arrow keys move it."
 		below={tabLayer}
 		bind:track
 	/>
 {:else}
-	<CellStrip {board} {name} {selectedId} {checked} {atOnce} {onselect} {readonly} below={tabLayer} markerRow={false} bind:track />
+	<CellStrip {board} {checked} {onselect} {readonly} below={tabLayer} markerRow={false} bind:track />
 {/if}
 <p class="visually-hidden" role="status">{announcement}</p>
 
@@ -341,6 +343,8 @@
 		white-space: nowrap;
 		cursor: grab;
 		touch-action: none;
+		/* The border is the strong one at rest, so a state takes the next step up. */
+		--state-border: var(--color-icon-muted);
 		--caret: var(--color-border-strong);
 		transition:
 			border-color var(--dur-state) var(--ease),
@@ -357,10 +361,22 @@
 		translate: -50% 0;
 		background: var(--caret);
 		clip-path: polygon(50% 0, 100% 100%, 0 100%);
+		transition: background-color var(--dur-state) var(--ease);
+	}
+
+	.tab:where(:global(.pressable)):active {
+		--caret: var(--state-border);
+	}
+
+	@media (hover: hover) {
+		.tab:where(:global(.pressable)):hover {
+			--caret: var(--state-border);
+		}
 	}
 
 	/* Picked up: the Tile B outline. */
 	.armed {
+		--state-border: var(--color-text-primary);
 		border-color: var(--color-text-primary);
 		box-shadow: inset 0 0 0 1px var(--color-text-primary);
 		--caret: var(--color-text-primary);

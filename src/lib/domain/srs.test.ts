@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { compareAttempts } from '#lib/storage/guards.ts';
 import type { Attempt } from '#lib/storage/types.ts';
 import { MAX_INTERVAL_DAYS, cardKey, dueCards, gradeOf, replay, review } from './srs';
 
@@ -106,6 +107,15 @@ describe('replay', () => {
 		expect(card(log, 'q2')).toMatchObject({ due: '2026-10-12', reps: 1, correct: true });
 	});
 
+	it('leaves the original alone when it is not due yet, or was last answered wrong', () => {
+		const reviewOf = { deckId: 'deck', questionId: 'q1' };
+		const early = [attempt('2026-10-10', 'good'), attempt('2026-10-11', 'good')];
+		expect(card(early).due).toBe('2026-10-14');
+		expect(card([...early, attempt('2026-10-12', 'good', { questionId: 'q2', reviewOf })])).toEqual(card(early));
+		const missed = [attempt('2026-10-10', 'again')];
+		expect(card([...missed, attempt('2026-10-11', 'good', { questionId: 'q2', reviewOf })])).toEqual(card(missed));
+	});
+
 	it('starts nothing for a question that was never attempted', () => {
 		expect(replay([]).size).toBe(0);
 	});
@@ -144,10 +154,10 @@ describe('replay', () => {
 			attempt('2026-10-10', 'good', { questionId: 'q2' }),
 			attempt('2026-10-12', 'again', { questionId: 'q2' })
 		];
-		const order = (list: Attempt[]) => [...list].sort((a, b) => (a.at === b.at ? (a.id < b.id ? -1 : 1) : a.at < b.at ? -1 : 1));
-		const forward = replay(order(history));
-		const backward = replay(order([...history].reverse()));
-		expect([...backward.entries()]).toEqual([...forward.entries()]);
+		for (const held of [history, [...history].reverse()]) {
+			const log = held.sort(compareAttempts);
+			expect([card(log).due, card(log, 'q2').due]).toEqual(['2026-10-26', '2026-10-13']);
+		}
 	});
 });
 

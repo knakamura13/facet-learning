@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { APP_NAME } from '#lib/config.ts';
-	import { sittingPassed } from '#lib/domain/exam.ts';
-	import { curriculumAt } from '#lib/domain/depth.ts';
+	import { curriculumAt, failedSitting } from '#lib/domain/depth.ts';
 	import { createReviewLesson, type MissedQuestion, type Summary } from '#lib/domain/lesson.ts';
 	import { openedPaths, projectCurriculum, skillsChecked } from '#lib/domain/mastery.ts';
 	import { getRepository } from '#lib/storage/index.ts';
@@ -29,16 +28,18 @@
 	const drillOf = (miss: MissedQuestion) => data.pool.find((drill) => drill.deckId === miss.deckId && drill.questionId === miss.questionId);
 
 	/**
-	 * Read once the last answer is saved: whether this sitting passed, the review its misses open, and
-	 * the paths a pass opened (awaiting it when the page loaded, open now), with the tree they open in.
+	 * Read once the last answer is saved: whether this sitting passed or why not, the review its
+	 * misses open, and the paths a pass opened (awaiting it when the page loaded, open now), with the
+	 * tree they open in.
 	 */
 	function outcome(summary: Summary) {
 		const repository = getRepository();
-		const passed = sittingPassed(data.pool, data.mix, repository.attempts());
+		const note = failedSitting(curriculum, data.checkpointId, data.pool, data.mix, repository.attempts());
+		const passed = note === undefined;
 		const missed = summary.missed.map(drillOf).filter((drill) => drill !== undefined);
 		const view = passed ? projectCurriculum(curriculum, repository.log(), learnerDepth()) : null;
 		const opened = view ? openedPaths(new Set(data.awaiting), view) : [];
-		return { passed, view, opened, reviewHref: examReviewHref(data.checkpointId, skillsChecked(missed)) };
+		return { passed, note, view, opened, reviewHref: examReviewHref(data.checkpointId, skillsChecked(missed)) };
 	}
 
 	// The home tree's layout at the learner's level, for the phone's tree moment.
@@ -78,10 +79,10 @@
 	{@const title = verdict.passed ? 'Exam passed!' : 'Exam not passed'}
 	{#snippet actions()}
 		{#if verdict.passed}
-			<Button onclick={done}>Done</Button>
+			<Button title="Go back to the tree" onclick={done}>Done</Button>
 		{:else}
-			<Button onclick={() => goto(verdict.reviewHref)}>Review</Button>
-			<Button variant="secondary" onclick={done}>Done</Button>
+			<Button title="Review what you missed" onclick={() => goto(verdict.reviewHref)}>Review</Button>
+			<Button variant="secondary" title="Go back to the tree" onclick={done}>Done</Button>
 		{/if}
 	{/snippet}
 	{#snippet moment()}
@@ -91,6 +92,7 @@
 		<SplitResult
 			{title}
 			{summary}
+			note={verdict.note}
 			focus={{ kind: 'path', pathId: data.pathId, pathLit: verdict.passed, opened: verdict.opened }}
 			branchOf={() => data.branch}
 			{place}
@@ -100,6 +102,7 @@
 		<ScoreSummary
 			{title}
 			results={summary.results}
+			note={verdict.note}
 			branches={summary.results.map(() => data.branch)}
 			misses={summary.missed}
 			{place}

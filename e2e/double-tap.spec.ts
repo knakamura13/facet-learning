@@ -28,6 +28,8 @@ async function doubleTap(page: Page, target: Locator) {
 	await page.waitForTimeout(600);
 }
 
+test.use({ doubleTapPause: true });
+
 test.beforeEach(async ({ page }) => page.setViewportSize({ width: 390, height: 844 }));
 
 test('a double tap on Check leaves the feedback up, and a later tap on Continue moves on', async ({ page }) => {

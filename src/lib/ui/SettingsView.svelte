@@ -12,6 +12,7 @@
 	import { DEFAULT_LEVEL, type Depth } from '#lib/content/depth.ts';
 	import type { Deck } from '#lib/content/schema.ts';
 	import { issueUrl } from '#lib/flags/issueUrl.ts';
+	import { closeLayer, layer, openLayer } from '#lib/nav/layers.svelte.ts';
 	import { learnerDepth, preferences, setPreference } from '#lib/preferences/store.svelte.ts';
 	import { DEPTH_LEVELS, depthTitle } from '#lib/settings/depthLevels.ts';
 	import { flagEntries, type FlagEntry } from '#lib/settings/flagEntries.ts';
@@ -36,7 +37,8 @@
 	} = $props();
 
 	type View = 'settings' | 'depth' | 'flags';
-	let view = $state<View>('settings');
+	// Depth, Flagged questions and a flag's sheet are layers over Settings, so Back goes up one level.
+	const view = $derived<View>(layer('depth') ? 'depth' : layer('flags') ? 'flags' : 'settings');
 
 	// Phone portrait is the one layout where Depth is a sheet: `layout.js` marks it on <html>.
 	let portrait = $state(false);
@@ -48,19 +50,23 @@
 	}
 	$effect(measure);
 
-	// Closing the drawer ends whatever was open in it.
 	$effect(() => {
-		if (!open) {
-			view = 'settings';
-			signOutFailed = false;
-		}
+		if (!open) signOutFailed = false;
 	});
 
 	// The last Sign out did not reach the server or failed there, so the account is still signed in.
 	let signOutFailed = $state(false);
+	let signedOutLine = $state<HTMLElement>();
 	async function leaveAccount() {
 		signOutFailed = false;
+		const before = document.activeElement;
 		signOutFailed = !(await signOut());
+		if (signOutFailed) return;
+		// The Sign out button is gone, so focus goes to the line that says so, which reads it out. Focus
+		// the learner moved elsewhere while waiting stays there.
+		await tick();
+		const now = document.activeElement;
+		if (now === before || now === document.body) signedOutLine?.focus();
 	}
 
 	const title = $derived(view === 'flags' ? 'Flagged questions' : view === 'depth' && !portrait ? 'Depth' : 'Settings');
@@ -75,16 +81,14 @@
 		if (open && view === 'settings') level = learnerDepth();
 	});
 
-	function openDepth() {
-		level = learnerDepth();
-		draft = level;
-		view = 'depth';
-	}
+	// The choices start from the applied level, however the view was opened.
+	$effect(() => {
+		if (view === 'depth') draft = level = untrack(learnerDepth);
+	});
 
 	function saveDepth() {
 		setPreference('depth', draft);
-		level = learnerDepth();
-		view = 'settings';
+		void closeLayer('depth');
 	}
 
 	// ---- Flagged questions ----
@@ -94,11 +98,15 @@
 	// The flag's id, not a copy of its entry: the title arrives when its deck loads, and a sync can
 	// change or remove the flag while its sheet is open.
 	let pickedId = $state<string>();
-	const picked = $derived(entries.find((entry) => entry.flag.id === pickedId));
-	let flagSheetOpen = $state(false);
-	$effect(() => {
-		if (flagSheetOpen && !picked) flagSheetOpen = false;
+	$effect.pre(() => {
+		// Kept after the sheet closes, so its text stays while it slides away.
+		pickedId = layer('flag')?.id ?? untrack(() => pickedId);
 	});
+	const picked = $derived(entries.find((entry) => entry.flag.id === pickedId));
+	const flagSheetOpen = $derived(layer('flag') !== undefined && picked !== undefined);
+	// Focus goes back to the row by hand when its sheet closes: Safari never focuses a tapped button.
+	let flagRow: HTMLButtonElement | undefined;
+	let depthRow = $state<HTMLButtonElement>();
 	let listRoot = $state<HTMLElement>();
 
 	// The list is read when the view opens, and again when a sync brings flags from another device.
@@ -120,9 +128,14 @@
 		}
 	});
 
-	function openFlag(entry: FlagEntry) {
-		pickedId = entry.flag.id;
-		flagSheetOpen = true;
+	// A flag removed here, on another device, or before Forward opened it again leaves no sheet to close.
+	$effect(() => {
+		if (view === 'flags' && layer('flag') && !picked) void closeLayer('flag');
+	});
+
+	function openFlag(entry: FlagEntry, row: HTMLButtonElement) {
+		flagRow = row;
+		void openLayer({ kind: 'flag', id: entry.flag.id });
 	}
 
 	async function removeFlag(entry: FlagEntry) {
@@ -130,7 +143,6 @@
 		repository.removeFlag(entry.flag.id);
 		flags = repository.flags();
 		syncSoon();
-		flagSheetOpen = false;
 		// The row that opened the sheet is gone, so focus goes to the list instead of the page.
 		await tick();
 		listRoot?.focus();
@@ -141,7 +153,7 @@
 	<fieldset class="levels">
 		<legend class="visually-hidden">Depth</legend>
 		{#each DEPTH_LEVELS as choice (choice.id)}
-			<label class="level">
+			<label class="level" class:pressable={draft !== choice.id} title={draft === choice.id ? undefined : 'Pick this depth'}>
 				<input type="radio" name="depth" value={choice.id} checked={draft === choice.id} onchange={() => (draft = choice.id)} />
 				<span class="dot" aria-hidden="true"></span>
 				<span class="copy">
@@ -153,7 +165,7 @@
 	</fieldset>
 {/snippet}
 
-<ViewDrawer {opener} bind:open {title} onback={view === 'settings' || (view === 'depth' && portrait) ? undefined : () => (view = 'settings')}>
+<ViewDrawer {opener} bind:open {title} onback={view === 'settings' || (view === 'depth' && portrait) ? undefined : () => void closeLayer(view === 'depth' ? 'depth' : 'flags')}>
 	{#if view === 'flags'}
 		<div class="flags" tabindex="-1" bind:this={listRoot}>
 			{#if entries.length === 0}
@@ -162,7 +174,7 @@
 				<ul class="rows">
 					{#each entries as entry (entry.flag.id)}
 						<li>
-							<button type="button" class="flag" onclick={() => openFlag(entry)}>
+							<button type="button" class="flag pressable list-row" title="Open this flag" onclick={(event) => openFlag(entry, event.currentTarget)}>
 								<span class="question">{entry.title}</span>
 								{#if entry.pathTitle}
 									<span class="path" style:color="var(--branch-{entry.branchId})">{entry.pathTitle}</span>
@@ -176,7 +188,7 @@
 		</div>
 	{:else if view === 'depth' && !portrait}
 		{@render depthChoices()}
-		<div class="save"><Button onclick={saveDepth}>Save</Button></div>
+		<div class="save"><Button title="Use this depth" onclick={saveDepth}>Save</Button></div>
 	{:else}
 		<div class="settings">
 			{#if account.offline}
@@ -229,12 +241,12 @@
 
 			<section aria-labelledby="content-heading">
 				<h3 id="content-heading">Content</h3>
-				<button type="button" class="nav" onclick={openDepth}>
+				<button type="button" class="nav pressable list-row" title="Choose the depth" bind:this={depthRow} onclick={() => void openLayer({ kind: 'depth' })}>
 					<span class="name">Depth</span>
 					<span class="value">{depthTitle(level)}</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
 				</button>
-				<button type="button" class="nav" onclick={() => (view = 'flags')}>
+				<button type="button" class="nav pressable list-row" title="Show the questions you flagged" onclick={() => void openLayer({ kind: 'flags' })}>
 					<span class="name">Flagged questions</span>
 					<span class="chevron" aria-hidden="true"><Icon name="chevron-down" /></span>
 				</button>
@@ -246,15 +258,15 @@
 					<div class="account">
 						{#if account.status === 'signedIn'}
 							<p class="who">{account.user?.email}</p>
-							<button type="button" class="link" onclick={() => void leaveAccount()}>Sign out</button>
+							<button type="button" class="link text-link" title="Sign out on this device" onclick={() => void leaveAccount()}>Sign out</button>
 						{:else}
-							<p class="who">Progress is on this device only</p>
+							<p class="who" tabindex="-1" bind:this={signedOutLine}>Progress is on this device only</p>
 							{#if account.offline}
 								<!-- The hop below would end on the browser's own error page. -->
 								<span class="link" role="link" aria-disabled="true">Sign in</span>
 							{:else}
 								<!-- A full navigation: the sign-in hop leaves the app for Google and returns. -->
-								<a class="link" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
+								<a class="link text-link" title="Sign in with Google" href="/api/auth/google" data-sveltekit-reload>Sign in</a>
 							{/if}
 						{/if}
 					</div>
@@ -267,15 +279,15 @@
 	{/if}
 
 	{#if portrait}
-		<Sheet open={view === 'depth'} title="Depth" onclose={() => (view = 'settings')}>
+		<Sheet open={view === 'depth'} title="Depth" onclose={() => { void closeLayer('depth'); depthRow?.focus(); }}>
 			{@render depthChoices()}
 			{#snippet actions()}
-				<Button onclick={saveDepth}>Save</Button>
+				<Button title="Use this depth" onclick={saveDepth}>Save</Button>
 			{/snippet}
 		</Sheet>
 	{/if}
 
-	<Sheet bind:open={flagSheetOpen} title={picked?.title ?? 'Flagged question'}>
+	<Sheet open={flagSheetOpen} title={picked?.title ?? 'Flagged question'} onclose={() => { void closeLayer('flag'); flagRow?.focus(); }}>
 		{#if picked}
 			{#if picked.pathTitle}
 				<p class="sheet-path" style:color="var(--branch-{picked.branchId})">{picked.pathTitle}</p>
@@ -285,8 +297,8 @@
 		{/if}
 		{#snippet actions()}
 			{#if picked}
-				<Button href={issueUrl(picked.flag)} external>Open as GitHub issue</Button>
-				<Button variant="secondary" onclick={() => picked && void removeFlag(picked)}>Remove flag</Button>
+				<Button href={issueUrl(picked.flag)} external title="Open a GitHub issue with this flag filled in">Open as GitHub issue</Button>
+				<Button variant="secondary" title="Delete this flag" onclick={() => picked && void removeFlag(picked)}>Remove flag</Button>
 			{/if}
 		{/snippet}
 	</Sheet>
@@ -303,7 +315,8 @@
 	}
 
 	h3 {
-		margin-bottom: var(--space-1);
+		/* Clear of the fill of the row under it. */
+		margin-bottom: var(--space-2);
 		color: var(--color-text-secondary);
 		font-size: var(--text-caption-size);
 		line-height: var(--text-caption-line);
@@ -336,7 +349,6 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-3);
-		width: 100%;
 		min-height: 56px;
 		text-align: left;
 	}
@@ -370,20 +382,21 @@
 		overflow-wrap: anywhere;
 	}
 
+	.who:focus {
+		outline: none;
+	}
+
 	/* 'Sign in' and 'Sign out' sit at the row's right end as underlined text, a 44px target. */
 	.link {
 		display: inline-flex;
 		flex: none;
 		align-items: center;
 		min-height: 44px;
-		text-decoration: underline;
-		text-underline-offset: 3px;
 		font-weight: var(--text-label-weight);
 	}
 
 	.link[aria-disabled] {
 		color: var(--color-text-secondary);
-		text-decoration: none;
 	}
 
 	/* The Depth choices: two squared cards with a radio, a title and one line. */
@@ -467,6 +480,11 @@
 		list-style: none;
 	}
 
+	/* A row's fill keeps 8px clear of the dividers. */
+	.rows li {
+		padding-block: var(--space-2);
+	}
+
 	.rows li + li {
 		border-top: 1px solid var(--color-border-default);
 	}
@@ -475,8 +493,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		width: 100%;
-		padding: var(--space-3) 0;
+		padding-block: var(--space-2);
 		text-align: left;
 	}
 

@@ -13,11 +13,12 @@
 	the close button both close it.
 -->
 <script lang="ts">
+	import HeaderButton from './HeaderButton.svelte';
 	import Icon from './Icon.svelte';
 	import Shapes from './Shapes.svelte';
 	import { glyphShapes, statusLabel, type CheckpointState, type NodeState } from './glyphs';
 	import type { SkipTarget } from '#lib/storage/types.ts';
-	import type { PathSheet, SheetRow } from './pathSheet';
+	import type { PathSheet, PrimaryLabel, SheetRow } from './pathSheet';
 	import { branchColor } from './palette';
 
 	let {
@@ -42,6 +43,15 @@
 		onskip?: (target: SkipTarget) => void;
 	} = $props();
 
+	/** What the primary button opens, as its tooltip. */
+	const OPENS: Record<PrimaryLabel, string> = {
+		Start: 'Start this lesson',
+		Continue: 'Go on to the next step',
+		Review: 'Review what you missed',
+		'Take exam': 'Start this exam',
+		Practice: 'Practice questions from this path'
+	};
+
 	const hue = $derived(branchColor(sheet.branchId));
 	const titleId = $derived(`path-sheet-${sheet.pathId}`);
 	let heading: HTMLHeadingElement;
@@ -51,6 +61,23 @@
 		row.kind === 'checkpoint'
 			? glyphShapes('checkpoint', 12, 12, 7, row.state as CheckpointState, hue)
 			: glyphShapes('skill', 12, 12, 10, row.state as NodeState, hue);
+
+	// More rows than the panel has room for scroll. The bottom edge fades while some are still below, and a
+	// list with no button in it (a locked path) takes focus itself, so the keyboard can scroll it.
+	let list: HTMLUListElement;
+	let listHeight = $state(0);
+	let scrolls = $state(false);
+	let more = $state(false);
+	function measure() {
+		scrolls = list.scrollHeight > list.clientHeight + 1;
+		more = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
+	}
+	$effect(() => {
+		void listHeight;
+		void sheet.rows;
+		measure();
+	});
+	const keyScroll = $derived(scrolls && !sheet.rows.some((row) => row.selectable));
 
 	let announcement = $state('');
 
@@ -66,6 +93,19 @@
 		announcement = `Skipped ${name}`;
 		heading?.focus();
 	}
+
+	// A long path scrolls its rows, so the row to act on, or the one that says what comes next, is
+	// brought into view, clear of the fade. Only the list scrolls: `scrollIntoView` would move the map
+	// under the panel too.
+	const FADE = 32;
+	const shownKey = $derived((sheet.rows.find((row) => row.highlighted) ?? sheet.rows.find((row) => row.line))?.key);
+	$effect(() => {
+		const row = list.children[sheet.rows.findIndex((one) => one.key === shownKey)]?.getBoundingClientRect();
+		if (!row) return;
+		const box = list.getBoundingClientRect();
+		if (row.top < box.top) list.scrollTop -= box.top - row.top;
+		else if (row.bottom > box.bottom - FADE) list.scrollTop += row.bottom - box.bottom + FADE;
+	});
 
 	/** Focus moves into the panel when it opens, so the keyboard reaches its rows next. */
 	export function focus() {
@@ -92,12 +132,21 @@
 				<p class="needs">Needs <span style:color={branchColor(sheet.needs.branchId)}>{sheet.needs.title}</span></p>
 			{/if}
 		</div>
-		<button type="button" class="close" aria-label="Close" onclick={onclose}><Icon name="close" /></button>
+		<HeaderButton label="Close" onclick={onclose}><Icon name="close" /></HeaderButton>
 	</header>
 
 	<div class="visually-hidden" role="status" aria-live="polite">{announcement}</div>
 
-	<ul class="rows">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<ul
+		class="rows"
+		class:more
+		bind:this={list}
+		bind:clientHeight={listHeight}
+		onscroll={measure}
+		tabindex={keyScroll ? 0 : undefined}
+		aria-label={keyScroll ? 'Skills and checkpoints' : undefined}
+	>
 		{#each sheet.rows as row (row.key)}
 			<li>
 				{#if row.selectable}
@@ -105,6 +154,8 @@
 						type="button"
 						class="row"
 						class:highlighted={row.highlighted}
+						class:pressable={!row.highlighted}
+						title={row.highlighted ? undefined : `Select this ${row.kind === 'skill' ? 'skill' : 'exam'}`}
 						aria-current={row.highlighted ? 'true' : undefined}
 						onclick={() => onselect(row.key)}
 					>
@@ -121,11 +172,12 @@
 		{/each}
 	</ul>
 
+	{#if sheet.primary.rule}<p class="rule">The exam is next. {sheet.primary.rule}</p>{/if}
 	<footer class:split={sheet.skip && onskip}>
 		{#if sheet.skip && onskip}
-			<button type="button" class="secondary" onclick={skip}>I know this</button>
+			<button type="button" class="secondary pressable" title="Skip this and count it as done" onclick={skip}>I know this</button>
 		{/if}
-		<a class="primary" href={sheet.primary.href}>{sheet.primary.label}</a>
+		<a class="primary pressable hued" title={OPENS[sheet.primary.label]} href={sheet.primary.href}>{sheet.primary.label}</a>
 	</footer>
 </div>
 
@@ -159,8 +211,9 @@
 		top: 0;
 		left: 0;
 		width: max-content;
-		min-width: 362px;
-		max-width: 400px;
+		/* 16px clear on each side of a window zoomed to 400 percent. */
+		min-width: min(362px, calc(100vw - 32px));
+		max-width: min(400px, calc(100vw - 32px));
 		border-radius: 16px;
 		padding: 16px;
 	}
@@ -214,28 +267,33 @@
 		letter-spacing: 0;
 	}
 
-	.close {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		flex: none;
-		padding: 0;
-		border: 1px solid var(--color-border-default);
-		border-radius: 8px;
-		background: var(--color-surface-hover);
-		cursor: pointer;
-	}
-
 	.rows {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		margin: 12px 0 0;
-		padding: 0;
+		/* A row's fill keeps 8px clear of the highlighted row beside it. */
+		gap: 8px;
+		/* 4px of room for a row's focus ring, which the scroll box would clip, taken back by the margin. */
+		margin: 8px -4px -4px;
+		padding: 4px;
 		list-style: none;
 		overflow-y: auto;
+		/* A row that takes focus scrolls clear of the edges, with its ring: 4px above, the 32px fade below. */
+		scroll-padding: 4px 0 36px;
 		min-height: 0;
+	}
+
+	/* More rows below: the last one in sight fades into the panel, so the cut reads as a cut. */
+	.rows.more::after {
+		content: '';
+		position: sticky;
+		bottom: -4px;
+		z-index: 1;
+		flex: none;
+		height: 32px;
+		/* Its height and the row gap, so the fade adds nothing to scroll. */
+		margin-top: -40px;
+		background: linear-gradient(to bottom, transparent, var(--color-surface-card));
+		pointer-events: none;
 	}
 
 	.row {
@@ -254,14 +312,12 @@
 		text-align: left;
 	}
 
-	button.row {
-		cursor: pointer;
-	}
-
 	/* The row the button acts on: 10% branch fill and a 3px bar (the tree rings the same item). */
 	.row.highlighted {
 		background: color-mix(in srgb, var(--hue) 10%, transparent);
 		box-shadow: inset 3px 0 0 var(--hue);
+		/* Already selected, so a press does nothing. */
+		cursor: default;
 	}
 
 	.row :global(svg) {
@@ -293,11 +349,37 @@
 		letter-spacing: 0;
 	}
 
+	/* What the exam behind the button takes, when it is on another path. */
+	.rule {
+		margin-top: 16px;
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
+		letter-spacing: 0;
+		flex: none;
+	}
+
 	footer {
 		display: grid;
 		gap: 12px;
 		margin-top: 24px;
 		flex: none;
+	}
+
+	.rule + footer {
+		margin-top: 12px;
+	}
+
+	/* A landscape phone: the rows get the room the spacing gives up. */
+	@media (max-height: 480px) {
+		.card .rows {
+			gap: 0;
+		}
+
+		.card footer,
+		.card .rule {
+			margin-top: 12px;
+		}
 	}
 
 	footer.split {
@@ -318,16 +400,9 @@
 		text-decoration: none;
 	}
 
-	/* The approved path sheet frames fill the button in the branch hue, with Midnight text. */
-	.primary {
-		background: var(--hue);
-		color: var(--color-action-on-primary);
-	}
-
 	.secondary {
 		border: 1px solid var(--color-border-default);
 		background: var(--color-surface-card);
 		color: var(--color-text-primary);
-		cursor: pointer;
 	}
 </style>

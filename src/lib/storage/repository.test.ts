@@ -541,7 +541,7 @@ describe('flags', () => {
 		const fresh = new Repository(memoryStore(), fixedNow);
 		expect(fresh.upsertFlag(base).at).toBe(AT);
 		const older = new Repository(memoryStore(), fixedNow);
-		const behind: Flag = { id: 'deck/q1/question', at: '2026-10-10T00:00:00.000Z', ...base, note: 'old' };
+		const behind: Flag = { id: 'deck/q1/question', at: new Date(fixedNow().getTime() - 3_600_000).toISOString(), ...base, note: 'old' };
 		older.applySync({ sent: [], sentFlags: [], cursor: 1, attempts: [], flags: [behind] });
 		expect(older.upsertFlag(base).at).toBe(AT);
 	});
@@ -944,6 +944,54 @@ describe('when storage is full', () => {
 			expect(ids(reloaded)).toEqual(new Set([exam, ...old.slice(4), mine, theirs, next, later].map((entry) => entry.id)));
 			expect(reloaded.pendingAttempts(10)).toEqual([exam, mine, next, theirs]);
 		});
+	});
+
+	/** Adds a record, lists what is stored of its kind, and lists what of it waits to be sent. */
+	const KINDS: [string, (repo: Repository) => unknown, (repo: Repository) => unknown[], (repo: Repository) => unknown[]][] = [
+		['answer', (repo) => repo.recordAttempt(attempt('q1')), (repo) => repo.attempts(), (repo) => repo.pendingAttempts(10)],
+		['flag', (repo) => repo.upsertFlag({ deckId: 'deck', questionId: 'q1', stage: 'question', note: 'a note' }), (repo) => repo.flags(), (repo) => repo.pendingFlags()],
+		['save', (repo) => repo.save({ deckId: 'deck', questionId: 'q1' }), (repo) => repo.saves(), (repo) => repo.pendingSaves()]
+	];
+
+	it.each(KINDS)('still sends a stored %s after a reload, whatever room was left', (_name, act, stored, pending) => {
+		const outcomes = new Set<number>();
+		for (let free = 0; free <= 400; free++) {
+			const store = limitedStore(PLENTY);
+			const repo = new Repository(store, fixedNow, counter());
+			repo.adoptAccount(1);
+			store.room.limit = store.used() + free;
+			act(repo);
+			const reloaded = new Repository(store, fixedNow);
+			expect(pending(reloaded), `${free} characters free`).toEqual(stored(reloaded));
+			outcomes.add(stored(reloaded).length);
+		}
+		// The range covers both no room at all and room for everything.
+		expect(outcomes).toEqual(new Set([0, 1]));
+	});
+
+	it.each(KINDS)('still sends the %s that was only in memory while another tab synced', (_name, act, stored, pending) => {
+		const store = limitedStore(0);
+		const repo = new Repository(store, fixedNow, counter());
+		act(repo);
+		store.room.limit = PLENTY;
+		new Repository(store, fixedNow).adoptAccount(1);
+		// The next write of anything stores what was waiting.
+		repo.save({ deckId: 'deck', questionId: 'q2' });
+		const reloaded = new Repository(store, fixedNow);
+		expect(stored(reloaded)).not.toEqual([]);
+		expect(pending(reloaded)).toEqual(expect.arrayContaining(stored(reloaded)));
+	});
+
+	it('does not send again what the server has while the sync state has no room', () => {
+		const store = limitedStore(0);
+		const repo = new Repository(store, fixedNow, counter());
+		const [one, two, three] = ['q1', 'q2', 'q3'].map((id) => repo.recordAttempt(attempt(id)));
+		repo.adoptAccount(1);
+		repo.applySync({ ...synced([], 1), sent: [one!.id] });
+		// The server's own answer has nothing left to send either.
+		repo.applySync({ ...synced([remote('r1')], 3), sent: [two!.id] });
+		repo.save({ deckId: 'deck', questionId: 'q1' });
+		expect(repo.pendingAttempts(10)).toEqual([three]);
 	});
 
 	it('still forgets the account on sign-out', () => {

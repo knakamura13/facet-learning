@@ -1,6 +1,7 @@
 import { z } from './zod.ts';
 import { ContentError } from './contentError.ts';
 import { DEFAULT_DEPTH, DEPTHS, type Depth } from './depth.ts';
+import type { FormerExamPool } from './examPool.ts';
 
 export { DEFAULT_LEVEL, DEPTHS, visibleAt, type Depth } from './depth.ts';
 
@@ -83,8 +84,7 @@ const checkpointSchema = z
 		/**
 		 * Kinds of item every exam built from this checkpoint must include. Each
 		 * kind needs an exam drill on the path that lists it in `covers`. Only a
-		 * path with one checkpoint can use it, because exam drills are not yet
-		 * assigned to a checkpoint by name.
+		 * path with one checkpoint can use it.
 		 */
 		mix: z.array(id).min(1).optional()
 	})
@@ -210,6 +210,9 @@ export interface CurriculumCheckpoint {
 	requires: readonly string[];
 	/** Item kinds every exam must include. Empty when the checkpoint sets none. */
 	mix: readonly string[];
+	/** The day the exam last changed, and how it was before each change, oldest first (`examRecord.ts`). Absent while it never has. */
+	since?: string;
+	former?: readonly FormerExamPool[];
 }
 
 export interface CurriculumFork {
@@ -731,10 +734,19 @@ export function compileCurriculum(files: readonly BranchFile[], questions: reado
 
 /**
  * The exam items, as `deckId/questionId` card keys (the `virtual:exam-items` module). They are
- * answered only on the exam page (Kyle, 2026-12-01, #218), so Review leaves them out.
+ * answered only on the exam page (Kyle, 2026-12-01, #218), so Review leaves them out, and their
+ * answers are never trimmed from a full log. A question an exam used before counts as one, retired or
+ * moved to another deck: an old pass rests on its answers.
  */
 export function examItemKeys(curriculum: Curriculum): string[] {
-	return curriculum.drills.filter((drill) => drill.disposition === 'exam').map((drill) => `${drill.deckId}/${drill.questionId}`);
+	const key = (item: { deckId: string; questionId: string }) => `${item.deckId}/${item.questionId}`;
+	const former = curriculum.branches
+		.flatMap((branch) => branch.paths)
+		.flatMap((path) => path.checkpoints)
+		.flatMap((checkpoint) => (checkpoint.former ?? []).flatMap((pool) => pool.items));
+	const used = new Set(former.map((item) => item.questionId));
+	const now = curriculum.drills.filter((drill) => drill.disposition === 'exam' || used.has(drill.questionId));
+	return [...new Set([...now, ...former].map(key))];
 }
 
 /**

@@ -1,10 +1,9 @@
 <!--
 	A sequence as one joined strip of cells (lesson Round 3, Cells B; Round 4 feedback on cells).
-	Indices sit above in Mist mono, markers below in Frost mono. By default the cells are a native
-	radio group, like the answer tiles: a tap or the arrow keys pick a cell, and Check answers. With
-	"Check on tap" on, a tap is the answer, so the cells become buttons whose arrow keys only
-	move focus. After Check: the right cell takes the branch tint and border with a check, a wrong
-	tap a rose border and '!', both inside the cell's top-right corner, and the rest dim to Mist.
+	Indices sit above in Mist mono, markers below in Frost mono. A tap on a cell is the answer
+	(`answersOnTap`), so the cells are buttons whose arrow keys only move focus. Checked, the right cell
+	takes the branch tint and border with a check, a wrong tap a rose border and '!', both inside the
+	cell's top-right corner, and the rest dim to Mist.
 	Cells grow to fit long values, and a strip wider than the screen scrolls sideways, with a fade over
 	each edge that has more behind it.
 	Placing pointers (drag-pointers questions), the cells are where a pointer goes rather than the
@@ -15,6 +14,7 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { cellContent } from '#lib/domain/board.ts';
 	import type { BoardCellView, BoardView } from '#lib/domain/lesson.ts';
 	import EdgeFade from './EdgeFade.svelte';
 	import Icon from './Icon.svelte';
@@ -22,12 +22,10 @@
 
 	let {
 		board,
-		selectedId,
 		checked,
-		name,
-		atOnce = false,
 		onselect = () => {},
 		oncell,
+		armed = true,
 		hint = '',
 		below,
 		markerRow = true,
@@ -35,16 +33,13 @@
 		track = $bindable()
 	}: {
 		board: BoardView;
-		/** The learner's pick, before and after Check. */
-		selectedId: string | null;
 		/** True once the answer has been checked: the cells show the result and stop taking taps. */
 		checked: boolean;
-		name: string;
-		/** A tap answers at once: buttons with arrow-key focus instead of radios. */
-		atOnce?: boolean;
 		onselect?: (id: string) => void;
 		/** Placing pointers: a cell takes the picked-up pointer. */
 		oncell?: (index: number) => void;
+		/** Placing pointers: false while none is picked up, when a tap on a cell does nothing. */
+		armed?: boolean;
 		/** Said after the strip's name, as how to use it. */
 		hint?: string;
 		/** Drawn under the strip in the same scrolling track. */
@@ -81,19 +76,16 @@
 		// `:disabled` also catches the cells a disabled fieldset turns off after Check.
 		reachable = [...scroller.querySelectorAll<HTMLElement>(FOCUSABLE)].some((node) => node.tabIndex >= 0 && !node.matches(':disabled'));
 	});
+	const takesTap = $derived(armed && !checked);
 	const keyScroll = $derived(scrolls && !reachable);
 
 	function look(cell: BoardCellView): string {
-		if (oncell || readonly) return 'rest';
-		if (!checked) return cell.tone === 'selected' ? 'selected' : 'rest';
+		if (oncell || readonly || !checked) return 'rest';
 		return cell.tone === 'correct' ? 'correct' : cell.tone === 'wrong' ? 'wrong' : 'dimmed';
 	}
 
 	function accessibleName(cell: BoardCellView, state: string): string {
-		const parts = [`Index ${cell.index}`];
-		if (cell.pastEnd) parts.push('past the end');
-		else if (cell.value === '') parts.push('empty');
-		else parts.push(cell.value);
+		const parts = [`Index ${cell.index}`, cellContent(cell)];
 		if (cell.markers.length > 0) parts.push(`marked ${cell.markers.join(' and ')}`);
 		if (state === 'correct') parts.push('the right cell');
 		else if (state === 'wrong') parts.push('your tap, not right');
@@ -129,6 +121,8 @@
 						<button
 							type="button"
 							class="cell {state}"
+							class:pressable={takesTap}
+							title={takesTap ? 'Put the pointer here' : undefined}
 							data-index={cell.index}
 							aria-label={accessibleName(cell, state)}
 							tabindex="-1"
@@ -136,10 +130,12 @@
 						>
 							{@render face(cell, state)}
 						</button>
-					{:else if atOnce}
+					{:else}
 						<button
 							type="button"
 							class="cell {state}"
+							class:pressable={takesTap}
+							title={takesTap ? 'Answer with this cell' : undefined}
 							data-index={cell.index}
 							aria-label={accessibleName(cell, state)}
 							tabindex={cell.index === 0 ? 0 : -1}
@@ -148,19 +144,6 @@
 						>
 							{@render face(cell, state)}
 						</button>
-					{:else}
-						<label class="cell {state}" data-index={cell.index}>
-							<input
-								class="radio"
-								type="radio"
-								{name}
-								value={cell.id}
-								aria-label={accessibleName(cell, state)}
-								checked={cell.id === selectedId}
-								onchange={() => onselect(cell.id)}
-							/>
-							{@render face(cell, state)}
-						</label>
 					{/if}
 					<span class="markers" aria-hidden="true">{cell.markers.join(' ')}</span>
 				</div>
@@ -244,11 +227,9 @@
 		font-size: var(--text-code-size);
 		line-height: 20px;
 		white-space: nowrap;
-		cursor: pointer;
 		transition:
 			background-color var(--dur-state) var(--ease),
 			border-color var(--dur-state) var(--ease),
-			box-shadow var(--dur-state) var(--ease),
 			color var(--dur-state) var(--ease);
 	}
 
@@ -269,21 +250,12 @@
 		border-style: dashed;
 	}
 
-	span.cell {
+	.cell:not(:global(.pressable)) {
 		cursor: default;
 	}
 
-	.rest:active {
-		background: var(--color-surface-hover);
-		border-color: var(--color-border-strong);
-		z-index: 1;
-	}
-
-	/* The Tile B outline: a 2px edge drawn as border plus inset ring, so the value does not move. */
-	.selected {
-		background: var(--color-surface-hover);
-		border-color: var(--color-text-primary);
-		box-shadow: inset 0 0 0 1px var(--color-text-primary);
+	/* Over its neighbors, so the whole border shows; under a focus ring. */
+	.cell:where(:global(.pressable)):is(:hover, :active) {
 		z-index: 1;
 	}
 
@@ -302,10 +274,6 @@
 		color: var(--color-text-secondary);
 	}
 
-	.strip:disabled .cell {
-		cursor: default;
-	}
-
 	.badge {
 		position: absolute;
 		top: 3px;
@@ -313,15 +281,6 @@
 		display: grid;
 	}
 
-	.radio {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		margin: 0;
-		cursor: inherit;
-	}
-
-	.cell:has(.radio:focus-visible),
 	button.cell:focus-visible {
 		outline: 2px solid var(--color-focus-ring);
 		outline-offset: 2px;

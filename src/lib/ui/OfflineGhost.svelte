@@ -1,6 +1,6 @@
 <!--
 	The ghost cloud button (issue #222): what is left once the offline notice is closed. A 44px target,
-	no fill or border, the cloud in Mist (8:1 on Midnight). It shows the slashed cloud offline, and the
+	no fill or border at rest, the cloud in Mist (8:1 on Midnight). It shows the slashed cloud offline, and the
 	"!" cloud after a failed sync or when storage is full. Tapping it reopens the notice. Drop it in a
 	header, left of the screen's other buttons; it renders nothing otherwise.
 -->
@@ -32,9 +32,10 @@
 {#if kind && ghostShown()}
 	<button
 		type="button"
-		class="ghost"
+		class="ghost pressable icon-button"
 		bind:this={button}
 		aria-label={LABEL[kind]}
+		title={LABEL[kind]}
 		onclick={reopenNotice}
 	>
 		<Icon name={kind === 'offline' ? 'cloud-off' : 'cloud-alert'} />
@@ -43,12 +44,6 @@
 
 <style>
 	.ghost {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 44px;
-		height: 44px;
-		border-radius: var(--radius-control);
 		color: var(--color-text-secondary);
 	}
 </style>

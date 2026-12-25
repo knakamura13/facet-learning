@@ -8,8 +8,6 @@ export const HINT_TEXT = {
 
 export type HintId = keyof typeof HINT_TEXT;
 
-export const HINT_IDS = Object.keys(HINT_TEXT) as HintId[];
-
 export function isHintId(value: unknown): value is HintId {
 	return typeof value === 'string' && value in HINT_TEXT;
 }

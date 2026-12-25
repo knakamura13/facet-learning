@@ -113,6 +113,10 @@ export class Repository {
 	readonly #memory = new Map<string, string>();
 	/** Keys whose newest value the store did not take. It is in `#memory`, and the next write of any key tries again. */
 	readonly #unsaved = new Set<string>();
+	/** While the sync state is only in memory: every copy it already covers (`#copies`), sent or pending. */
+	#covered = new Set<string>();
+	/** Records this tab added while the store refused their list, by id, until that list is stored. */
+	#unstored: { key: string; list: 'pending' | 'pendingFlags' | 'pendingSaves'; id: string }[] = [];
 
 	constructor(
 		store: KeyValueStore | null,
@@ -158,11 +162,13 @@ export class Repository {
 	/** Stores the value, and with it whatever an earlier write had no room for. */
 	#write(key: string, value: unknown): void {
 		const wasFull = this.#unsaved.size > 0;
+		// Before this write, so that what another tab stored is not mistaken for what this one is storing.
+		if (key !== KEYS.sync && this.#unsaved.has(KEYS.sync)) this.#takeInStored(KEYS.sync);
 		this.#memory.set(key, JSON.stringify(value));
 		this.#unsaved.add(key);
 		for (const waiting of [KEYS.attempts, KEYS.flags, KEYS.saves, KEYS.sync]) {
 			if (!this.#unsaved.has(waiting)) continue;
-			if (waiting !== key) this.#takeInStored(waiting);
+			if (waiting !== key && waiting !== KEYS.sync) this.#takeInStored(waiting);
 			// The server sends each event once, by cursor. While the log is only in memory, the stored cursor
 			// stays where it was, so the next session asks again for what this one could not store.
 			const ahead = waiting === KEYS.sync && this.#unsaved.has(KEYS.attempts) ? this.#readSyncMeta() : null;
@@ -171,10 +177,47 @@ export class Repository {
 				if (!ahead) this.#unsaved.delete(waiting);
 			} catch {
 				// Quota or blocked storage: the in-memory copy still serves this session.
+				if (waiting === KEYS.sync) this.#clearStoredSync();
 			}
 		}
+		this.#covered = new Set(this.#unsaved.has(KEYS.sync) ? this.#copies().map((copy) => copy.key) : []);
 		const full = this.#unsaved.size > 0;
 		if (full !== wasFull) this.#onFull(full);
+		this.#markStoredLate();
+	}
+
+	/**
+	 * A record held only in memory is stored now. Another tab may have written a sync state since that
+	 * does not know it, so it is marked for sending again.
+	 */
+	#markStoredLate(): void {
+		const late = this.#unstored.filter((record) => !this.#unsaved.has(record.key));
+		if (late.length === 0) return;
+		this.#unstored = this.#unstored.filter((record) => this.#unsaved.has(record.key));
+		const meta = this.#readSyncMeta();
+		if (!meta) return;
+		const next = { ...meta };
+		for (const { list, id } of late) if (!next[list].includes(id)) next[list] = [...next[list], id];
+		this.#write(KEYS.sync, next);
+	}
+
+	/**
+	 * The stored sync state does not know the newest records, which may be stored already. Without one,
+	 * the next session sends everything again: harmless, where a record left out would never be sent.
+	 * Shorter than any state, so it fits where a state was.
+	 */
+	#clearStoredSync(): void {
+		try {
+			this.#store?.setItem(KEYS.sync, 'null');
+		} catch {
+			// No state was stored, or storage is blocked: nothing to clear.
+		}
+	}
+
+	/** Every record this device holds, keyed by id and time, so an edited flag counts as a new copy. */
+	#copies() {
+		const lists = { pending: this.log(), pendingFlags: this.allFlags(), pendingSaves: this.allSaves() };
+		return (Object.keys(lists) as (keyof typeof lists)[]).flatMap((list) => lists[list].map(({ id, at }) => ({ list, id, key: `${list} ${id} ${at}` })));
 	}
 
 	/** Adds what another tab stored to a value that is waiting in memory, so storing it loses nothing. */
@@ -184,12 +227,18 @@ export class Repository {
 		if (merged) this.#memory.set(key, JSON.stringify(merged));
 	}
 
-	/** The held sync state with the unsent ids of the stored one. Sending an acknowledged id again is harmless. */
+	/**
+	 * The held sync state with the unsent ids of the stored one, or with none stored (`#clearStoredSync`),
+	 * the ids of what another tab stored since. Sending an acknowledged id again is harmless.
+	 */
 	#mergedSyncMeta(): SyncState | null {
 		const held = this.#readSyncMeta();
 		const stored = this.#storedSyncMeta();
-		if (!held || held.account !== stored?.account) return null;
-		const union = (list: 'pending' | 'pendingFlags' | 'pendingSaves') => [...new Set([...stored[list], ...held[list]])];
+		if (!held || (stored && held.account !== stored.account)) return null;
+		const added = stored ? [] : this.#copies().filter((copy) => !this.#covered.has(copy.key));
+		const union = (list: 'pending' | 'pendingFlags' | 'pendingSaves') => [
+			...new Set([...(stored?.[list] ?? added.filter((copy) => copy.list === list).map((copy) => copy.id)), ...held[list]])
+		];
 		return { ...held, pending: union('pending'), pendingFlags: union('pendingFlags'), pendingSaves: union('pendingSaves') };
 	}
 
@@ -276,6 +325,7 @@ export class Repository {
 
 	#append(log: readonly LogEntry[], entry: LogEntry): void {
 		this.#writeLog([...log, entry]);
+		if (this.#unsaved.has(KEYS.attempts)) this.#unstored.push({ key: KEYS.attempts, list: 'pending', id: entry.id });
 		// Before the first sync every event counts as pending, so there is nothing to add.
 		const meta = this.#readSyncMeta();
 		if (meta) this.#write(KEYS.sync, { ...meta, pending: [...meta.pending, entry.id] });
@@ -294,6 +344,7 @@ export class Repository {
 	/** Writes one record in place of any held copy with its id, and marks it for sending. */
 	#put<T extends { id: string; at: string; removed?: true }>(records: Records<T>, record: T): void {
 		this.#write(records.key, [...this.#all(records).filter((held) => held.id !== record.id), record]);
+		if (this.#unsaved.has(records.key)) this.#unstored.push({ key: records.key, list: records.pending, id: record.id });
 		// Before the first sync every record counts as pending, so there is nothing to add.
 		const meta = this.#readSyncMeta();
 		if (meta && !meta[records.pending].includes(record.id)) {

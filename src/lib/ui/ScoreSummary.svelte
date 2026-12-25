@@ -20,6 +20,7 @@
 		results,
 		branches,
 		misses,
+		note,
 		place,
 		onclose,
 		actions,
@@ -31,6 +32,8 @@
 		/** Each result's branch, in the same order. */
 		branches: readonly (string | null)[];
 		misses: readonly MissedQuestion[];
+		/** One line under the ring: why an exam did not pass. */
+		note?: string;
 		/** Where a miss sits in the tree, shown under its question. */
 		place?: (miss: MissedQuestion) => { title: string; branch: string | null } | null;
 		onclose: () => void;
@@ -71,7 +74,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<main class="body" bind:clientHeight={bodyHeight} tabindex={bodyScrolls ? 0 : undefined}>
 		<div class="content" bind:offsetHeight={contentHeight}>
-			<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>{right} of {results.length} right the first time</h1>
+			<h1 class="visually-hidden" tabindex="-1" bind:this={heading}>{title} {right} of {results.length} right the first time</h1>
 			<svg class="ring" width={r * 2} height={r * 2} viewBox="{-r} {-r} {r * 2} {r * 2}" aria-hidden="true">
 				<circle class="core" r={ring - RING} />
 				{#each arcs as arc, index (index)}<path
@@ -84,6 +87,7 @@
 					/>{/each}
 				<text class="score" text-anchor="middle" dominant-baseline="central" font-size={SCORE}>{score}</text>
 			</svg>
+			{#if note}<p class="note">{note}</p>{/if}
 			{#if tree}<div class="tree">{@render tree()}</div>{/if}
 			{#if misses.length > 0}
 				<section class="misses" class:hug={tree !== undefined} aria-label="Missed questions" style:--delay="{timeline.misses}ms">
@@ -145,6 +149,18 @@
 		flex: none;
 		margin: 14px 0 20px;
 		overflow: visible;
+	}
+
+	/* The ring's own margin is the space above it; the same below, to the card. */
+	.note {
+		max-width: 672px;
+		margin: 0 0 20px;
+		padding: 0 var(--space-screen-edge);
+		color: var(--color-text-secondary);
+		font-size: 14px;
+		line-height: 20px;
+		text-align: center;
+		text-wrap: balance;
 	}
 
 	.core {

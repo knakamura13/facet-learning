@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './fixtures';
 import { isCellStep, isDragPointersQuestion, isStepTraceQuestion } from '../src/lib/content/schema.ts';
+import { cutRing } from './helpers.ts';
 import { answerRight, cell, deck, decks, onScreen, optionLabel, panel, pick, placePointer, primary, questions, reach, seenEveryDeck, settled, violations } from './learn-helpers.ts';
 
 /** A multiple-choice question, so the answer column holds tiles. */
@@ -57,7 +58,7 @@ test.describe('landscape 844x390', () => {
 		await page.locator('fieldset').first().locator('label').first().click();
 		await primary(page).click();
 		await expect(panel(page)).toBeVisible();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		const sheet = await box(panel(page));
 		const right = await box(answer(page));
 		expect(Math.abs(sheet.x - (right.x + 4))).toBeLessThan(1);
@@ -75,6 +76,22 @@ test.describe('landscape 844x390', () => {
 		expect(await violations(page)).toEqual([]);
 	});
 
+	test('the answers, Check and Continue show their whole focus ring', async ({ page }) => {
+		await openChoice(page);
+		await page.keyboard.press('Tab');
+		await page.getByRole('radio').first().focus();
+		expect(await cutRing(page), 'an answer').toEqual([]);
+		await page.keyboard.press('Space');
+		await primary(page).focus();
+		expect(await cutRing(page), 'Check').toEqual([]);
+		await page.keyboard.press('Enter');
+		await expect(primary(page)).toHaveText('Continue');
+		await settled(page);
+		await primary(page).scrollIntoViewIfNeeded();
+		await expect(primary(page)).toBeFocused();
+		expect(await cutRing(page), 'Continue').toEqual([]);
+	});
+
 	test('dialogs are the centered 560 dialog', async ({ page }) => {
 		await openChoice(page);
 		await answerRight(page, await onScreen(page));
@@ -82,7 +99,7 @@ test.describe('landscape 844x390', () => {
 		await page.getByRole('button', { name: 'Quit lesson' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Quit this lesson?' });
 		await expect(dialog).toBeVisible();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		const sheet = await box(dialog);
 		expect(sheet.width).toBe(560);
 		expect(Math.abs(sheet.x + sheet.width / 2 - 422)).toBeLessThan(1);
@@ -142,7 +159,7 @@ test.describe('landscape 667x320', () => {
 		await pick(page, optionLabel(question, wrong.id));
 		await primary(page).click();
 		await expect(panel(page)).toBeVisible();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
 		// One answer stays in sight above the panel, and Continue is reachable by scrolling the panel.
 		const top = await box(page.locator('.foot'));
@@ -164,7 +181,7 @@ test.describe('landscape 844x390 offline', () => {
 			await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 			await expect(notice).toBeVisible({ timeout: 1000 });
 		}).toPass();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		const bar = await box(page.getByRole('progressbar', { name: 'Lesson progress' }));
 		const frame = await box(notice);
 		expect(frame.y - (bar.y + bar.height)).toBeCloseTo(4, 0);
@@ -184,7 +201,7 @@ test.describe('desktop 1440x900', () => {
 			await page.evaluate(() => window.dispatchEvent(new Event('offline')));
 			await expect(notice).toBeVisible({ timeout: 1000 });
 		}).toPass();
-		await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+		await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 		const bar = await box(page.getByRole('progressbar', { name: 'Lesson progress' }));
 		const frame = await box(notice);
 		expect(frame.y - (bar.y + bar.height)).toBeCloseTo(16, 0);

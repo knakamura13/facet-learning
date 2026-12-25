@@ -115,9 +115,10 @@
 <div class="wrap" bind:this={root}>
 	<button
 		type="button"
-		class="more"
+		class="more pressable icon-button"
 		bind:this={button}
 		aria-label="More options"
+		title="Show more options"
 		aria-haspopup="menu"
 		aria-expanded={open}
 		aria-controls={open ? menuId : undefined}
@@ -128,12 +129,12 @@
 	{#if open}
 		<div class="menu" id={menuId} role="menu" aria-label="Question options" bind:this={menu}>
 			{#if onreview}
-				<button type="button" role="menuitem" class="item" onclick={review}>
+				<button type="button" role="menuitem" class="item pressable" title={confirmed ? undefined : saved ? 'Take this question out of Review' : 'Save this question for Review'} onclick={review}>
 					<Icon name={confirmed ? 'check' : 'cards'} />
 					{confirmed ?? (saved ? 'Remove from Review' : 'Review later')}
 				</button>
 			{/if}
-			<button type="button" role="menuitem" class="item" onclick={flag}>
+			<button type="button" role="menuitem" class="item pressable" title={flagged ? 'Change your note on this question' : 'Note what looks wrong here'} onclick={flag}>
 				<Icon name="flag" />
 				{flagged ? 'Edit flag' : 'Flag this question'}
 			</button>
@@ -155,12 +156,7 @@
 
 	/* A 44px touch target around the 24px icon, its right edge on the screen edge. */
 	.more {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
 		margin: -10px -10px -10px 0;
-		border-radius: var(--radius-control);
 		color: var(--color-text-secondary);
 	}
 
@@ -197,9 +193,5 @@
 		font-weight: var(--text-label-weight);
 		text-align: left;
 		white-space: nowrap;
-	}
-
-	.item:hover {
-		background: var(--color-surface-hover);
 	}
 </style>

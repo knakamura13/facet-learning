@@ -49,9 +49,15 @@ export const GET: RequestHandler = async ({ cookies, locals, url }) => {
 		redirect(302, '/?auth=denied');
 	}
 
-	const user = await locals.repo.upsertUser(identity.sub, identity.email, identity.name);
 	const { token, hash } = newSessionToken();
-	await locals.repo.createSession(hash, user.id, new Date(Date.now() + SESSION_TTL_MS));
+	try {
+		const user = await locals.repo.upsertUser(identity.sub, identity.email, identity.name);
+		await locals.repo.createSession(hash, user.id, new Date(Date.now() + SESSION_TTL_MS));
+	} catch (error) {
+		// The database went away after the server first reached it. redirect() throws, so it stays outside.
+		console.error('[auth] sign-in callback: the database failed:', error instanceof Error ? error.message : error);
+		redirect(302, '/?auth=failed');
+	}
 	setSessionCookie(cookies, token, !dev);
 
 	redirect(302, '/');

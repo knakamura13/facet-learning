@@ -79,7 +79,7 @@ test('selecting text in the note and letting go outside the sheet keeps it open,
 	await menu(page).getByRole('menuitem', { name: 'Flag this question' }).click();
 	const note = sheet(page).getByRole('textbox', { name: /What looks wrong/ });
 	await note.fill('Both options look right.');
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 	const field = (await note.boundingBox())!;
 	const dialog = (await sheet(page).boundingBox())!;
 	await page.mouse.move(field.x + 120, field.y + 20);

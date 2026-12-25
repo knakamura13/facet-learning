@@ -37,7 +37,7 @@
 		<Icon name={icon} />
 	</span>
 	<p id={textId}>{text}</p>
-	<button type="button" class="close" bind:this={close} aria-label="Close the notice" aria-describedby={textId} onclick={onclose}>
+	<button type="button" class="close pressable icon-button" bind:this={close} aria-label="Close the notice" title="Close the notice" aria-describedby={textId} onclick={onclose}>
 		<Icon name="close" />
 	</button>
 </div>
@@ -76,13 +76,7 @@
 
 	/* A 44px target around the 24px X, whose glyph then sits 16px from the edge. */
 	.close {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 44px;
-		height: 44px;
 		margin-right: calc(var(--space-screen-edge) - 10px);
-		border-radius: var(--radius-control);
 	}
 
 	/* Desktop and landscape: the compact box, 12px of padding at the left and between parts. */

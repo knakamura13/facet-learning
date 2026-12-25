@@ -309,8 +309,6 @@ export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong';
 /** One cell of the sequence board, plus how the current answer has marked it. */
 export interface BoardCellView extends SequenceCell {
 	tone: OptionState;
-	/** The right cell after a wrong tap. The renderer fades it in when motion is allowed. */
-	reveal: boolean;
 }
 
 export interface BoardView {
@@ -345,7 +343,7 @@ export interface OptionView {
 export interface Verdict {
 	correct: boolean;
 	correctText: string;
-	/** Shown inline on a correct answer and on follow-up feedback. Empty on a wrong main answer, where Why? opens seeWhy. */
+	/** Shown inline on a correct answer and on follow-up feedback. Empty on a wrong main answer, where `seeWhy` holds the text. */
 	explanation: string;
 }
 
@@ -427,7 +425,7 @@ function optionStates(
 }
 
 /** Everything the lesson screen renders, derived from the state. Null once finished. */
-export function view(state: LessonState, deckHeading?: string): LessonView | null {
+export function view(state: LessonState): LessonView | null {
 	const planned = currentPlanned(state);
 	if (!planned) return null;
 	const { question } = planned;
@@ -435,7 +433,7 @@ export function view(state: LessonState, deckHeading?: string): LessonView | nul
 		stage: state.stage,
 		position: state.cursor + 1,
 		total: state.plan.length,
-		heading: question.heading ?? planned.heading ?? deckHeading,
+		heading: question.heading ?? planned.heading,
 		prompt: question.prompt,
 		workedExample: question.workedExample ?? null,
 		canCheck: !state.checked && state.selected !== null,
@@ -551,15 +549,11 @@ function boardView(question: TapCellQuestion, selected: string | null, checked: 
 		pointers: [],
 		cells: model.cells.map((cell) => {
 			let tone: OptionState = 'idle';
-			let reveal = false;
 			if (!checked) tone = cell.id === selected ? 'selected' : 'idle';
 			else if (result?.correct) tone = cell.id === selected ? 'correct' : 'idle';
 			else if (result && cell.id === selected) tone = 'wrong';
-			else if (result && cell.index === question.correct) {
-				tone = 'correct';
-				reveal = true;
-			}
-			return { ...cell, tone, reveal };
+			else if (result && cell.index === question.correct) tone = 'correct';
+			return { ...cell, tone };
 		})
 	};
 }
@@ -595,16 +589,12 @@ function traceView(
 		pointers: [],
 		cells: model.cells.map((cell) => {
 			let tone: OptionState = 'idle';
-			let reveal = false;
 			if (!onCells) tone = 'idle';
 			else if (!result) tone = cell.id === picked ? 'selected' : 'idle';
 			else if (result.correct) tone = cell.id === picked ? 'correct' : 'idle';
 			else if (cell.id === picked) tone = 'wrong';
-			else if (cell.id === correctPick) {
-				tone = 'correct';
-				reveal = true;
-			}
-			return { ...cell, tone, reveal };
+			else if (cell.id === correctPick) tone = 'correct';
+			return { ...cell, tone };
 		})
 	};
 	let options: OptionView[] = [];
@@ -659,7 +649,7 @@ function dragBoardView(question: DragPointersQuestion, selected: string | null, 
 		presentation: model.presentation,
 		name: model.name,
 		note: null,
-		cells: model.cells.map((cell) => ({ ...cell, tone: 'idle', reveal: false })),
+		cells: model.cells.map((cell) => ({ ...cell, tone: 'idle' })),
 		pointers: question.pointers.map((pointer) => {
 			const judged = result?.pointers.find((item) => item.name === pointer.name);
 			return {
@@ -705,8 +695,6 @@ export interface Summary {
 	 */
 	answered: AnsweredQuestion[];
 	correctFirstTry: number;
-	followUpsAttempted: number;
-	followUpsCorrect: number;
 	missed: MissedQuestion[];
 }
 
@@ -716,8 +704,6 @@ export function summarize(state: LessonState): Summary {
 	const headingOf = (planned: PlannedQuestion) => planned.question.heading ?? planned.heading ?? null;
 	const missed: MissedQuestion[] = [];
 	let correctFirstTry = 0;
-	let followUpsAttempted = 0;
-	let followUpsCorrect = 0;
 	for (const done of state.completed) {
 		if (done.correct) {
 			correctFirstTry += 1;
@@ -765,8 +751,6 @@ export function summarize(state: LessonState): Summary {
 			});
 			continue;
 		}
-		if (done.followUp?.correct) followUpsCorrect += 1;
-		if (done.followUp) followUpsAttempted += 1;
 		missed.push({
 			deckId: done.deckId,
 			questionId: question.id,
@@ -785,8 +769,6 @@ export function summarize(state: LessonState): Summary {
 			return { deckId, questionId, heading: headingOf(planned), prompt: planned.question.prompt };
 		}),
 		correctFirstTry,
-		followUpsAttempted,
-		followUpsCorrect,
 		missed
 	};
 }

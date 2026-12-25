@@ -28,9 +28,11 @@ const BRANCH_PADDING = 64;
 
 /**
  * The phone's offline strip (#209) covers the top of the screen, and the whole tree refits below it
- * at this share of its usual zoom (Lesson decisions log, offline and sync failed: 0.88).
+ * at this share of its usual zoom. The Lesson decisions log (offline and sync failed) drew 0.88, which
+ * leaves a phone no spot for the Foundations label. On a Mac the label goes between 0.95 and 0.93, on
+ * Linux above 0.95.
  */
-export const STRIP_FIT = 0.88;
+export const STRIP_FIT = 0.98;
 
 /** `covered` is the height in px the screen's top chrome takes; zero leaves the usual fit. */
 export function homeZoom(screen: ScreenLayout, covered = 0): number {
@@ -91,11 +93,6 @@ export function zoomAt(camera: TreeCamera, box: Size, at: Point, factor: number,
 	const [wx, wy] = toWorld(camera, box, at);
 	const zoom = Math.min(MAX_ZOOM, Math.max(homeZoom(screen, covered), camera.zoom * factor));
 	return clampCamera({ x: wx - (at[0] - box.w / 2) / zoom, y: wy - (at[1] - box.h / 2) / zoom, zoom }, bounds, screen, covered);
-}
-
-/** Moves the camera so the drawing follows a drag of (`dx`, `dy`) px. */
-export function panBy(camera: TreeCamera, dx: number, dy: number, bounds: Bounds, screen: ScreenLayout, covered = 0): TreeCamera {
-	return clampCamera({ x: camera.x - dx / camera.zoom, y: camera.y - dy / camera.zoom, zoom: camera.zoom }, bounds, screen, covered);
 }
 
 /** An open path: centered on the path and its fan of skills, at `PATH_ZOOM`. */

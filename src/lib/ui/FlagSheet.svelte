@@ -45,8 +45,8 @@
 	<label class="label" for={fieldId}>What looks wrong? (optional)</label>
 	<textarea id={fieldId} bind:value={draft} rows="4" maxlength={MAX_NOTE_LENGTH}></textarea>
 	{#snippet actions()}
-		<Button onclick={save}>Save</Button>
-		<Button variant="secondary" onclick={() => (open = false)}>Cancel</Button>
+		<Button title="Save this flag" onclick={save}>Save</Button>
+		<Button variant="secondary" title="Close without saving" onclick={() => (open = false)}>Cancel</Button>
 	{/snippet}
 </Sheet>
 
