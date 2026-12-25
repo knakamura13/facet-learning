@@ -576,6 +576,22 @@ describe('skips (#210)', () => {
 	});
 });
 
+describe('a miss put right the same day', () => {
+	it('is due and owed to Review from the next day, without the missed mark, until a later first answer is right', () => {
+		const curriculum = tree();
+		const right = { ...attempt('a1q', true, '2026-01-10', 'again'), at: '2026-01-10T13:00:00.000Z' };
+		const log = [
+			...['2026-01-01', '2026-01-02', '2026-01-05'].map((day) => attempt('a1q', true, day, day)),
+			{ ...attempt('a1q', false, '2026-01-10', 'miss'), followUp: { pickedId: 'x', correct: true } },
+			right
+		];
+		const on = (entries: (Attempt | Skip)[], today: string) => projectCurriculum(curriculum, entries, 'deep', new Map(), today).branches[0]!.paths[0]!.main[0]!;
+		expect(on(log, '2026-01-10')).toMatchObject({ state: 'practicing', missed: false, owed: false, due: 0 });
+		expect(on(log, '2026-01-11')).toMatchObject({ state: 'practicing', missed: false, owed: true, due: 1 });
+		expect(on([...log, attempt('a1q', true, '2026-01-11', 'later')], '2026-01-11')).toMatchObject({ state: 'mastered', owed: false, due: 0 });
+	});
+});
+
 describe('one grouping of the log per projection', () => {
 	const drills = realCurriculum.drills.filter((drill) => drill.disposition !== 'retire');
 	/** Answers over a few weeks, written out of order: half walk the drills in list order, so whole sittings happen. */
@@ -623,9 +639,10 @@ describe('one grouping of the log per projection', () => {
 				return day;
 			}
 		}));
-		projectCurriculum(realCurriculum, log, 'deep');
+		// With `today`, as the home screen calls it: each unpassed checkpoint also looks for a sitting failed that day.
+		projectCurriculum(realCurriculum, log, 'deep', new Map(), '2026-01-05');
 		const perAnswer = reads / log.length;
-		// Before, each of the 200 or so skills and checkpoints read every answer's day.
-		expect(perAnswer).toBeLessThan(15);
+		// Before, each of the 200 or so skills and checkpoints read every answer's day (277 reads per answer without `today`).
+		expect(perAnswer).toBeLessThan(25);
 	});
 });

@@ -11,9 +11,9 @@
  * - Missed skill (state 1): '!' on the row, the first missed row highlighted; Review.
  * - Checkpoint ready (state 2): the flag diamond highlighted; Take exam.
  * - Otherwise the next skill not yet mastered is highlighted: Start when the path has no progress,
- *   Continue after. A skippable primer (`skill.skippable`, open) offers 'I know this' beside Start, and
- *   so does an unstarted path the curriculum marks skippable as a whole (#152, #210, Tree home log
- *   text 9737).
+ *   Continue after, Review when it owes a miss put right on the day it was made (`owedQuestions`). A
+ *   skippable primer (`skill.skippable`, open) offers 'I know this' beside Start, and so does an
+ *   unstarted path the curriculum marks skippable as a whole (#152, #210, Tree home log text 9737).
  * - Path finished (state 4), skipped paths included: nothing highlighted; Practice opens mixed
  *   practice for the path.
  * - Nothing left on the path but an exam sealed by skills (often on another path): nothing
@@ -109,9 +109,10 @@ function actionFor(row: SheetRow, path: PathView, started: boolean): { label: Pr
 		return null;
 	}
 	const skill = skillsOf(path).find((one) => one.id === row.id)!;
-	if (row.state === 'missed') return { label: 'Review', href: missedSkillHref(skill, path) };
+	if (row.state === 'locked') return null;
+	if (row.state === 'missed' || skill.owed) return { label: 'Review', href: missedSkillHref(skill, path) };
 	const href = skillLessonHref(skill);
-	if (!href || row.state === 'locked') return null;
+	if (!href) return null;
 	// A skipped skill was never started, so its lesson starts it, whatever the path has done.
 	return { label: started && row.state !== 'skipped' ? 'Continue' : 'Start', href };
 }

@@ -54,7 +54,7 @@ export function buildOutline(tree: TreeView, planned: PlannedSource = PLANNED_BR
 			const skills = skillsOf(path).map((skill): OutlineNode => {
 				// Missed reads as missed here too, and leads to the same Review, as in the path sheet (#207).
 				const missed = skillNodeState(skill, pathLocked, retest) === 'missed';
-				const href = missed ? missedSkillHref(skill, path) : skillLessonHref(skill);
+				const href = missed || skill.owed ? missedSkillHref(skill, path) : skillLessonHref(skill);
 				const locked = pathLocked || skill.lockedBy.length > 0;
 				const open = !locked && href !== null;
 				return {

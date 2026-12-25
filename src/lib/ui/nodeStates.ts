@@ -63,8 +63,8 @@ export function retestHref(checkpoint: CheckpointView, path: PathView): string {
 }
 
 /**
- * Where a missed skill is put right: the review of the sitting failed today that tests it, else its
- * own Review. Never its lesson, which may not hold the missed question.
+ * Where a missed or owed skill is put right: the review of the sitting failed today that tests it,
+ * else its own Review. Never its lesson, which may not hold the question.
  */
 export function missedSkillHref(skill: SkillView, path: PathView): string {
 	const failed = path.checkpoints.find((one) => one.failedToday && one.retest.includes(skill.id));

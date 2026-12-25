@@ -206,6 +206,16 @@ export function missedQuestions(attempts: readonly Attempt[]): Set<string> {
 	return new Set([...latest].filter(([, attempt]) => !attempt.correct).map(([key]) => key));
 }
 
+/**
+ * Questions whose latest counted answer, the first of its day, was wrong on a day before `today`:
+ * what keeps a skill from being mastered. One put right the same day is no longer missed, yet it is
+ * owed from the next day, however far off a 'hard' grade scheduled it.
+ */
+export function owedQuestions(counted: CountedLog, today: string): Set<string> {
+	const owed = [...counted].filter(([, answers]) => !answers.at(-1)!.correct && answers.at(-1)!.day < today);
+	return new Set(owed.map(([key]) => key));
+}
+
 export interface DrillView {
 	questionId: string;
 	deckId: string;
@@ -228,7 +238,7 @@ export interface SkillView {
 	lit: boolean;
 	/** Paths whose checkpoints are not all passed yet, and which this skill's entrance waits on. */
 	lockedBy: readonly { id: string; title: string }[];
-	/** Drills of this skill that are due for review today. Zero when `today` is not given. */
+	/** Drills of this skill that are due for review today, owed ones included. Zero when `today` is not given. */
 	due: number;
 	/**
 	 * Any of its drills was last answered wrong on the first try (Kyle, 2026-11-30, #207). It clears
@@ -236,6 +246,8 @@ export interface SkillView {
 	 * (#217), so `/review?skill=` works on the day of the miss.
 	 */
 	missed: boolean;
+	/** Any of its drills is owed (`owedQuestions`), so only its Review is sure to ask it. False when `today` is not given. */
+	owed: boolean;
 	drills: readonly DrillView[];
 	decks: readonly { deckId: string; deckTitle: string }[];
 }
@@ -385,10 +397,13 @@ export function projectCurriculum(
 	const skipped = skipTimes(log);
 	const curriculum = curriculumAt(full, level);
 	const cards = replay([...attempts].sort(compareAttempts));
-	const dueKeys = new Set(today ? dueCards(cards.values(), today).map((card) => cardKey(card.deckId, card.questionId)) : []);
 	const missedKeys = missedQuestions(attempts);
 	// Grouped once here: every skill and checkpoint below reads it, and each would otherwise sort the whole log.
 	const counted = countedByQuestion(attempts);
+	const owedKeys = today ? owedQuestions(counted, today) : new Set<string>();
+	const dueKeys = new Set(today ? dueCards(cards.values(), today).map((card) => cardKey(card.deckId, card.questionId)) : []);
+	for (const key of owedKeys) dueKeys.add(key);
+	const todays = attempts.filter((attempt) => attempt.day === today);
 	const skillMeta = new Map<string, { title: string; pathTitle: string; branchTitle: string; pathId: string; after: readonly string[] }>();
 	for (const branch of curriculum.branches) {
 		for (const path of branch.paths) {
@@ -481,6 +496,7 @@ export function projectCurriculum(
 			lockedBy: lockedBy(skillId),
 			due: drills.filter((drill) => dueKeys.has(cardKey(drill.deckId, drill.questionId))).length,
 			missed: !wasSkipped && drills.some((drill) => missedKeys.has(cardKey(drill.deckId, drill.questionId))),
+			owed: !wasSkipped && drills.some((drill) => owedKeys.has(cardKey(drill.deckId, drill.questionId))),
 			drills: views,
 			decks
 		};
@@ -500,7 +516,7 @@ export function projectCurriculum(
 				const wasSkipped = skippedCheckpoints.has(checkpoint.id);
 				const gate = examGate(checkpoint.requires, mastered, passed(checkpoint.id) || wasSkipped);
 				const pool = examPaired.get(checkpoint.id) ?? [];
-				const failed = today && gate.state !== 'passed' ? failedToday(pool, checkpoint.mix, attempts, today) : null;
+				const failed = today && gate.state !== 'passed' ? failedToday(pool, checkpoint.mix, todays, today) : null;
 				const ownSkills = path.skills.map((skill) => skill.id);
 				const checked = failed ? skillsChecked(failed).filter((id) => ownSkills.includes(id)) : [];
 				return {

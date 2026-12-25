@@ -297,6 +297,21 @@ describe('missed skills and failed sittings in the list (#207)', () => {
 		expect(row.href).toBe(pathSheet(tree, 'arrays-and-strings', `checkpoint:${checkpoint.id}`)!.primary.href);
 	});
 
+	it('leads a skill to its Review, as the path sheet does, the day after a miss put right the same day', () => {
+		const reviewOnly = teaching.find((drill) => drill.variant)!;
+		const attempts = [
+			...['2026-03-01', '2026-03-02', '2026-03-05'].flatMap((day) => teaching.map((drill) => answer(drill, true, day, day))),
+			...teaching.filter((drill) => drill !== reviewOnly).map((drill) => answer(drill, true, '2026-03-13', '13')),
+			{ ...answer(reviewOnly, false, '2026-03-13', 'miss'), followUp: { pickedId: 'x', correct: true } },
+			{ ...answer(reviewOnly, true, '2026-03-13', 'right'), at: '2026-03-13T13:00:00.000Z' }
+		];
+		const tree = projectCurriculum(curriculum, attempts, 'deep', new Map(), '2026-03-14');
+		const skill = tree.branches.flatMap((branch) => branch.paths).find((path) => path.id === 'arrays-and-strings')!.main.find((one) => one.state === 'practicing')!;
+		const primary = { label: 'Review', href: `/review?skill=${skill.id}` };
+		expect(pathSheet(tree, 'arrays-and-strings')!.primary).toEqual(primary);
+		expect(find(buildOutline(tree), `skill:${skill.id}`)).toMatchObject({ action: 'link', href: primary.href, status: 'practicing' });
+	});
+
 	it('leads a missed skill where the path sheet does: its Review, or the failed sitting’s review', () => {
 		const right = teaching.map((drill) => answer(drill, true, '2026-03-01', 't'));
 		// A review drill the skill's lesson does not hold, so finishing the lesson could not clear the miss.
