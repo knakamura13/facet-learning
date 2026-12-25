@@ -64,7 +64,14 @@ svg { display: block; flex: none; }
 .proto { flex: none; display: flex; align-items: center; justify-content: center; gap: .25rem; min-height: 2.875rem; padding: 0 .5rem; border-bottom: 1px solid var(--line); background: var(--void); color: var(--text-2); font-size: .8125rem; line-height: 1.25rem; }
 .proto .pick { position: relative; min-width: 0; }
 .proto select { appearance: none; -webkit-appearance: none; width: 17rem; max-width: 100%; height: 2.75rem; padding: 0 2.25rem 0 1rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; text-overflow: ellipsis; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+@media (min-width: 43.75em) { .which { margin-right: .75rem; } .which button { padding: 0 .75rem; } .which span { width: auto; font-size: .8125rem; } }
+@media (max-width: 43.6875em) { .proto { gap: 0; padding: 0 .25rem; } .proto select { padding: 0 1.75rem 0 .5rem; } .proto .pick svg { right: .5rem; } }
 .proto option { background: var(--card); color: var(--text); }
+.which { flex: none; display: flex; }
+.which button { height: 2.75rem; padding: 0 .5rem; border: .25rem solid transparent; border-inline-width: 1px; border-radius: .75rem; background-clip: padding-box; line-height: 1rem; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+.which span { display: block; width: min-content; padding-bottom: 1px; border-bottom: 2px solid transparent; text-align: left; font-size: .75rem; }
+.which [aria-pressed='true'] { color: var(--text); font-weight: 500; } .which [aria-pressed='true'] span { border-color: var(--text-2); }
+.which button:focus-visible { outline-offset: -.25rem; }
 .proto .pick svg { position: absolute; right: .875rem; top: .875rem; width: 1rem; height: 1rem; pointer-events: none; }
 
 /* ---- Frame: header, a part that scrolls, and a dock for the thumb. */
@@ -215,6 +222,81 @@ kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem;
 .pair .best::before, .pair .best span { background: var(--accent); }
 .board.near { --goal: var(--frost); }
 
+/* ---- Board: the street. One row of houses, `lo` and `hi` over it, and the car on the road under it. The car is `mid`. */
+.street { --pitch: calc(100% / var(--n)); --house-h: 3.75rem; --chip: min(1.875rem, 9vw); --car: min(3.75rem, 17vw); --drive: 420ms; --night: #0B0C10; }
+@media (prefers-reduced-motion: reduce) { .street { --drive: 1ms; } }
+.wanted { color: var(--goal); font-size: .9375rem; line-height: 1.25rem; font-weight: 500; transition: color var(--slide) var(--ease); }
+.scene { position: relative; margin: .5rem -.5rem 0; padding: .5rem .5rem 0; background: var(--night); }
+.posts { position: relative; height: 2.25rem; }
+.post { position: absolute; top: 0; left: 0; width: var(--pitch); height: 100%; transform: translateX(calc(var(--at) * 100%)); transition: transform var(--slide) var(--ease), width var(--slide) var(--ease); }
+/* Two chips that would touch step aside, and their points stay over the houses. On one house they share its point. */
+.post span { position: absolute; top: 0; left: calc(50% + var(--dir) * max(0px, (var(--chip) + 2px - 100%) / 2) * var(--near, 0) + var(--push, 0) * 1px); display: grid; place-items: center; width: var(--chip); height: 1.625rem; translate: -50% 0; border-radius: .375rem; background: var(--tone); color: var(--page); font: 700 min(1.0625rem, 5vw)/1 var(--mono); transition: left var(--slide) var(--ease); }
+.post.same span { left: calc(50% + var(--dir) * (var(--chip) + 2px) / 2 + var(--push, 0) * 1px); }
+.post::after { content: ''; position: absolute; top: 1.5625rem; left: 50%; width: .875rem; height: .4375rem; translate: -50% 0; background: var(--tone); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.post.same[data-mark='lo']::after { clip-path: polygon(0 0, 50% 0, 50% 100%); } .post.same[data-mark='hi']::after { clip-path: polygon(50% 0, 100% 0, 50% 100%); }
+.houses { position: relative; height: var(--house-h); container-type: inline-size; }
+.house { position: absolute; top: 0; left: calc(var(--i) * var(--pitch)); width: var(--pitch); height: 100%; font: 600 min(var(--tile-size), calc(100cqw / var(--n) * .58))/1 var(--mono); color: var(--quiet); transition: left var(--slide) var(--ease), width var(--slide) var(--ease), color var(--slide) var(--ease), translate var(--state) var(--ease); }
+.house svg { position: absolute; left: 1.5px; top: 0; width: calc(100% - 3px); height: 100%; overflow: visible; }
+.house path { fill: #2C2E34; stroke: #565962; stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: fill var(--slide) var(--ease), stroke var(--slide) var(--ease); }
+.house i { position: absolute; left: 50%; top: 62%; width: min(.625rem, 34%); height: .625rem; translate: -50% -50%; border-radius: 1px; background: var(--frost); opacity: .8; transition: opacity var(--slide) var(--ease); }
+.house b { position: absolute; left: 50%; top: 64%; translate: -50% -50%; font-weight: inherit; opacity: 0; transition: opacity var(--state) var(--ease); }
+.house.read i { opacity: 0; transition-duration: 60ms; } .house.read b { opacity: 1; }
+.house.dark i { opacity: 0; } .house.dark path { fill: transparent; stroke: #2F3137; }
+.house.dark.read b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.house.dark.next { color: var(--text); } .house.dark.next path { stroke: var(--text-2); } .house.dark.next b { text-decoration: none; }
+.house.lit { color: var(--page); } .house.lit path { fill: var(--tone, var(--frost)); stroke: var(--tone, var(--frost)); }
+.house.lit svg { filter: drop-shadow(0 0 .5rem color-mix(in srgb, var(--tone, var(--frost)) 55%, transparent)); }
+.house.end-a:not(.lit) path { stroke: var(--a); } .house.end-b:not(.lit) path { stroke: var(--b); }
+/* The light comes on when the car has arrived. */
+.house.soon, .house.soon :is(path, i, b) { transition-delay: calc(var(--drive) * .7); }
+.house.lost { color: var(--rose); } .house.lost path { fill: var(--rose-tint); stroke: var(--rose); } .house.lost b { text-decoration: none; opacity: 1; } .house.lost i { opacity: 0; }
+.house.got { color: var(--page); } .house.got path { fill: var(--accent); stroke: var(--accent); } .house.got b { opacity: 1; text-decoration: none; } .house.got i { opacity: 0; }
+.house.got svg { filter: drop-shadow(0 0 .75rem rgba(243, 185, 87, .6)); }
+.house.built svg { transform-origin: 50% 100%; animation: built 420ms var(--ease) 160ms both; } .house.built b { animation: enter 200ms var(--ease) 420ms both; }
+@keyframes built { from { transform: scaleY(0); opacity: 0; } }
+.house.up { translate: 0 calc(-.25rem * var(--shift)); } .house.up path { fill: #3A3C44; stroke: var(--text); }
+.scene:has(button.house) { touch-action: pan-y; cursor: pointer; } button.house[aria-disabled='true'] { cursor: default; }
+@media (hover: hover) { button.house[aria-disabled='false']:hover path { fill: #3A3C44; stroke: var(--text-2); } }
+button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .house:focus-visible { outline-offset: -1px; border-radius: .25rem; }
+/* Where the new house belongs, when a wrong turn has left that spot in the dark. */
+.house.plot { left: calc((var(--p) - .5) * var(--pitch)); }
+.nums { display: flex; } .nums span { width: var(--pitch); text-align: center; font: 500 min(.8125rem, 3.4vw)/1.375rem var(--mono); color: var(--quiet); }
+.tarmac { position: relative; height: 2.75rem; margin: 0 -.5rem; padding: 0 .5rem; border-top: 1px solid var(--line-strong); background: repeating-linear-gradient(90deg, var(--line-strong) 0 .75rem, transparent .75rem 1.5rem) 0 100% / 100% 2px no-repeat, #17181C; overflow: hidden; }
+.drive { position: relative; height: 100%; }
+/* The lit stretch of road is what is left of the search. */
+.left { position: absolute; top: 0; height: 3px; left: calc(var(--lo) * var(--pitch)); width: calc(max(0, var(--hi) - var(--lo) + 1) * var(--pitch)); background: var(--frost); transition: left var(--slide) var(--ease), width var(--slide) var(--ease), background-color var(--slide) var(--ease); }
+.car { position: absolute; bottom: .3125rem; left: clamp(var(--car) / 2 - .25rem, (var(--at) + .5) * var(--pitch), 100% - var(--car) / 2 + .25rem); width: var(--car); translate: -50% 0; transition: left var(--drive) var(--ease); }
+.car.out { left: calc(var(--car) * -.12); }
+.car svg { width: 100%; height: auto; overflow: visible; } .car .shell { transition: transform var(--state) var(--ease); transform-origin: 50% 50%; } .car.back .shell { transform: scaleX(-1); }
+.car text { transition: opacity var(--state) var(--ease); } .car.out text { opacity: 0; }
+.car .paint { fill: var(--tone, var(--text-2)); transition: fill var(--slide) var(--ease); } .car text { font: 700 14px var(--mono); fill: var(--page); }
+.street .eq .goal { font-weight: 600; }
+.street.pair:not(.near) .left { background: var(--accent); }
+.street .soon-text { display: inline-block; animation: enter 200ms var(--ease) calc(var(--drive) * .7) both; }
+@media (min-height: 48em) { .street { --house-h: 4.25rem; } }
+@media (min-width: 43.75em) { .street { --house-h: 5rem; --chip: 2.125rem; --car: 4.25rem; } .scene, .tarmac { margin-inline: -.75rem; padding-inline: .75rem; } .tarmac { height: 3rem; } .posts { height: 2.375rem; } }
+@media (max-width: 23.4375em) { .scene, .tarmac { margin-inline: -.375rem; padding-inline: .375rem; } }
+@media (max-height: 43.75em) { .street { --house-h: 3.25rem; --car: min(3.25rem, 17vw); } .tarmac { height: 2.375rem; } }
+@media (max-height: 30em) and (min-width: 40em) { .street { --house-h: 2.875rem; --car: 3.25rem; } .scene, .tarmac { margin-inline: -.5rem; padding-inline: .5rem; } .scene { margin-top: .25rem; padding-top: .25rem; } .posts { height: 2.125rem; } .tarmac { height: 2.125rem; } .car { bottom: .125rem; } }
+/* Beside code and over a question the street is lower, so that the lines and the answers stay in view. */
+.split .street, .asking .street { --house-h: 2.875rem; --car: min(3.25rem, 17vw); } .split .street .wanted { display: none; } .split .street .scene { margin-top: 0; } :is(.split, .asking) .street .posts { height: 2.125rem; } :is(.split, .asking) .street .tarmac { height: 2.25rem; } :is(.split, .asking) .street .car { bottom: .1875rem; }
+.split .street { margin-top: .625rem; padding-block: 0 .25rem; overflow: hidden; } .split .street ~ .vars { line-height: 1.375rem; }
+@media (min-width: 60em) and (min-height: 43.8125em) { .split .street { --house-h: 4.25rem; --car: 3.75rem; } .split .street .wanted { display: block; } .split .street .scene { margin-top: .5rem; } .split .street { padding-top: .625rem; } .split .street .tarmac { height: 2.75rem; } .split .street ~ .vars { gap: 0 .875rem; font-size: .875rem; margin-top: .625rem; } }
+@media (max-height: 30em) and (min-width: 40em) {
+	.asking .street { --house-h: 2.5rem; } .asking .street :is(.wanted, .sum) { display: none; } .asking .street .scene { margin-top: 0; }
+	.split .street { --house-h: 2.25rem; margin-top: .375rem; } .split .street .posts { height: 1.9375rem; } .split .street .scene { padding-top: .1875rem; } .split .street .tarmac { height: 1.9375rem; } .split .street .car { bottom: 0; } .split .street .nums span { line-height: 1.125rem; }
+	.split .street ~ .vars { gap: 0 .75rem; font-size: .75rem; } .split:has(.street) .dock .beside:has(+ .say, + .end) { display: none; }
+}
+/* The street at every stop, one row each. */
+.halves { display: grid; gap: .5rem; margin-top: 1rem; }
+.halves li { display: grid; grid-template-columns: minmax(0, 1fr) 4.25rem; gap: .75rem; align-items: center; }
+.halves b { font-weight: 500; font-size: .9375rem; color: var(--text-2); }
+.open-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; height: 1.75rem; }
+.open-row i { display: grid; place-items: center; border-radius: .1875rem; background: var(--muted); font: 600 min(.875rem, 3vw)/1 var(--mono); }
+.open-row .shut-off { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.open-row .look { background: var(--tone); color: var(--page); } .open-row .hit { background: var(--accent); color: var(--page); }
+@media (forced-colors: active) { .scene, .open-row { forced-color-adjust: none; } }
+
 /* ---- How the work grows: two bars on one scale. */
 .growth { margin-top: .875rem; }
 .growth figcaption { color: var(--text-2); font-size: .9375rem; }
@@ -348,6 +430,7 @@ kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem;
 .lessons li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
 .lessons li:last-child { border-bottom: 1px solid var(--line); }
 .lessons strong { font-size: 1.125rem; font-weight: 600; } .lessons span { color: var(--text-2); }
+.lessons .quiet { min-height: 2.75rem; font-weight: 500; }
 .lessons .later strong { color: var(--text-2); }
 
 /* ---- Sheet. */
@@ -372,7 +455,7 @@ dialog > .go { position: sticky; bottom: 0; width: 100%; margin-top: 1.25rem; }
 
 /* ---- Hover, then pressed. The order matters: a mouse that presses a control also hovers it. */
 @media (hover: hover) {
-	.icon:not(:disabled, [aria-disabled='true']):hover, .copy:hover, .proto select:hover { background-color: var(--hover); color: var(--text); }
+	.icon:not(:disabled, [aria-disabled='true']):hover, .copy:hover, .proto select:hover, .which button:hover { background-color: var(--hover); color: var(--text); }
 	.go:not(:disabled):hover { background: #FFF; } .go.won:hover { background: var(--accent-hover); }
 	.quiet:hover, .piece:hover, .move.stop:hover { background: var(--pressed); border-color: var(--text-2); }
 	.move[class*='tone-']:hover { background: var(--tone-hover); }
@@ -385,7 +468,7 @@ dialog > .go { position: sticky; bottom: 0; width: 100%; margin-top: 1.25rem; }
 	.bitt:not(.found, .wrong):hover { background: var(--pressed); }
 	.keepsake.small:hover { background: #3B3223; }
 }
-.icon:not(:disabled, [aria-disabled='true']):active, .copy:active, .proto select:active { background-color: var(--line-strong); color: var(--text); }
+.icon:not(:disabled, [aria-disabled='true']):active, .copy:active, .proto select:active, .which button:active { background-color: var(--line-strong); color: var(--text); }
 .go:not(:disabled):active { background: var(--frost); } .go.won:active { background: var(--accent-down); }
 .quiet:active, .piece:active, .move.stop:active { background: var(--line-strong); }
 .move[class*='tone-']:active { background: var(--tone-down); }
@@ -464,6 +547,7 @@ button.ln:not(.ran, .no-run):active { background: var(--line-strong); }
 </head>
 <body>
 <nav class="proto" aria-label="Prototype controls">
+	<div class="which" id="which" role="group" aria-label="Lesson"></div>
 	<button type="button" class="icon" id="prev" title="Previous step" aria-label="Previous step"></button>
 	<div class="pick"><select id="pick" title="Jump to any step" aria-label="Jump to a step"></select></div>
 	<button type="button" class="icon" id="next" title="Next step" aria-label="Next step"></button>
@@ -527,7 +611,9 @@ let lesson, steps, at = 0, live = null, back = null, hintAt = 0;
 /** What happened at each step: { id: { name, done, lines: [], misses, hints, tries, deal, clean } }. The last screen reads it. */
 let log = {};
 const returning = new Set();
-const keep = () => { try { sessionStorage.setItem('facet-lesson', JSON.stringify({ id: lesson.id, log, returning: [...returning] })); } catch {} };
+const keep = () => { try { sessionStorage.setItem('facet-lesson', JSON.stringify({ ...records(), [lesson.id]: { log, returning: [...returning], step: steps[at]?.id, end: at === steps.length - 1 } })); } catch {} };
+/** One record for each lesson, so that a look at the other one loses nothing. */
+const records = () => { try { return JSON.parse(sessionStorage.getItem('facet-lesson')) ?? {}; } catch { return {}; } };
 const entry = (step = steps[at]) => (log[step.id] ??= { name: plain(step.name), done: false, lines: [], misses: 0, hints: 0, clean: false });
 
 /* ---- A button that has only just appeared does not take the second half of a double tap, and a held key counts once. */
@@ -617,6 +703,7 @@ function go(id, { from = null, push = true } = {}) {
 	$('again').disabled = !live.again;
 	progress(); place(); ui.main.scrollTop = 0;
 	if (location.hash !== '#' + step.id) history[push ? 'pushState' : 'replaceState'](null, '', '#' + step.id);
+	keep();
 	ui.main.querySelector('h1')?.focus({ preventScroll: true });
 	reach();
 }
@@ -723,7 +810,7 @@ STEPS.walk = (step) => {
 		b.draw({ ...s, from: before, move: id });
 		if (P.done(s, d)) finish(); else ask();
 	}
-	function redeal() { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${count(ui.slips, 'slip')} on one list, so this one goes back.</p>`)); ui.acts([{ label: 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); }
+	function redeal() { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${step.sentBack ?? `${count(ui.slips, 'slip')} on one list, so this one goes back.`}</p>`)); ui.acts([{ label: step.nextOne ?? 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); }
 	function finish() {
 		over = true;
 		const w = P.solved(s, d, past);
@@ -742,20 +829,37 @@ STEPS.walk = (step) => {
 	};
 };
 
+/* ---- Step: by hand on a street. Stop at any house, and what that stop rules out goes dark by itself. */
+STEPS.stops = (step) => {
+	const P = lesson.puzzles[step.puzzle], d = step.data; let s = P.before(d), over = false;
+	ui.head(step.title, step.lead);
+	const b = BOARDS[P.board](d, { tap, hand: true, tip: 'Stop at this house', can: (i) => !over && i >= s.lo && i <= s.hi }); ui.main.append(b.el); b.draw(s);
+	function tap(i) {
+		if (over) return;
+		ui.fresh(); ui.say();
+		if (i < s.lo || i > s.hi) return ui.say({ ask: P.settled(s, i, d) });
+		s = P.stop(s, i, d); entry().tries = s.stops; over = s.found; b.draw(s);
+		if (over) ui.finish({ title: `House ${d.target}, after ${count(s.stops, 'stop')}`, text: P.byHand(s, d) });
+	}
+	return { again: true, hint(level) { const h = P.handHint(s, d, level); return { text: h.text, ring: b.el.querySelectorAll('.house')[h.house] ?? b.el.querySelector('.houses') }; } };
+};
+
 /* ---- Step: one tap on the board answers a question about it. Each wrong tap shows what it would give. */
 STEPS.chance = (step) => {
 	const P = lesson.puzzles[step.puzzle], d = step.data; let over = false, tapped = null; const tried = new Set();
 	ui.head(step.title, step.lead); ui.slips = back ? 0 : entry().misses; ui.tally();
-	const b = BOARDS[P.board](d, { tap, anchor: step.anchor }); ui.main.append(b.el);
+	const b = BOARDS[P.board](d, { tap, anchor: step.anchor, view: step.view, tip: step.tip }); ui.main.append(b.el);
 	const draw = () => b.draw({ picked: [step.anchor.at, tapped], tried, over, fan: over });
 	draw();
 	function tap(i) {
-		if (over || i === step.anchor.at) return;
+		if (over) return;
+		if (step.shut?.(i)) { ui.fresh(); return ui.say({ ask: step.shut(i) }); }
+		if (i === step.anchor.at) return;
 		ui.fresh(); tapped = i;
 		if (i === step.answer) { over = true; draw(); return ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); }
 		tried.add(i); draw(); ui.slip(step.slip(d, i)); ui.say({ slip: step.wrong(d, i) }); missed(step);
 	}
-	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.road') : b.el.querySelectorAll('.tile')[step.answer] }) };
+	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.road, .houses') : b.el.querySelectorAll('.tile, .house')[step.answer] }) };
 };
 
 /* ---- Step: a question about the board as it stood at one moment. */
@@ -808,20 +912,22 @@ STEPS.run = (step) => {
 	const P = lesson.puzzles[step.puzzle], d = step.data, C = step.code; let s = P.start(d), over = false, calc = null;
 	const [left, right] = halves(), b = BOARDS[P.board](d, { mode: 'code' }), vars = make('<div class="vars" role="group" aria-label="Variables"></div>'), code = listing(C.text, { tap, big: Object.values(C.lines) });
 	const old = {}, show = (now, calcFrom) => { vars.innerHTML = C.vars(now, calcFrom ?? now, d).map(([name, value]) => { const fresh = old[name] !== undefined && old[name] !== value; old[name] = value; return `<span class="${tone(name)} ${fresh ? 'fresh' : ''}">${name} = <b>${value}</b></span>`; }).join(''); };
+	/** Where the words can cover the code, the line that was tapped comes back into view. */
+	const follow = (i) => { if (step.follow) code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); };
 	left.append(ui.head(step.title, step.lead), b.el, vars); right.append(code.el);
 	b.draw({ ...s }); show(s); code.mark({ [C.calc]: 'by' });
 	function tap(i) {
 		if (over) return;
-		if (calc) { ui.cancel(calc); calc = null; show(s); }
+		if (calc) { ui.cancel(calc); calc = null; b.draw({ ...s }); show(s); }
 		ui.fresh();
 		const id = Object.keys(C.lines).find((k) => C.lines[k] === i), want = P.right(s, d);
 		if (!id) { code.mark({ [C.calc]: 'by' }); return ui.say({ ask: C.others[i] }); }
-		if (id !== want) { code.mark({ [C.calc]: 'by', [i]: 'no-run' }); ui.slip(C.slip(id, s, d)); return ui.say({ slip: C.wrong(id, s, d) }); }
-		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id });
+		if (id !== want) { code.mark({ [C.calc]: 'by', [i]: 'no-run' }); ui.slip(C.slip(id, s, d)); ui.say({ slip: C.wrong(id, s, d) }); return follow(i); }
+		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id, waiting: !P.done(s, d) });
 		if (P.done(s, d)) { over = true; vars.classList.add('hit'); code.mark({ [i]: 'ran' }); show(s); ui.finish({ title: C.returns(s, d), text: C.meaning(s, d) }); return code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
 		// The marker, its variable and the line move together. The sum is the next line's work, a moment later.
-		code.mark({ [i]: 'ran' }); show(s, before); ui.say({ did: C.did(before, id, s, d) });
-		calc = ui.later(() => { calc = null; show(s); code.mark({ [i]: 'ran', [C.calc]: 'by' }); }, 300);
+		code.mark({ [i]: 'ran' }); show(s, before); ui.say({ did: C.did(before, id, s, d) }); follow(i);
+		calc = ui.later(() => { calc = null; b.draw({ ...s }); show(s); code.mark({ [i]: 'ran', [C.calc]: 'by' }); }, 300);
 	}
 	return { again: true, hint: (level) => ({ text: C.hint(s, d, level), ring: level === 1 ? vars : code.line(C.lines[P.right(s, d)]) }) };
 };
@@ -972,9 +1078,9 @@ STEPS.done = (step) => {
 	// The markers start at the ends and walk in, and the pair lights up once.
 	if (!calm()) { marks.forEach((m, i) => m.style.setProperty('--at', Math.round(i * (c.picture.length - 1) / Math.max(1, marks.length - 1)))); ui.later(() => marks.forEach((m, i) => m.style.setProperty('--at', homeAt[i])), 120); }
 	const names = (list) => list.slice(0, 3).map((s) => `\u201c${plain(s.name)}\u201d`).join(', ') + (list.length > 3 ? ` and ${count(list.length - 3, 'more step')}` : '');
-	const hand = log[graded.find((s) => s.type === 'pick')?.id];
+	const byHand = graded.find((s) => ['pick', 'stops'].includes(s.type)), hand = log[byHand?.id];
 	const verdict = !played.length ? 'You jumped here, so there is nothing to look back on yet.'
-		: `${rough.length ? '' : `No slips and no hints ${left.length ? `on the ${count(played.length, 'step')} you played` : `on all ${played.length} steps`}. `}${hand?.done ? `By hand it took ${count(hand.tries, 'try', 'tries')}.` : ''}${left.length ? ` Not played: ${names(left)}.` : ''}`;
+		: `${rough.length ? '' : `No slips and no hints ${left.length ? `on the ${count(played.length, 'step')} you played` : `on all ${played.length} steps`}. `}${hand?.done ? `By hand it took ${count(hand.tries, ...(byHand.unit ?? ['try', 'tries']))}.` : ''}${left.length ? ` Not played: ${names(left)}.` : ''}`;
 	box.append(make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make(`<p class="lead">${rich(step.lead)}</p>`), tile);
 	if (rough.length) {
 		const ul = make('<ul class="slip-list"></ul>');
@@ -995,7 +1101,12 @@ function door() {
 	const end = at === steps.length - 1, all = Object.entries(LESSONS), solo = steps.find((s) => s.deals), home = $('home'); $('sheet').close();
 	home.replaceChildren(make(`<h1 tabindex="-1">${end ? 'What next?' : 'Your place is kept'}</h1>`));
 	const ul = make('<ul class="lessons"></ul>');
-	for (const [id, l] of all) ul.append(make(`<li><strong>${safe(l.name)}</strong><span>${id !== lesson.id ? 'Not started' : end ? 'Finished' : `Step ${at + 1} of ${steps.length - 1}`}</span></li>`));
+	for (const [id, l] of all) {
+		if (id === lesson.id) { ul.append(make(`<li><strong>${safe(l.name)}</strong><span>${end ? 'Finished' : `Step ${at + 1} of ${steps.length - 1}`}</span></li>`)); continue; }
+		const saved = records()[id], k = l.steps.findIndex((s) => s.id === saved?.step), begun = saved && k > 0;
+		const li = make(`<li><div><strong>${safe(l.name)}</strong><br><span>${saved?.end ? 'Finished' : begun ? `Step ${k + 1} of ${l.steps.length - 1}` : 'Not started'}</span></div><button type="button" class="quiet" title="${begun ? 'Go on with' : 'Start'} the lesson: ${safe(l.name)}">${begun ? 'Open' : 'Start'}</button></li>`);
+		li.querySelector('button').addEventListener('click', () => open(id, { step: saved?.step, saved, push: true })); ul.append(li);
+	}
 	if (lesson.next) ul.append(make(`<li class="later"><strong>${safe(lesson.next)}</strong><span>Next lesson, not built yet</span></li>`));
 	const row = make('<div class="acts"></div>'), add = (label, kind, tip, run) => { const b = make(`<button type="button" class="${kind}" title="${tip}"><span>${label}</span></button>`); b.addEventListener('click', run); row.append(b); };
 	add('Play again', 'quiet', 'Start the lesson over and clear the record', () => open(lesson.id));
@@ -1004,21 +1115,26 @@ function door() {
 	home.append(ul, born(row)); document.querySelector('.app').hidden = true; home.hidden = false; home.querySelector('h1').focus({ preventScroll: true });
 }
 
-function open(id, { step, saved } = {}) {
+/** The lesson that has this step. */
+const owner = (step) => Object.keys(LESSONS).find((id) => id === step || LESSONS[id].steps.some((s) => s.id === step || s.id + '-again' === step));
+
+function open(id, { step, saved, push = false } = {}) {
 	lesson = { id, ...LESSONS[id] }; steps = lesson.steps.slice(); log = saved?.log ?? {}; returning.clear(); back = null; at = 0; document.title = `${lesson.name} | Facet Learning prototype`;
+	[...$('which').children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.lesson === id));
 	for (const x of saved?.returning ?? []) comeBack(x);
-	keep(); go(steps.some((s) => s.id === step) ? step : steps[0].id, { push: false });
+	go(steps.some((s) => s.id === step) ? step : steps[0].id, { push });
 }
 
 function boot() {
 	for (const [id, icon] of [['close', 'close'], ['again', 'again'], ['hint', 'bulb'], ['prev', 'prev'], ['next', 'next']]) $(id).innerHTML = ICON[icon];
 	$('pick').after(make(ICON.down));
+	for (const [id, l] of Object.entries(LESSONS)) { const b = make(`<button type="button" data-lesson="${id}" title="Open the lesson: ${safe(l.name)}"><span>${safe(l.name)}</span></button>`); b.addEventListener('click', () => { if (id !== lesson.id) { const saved = records()[id]; open(id, { step: saved?.step, saved, push: true }); } }); $('which').append(b); }
 	$('close').onclick = door; $('again').onclick = () => go(steps[at].id, { from: back }); $('hint').onclick = hint;
 	$('pick').onchange = (e) => go(e.target.value); $('prev').onclick = () => go(steps[at - 1].id); $('next').onclick = () => go(steps[at + 1].id);
 	// A click outside the sheet closes it. Its own padding counts as inside.
 	$('sheet').addEventListener('click', (e) => { const r = $('sheet').getBoundingClientRect(); if (e.target === $('sheet') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $('sheet').close(); });
 	addEventListener('resize', reach); beside.addEventListener('change', () => { if (steps) place(); });
-	addEventListener('popstate', () => { const id = location.hash.slice(1); if (steps.some((s) => s.id === id) && id !== steps[at].id) go(id, { push: false }); });
+	addEventListener('popstate', () => { const id = location.hash.slice(1); if (steps.some((s) => s.id === id)) { if (id !== steps[at].id) go(id, { push: false }); } else if (owner(id)) open(owner(id), { step: id, saved: records()[owner(id)] }); });
 	addEventListener('keydown', (e) => {
 		if (e.metaKey || e.ctrlKey || e.altKey || $('sheet').open || !$('home').hidden || e.target.closest?.('select, .proto')) return;
 		const control = e.target.closest?.('button, [role="button"]');
@@ -1027,9 +1143,8 @@ function boot() {
 		if (e.key.toLowerCase() === 'h') return hint();
 		if (e.key === 'Enter' && !control) { const b = ui.dock.querySelector('.go:not(:disabled)'); if (b) { e.preventDefault(); b.click(); } }
 	});
-	const hash = location.hash.slice(1); let saved = null;
-	try { saved = hash && JSON.parse(sessionStorage.getItem('facet-lesson')); } catch {}
-	open(saved && LESSONS[saved.id] ? saved.id : Object.keys(LESSONS)[0], { step: hash, saved });
+	const hash = location.hash.slice(1), id = owner(hash) ?? Object.keys(LESSONS)[0];
+	open(id, { step: hash, saved: hash && !LESSONS[hash] ? records()[id] : null });
 }
 
 /* ==================================================================================================
@@ -1110,6 +1225,80 @@ BOARDS.road = (d, o = {}) => {
 	} };
 };
 
+
+/**
+ * A street at night. Each house shows its number only after the car has stopped there, and what is ruled out goes dark.
+ * draw(v) gets lo, hi, mid, seen (every stop so far), and from, move, bad, waiting (the car has not left yet), found or met.
+ * `lo` and `hi` stand over their houses and the car carries `mid` under them, so the three never crowd each other.
+ */
+const HOUSE = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M3 24 50 3 97 24V98.5H3Z" stroke-linejoin="round"/></svg>';
+const CAR = (name) => `<svg viewBox="0 0 60 33" aria-hidden="true"><g class="shell"><path class="paint" d="M2 27V17.5Q2 13.5 6 13L12 12.4 17.5 4.8Q19 3 21.5 3H37Q39.5 3 41.2 4.8L48.5 12.6 54 13.8Q58 14.7 58 18.5V27Z"/><path d="M16.8 12 21 6.2H27.8V12ZM30.8 6.2H37L42.6 12H30.8Z" fill="#17181C"/><path d="M55 16.5h3v4h-3z" fill="var(--text)"/><g fill="var(--text-2)" stroke="#17181C" stroke-width="2.5"><circle cx="13" cy="27.5" r="4.7"/><circle cx="47" cy="27.5" r="4.7"/></g></g>${name ? `<text x="30" y="24.5" text-anchor="middle">${name}</text>` : ''}</svg>`;
+BOARDS.street = (d, o = {}) => {
+	const n = d.list.length, tap = o.tap, code = o.mode === 'code' || o.marksOnly, posts = !o.hand && !o.bare, still = o.bare || o.marks || o.marksOnly;
+	let last = {}; const can = o.can ?? ((i) => !last.over && !last.tried?.has(i) && i !== o.anchor.at && (i < o.view.lo || i > o.view.hi));
+	const el = make(`<div class="board street mode-${o.mode ?? 'none'}" role="group" aria-label="${safe(d.label)}" style="--n:${n}">
+		<div class="wanted">${rich(d.goal)}</div>
+		<div class="scene">
+			${posts ? `<div class="posts" aria-hidden="true">${['lo', 'hi'].map((m) => `<div class="post ${tone(m)}" data-mark="${m}" style="--dir:${m === 'lo' ? -1 : 1}"><span>${m}</span></div>`).join('')}</div>` : ''}
+			<div class="houses">${d.list.map((_, i) => `<${tap ? 'button type="button"' : 'div aria-hidden="true"'} class="house" style="--i:${i}">${HOUSE}<i></i><b></b></${tap ? 'button' : 'div'}>`).join('')}</div>
+			${code ? `<div class="nums" aria-hidden="true">${d.list.map((_, i) => `<span>${i}</span>`).join('')}</div>` : ''}
+			<div class="tarmac" aria-hidden="true"><div class="drive"><div class="left"></div><div class="car out ${posts ? tone('mid') : ''}">${CAR(posts ? 'mid' : '')}</div></div></div>
+		</div>
+		${still || code ? '' : `<div class="sum"><span class="eq" ${['turn', 'solo'].includes(o.mode) ? 'aria-live="polite"' : ''}></span></div><div class="notes" ${o.mode === 'still' ? 'hidden' : ''}><span class="count"></span><span class="gap"></span></div>`}
+	</div>`);
+	const $$ = (q) => el.querySelector(q), houses = [...$$('.houses').children], car = $$('.car'), post = [...el.querySelectorAll('.post')];
+	let where = null;
+	if (tap) steer($$('.scene'), houses, (i) => { if (!last.tried?.has(i)) tap(i); }, can, () => last.picked?.[1] ?? last.mid ?? null);
+	return { el, draw(v) {
+		if (o.anchor) v = { ...o.view, ...v, mid: o.anchor.at, seen: [o.anchor.at, ...v.tried] };
+		last = v; const tapped = v.picked?.[1] ?? null;
+		const T = d.target, bad = !!v.bad, lo = v.lo ?? 0, hi = v.hi ?? n - 1, over = !!v.met && !bad;
+		// A wrong turn, and the first half of a code step, leave the car where it was.
+		const mid = bad || v.waiting ? v.from.mid : v.mid ?? null, seen = (bad ? v.from : v).seen ?? [], x = mid === null ? null : d.list[tapped ?? mid], moved = mid !== null && mid !== where && !calm();
+		const lost = bad && v.move !== 'found' && o.mode !== 'solo', at = d.list.indexOf(T), hit = !!v.found && !bad && x === T;
+		el.classList.toggle('bad', bad); el.classList.toggle('pair', hit || over || !!v.fan); el.classList.toggle('near', !!v.fan); el.classList.toggle('miss', tapped !== null && !v.fan);
+		el.style.setProperty('--n', over ? n + 1 : n); el.style.setProperty('--lo', lo); el.style.setProperty('--hi', over ? lo : hi);
+		// Once the search is over the houses move apart at `lo`, and the new one stands there.
+		const shift = (i) => (over && i >= lo ? i + 1 : i);
+		el.querySelectorAll('.built, .plot').forEach((h) => h.remove());
+		if (over) $$('.houses').append(make(`<div class="house got built" style="--i:${lo}" aria-hidden="true">${HOUSE}<b>${T}</b></div>`));
+		if (lost && at < 0) $$('.houses').append(make(`<div class="house lost plot" style="--p:${d.list.filter((q) => q < T).length}" aria-hidden="true">${HOUSE}<b>${T}</b></div>`));
+		houses.forEach((h, i) => {
+			const here = i === mid, open = i >= lo && i <= hi && !over, gone = lost && i === at && !open, read = here || seen.includes(i) || gone || i === tapped || (!!v.fan && !open);
+			const look = i === tapped ? (v.fan ? 'got' : 'lost') : here && hit ? 'got' : (here && bad && v.move === 'found') || gone ? 'lost' : here && !over ? `lit ${posts ? tone('mid') : ''}` : open ? '' : over && (i === lo || i === lo - 1) ? 'dark next' : 'dark';
+			h.style.setProperty('--i', shift(i));
+			h.className = `house ${look} ${read ? 'read' : ''} ${here && moved ? 'soon' : ''} ${posts && open ? (i === lo ? 'end-a' : i === hi ? 'end-b' : '') : ''}`;
+			h.querySelector('b').textContent = read ? d.list[i] : '';
+			if (tap) { const yes = can(i); h.setAttribute('aria-disabled', !yes); h.title = yes ? o.tip : ''; h.setAttribute('aria-label', `House ${i + 1} of ${n}, ${read ? `number ${d.list[i]}` : 'number not read yet'}${open || here ? '' : ', dark'}`); }
+		});
+		for (const p of post) {
+			const me = p.dataset.mark === 'lo' ? lo : hi, same = lo === hi;
+			p.classList.toggle('same', same); p.style.setProperty('--at', Math.max(-.3, Math.min(n - .7, me)));
+			p.style.setProperty('--near', lo - hi === 1 ? -1 : hi - lo === 1 ? 1 : 0); p.style.setProperty('--push', same && lo === 0 ? 14 : same && lo === n - 1 ? -14 : 0);
+		}
+		const place = () => { car.classList.toggle('out', mid === null); if (mid !== null) { car.classList.toggle('back', where !== null && where >= 0 && shift(mid) < where || (where === shift(mid) && car.classList.contains('back'))); car.style.setProperty('--at', shift(mid)); where = shift(mid); } };
+		// The first time, the car drives in from the left end.
+		if (where === null && mid !== null && !calm()) { where = -1; car.getBoundingClientRect(); requestAnimationFrame(place); } else place();
+		if (code || still) return;
+		const goal = `<span class="goal">${T}</span>`, hide = ['turn', 'solo'].includes(o.mode) && !bad && !hit && !over, sign = (y) => (y > T ? '&gt;' : y < T ? '&lt;' : '='), was = v.from && !bad ? d.list[v.from.mid] : null;
+		$$('.eq').innerHTML = over ? `<span>${d.list[lo - 1] ?? ''}</span><i> &lt; </i><span class="total">${T}</span><i> &lt; </i><span>${d.list[lo] ?? ''}</span>`
+			: `<span class="${moved ? 'soon-text' : ''} ${hit || tapped !== null ? 'total' : posts ? tone('mid') : ''}">${x ?? '?'}</span>${hit ? '' : hide ? `<i> </i><span class="slot"></span><span class="sr"> compared with </span><i> </i>${goal}` : `<i class="${moved ? 'soon-text' : ''}"> ${x === null ? '=' : sign(x)} </i>${goal}`}`;
+		$$('.count').textContent = o.mode === 'still' || o.anchor ? '' : `Stops: ${(bad ? v.from : v).stops ?? 0}`;
+		$$('.gap').innerHTML = bad ? (v.move === 'found' ? `not ${T}` : `${T} went dark`) : hit ? d.found : over ? d.placed : tapped !== null ? `${Math.abs(x - T)} too ${x > T ? 'high' : 'low'}` : o.anchor || o.mode === 'still' ? '' : hide && was !== null ? `Before: ${was} ${sign(was)} ${T}` : `${count(hi - lo + 1, 'house')} left`;
+	} };
+};
+/** Tap a house or the road under it, or press and slide: the house in line with the finger lifts, and letting go stops there. A press just beside the open houses takes the nearest one, but not a press on the house where the car stands: that is the second half of a double tap. */
+function steer(row, houses, tap, can, stop) {
+	let aim = null, id = null, up = -1e6;
+	const nearest = (x, open) => { let best = [null, Infinity]; houses.forEach((h, i) => { if (open && !can(i)) return; const r = h.getBoundingClientRect(), far = Math.max(r.left - x, 0, x - r.right); if (far < best[1]) best = [i, far]; }); return best; };
+	const pick = (x) => { const [i, far] = nearest(x, true); return far <= 24 && nearest(x)[0] !== stop() ? i : null; }, point = (i) => { aim = i; houses.forEach((h, k) => h.classList.toggle('up', k === i)); };
+	row.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; point(pick(e.clientX)); try { row.setPointerCapture(id); } catch {} });
+	row.addEventListener('pointermove', (e) => { if (e.pointerId === id) point(pick(e.clientX)); });
+	row.addEventListener('pointerup', (e) => { if (e.pointerId !== id) return; const i = aim ?? nearest(e.clientX)[0]; id = null; up = performance.now(); point(null); if (i !== stop()) tap(i); });
+	row.addEventListener('pointercancel', () => { id = null; point(null); });
+	// Enter, Space and a screen reader press the house itself. The click that follows a finger is already dealt with.
+	houses.forEach((h, i) => h.addEventListener('click', () => { if (performance.now() - up > 700) tap(i); }));
+}
 
 /* ==================================================================================================
  * LESSON: two pointers. Only content from here on: rules and words of the two puzzles, then the steps.
@@ -1255,7 +1444,7 @@ const NO_EXACT = road([23, 25, 27, 33, 35, 38, 43, 45], 64);
 const ALONE = [road([20, 24, 26, 30, 38, 44, 49, 53, 58], 71), road([16, 22, 24, 27, 30, 36, 49, 53, 57], 82), road([23, 28, 30, 35, 40, 42, 45, 52, 54], 74), road([19, 21, 23, 25, 30, 34, 39, 43, 45], 61), road([17, 19, 25, 29, 35, 42, 47, 50, 54], 74), road([19, 21, 23, 26, 32, 35, 40, 43, 45], 57)];
 
 LESSONS['two-pointers'] = {
-	name: 'Two pointers', next: 'Binary search', markers: { l: 'a', r: 'b' }, puzzles: { drive, closest },
+	name: 'Two pointers', markers: { l: 'a', r: 'b' }, puzzles: { drive, closest },
 	card: {
 		title: 'Two pointers', rule: 'Start at both ends of a sorted list. Every look settles one end for good.', picture: ['off', 'off', 'l', '', '', 'r', 'off', 'off'],
 		table: [['The sum is', 'Exact target', 'Closest that fits'], ['too small', 'move `l`', 'keep the best, move `l`'], ['too big', 'move `r`', 'move `r`'], ['a match', 'stop', 'stop']],
@@ -1354,6 +1543,214 @@ LESSONS['two-pointers'] = {
 		},
 		{ id: 'card', type: 'card', name: 'Your pattern card' },
 		{ id: 'done', type: 'done', name: 'The end', title: 'Two pointers, and you moved both', lead: 'You found it by hand, by rule and in Python.' }
+	]
+};
+
+/* ==================================================================================================
+ * LESSON: binary search. One street, one car, and two questions: where is this house, and where does a new one go?
+ * ================================================================================================== */
+const FIND_CODE = `def find_house(houses, target):
+    lo, hi = 0, len(houses) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if houses[mid] > target:
+            hi = mid - 1
+        elif houses[mid] < target:
+            lo = mid + 1
+        else:
+            return mid
+    return None`;
+const SPOT_CODE = `def find_spot(houses, target):
+    lo, hi = 0, len(houses) - 1
+    while {loop}:
+        mid = (lo + hi) // 2
+        if houses[mid] > target:
+            hi = mid - 1
+        else:
+            lo = {step}
+    return lo`;
+
+/** The stop between two ends. With two houses in the middle it is the left one, as in Python. */
+const half = (lo, hi) => Math.floor((lo + hi) / 2);
+/** The most stops that halving ever needs for n houses. */
+const most = (n) => Math.floor(Math.log2(n)) + 1;
+
+/** Every stop as a row: the houses still open, and the one the car stopped at. */
+function halving(d, past, last) {
+	const n = d.list.length, rows = past.map((p) => { const k = p.hi - p.lo + 1; return `<li><span class="open-row">${d.list.map((v, i) => `<i class="${i === p.mid ? (p.move === 'found' ? 'hit' : `look ${tone('mid')}`) : i < p.lo || i > p.hi ? 'shut-off' : ''}">${i === p.mid ? v : ''}</i>`).join('')}</span><b>${k} open</b></li>`; });
+	return make(`<ol class="halves" style="--n:${n}">${rows.join('')}${last ? `<li><span class="open-row">${d.list.map(() => '<i class="shut-off"></i>').join('')}</span><b>0 open</b></li>` : ''}</ol>`);
+}
+
+/** One house on a street in rising order. */
+const search = {
+	board: 'street',
+	at: (s, d) => d.list[s.mid],
+	start: (d) => { const hi = d.list.length - 1, mid = half(0, hi); return { lo: 0, hi, mid, stops: 1, seen: [mid], found: false }; },
+	moves: () => [
+		{ id: 'left', tone: tone('hi'), keys: ['ArrowLeft', 'l'], key: '\u2190', tip: 'Keep the houses left of the car', label: 'Go left', html: `${ICON.left}<span>Go left</span>` },
+		{ id: 'found', keys: ['f', ' '], key: 'F', tone: 'stop', tip: 'Stop here: this is the house', label: 'Found it', html: `${ICON.check}<span>Found it</span>` },
+		{ id: 'right', tone: tone('lo'), keys: ['ArrowRight', 'r'], key: '\u2192', tip: 'Keep the houses right of the car', label: 'Go right', html: `<span>Go right</span>${ICON.right}` }
+	],
+	right(s, d) { const x = search.at(s, d); return x === d.target ? 'found' : x < d.target ? 'right' : 'left'; },
+	apply(s, id) {
+		if (id === 'found') return { ...s, found: true };
+		const next = id === 'left' ? { ...s, hi: s.mid - 1 } : { ...s, lo: s.mid + 1 };
+		if (next.lo > next.hi) return { ...next, met: true };
+		const mid = half(next.lo, next.hi); return { ...next, mid, stops: s.stops + 1, seen: [...s.seen, mid] };
+	},
+	done: (s) => s.found,
+	prompt(s, d) { const x = search.at(s, d); return x === d.target ? `The light shows ${x}. What now?` : `The light shows ${x}. Which way to ${d.target}?`; },
+	/** The stop itself, and every house it rules out unread. */
+	did(b, id, s, d) {
+		const x = search.at(b, d), up = id === 'right', more = up ? b.mid - b.lo : b.hi - b.mid;
+		return id === 'found' ? null : `${x} is too ${up ? 'low' : 'high'}${more ? `, and so ${more === 1 ? 'is the one' : `are the ${more}`} ${up ? 'before' : 'after'} it` : ''}.`;
+	},
+	/** Each reason is true for every wrong turn of its kind and false for every right one, before and after it is undone. */
+	wrong(s, id, d) {
+		const x = search.at(s, d), T = d.target;
+		if (id === 'found') return `${x} is not ${T}. The pizza would go to the wrong door.`;
+		if (x === T) return `The car had already stopped at ${T}. Go ${id}, and its light goes out.`;
+		return id === 'right' ? `${x} is already above ${T}, and to the right the numbers only rise.` : `${x} is already below ${T}, and to the left the numbers only fall.`;
+	},
+	slip(s, id, d) { const x = search.at(s, d), when = x === d.target ? 'the car was at the right house' : `the number was too ${x > d.target ? 'high' : 'low'}`; return id === 'found' ? `Stopped when ${when}` : `Went ${id} when ${when}`; },
+	hint(s, d, level) {
+		const x = search.at(s, d), T = d.target;
+		if (level === 1) return `The light shows ${x} and you need ${T}. To the right the numbers rise.`;
+		return x === T ? `${x} is the house. Tap Found it.` : x > T ? `${x} is too high. Go left.` : `${x} is too low. Go right.`;
+	},
+	solved: (s, d) => ({ text: d.end }),
+	why: (d, past) => ({ title: 'Why halfway', text: 'Each row is one stop, with the houses still open. A stop near one end can leave almost all of them. Halfway, at least half go dark every time.', el: halving(d, past) }),
+	before: (d) => ({ lo: 0, hi: d.list.length - 1, mid: null, stops: 0, seen: [], found: false }),
+	stop(s, i, d) { const x = d.list[i], n = { ...s, mid: i, stops: s.stops + 1, seen: [...s.seen, i], found: x === d.target }; return n.found ? { ...n, lo: i, hi: i } : x < d.target ? { ...n, lo: i + 1 } : { ...n, hi: i - 1 }; },
+	settled(s, i, d) { const below = i < s.lo, v = d.list[below ? s.lo - 1 : s.hi + 1]; return `That side is settled: nothing there is ${below ? 'above' : 'below'} ${v}. Tap a house with its window lit.`; },
+	byHand: (s, d) => `There is a way that never takes more than ${most(d.list.length)}, whichever house it is.`,
+	handHint(s, d, level) { const k = s.hi - s.lo + 1; return level === 1 ? { text: `${count(k, 'house is', 'houses are')} still open. Which stop would darken many of them, whatever it shows?` } : { text: 'Halfway. Then about half go dark, whatever it shows.', house: half(s.lo, s.hi) }; }
+};
+
+/** A number that no house has. The search ends when no house is open, and `lo` is where the new one goes. */
+const spot = {
+	...search,
+	moves: () => search.moves().filter((m) => m.id !== 'found'),
+	right: (s, d) => (search.at(s, d) > d.target ? 'left' : 'right'),
+	done: (s) => !!s.met,
+	prompt(s, d) { const x = search.at(s, d); return s.lo === s.hi ? `One house left, and it shows ${x}. On which side does ${d.target} go?` : `The light shows ${x}. On which side does ${d.target} go?`; },
+	solved: (s, d) => ({ text: `${d.target} goes between ${d.list[s.hi]} and ${d.list[s.lo]}. \`lo\` has passed \`hi\` and stands on the spot.` }),
+	why: (d, past) => ({ title: 'Why `lo` is the spot', text: 'Each row is one stop. `lo` moves only past houses that are too low, `hi` only past houses that are too high. With none left open, the spot is between them.', el: halving(d, past, true) })
+};
+
+const MAIN = [13, 17, 24, 29, 35, 42, 46, 51, 57, 63, 70], SECOND = [16, 22, 27, 31, 39, 43, 50, 55, 62, 69, 76, 80, 88];
+const pizza = (list, target, end) => ({ list, target, goal: `Pizza for house ${target}`, found: 'delivered', end, label: `A street of ${list.length} houses with rising numbers. You look for house ${target}.` });
+const plan = (list, target) => ({ list, target, goal: `New house ${target}`, placed: 'in its place', label: `A street of ${list.length} houses with rising numbers. House ${target} is new.` });
+const BY_HAND = pizza(MAIN, 51), GUIDED = pizza(MAIN, 35, '4 stops, and no house on this street ever takes more.'), NEXT = pizza(SECOND, 76, '4 stops for 13 houses. A street twice as long takes one stop more.'), NEW = plan(MAIN, 54);
+/** On each of these streets the turns change side and repeat one, so no fixed order of taps gets through. */
+const LONG = [
+	plan([14, 20, 25, 29, 33, 39, 46, 54, 59, 66, 71, 77, 85, 92, 95], 61), plan([11, 17, 21, 25, 33, 38, 42, 47, 55, 63, 70, 77, 80, 83, 90], 19),
+	plan([12, 19, 24, 32, 37, 45, 53, 61, 68, 71, 77, 81, 89, 92, 96], 35), plan([18, 21, 29, 32, 38, 41, 49, 57, 63, 69, 73, 76, 79, 83, 86], 46),
+	plan([14, 18, 22, 28, 33, 41, 47, 55, 63, 69, 75, 78, 86, 91, 98], 88), plan([13, 19, 23, 29, 36, 39, 46, 50, 53, 61, 65, 71, 76, 80, 86], 48)
+];
+
+LESSONS['binary-search'] = {
+	name: 'Binary search', markers: { lo: 'a', mid: 'c', hi: 'b' }, puzzles: { search, spot },
+	card: {
+		title: 'Binary search', rule: 'Stop halfway in a sorted list. One look, and one half of it is settled.', picture: ['off', 'off', 'lo', '', 'mid', '', '', 'hi'],
+		table: [['The middle is', 'Find a value', 'Find its spot'], ['too low', 'go right', 'go right'], ['too high', 'go left', 'go left'], ['a match', 'stop', 'not possible'], ['none left', 'not there', 'it is at `lo`']],
+		signs: ['Sorted, or a yes that turns to no only once', 'You can look at any position right away', 'You need one value, or the point where things change', 'Looking at everything takes too long'],
+		prompt: { text: '`builds` holds up to [5,000 versions of an app], [oldest first]. One of them broke it, and [every later one is broken too]. A test takes a minute. Return the [first broken version].', why: 'It works: `lo = mid + 1`. It is broken: `hi = mid - 1`. `lo` ends on the answer after 13 tests at most.' },
+		always: 'Everything before `lo` is too low. Everything after `hi` is too high.',
+		code: FIND_CODE,
+		cost: [['O(log n) time', 'A list twice as long costs one look more. 1,000 values need 10 at most.'], ['O(1) memory', 'Three positions. A longer list adds nothing.']],
+		breaks: 'On a street in mixed order, a 42 says nothing about the houses beside it. Two slips only show at the last stops: `lo = mid` can loop forever, and `lo < hi` can skip a house.'
+	},
+	steps: [
+		{ id: 'street-story', type: 'story', name: 'Pizza for house 51', puzzle: 'search', data: BY_HAND, show: { bare: true }, title: 'Pizza for house 51', lead: 'The numbers rise along the street, but it is dark. You can read a number only after you stop at its house.', button: 'Drive' },
+		{ id: 'street-hand', type: 'stops', unit: ['stop', 'stops'], name: 'Find house 51', puzzle: 'search', data: BY_HAND, title: 'Find house 51', lead: 'Tap any house to stop there. Use as few stops as you can.' },
+		{ id: 'street-guided', type: 'walk', mode: 'guided', growth: { title: 'Stops on a street of 1,000 houses', slow: ['one by one, at most', 1000], fast: ['always halfway, at most', 10] }, name: 'Halfway, every time', puzzle: 'search', data: GUIDED, title: 'Halfway, every time', lead: '`lo` and `hi` stand on the ends of what is left. The car is `mid`, and stops halfway.' },
+		{
+			id: 'street-why', type: 'chance', name: 'Five houses, never read', puzzle: 'search', data: GUIDED, view: { lo: 0, hi: 4 }, anchor: { name: 'mid', at: 5 }, answer: 6, tip: 'Switch this light on', title: 'Five houses, never read', lead: 'One stop at 42, and five more houses went dark. Tap the one that comes closest to 35.',
+			shut: (i) => (i < 6 ? `${i < 5 ? 'That house is still open' : 'That is the stop itself'}. Tap one of the five dark ones.` : null),
+			wrong: (d, i) => `${d.list[i]} is ${d.list[i] - d.target} too high. Would a house nearer to the car be closer?`, slip: (d, i) => `Took ${d.list[i]} for the closest dark house`,
+			hints: ['The car stands at 42. In which direction do the numbers fall?', 'They fall toward the car, so the dark house next to it is the lowest.'],
+			good: 'Yes, and even 46 is too high', because: 'Behind it the numbers only rise. That is why one stop can settle all five.',
+			again: {
+				name: 'Six houses, never read', data: NEXT, view: { lo: 7, hi: 12 }, anchor: { name: 'mid', at: 6 }, answer: 5, title: 'Six houses, never read', lead: 'One stop at 50, and six more houses went dark. Tap the one that comes closest to 76.',
+				shut: (i) => (i > 5 ? `${i > 6 ? 'That house is still open' : 'That is the stop itself'}. Tap one of the six dark ones.` : null),
+				wrong: (d, i) => `${d.list[i]} is ${d.target - d.list[i]} too low. Would a house nearer to the car be closer?`, slip: (d, i) => `Took ${d.list[i]} for the closest dark house`,
+				hints: ['The car stands at 50. In which direction do the numbers rise?', 'They rise toward the car, so the dark house next to it is the highest.'],
+				good: 'Yes, and even 43 is too low', because: 'Before it the numbers only fall. That is why one stop can settle all six.'
+			}
+		},
+		{ id: 'street-turn', type: 'walk', mode: 'turn', name: 'Next order: house 76', puzzle: 'search', data: NEXT, title: 'Next order: house 76', lead: 'A longer street, same car. This time you do the comparing.' },
+		{ id: 'spot-story', type: 'story', name: 'House 54 is new', puzzle: 'spot', data: NEW, show: { marks: true }, view: { lo: 0, hi: 10 }, title: 'House 54 is new', lead: 'It is not on the street yet, and the numbers must keep rising. Between which two houses does it go?', button: 'Continue' },
+		{ id: 'spot-guided', type: 'walk', mode: 'guided', name: 'Find the spot for 54', puzzle: 'spot', data: NEW, title: 'Find the spot for 54', lead: 'You will not find a 54. Drive as before, until no house is left open.' },
+		{
+			id: 'spot-why', type: 'ask', name: 'One house left', puzzle: 'spot', data: NEW, view: { lo: 7, hi: 7, mid: 6, seen: [5, 8, 6] }, title: 'One house left', stem: '`lo` and `hi` stand on the same house. Do you know the spot for 54?',
+			options: [
+				{ text: 'Yes, 54 goes before that house.', note: 'Only if its number is above 54. Has the car read it?' },
+				{ text: 'Yes, 54 goes after that house.', note: 'Only if its number is below 54. Has the car read it?' },
+				{ text: 'Not yet. The car must stop once more.', right: true },
+				{ text: 'No, and it cannot be found.', note: 'Everything dark is settled. Which house could still tell you?' }
+			],
+			hints: ['The light shows 46. What do you know about the house after it?', 'Its number could be above 54 or below it, and nobody has read it.'],
+			good: 'Right. The last house decides', because: 'Above 54 or below it, that is the side. After that stop no house is open, and the search is over.',
+			again: {
+				name: 'Once more: the last house', data: plan(SECOND, 66), view: { lo: 8, hi: 8, mid: 8, seen: [6, 9, 7, 8] }, title: 'Once more: the last house', stem: 'The last open house shows 62, and 66 is new. What happens now?',
+				options: [
+					{ text: '`hi` moves before 62, and no house is open.', note: '`hi` only passes houses that are too high. Is 62 too high for 66?' },
+					{ text: '`lo` moves past 62, and no house is open.', right: true },
+					{ text: 'Nothing. `lo` and `hi` have met.', note: '62 is read, so it is settled. Can it stay open?' },
+					{ text: 'The car stops at 62 again.', note: 'Its number is known. What would a second look change?' }
+				],
+				hints: ['Is 62 too high or too low for 66?', '62 is too low, so the car goes right. Which marker moves then?'],
+				good: 'Right. 66 goes after 62', because: '`lo` lands on 69, and that is the spot. The new house pushes 69 one place along.'
+			}
+		},
+		{ id: 'spot-solo', type: 'walk', mode: 'solo', name: 'Fifteen houses, alone', puzzle: 'spot', deals: LONG, slipsAllowed: 0, sentBack: 'One wrong turn, so you get another street.', nextOne: 'Next street', more: 'Play a new street', title: 'Fifteen houses, alone', lead: (d) => `House ${d.target} is new here. Find its spot without a wrong turn.` },
+		{ id: 'street-code', type: 'story', name: 'The street in Python', puzzle: 'search', data: GUIDED, show: { marksOnly: true }, view: { lo: 0, hi: 10, mid: 5, seen: [5] }, title: 'The street in Python', lead: 'The street is a list called `houses`, and its positions count from 0. `//` divides and rounds down, so `7 // 2` is 3.', names: [['lo', 'position 0'], ['hi', 'position 10'], ['mid', '`(0 + 10) // 2`, so 5'], ['houses[mid]', 'the number there, *42*']], button: 'Continue' },
+		{
+			id: 'street-run', type: 'run', wide: true, follow: true, name: 'Drive with the code', puzzle: 'search', data: GUIDED, title: 'Drive with the code', lead: 'Tap the line that acts after this stop.',
+			code: {
+				text: FIND_CODE, lines: { left: 5, right: 7, found: 9 }, calc: 3,
+				vars: (now, from, d) => [['lo', now.lo], ['hi', now.hi], ['mid', from.mid], ['houses[mid]', search.at(from, d)], ['target', d.target]],
+				others: { 0: 'This line names the function and the two things it needs.', 1: 'That ran once, at the start. It put `lo` and `hi` on the two ends.', 2: 'Python asks this before every stop. While a house is open, the loop goes on.', 3: 'This line picked the stop. Which line acts on the number there?', 4: 'This line only asks. Which line acts on the answer?', 6: 'This line only asks. Which line acts on the answer?', 8: 'This line only sorts the cases. Which line acts?', 10: 'This one waits until no house is open. Here one still is.' },
+				did: (b, id, s, d) => `${search.at(b, d)} ${id === 'left' ? '>' : '<'} ${d.target}, so \`${id === 'left' ? 'hi' : 'lo'}\` is ${id === 'left' ? s.hi : s.lo}. The next stop is \`(${s.lo} + ${s.hi}) // 2\`, which is ${s.mid}.`,
+				wrong: (id, s, d) => { const x = search.at(s, d); return id === 'found' ? `\`return mid\` runs only when \`houses[mid]\` equals \`target\`. ${x} is not ${d.target}.` : id === 'right' ? `\`lo = mid + 1\` runs only if \`houses[mid] < target\`. ${x} < ${d.target} is false.` : `\`hi = mid - 1\` runs only if \`houses[mid] > target\`. ${x} > ${d.target} is false.`; },
+				slip: (id, s, d) => { const x = search.at(s, d); return `Ran \`${{ left: 'hi = mid - 1', right: 'lo = mid + 1', found: 'return mid' }[id]}\` when ${x === d.target ? 'the car was at the right house' : `the number was too ${x > d.target ? 'high' : 'low'}`}`; },
+				hint: (s, d, level) => { const x = search.at(s, d), T = d.target; return level === 1 ? 'Compare `houses[mid]` with `target`. The first test that is true decides.' : x > T ? `${x} > ${T} is true, so the line under that \`if\` acts.` : x < T ? `${x} < ${T} is true, so the line under that \`elif\` acts.` : 'Neither test is true, so the line under `else` acts.'; },
+				returns: (s) => `The answer is \`${s.mid}\``, meaning: (s, d) => `House ${d.target} stands at position ${s.mid}. With no house left open, line 11 would return \`None\` instead.`
+			}
+		},
+		{
+			id: 'spot-fill', type: 'fill', wide: true, name: 'Now find the spot', title: 'Now find the spot', lead: 'House 54 again: no match, only a place. Fill both gaps.',
+			names: [['houses[mid]', 'the number at the stop'], ['target', 'the number of the new house'], ['lo', 'at the end, the place for it']],
+			fill: {
+				text: SPOT_CODE, pieces: ['mid', 'lo < hi', 'mid + 1', 'lo <= hi', 'mid - 1'],
+				gaps: {
+					loop: {
+						name: 'the `while` line', right: 'lo <= hi', hint: ['On the last open house, how do `lo` and `hi` compare?', 'There they are equal, and the car must still stop once.'],
+						wrong: { 'lo < hi': 'can leave the last house unread. Then 54 lands before 51. How do `lo` and `hi` compare on that house?', mid: 'is a position, not a test. When should the loop go on?', 'mid + 1': 'is a position, not a test. When should the loop go on?', 'mid - 1': 'is a position, not a test. When should the loop go on?' }
+					},
+					step: {
+						name: 'the `lo` line', right: 'mid + 1', hint: ['The house at `mid` is too low. Where do the open houses begin now?', 'At the first house after `mid`.'],
+						wrong: { mid: 'leaves the house at `mid` open, so the car can stop there forever. Which house should be the first open one?', 'mid - 1': 'opens a house that was already too low, so the loop may never end. Which way should `lo` go?', 'lo < hi': 'is only true or false. Which position does `lo` need?', 'lo <= hi': 'is only true or false. Which position does `lo` need?' }
+					}
+				},
+				good: 'It returns 8, the place for 54', because: '`lo <= hi` reads the last house too. `mid + 1` leaves a settled house behind, so the loop always ends.'
+			}
+		},
+		{
+			id: 'street-clues', type: 'clues', name: 'Would halving work here?', title: 'Would halving work here?', lead: 'Tap each detail that says yes.',
+			parts: [
+				{ text: 'A red bike', note: 'The colour rules out no minute.' }, ' was stolen last night. A camera filmed the yard for 480 minutes, ',
+				{ text: 'all in order', clue: true, ask: 'What does a street have that these minutes also have?', note: 'In order, like the houses on a street.' }, ', and you can ',
+				{ text: 'jump to any minute', clue: true, ask: 'Could you stop halfway without watching the first half?', note: 'So the first look can be halfway.' }, '. ',
+				{ text: 'Once it was gone, it stayed gone', clue: true, ask: 'It is gone at minute 240. What about every minute after that?', note: 'So one look settles every minute on one side.' }, '. ',
+				{ text: 'The gate squeaks', note: 'A sound tells you nothing about the other minutes.' }, '. Find ',
+				{ text: 'the first minute without it', clue: true, ask: 'Is that one value, or the place where something changes?', note: 'The place where it changes, like the spot for a new house.' }, '.'
+			],
+			good: 'Halving works', because: 'Look at the middle minute. Bike there: go right. Gone: go left. `lo` ends on the first minute without it, after 9 looks at most.'
+		},
+		{ id: 'street-card', type: 'card', name: 'Your pattern card' },
+		{ id: 'street-done', type: 'done', name: 'The end', title: 'Binary search, half a street at a time', lead: 'You found it by hand, by halves and in Python.' }
 	]
 };
 
