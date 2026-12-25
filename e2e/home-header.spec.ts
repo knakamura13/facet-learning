@@ -49,6 +49,7 @@ async function nodeCenter(page: Page, name: RegExp) {
 
 const FOUNDATIONS = /^Foundations, /;
 const DATA_STRUCTURES = /^Data structures, /;
+const BRANCHES = ['Data structures', 'Foundations', 'Problem-solving patterns', 'Role-specific topics', 'Sequences and search', 'Trees and graphs'];
 
 /** Goes offline until the notice shows; the offline event is heard only after hydration. */
 async function offlineOnHome(page: Page) {
@@ -126,13 +127,13 @@ for (const screen of SCREENS) {
 				expect(frame.x).toBe(0);
 				expect(frame.width).toBe(screen.width);
 				expect(frame.y).toBeGreaterThanOrEqual(find.y + find.height);
-				// The tree refits below it: the whole tree at 0.88 of its usual size.
+				// The tree refits below it: the whole tree a little under its usual size.
 				await expect
 					.poll(async () => {
 						const [a, b] = [await nodeCenter(page, FOUNDATIONS), await nodeCenter(page, DATA_STRUCTURES)];
 						return Math.hypot(a.x - b.x, a.y - b.y) / Math.hypot(before.x - beforeFar.x, before.y - beforeFar.y);
 					})
-					.toBeCloseTo(0.88, 1);
+					.toBeCloseTo(0.95, 2);
 				expect((await nodeCenter(page, FOUNDATIONS)).y).not.toBeCloseTo(before.y, 0);
 			} else {
 				// The compact box sits in the header row, 8px left of Search, and the tree does not move.
@@ -359,6 +360,22 @@ test.describe('narrow phones', () => {
 		await expect(review(page)).toHaveAccessibleName(`Review, ${deck.questions.length} due`);
 		expect(await violations(page)).toEqual([]);
 	});
+});
+
+test.describe('the phone strip', () => {
+	for (const depth of ['interview', 'deep'] as const) {
+		test(`every branch keeps its label below it (${depth})`, async ({ page }) => {
+			await page.addInitScript((level) => localStorage.setItem('facet:v1:preferences', JSON.stringify({ depth: level })), depth);
+			await page.setViewportSize({ width: 390, height: 844 });
+			await offlineOnHome(page);
+			for (const [width, height] of [[390, 844], [360, 640], [375, 667], [412, 823], [430, 932], [768, 1024]] as const) {
+				await page.setViewportSize({ width, height });
+				await expect
+					.poll(() => page.locator('.labels .label.branch:not(.measure)').evaluateAll((all) => all.map((one) => one.textContent).sort()), { message: `${width}x${height}` })
+					.toEqual(BRANCHES);
+			}
+		});
+	}
 });
 
 test.describe('a notice while a path is open on a phone', () => {
