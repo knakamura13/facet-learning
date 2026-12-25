@@ -11,9 +11,9 @@
  * - Missed skill (state 1): '!' on the row, the first missed row highlighted; Review.
  * - Checkpoint ready (state 2): the flag diamond highlighted; Take exam.
  * - Otherwise the next skill not yet mastered is highlighted: Start when the path has no progress,
- *   Continue after. A skippable primer (`skill.skippable`, open) offers 'I know this' beside Start, and
- *   so does an unstarted path the curriculum marks skippable as a whole (#152, #210, Tree home log
- *   text 9737).
+ *   Continue after, Review when it owes a miss put right on the day it was made (`owedQuestions`). A
+ *   skippable primer (`skill.skippable`, open) offers 'I know this' beside Start, and so does an
+ *   unstarted path the curriculum marks skippable as a whole (#152, #210, Tree home log text 9737).
  * - Path finished (state 4), skipped paths included: nothing highlighted; Practice opens mixed
  *   practice for the path.
  * - Nothing left on the path but an exam sealed by skills (often on another path): nothing
@@ -28,7 +28,7 @@
 import type { CheckpointView, PathView, SkillView, TreeView } from '#lib/domain/mastery.ts';
 import type { SkipTarget } from '#lib/storage/types.ts';
 import type { CheckpointState, NodeState } from './glyphs';
-import { checkpointNeeds, checkpointNodeState, examReviewHref, retestSkills, skillLessonHref, skillNodeState } from './nodeStates';
+import { checkpointNeeds, checkpointNodeState, missedSkillHref, retestHref, retestSkills, skillLessonHref, skillNodeState, skillsOf } from './nodeStates';
 
 export type PrimaryLabel = 'Start' | 'Continue' | 'Review' | 'Take exam' | 'Practice';
 
@@ -68,13 +68,7 @@ export interface PathSheet {
 	skip: SkipTarget | null;
 }
 
-const skillsOf = (path: PathView): SkillView[] => [...path.main, ...path.forks.flatMap((fork) => fork.skills)];
-
-const reviewSkillHref = (skill: SkillView) => `/review?skill=${skill.id}`;
 const examHref = (checkpoint: CheckpointView) => `/exam/${checkpoint.id}`;
-/** The failed sitting's review, without a skill list when it retests the whole path (as the exam's result screen links it). */
-const retestHref = (checkpoint: CheckpointView, path: PathView) =>
-	examReviewHref(checkpoint.id, checkpoint.retest.length === skillsOf(path).length ? [] : checkpoint.retest);
 /** Mixed practice for a path (#216). */
 export const practiceHref = (pathId: string) => `/practice?path=${pathId}`;
 /** Practice across a branch's skills (#216), from the branch bar or card (#208). */
@@ -115,12 +109,9 @@ function actionFor(row: SheetRow, path: PathView, started: boolean): { label: Pr
 		return null;
 	}
 	const skill = skillsOf(path).find((one) => one.id === row.id)!;
-	if (row.state === 'missed') {
-		const failed = path.checkpoints.find((one) => one.failedToday && one.retest.includes(skill.id));
-		return { label: 'Review', href: failed ? retestHref(failed, path) : reviewSkillHref(skill) };
-	}
+	if (row.state === 'missed' || skill.owed) return { label: 'Review', href: missedSkillHref(skill, path) };
 	const href = skillLessonHref(skill);
-	if (!href || row.state === 'locked') return null;
+	if (!href) return null;
 	// A skipped skill was never started, so its lesson starts it, whatever the path has done.
 	return { label: started && row.state !== 'skipped' ? 'Continue' : 'Start', href };
 }

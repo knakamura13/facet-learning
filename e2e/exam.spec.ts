@@ -1,8 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
-import { currentQuestionAny, pathNode } from './helpers';
-import { answerRight, answerWrong, decks, onScreen, violations } from './learn-helpers';
+import { isChoiceQuestion } from '../src/lib/content/schema.ts';
+import { currentQuestionAny, firstWrongId, pathNode } from './helpers';
+import { answerRight, answerWrong, decks, onScreen, optionLabel, panel, pick, primary, violations } from './learn-helpers';
 import { seed } from './seed';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
@@ -156,6 +157,38 @@ test.describe('checkpoint exam', () => {
 		const panel = page.getByRole('dialog', { name: PATH_TITLE });
 		await expect(panel).toContainText('Retake tomorrow');
 		await expect(panel.locator('.primary')).toHaveText('Review');
+	});
+
+	test('quitting on a marked first item ends the sitting too', async ({ page }) => {
+		await seed(page, masteredPath());
+		await openExam(page);
+		const question = await onScreen(page, examQuestions);
+		if (!isChoiceQuestion(question)) throw new Error(`${question.id} is not the multiple-choice item this test expects`);
+		await pick(page, optionLabel(question, firstWrongId(question)));
+		await primary(page).click();
+		await expect(panel(page)).toBeVisible();
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		await page.getByRole('dialog', { name: 'Quit this exam?' }).getByRole('button', { name: 'Quit', exact: true }).click();
+		await expect(page).toHaveURL(/\/$/);
+		await page.goto(`/exam/${CHECKPOINT.id}`);
+		await expect(page).toHaveURL(/\/$/);
+	});
+
+	test('quitting with every item marked can still pass, and the quit sheet does not say otherwise', async ({ page }) => {
+		await seed(page, masteredPath());
+		await openExam(page);
+		for (let index = 0; index < exam.length - 1; index++) await answerRight(page, await onScreen(page, examQuestions));
+		const last = await onScreen(page, examQuestions);
+		if (!isChoiceQuestion(last)) throw new Error(`${last.id} is not a multiple-choice item`);
+		await pick(page, optionLabel(last, last.correct));
+		await primary(page).click();
+		await expect(panel(page)).toHaveAccessibleName('Correct');
+		await page.getByRole('button', { name: 'Quit lesson' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Quit this exam?' });
+		await expect(sheet).toContainText("can't pass with items left unanswered");
+		await sheet.getByRole('button', { name: 'Quit', exact: true }).click();
+		await expect(page).toHaveURL(/\/$/);
+		await nextPathReads(page, 'Not started');
 	});
 
 	// Kyle, 2026-12-01: exam items are answered only on the exam page, so Review never begins the day's sitting.

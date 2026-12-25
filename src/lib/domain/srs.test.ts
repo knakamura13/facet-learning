@@ -27,6 +27,12 @@ describe('gradeOf', () => {
 		expect(gradeOf({ correct: false, followUp: { pickedId: 'x', correct: false } })).toBe('again');
 		expect(gradeOf({ correct: false })).toBe('again');
 	});
+
+	it('comes back tomorrow after a miss left without its follow-up, and answering again that day does not change it', () => {
+		const left = attempt('2026-10-10', 'again', { followUp: undefined });
+		expect(card([left])).toMatchObject({ correct: false, due: '2026-10-11', lapses: 1 });
+		expect(card([left, attempt('2026-10-10', 'good')])).toEqual(card([left]));
+	});
 });
 
 describe('review', () => {

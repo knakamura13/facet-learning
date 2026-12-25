@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './fixtures';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { isChoiceQuestion, type Question } from '../src/lib/content/schema.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';

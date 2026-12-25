@@ -25,23 +25,47 @@
 	const titleId = $props.id();
 
 	$effect(() => {
-		if (open && !dialog.open) dialog.showModal();
-		else if (!open && dialog.open) dialog.close();
+		if (open && !dialog.open) {
+			dialog.showModal();
+			stayAtTitle();
+		} else if (!open && dialog.open) dialog.close();
 	});
+
+	/**
+	 * showModal focuses the first control and scrolls down to it, in WebKit some frames later. A sheet
+	 * opens at its title, so every scroll before the learner's first input is undone.
+	 */
+	function stayAtTitle() {
+		const opening = new AbortController();
+		const { signal } = opening;
+		dialog.scrollTop = 0;
+		dialog.addEventListener('scroll', () => (dialog.scrollTop = 0), { signal });
+		for (const input of ['pointerdown', 'wheel', 'keydown', 'close'])
+			dialog.addEventListener(input, () => opening.abort(), { signal, passive: true });
+	}
 
 	function closed() {
 		open = false;
 		onclose?.();
 	}
 
-	// A click on the dialog element itself, outside the panel, is a click on the scrim.
+	// A click on the dialog element itself, outside the panel, is a click on the scrim, but only when
+	// the press began there too: selecting text and letting go outside the panel clicks the dialog as well.
+	let pressedScrim = false;
 	function clickScrim(event: MouseEvent) {
-		if (event.target === dialog) dialog.close();
+		if (pressedScrim && event.target === dialog) dialog.close();
 	}
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} class="sheet" aria-labelledby={titleId} onclose={closed} onclick={clickScrim}>
+<dialog
+	bind:this={dialog}
+	class="sheet"
+	aria-labelledby={titleId}
+	onclose={closed}
+	onpointerdown={(event) => (pressedScrim = event.target === dialog)}
+	onclick={clickScrim}
+>
 	<div class="panel">
 		<span class="grabber" aria-hidden="true"></span>
 		<h2 class="title" id={titleId}>{title}</h2>

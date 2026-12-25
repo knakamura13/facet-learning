@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { firstWrongId } from './helpers';
 import { answerRight, decks, next, onScreen, optionLabel, pick, primary, seenEveryDeck } from './learn-helpers';

@@ -5,7 +5,8 @@
 	"Check on tap" on, a tap is the answer, so the cells become buttons whose arrow keys only
 	move focus. After Check: the right cell takes the branch tint and border with a check, a wrong
 	tap a rose border and '!', both inside the cell's top-right corner, and the rest dim to Mist.
-	Cells grow to fit long values, and a strip wider than the screen scrolls sideways.
+	Cells grow to fit long values, and a strip wider than the screen scrolls sideways, with a fade over
+	each edge that has more behind it.
 	Placing pointers (drag-pointers questions), the cells are where a pointer goes rather than the
 	answer: `oncell` makes each a button that takes the picked-up pointer, and `below` draws the
 	pointer tabs under the strip, in the same scrolling track. A step-trace strip draws its markers
@@ -15,6 +16,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { BoardCellView, BoardView } from '#lib/domain/lesson.ts';
+	import EdgeFade from './EdgeFade.svelte';
 	import Icon from './Icon.svelte';
 	import { roving } from './roving';
 
@@ -108,6 +110,7 @@
 	{/if}
 {/snippet}
 
+<EdgeFade over="var(--color-surface-page)" inset="calc(-1 * var(--space-1))">
 <!-- Padding inside the scroller leaves room for the focus ring, which a scroller would clip. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div class="scroller" bind:this={scroller} bind:clientWidth={scrollerWidth} tabindex={keyScroll ? 0 : undefined}>
@@ -166,10 +169,13 @@
 		{@render below?.()}
 	</div>
 </div>
+</EdgeFade>
 
 <style>
 	.scroller {
 		overflow-x: auto;
+		/* A cell focused or scrolled to stops clear of the fade. */
+		scroll-padding-inline: 28px;
 		padding: var(--space-1);
 		margin: calc(-1 * var(--space-1));
 	}

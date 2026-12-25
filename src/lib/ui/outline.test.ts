@@ -3,6 +3,7 @@ import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
 import { projectCurriculum } from '#lib/domain/mastery.ts';
 import type { Attempt, LogEntry } from '#lib/storage/index.ts';
 import { buildOutline, matchCount, nextStepKey, visibleOutline, type OutlineItem, type OutlineNode } from './outline';
+import { pathSheet } from './pathSheet';
 
 const curriculum = loadCurriculum('content/curriculum', 'content/decks');
 // Deep, so the whole curriculum is under test, whatever level a new learner starts at.
@@ -280,5 +281,51 @@ describe('missed skills and failed sittings in the list (#207)', () => {
 		expect(row.status).toBe('checkpoint, failed, retake tomorrow');
 		expect(row.href).toMatch(new RegExp(`^/exam/${checkpoint.id}/review`));
 		expect(row.pending).toBe(false);
+	});
+
+	it('keeps the link to a failed sitting’s review once a skill lapses and the checkpoint locks again', () => {
+		const attempts = [
+			...teaching.map((drill) => answer(drill, true, '2026-03-01', 't')),
+			...exam.map((drill, index) => answer(drill, index > 1, '2026-03-05', 'x')),
+			answer(teaching[0]!, false, '2026-03-05', 'lapse')
+		];
+		const tree = projectCurriculum(curriculum, attempts, 'deep', new Map(), '2026-03-05');
+		const checkpoint = tree.branches[0]!.paths.find((one) => one.id === 'arrays-and-strings')!.checkpoints[0]!;
+		expect(checkpoint).toMatchObject({ state: 'locked', failedToday: true });
+		const row = find(buildOutline(tree), `checkpoint:${checkpoint.id}`)!;
+		expect(row).toMatchObject({ action: 'link', status: 'checkpoint, failed, retake tomorrow', pending: false });
+		expect(row.href).toBe(pathSheet(tree, 'arrays-and-strings', `checkpoint:${checkpoint.id}`)!.primary.href);
+	});
+
+	it('leads a skill to its Review, as the path sheet does, the day after a miss put right the same day', () => {
+		const reviewOnly = teaching.find((drill) => drill.variant)!;
+		const attempts = [
+			...['2026-03-01', '2026-03-02', '2026-03-05'].flatMap((day) => teaching.map((drill) => answer(drill, true, day, day))),
+			...teaching.filter((drill) => drill !== reviewOnly).map((drill) => answer(drill, true, '2026-03-13', '13')),
+			{ ...answer(reviewOnly, false, '2026-03-13', 'miss'), followUp: { pickedId: 'x', correct: true } },
+			{ ...answer(reviewOnly, true, '2026-03-13', 'right'), at: '2026-03-13T13:00:00.000Z' }
+		];
+		const tree = projectCurriculum(curriculum, attempts, 'deep', new Map(), '2026-03-14');
+		const skill = tree.branches.flatMap((branch) => branch.paths).find((path) => path.id === 'arrays-and-strings')!.main.find((one) => one.state === 'practicing')!;
+		const primary = { label: 'Review', href: `/review?skill=${skill.id}` };
+		expect(pathSheet(tree, 'arrays-and-strings')!.primary).toEqual(primary);
+		expect(find(buildOutline(tree), `skill:${skill.id}`)).toMatchObject({ action: 'link', href: primary.href, status: 'practicing' });
+	});
+
+	it('leads a missed skill where the path sheet does: its Review, or the failed sitting’s review', () => {
+		const right = teaching.map((drill) => answer(drill, true, '2026-03-01', 't'));
+		// A review drill the skill's lesson does not hold, so finishing the lesson could not clear the miss.
+		const reviewOnly = teaching.find((drill) => drill.variant)!;
+		const missed = [...right, answer(reviewOnly, false, '2026-03-04', 'm')];
+		const failed = [...right, ...exam.map((drill, index) => answer(drill, index > 1, '2026-03-05', 'x'))];
+		for (const [attempts, link] of [[missed, /^\/review\?skill=/], [failed, /^\/exam\/.+\/review/]] as const) {
+			const tree = projectCurriculum(curriculum, attempts, 'deep', new Map(), '2026-03-05');
+			const rows = find(buildOutline(tree), 'path:arrays-and-strings')!.children.filter((row) => row.kind === 'skill' && row.status === 'missed');
+			expect(rows.length).toBeGreaterThan(0);
+			for (const row of rows) {
+				expect(row).toMatchObject({ action: 'link', href: expect.stringMatching(link) });
+				expect(row.href).toBe(pathSheet(tree, 'arrays-and-strings', row.key)!.primary.href);
+			}
+		}
 	});
 });

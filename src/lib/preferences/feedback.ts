@@ -44,7 +44,8 @@ export function playAnswerSound(correct: boolean): void {
 		const context = new Ctx();
 		void context.resume();
 		const now = context.currentTime;
-		for (const tone of answerCue(correct).tones) {
+		const { tones } = answerCue(correct);
+		for (const tone of tones) {
 			const osc = context.createOscillator();
 			const gain = context.createGain();
 			osc.type = 'sine';
@@ -56,6 +57,8 @@ export function playAnswerSound(correct: boolean): void {
 			gain.connect(context.destination);
 			osc.start(now + tone.start);
 			osc.stop(now + tone.start + tone.duration + 0.02);
+			// An open context keeps running after its tones, one per answer.
+			if (tone === tones.at(-1)) osc.onended = () => void context.close();
 		}
 	} catch {
 		// Autoplay rules or missing audio hardware leave the quiz silent.

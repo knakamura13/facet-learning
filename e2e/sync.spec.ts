@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { createAccount, serverState, signIn } from './account';
 import { allDecks, deck } from './helpers';
 import { URL as learnURL, deck as learnDeck, answerRight, onScreen, playThrough, seenEveryDeck, violations } from './learn-helpers';
@@ -51,6 +51,8 @@ test.describe('accounts and sync', () => {
 	});
 
 	test('answers made on one device show up on another with no save step', async ({ browser, page, request, baseURL }) => {
+		// Plays the deck more than once, and the lesson takes no click for 400 ms after each screen change.
+		test.slow();
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
 

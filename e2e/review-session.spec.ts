@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { pathOfQuestion } from '../src/lib/content/curriculum.ts';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { isChoiceQuestion, type Question } from '../src/lib/content/schema.ts';

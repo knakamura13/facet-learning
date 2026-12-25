@@ -146,9 +146,12 @@ function contract(name: string, make: () => Promise<Repo>) {
 
 		it('round-trips every attempt field', async () => {
 			const full = attempt('full', { correct: false, followUp: { pickedId: 'x', correct: true } });
-			await repo.sync(userId, { cursor: 0, attempts: [full], flags: [], saves: [] });
+			// A miss the learner left before checking its follow-up.
+			const left = attempt('left', { correct: false });
+			await repo.sync(userId, { cursor: 0, attempts: [full, left], flags: [], saves: [] });
 			const back = await repo.sync(userId, { cursor: 0, attempts: [], flags: [], saves: [] });
 			expect(back.attempts.find((a) => a.id === 'full')).toEqual(full);
+			expect(back.attempts.find((a) => a.id === 'left')).toEqual(left);
 		});
 
 		it('stores a skip once among the attempts, hands it back by cursor, and keeps it with its owner', async () => {

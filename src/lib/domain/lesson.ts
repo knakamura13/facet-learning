@@ -288,6 +288,22 @@ export function advance(state: LessonState): LessonState {
 	});
 }
 
+/**
+ * What the attempt log is owed when the learner leaves now, or null when the question on screen has
+ * no marked answer. A question that only waits for Continue is recorded in full. In or before a
+ * follow-up not yet checked, the marked miss is recorded without one, as a missed cell is, so it
+ * grades as `again`: nothing showed that the learner got there. A trace left before its last step
+ * is not a whole answer, so it stays unrecorded.
+ */
+export function unrecorded(state: LessonState): Completed | null {
+	const next = advance(state);
+	if (next.completed.length > state.completed.length) return next.completed.at(-1)!;
+	const planned = currentPlanned(next);
+	if (!planned || next.stage !== 'followUp' || next.mainPick === null) return null;
+	const miss = { deckId: planned.deckId, questionId: planned.question.id, pickedId: next.mainPick, correct: false };
+	return finishQuestion(next, miss).completed.at(-1)!;
+}
+
 export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong';
 
 /** One cell of the sequence board, plus how the current answer has marked it. */
