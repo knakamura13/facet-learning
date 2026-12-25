@@ -382,6 +382,63 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 @media (max-height: 43.75em) and (max-width: 39.9375em) { .asking:has(.stack) .opt > span { font-size: .9375rem; line-height: 1.1875rem; } .asking:has(.stack) .stem { margin: .375rem 0 .25rem; } .asking:has(.stack) .opts { gap: .5rem; } main.asking:has(.stack) { padding-top: .875rem; } }
 @media (max-height: 30em) and (min-width: 40em) { .asking:has(.stack) .opts { align-self: start; gap: .4375rem; padding-top: 0; } .asking:has(.stack) .why-not { line-height: 1.3125rem; } .asking:has(.stack) .opt > span { font-size: .9375rem; } }
 
+/* ---- Board: the sheet of notes (hash maps). The episodes in the order they came out, `i` under them, the drive as a road, and one box for every length.
+ * The road is exactly as long as the drive: the episode lies on it, and the dashed part is what is still open. */
+.sheet { --tile-h: 3rem; --mark: 1.875rem; --road-h: 2.5rem; --eq: 1.375rem; --bx: 1.875rem; }
+.sheet .rail { height: calc(var(--mark) + .5rem); }
+.sheet .tile.unseen::before { content: ''; width: .625rem; height: .625rem; border-radius: 1px; background: var(--muted); }
+.sheet .tile.been { background: transparent; color: var(--quiet); }
+.sheet .goal-name { left: auto; right: 0; translate: none; } .sheet .goal-line { translate: -100% 0; }
+.sheet .ep.open { border: 2px dashed var(--c); background: transparent; box-shadow: none; color: var(--c); font: 600 1rem/1 var(--sans); white-space: nowrap; }
+.sheet .ep.open.silent { border-color: var(--rose); color: var(--rose); }
+.sheet .sum { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.sheet .before { color: var(--text-2); font-size: .875rem; line-height: 1.375rem; text-align: right; }
+.sheet-top { display: flex; justify-content: space-between; gap: 1rem; margin-top: .5rem; padding-top: .375rem; border-top: 1px solid var(--line); font-size: .875rem; line-height: 1.25rem; font-weight: 600; color: var(--b); }
+.sheet-top b { color: var(--text-2); font-weight: 500; }
+.bxs { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .25rem; margin-top: .25rem; border-radius: .25rem; }
+.bx { position: relative; display: flex; align-items: center; justify-content: center; gap: 1px; min-width: 0; height: var(--bx); border: 1px solid var(--line); border-radius: .25rem; background: var(--void); color: var(--quiet); font: 500 .8125rem/1 var(--mono); transition: background-color var(--slide) var(--ease), border-color var(--slide) var(--ease), color var(--slide) var(--ease); }
+.bx b { font-weight: inherit; } .bx svg { width: .6875rem; height: .6875rem; stroke-width: 3.5; } .bx em { font-style: normal; }
+.bx.full { border-color: var(--b); background: var(--b); color: var(--page); font-weight: 600; }
+.places .bx.full b { position: absolute; left: .125rem; top: .125rem; font-size: .6875rem; } .places .bx.full em { position: absolute; right: .1875rem; bottom: .125rem; font-size: 1.0625rem; font-weight: 700; }
+.bx.tried { color: var(--quiet); } .bx.tried b { text-decoration: line-through; } .bx.full.tried { background: var(--b-tint); color: var(--b); }
+.bx.want { outline: 2px solid var(--c); outline-offset: 1px; }
+.bx.lost { border-color: var(--rose); outline: 1px solid var(--rose); color: var(--rose); } .bx.lost.full { background: var(--rose); color: var(--page); }
+.bx.got { border-color: var(--accent); background: var(--accent); color: var(--page); font-weight: 600; }
+/* The whole sheet takes the finger, because a box is narrow: the box under it lights up, and letting go chooses it. */
+.sheet.taps { --bx: 2.75rem; } .sheet.taps .bxs { touch-action: none; } .sheet.taps .bx { font-size: .9375rem; } button.bx[aria-disabled='true'] { cursor: default; }
+button.bx.up { border-color: var(--text); background: var(--pressed); color: var(--text); } button.bx.full.up { background: var(--b-tint); color: var(--b); }
+@media (hover: hover) { button.bx[aria-disabled='false']:hover { border-color: var(--text); background: var(--hover); color: var(--text); } button.bx.full[aria-disabled='false']:hover { background: var(--b-tint); color: var(--b); } }
+button.bx[aria-disabled='false']:active { background: var(--pressed); color: var(--text); }
+.puff { display: grid; place-items: center; border-radius: .375rem; color: var(--page); font: 600 1rem/1 var(--mono); }
+/* Beside code every tile shows its number and its place, and the variables say the rest. */
+.sheet.named { --tile-h: 2.5rem; --mark: 1.75rem; --bx: 1.5rem; } .sheet.named .rail { height: calc(var(--mark) + .625rem); } .sheet.named .bxs { margin-top: .375rem; } .sheet.named .tile { font-size: 1rem; }
+.sheet.named .bx.full { justify-content: space-between; padding: 0 .1875rem; } .sheet.named .bx.full :is(b, em) { position: static; } .sheet.named .bx.full b { font-size: .6875rem; } .sheet.named .bx.full em { font-size: .9375rem; }
+.running .sheet ~ .vars { min-height: 3.25rem; align-content: flex-start; }
+.story .sheet ~ .vars { margin: -1rem 0 1.25rem; }
+/* A question needs the room for its answers. */
+.asking .sheet { --tile-h: 2.5rem; --mark: 1.625rem; --bx: 1.625rem; }
+@media (min-height: 48em) and (min-width: 43.75em) { .sheet { --tile-h: 3.5rem; --mark: 2.125rem; --road-h: 3rem; --eq: 1.625rem; --bx: 2.25rem; } .bxs { gap: .375rem; } .bx { font-size: .9375rem; } .places .bx.full em { font-size: 1.125rem; } .sheet.named { --tile-h: 3rem; --bx: 1.75rem; } .asking .sheet { --tile-h: 3rem; --bx: 1.875rem; } }
+/* A short window: the road goes first, because the line under it says the same. */
+@media (max-height: 43.75em) {
+	.sheet { --tile-h: 2.25rem; --mark: 1.5rem; --bx: 1.5rem; } .sheet .road { display: none; } .sheet .sum { margin-top: .25rem; } .sheet-top { margin-top: .125rem; padding-top: .1875rem; }
+	.asking .sheet { --tile-h: 1.625rem; --mark: 1.25rem; --bx: 1.125rem; } .asking .sheet .mark span { font-size: .875rem; } .asking .bxs { gap: .1875rem; } .asking .sheet-top { display: none; } .asking .sheet .tile { font-size: .875rem; } .asking .sheet .at { display: none; } .asking .sheet .bx.full em { font-size: .8125rem; position: static; } .asking .sheet .bx.full b { position: static; } .asking .sheet .bx.full { justify-content: space-between; padding: 0 .1875rem; }
+	.naming .matches:has(li:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-height: 43.75em) and (max-width: 39.9375em) { .asking:has(.sheet) .opt > span { font-size: .9375rem; line-height: 1.1875rem; } .asking:has(.sheet) .stem { margin: .5rem 0 .25rem; } .asking:has(.sheet) .opts { gap: .4375rem; } }
+@media (max-height: 30em) and (min-width: 40em) { .asking .sheet { --bx: 1.375rem; --tile-h: 1.875rem; } .asking:has(.sheet) .opt > span { font-size: .9375rem; } }
+.looks td { font-family: var(--mono); font-size: .9375rem; }
+
+/* ---- Lines to put in order. Four places in the code, and the lines under it. A line brings its own indent. */
+.lineslot { display: flex; align-items: center; flex: 1; min-height: 2.5rem; margin: .125rem 0; padding: 0 .5rem; border: 2px dashed var(--line-strong); border-radius: .375rem; font: inherit; white-space: pre; text-align: left; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), opacity var(--state) var(--ease); position: relative; }
+.lineslot::after { content: ''; position: absolute; inset: -.25rem 0; }
+.lineslot.next { border-color: var(--text); }
+.lineslot.full { border: 1px solid var(--line-strong); padding: 0 calc(.5rem + 1px); background: var(--pressed); } .lineslot svg { width: 1.125rem; height: 1.125rem; margin-left: auto; color: var(--accent); }
+.lineslot.right { background: var(--accent-tint); border-color: var(--accent-border); } .lineslot.wrong { background: var(--rose-tint); border-color: var(--rose); color: var(--rose); } .lineslot.wrong [class] { color: inherit; } .lineslot.wrong svg { color: var(--rose); }
+.lineslot.below { opacity: .5; }
+.tray.stacked { display: grid; gap: .5rem; } .tray.stacked .piece { justify-items: start; padding: 0 .875rem; } .piece.flying:has(.own) { justify-items: start; padding: 0 .875rem; }
+@media (hover: hover) { .lineslot:not(.right, .wrong, .below):hover { background: var(--hover); border-color: var(--text); } }
+.lineslot:not(.right, .wrong, .below):active { background: var(--pressed); }
+
 /* ---- How the work grows: two bars on one scale. */
 .growth { margin-top: .875rem; }
 .growth figcaption { color: var(--text-2); font-size: .9375rem; }
@@ -877,7 +934,8 @@ function growth({ title, slow, fast }) {
 STEPS.story = (step) => {
 	const box = make('<section class="story"></section>'), P = lesson.puzzles[step.puzzle];
 	const b = BOARDS[P.board](step.data, step.show); b.draw(step.view ?? {});
-	box.append(b.el, make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make(`<p class="lead">${rich(step.lead)}</p>`));
+	const vars = step.vars && readout(); vars?.show(step.vars);
+	box.append(b.el, ...(vars ? [vars.el] : []), make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make(`<p class="lead">${rich(step.lead)}</p>`));
 	if (step.names) box.append(names(step.names));
 	ui.main.append(box); ui.acts([{ label: step.button, tip: 'Go to the next step', run: forward, key: 'Enter' }]);
 	return {};
@@ -899,7 +957,7 @@ STEPS.pick = (step) => {
 		else if (i === one) one = null;
 		else {
 			two = i; tries++; entry().tries = tries;
-			if (P.fits(d, one, two)) { over = true; draw(); return ui.finish({ title: P.byHand(d, one, two), text: `That took ${count(tries, 'try', 'tries')}${ui.hints ? ` and ${count(ui.hints, 'hint')}` : ''}. There are ${all} pairs to choose from.` }); }
+			if (P.fits(d, one, two)) { over = true; draw(); return ui.finish({ title: P.byHand(d, one, two), text: `That took ${count(tries, 'try', 'tries')}${ui.hints ? ` and ${count(ui.hints, 'hint')}` : ''}. There are ${all} pairs to choose from.${step.after ? ` ${step.after}` : ''}` }); }
 		}
 		draw();
 	}
@@ -911,7 +969,7 @@ STEPS.pick = (step) => {
 };
 
 /* ---- Step: move the markers. `mode` is guided (asks first), turn (explains after) or solo (does not state the rule).
- * On a guided board Found it comes in when it is needed for the first time.
+ * On a guided board Found it comes in when it is needed for the first time, or is there from the start with `both`.
  * With `deals` the step has more than one list: `slipsAllowed` on one list, then the next list is dealt.
  * On a solo board the second hint, which names the move, counts as a slip. */
 STEPS.walk = (step) => {
@@ -921,7 +979,7 @@ STEPS.walk = (step) => {
 	const moves = () => P.moves(d).filter((m) => all || m.id !== 'found');
 	const buttons = () => { row = ui.acts(moves().map((m) => ({ ...m, kind: 'move', run: () => choose(m.id) }))); };
 	function deal() {
-		d = pick(); s = P.start(d); past = []; last = null; over = false; all = !guided; ui.slips = 0; ui.hints = 0; ui.told.clear(); ui.fresh();
+		d = pick(); s = P.start(d); past = []; last = null; over = false; all = !guided || !!step.both; ui.slips = 0; ui.hints = 0; ui.told.clear(); ui.fresh();
 		ui.main.replaceChildren(); ui.dock.replaceChildren(); ui.head(step.title, typeof step.lead === 'function' ? step.lead(d) : step.lead);
 		b = BOARDS[P.board](d, { ...P.show, mode: step.mode }); ui.main.append(b.el); b.draw({ ...s }); buttons(); ask();
 	}
@@ -955,7 +1013,7 @@ STEPS.walk = (step) => {
 		over = true;
 		const w = P.solved(s, d, past);
 		if (step.growth) ui.main.append(growth(step.growth));
-		ui.finish({ title: ui.verdict(), text: w.text, why: P.why(d, past) });
+		ui.finish({ title: w.title ?? ui.verdict(), text: w.text, why: P.why(d, past) });
 	}
 	deal();
 	return {
@@ -1023,7 +1081,7 @@ STEPS.chance = (step) => {
 		if (i === step.answer) { over = true; tried.clear(); draw(); step.won?.forEach((v, k) => (k ? ui.later(() => b.draw(v), calm() ? 0 : k * 650) : b.draw(v))); return ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); }
 		tried.add(i); draw(); ui.slip(step.slip(d, i)); ui.say({ slip: step.wrong(d, i) }); missed(step);
 	}
-	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.road, .houses, .row') : b.el.querySelectorAll('.tile, .house')[step.answer] }) };
+	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: b.ring ? b.ring(level === 1 ? null : step.answer) : level === 1 ? b.el.querySelector('.road, .houses, .row') : b.el.querySelectorAll('.tile, .house')[step.answer] }) };
 };
 
 /* ---- Step: a question about the board as it stood at one moment. `won` is what the board shows once the answer is right. */
@@ -1054,7 +1112,7 @@ STEPS.ask = (step) => {
 		ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); see();
 	}
 	face();
-	return { again: true, see, hint: (level) => (bad !== null ? null : { text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.houses, .sum, .crate.top') : null }), keys(e) {
+	return { again: true, see, hint: (level) => (bad !== null ? null : { text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.houses, .sum, .crate.top, .bxs') : null }), keys(e) {
 		const i = 'abcd'.indexOf(e.key.toLowerCase()), k = i < 0 ? +e.key - 1 : i;
 		if (!over && opt[k] && !out.has(k)) { input(k).click(); input(k).focus(); return true; }
 	} };
@@ -1106,7 +1164,7 @@ STEPS.lines = (step) => {
 			const next = (L[id].play ?? P.apply)(s, id, d); b.draw({ ...next, from: s, move: id, bad: true }); vars.show(step.vars(id === 'found' ? s : { ...next, mid: s.mid }, d));
 			ui.slip(`Took \`${L[id].code}\` for ${plain(name(want))}`); ui.say({ slip: L[id].does(s, d), title: 'That line, played out' }); replay = ui.later(settle, 1400); return;
 		}
-		ui.say(); const slot = row(id)?.querySelector('.line-slot'); if (slot) { slot.innerHTML = `<span>${python(L[id].code)}</span>`; slot.classList.add('full'); glide(el, el.getBoundingClientRect(), slot); }
+		ui.say({ did: L[id].did?.(s, d) }); const slot = row(id)?.querySelector('.line-slot'); if (slot) { slot.innerHTML = `<span>${python(L[id].code)}</span>`; slot.classList.add('full'); glide(el, el.getBoundingClientRect(), slot); }
 		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id }); vars.show(step.vars(s, d)); over = P.done(s, d); paint();
 		if (over) ui.finish({ title: step.good, text: step.because }); else born(tray);
 	});
@@ -1228,6 +1286,81 @@ STEPS.fill = (step) => {
 		const want = F.pieces.indexOf(F.gaps[g].right), other = gaps.find((n) => put[n] === want);
 		if (level === 2 && other) return { text: `${F.gaps[g].hint[1]} That piece is in the other gap: tap it to send it back.`, ring: gap(other) };
 		return { text: F.gaps[g].hint[level - 1], ring: level === 1 ? gap(g) : tray.children[want] };
+	} };
+};
+
+/* ---- Step: put the lines in order. Some lines of the code are missing, and the learner taps or drags them into place.
+ * `order` has the text, the open lines (from 0), the pieces, a reason for each first wrong line ('line number piece'), hints for each place,
+ * and `runs`: what an order that Python would accept gives back. Right lines from the top stay for good after a check. */
+STEPS.order = (step) => {
+	const O = step.order, raw = O.text.split('\n'), put = O.open.map(() => null), tries = {}; let sure = 0, bad = null, over = false, aim = null, dragged = false;
+	const [left, right] = halves(); left.append(ui.head(step.title, step.lead)); ui.main.classList.add('ordering');
+	const code = listing(raw.map((t, i) => (O.open.includes(i) ? `{${O.open.indexOf(i)}}` : t)).join('\n'), { slot: (t) => { const m = t.match(/^\{(\d)\}$/); return m && `<button type="button" class="lineslot" data-slot="${m[1]}"></button>`; } }); right.append(code.el);
+	const deep = O.pieces.map((p) => raw.find((t) => t.trim() === p).match(/^ */)[0].length / 4), least = Math.min(...deep), text = (p, from = 0) => `<span class="own">${'  '.repeat(deep[p] - from)}${python(O.pieces[p])}</span>`;
+	const slots = [...code.el.querySelectorAll('.lineslot')], line = (k) => O.open[k] + 1, wants = (k) => O.pieces.indexOf(raw[O.open[k]].trim()), free = () => (aim !== null && put[aim] === null ? aim : put.indexOf(null));
+	const tray = make(`<div class="tray stacked" role="group" aria-label="Lines to place">${O.pieces.map((_, p) => `<button type="button" class="piece" title="Put this line in the next free place (key ${p + 1})">${text(p, least)}</button>`).join('')}</div>`), piece = (p) => tray.children[p];
+	const fly = (from, p, to) => glide(piece(p), from, to);
+	function paint() {
+		const next = free();
+		slots.forEach((el, k) => {
+			const p = put[k], state = bad === k ? 'wrong' : bad !== null && k > bad ? 'below' : k < sure ? 'right' : '';
+			el.className = `lineslot ${p === null ? '' : 'full'} ${state} ${k === next && !over && bad === null ? 'next' : ''}`; el.innerHTML = p === null ? '' : text(p) + (state === 'right' ? ICON.check : state === 'wrong' ? ICON.miss : '');
+			el.title = k < sure ? 'This line is in its place' : bad !== null ? 'Send these lines back' : p === null ? 'Put the next line here' : 'Send this line back'; el.setAttribute('aria-disabled', k < sure);
+			el.setAttribute('aria-label', `Line ${line(k)}${p === null ? ', empty' : `: ${O.pieces[p]}${state === 'right' ? ', right' : state === 'wrong' ? ', wrong' : ''}`}`);
+		});
+		[...tray.children].forEach((el, p) => el.classList.toggle('used', put.includes(p)));
+		if (over || bad !== null) return;
+		if (next >= 0) slots[next].scrollIntoView({ block: 'nearest' });
+		ui.acts([{ label: 'Check', tip: 'Check the order from the top', off: next >= 0, run: check, key: 'Enter' }], { same: true });
+	}
+	const back = (k) => { const p = put[k], from = slots[k].getBoundingClientRect(); put[k] = null; return () => fly(from, p, piece(p)); };
+	function place(p, k, start) {
+		if (over) return; if (bad !== null) clear();
+		k ??= free(); if (k < sure || put.includes(p)) return;
+		ui.fresh(); ui.say(); const el = piece(p), had = document.activeElement === el, from = start ?? el.getBoundingClientRect(), home = put[k] === null ? null : back(k);
+		put[k] = p; aim = null; paint(); home?.(); fly(from, p, slots[k]);
+		if (had) (ui.dock.querySelector('.go:not(:disabled)') ?? tray.querySelector('.piece:not(.used)'))?.focus({ preventScroll: true });
+	}
+	function clear() {
+		const flights = put.map((p, k) => (k >= bad && p !== null ? back(k) : null)); bad = null; ui.dock.querySelector('.end')?.remove(); tray.hidden = false; ui.dock.querySelector('.acts')?.remove(); ui.fresh(); paint(); flights.forEach((f) => f?.()); reach();
+	}
+	function check() {
+		if (over || bad !== null || put.includes(null)) return;
+		const k = put.findIndex((p, i) => p !== wants(i)); ui.say(); ui.fresh();
+		if (k < 0) { over = true; sure = put.length; paint(); code.mark(raw.map(() => 'ran')); return ui.finish({ title: step.good, text: step.because }); }
+		const p = O.pieces[put[k]], runs = O.runs[put.join('')]; bad = k; sure = k; tries[k] = (tries[k] ?? 0) + 1; ui.slip(`Put \`${p}\` on line ${line(k)}`); tray.hidden = true; off($('hint'), true);
+		// The same place wrong twice: the first hint comes by itself, and is not counted.
+		ui.dock.prepend(make(`<div class="end bad" role="status">${ICON.miss}<ul><li><p><code class="bit">${safe(p)}</code> ${rich(O.reasons[`${line(k)} ${p}`] + (runs ? ` ${runs}` : ''))}</p></li>${tries[k] > 1 ? `<li><p>${rich(O.hints[k][0])}</p></li>` : ''}</ul></div>`));
+		paint(); ui.acts([{ label: 'Try again', tip: 'Send this line and the ones below it back', run: clear, key: 'Enter' }]); reach(); if (ui.dock.parentElement === left) ui.dock.scrollIntoView({ block: 'nearest' });
+	}
+	slots.forEach((el, k) => el.addEventListener('click', () => { if (over || k < sure) return; if (bad !== null) return clear(); ui.fresh(); ui.say(); if (put[k] === null) { aim = k; return paint(); } const home = back(k); paint(); home(); }));
+	/** The place under the finger, or up to 28 px away. */
+	const under = (e) => slots.map((el, k) => { const r = el.getBoundingClientRect(); return [k, Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom))]; }).filter(([k, far]) => k >= sure && far < 28).sort((a, z) => a[1] - z[1])[0]?.[0];
+	[...tray.children].forEach((el, p) => {
+		let from = null, ghost = null; el.addEventListener('click', () => { if (dragged) { dragged = false; return; } place(p); });
+		el.addEventListener('pointerdown', (e) => { if (e.button || over) return; from = { x: e.clientX, y: e.clientY, r: el.getBoundingClientRect() }; dragged = false; try { el.setPointerCapture(e.pointerId); } catch {} });
+		el.addEventListener('pointermove', (e) => {
+			if (!from) return; const x = e.clientX - from.x, y = e.clientY - from.y;
+			if (!ghost) { if (Math.hypot(x, y) < 8) return; ghost = el.cloneNode(true); ghost.classList.add('flying'); ghost.style.cssText = `left:${from.r.left}px;top:${from.r.top}px;width:${from.r.width}px`; document.body.append(ghost); el.style.opacity = .25; dragged = true; }
+			ghost.style.transform = `translate(${x}px, ${y}px)`; const k = under(e) ?? free(); slots.forEach((s, i) => s.classList.toggle('next', i === k));
+		});
+		const end = (e) => {
+			if (!ghost) { from = null; return; }
+			const r = ghost.getBoundingClientRect(), alive = ghost.isConnected && el.isConnected, k = alive && e.type === 'pointerup' ? under(e) : undefined; ghost.remove(); ghost = null; from = null; el.style.opacity = '';
+			if (alive) { if (k !== undefined) place(p, k, r); else { paint(); fly(r, p, el); } } setTimeout(() => { dragged = false; }, 0);
+		};
+		el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+	});
+	ui.dock.append(born(tray)); paint();
+	return { again: true, hint(level) {
+		if (over || bad !== null) return null;
+		const k = put.findIndex((p, i) => p !== wants(i)); if (k < 0) return null;
+		const low = put.indexOf(wants(k)); if (level === 2 && low >= 0) return { text: `${O.hints[k][1]} It is placed too low. Tap it to send it back.`, ring: slots[low] };
+		return { text: O.hints[k][level - 1], ring: level === 1 ? slots[k] : piece(wants(k)) };
+	}, keys(e) {
+		const p = +e.key - 1; if (over) return false;
+		if (O.pieces[p]) { if (!e.repeat) place(p); return true; }
+		if (e.key === 'Backspace') { if (!e.repeat) { if (bad !== null) clear(); else { const k = put.findLastIndex((x, i) => x !== null && i >= sure); if (k >= 0) { const home = back(k); ui.fresh(); ui.say(); paint(); home(); } } } return true; }
 	} };
 };
 
@@ -1376,19 +1509,19 @@ function boot() {
  * ================================================================================================== */
 const mark = (name, at = 0) => `<div class="mark ${tone(name)}" data-mark="${name}" style="--at:${at}"><span>${name}</span></div>`;
 /** Every marker of the lesson on one rail. Markers on the same place stand side by side. */
-const rail = () => `<div class="rail" aria-hidden="true">${Object.keys(lesson.markers).map((m) => mark(m)).join('')}</div>`;
+const rail = (names = Object.keys(lesson.markers)) => `<div class="rail" aria-hidden="true">${names.map((m) => mark(m)).join('')}</div>`;
 const setMarks = (el, v) => {
 	const all = [...el.querySelectorAll('.mark')], on = (m) => v[m.dataset.mark];
 	for (const m of all) { const same = all.filter((x) => on(x) === on(m)); m.style.setProperty('--at', on(m)); m.style.setProperty('--beside', same.indexOf(m) - (same.length - 1) / 2); }
 };
-const markAt = (v, k) => Object.keys(lesson.markers).find((m) => v[m] === k);
+const markAt = (v, k, names = Object.keys(lesson.markers)) => names.find((m) => v[m] === k);
 
 /** Two values laid end to end along a road that is as long as the target. With `best` the road also keeps the best pair so far. */
 BOARDS.road = (d, o = {}) => {
-	const n = d.list.length, t = d.target, max = (d.list[n - 1] + d.list[n - 2]) * 1.01, { tap, anchor } = o, code = o.mode === 'code' || o.marksOnly;
+	const n = d.list.length, t = d.target, [most, next] = d.list.slice().sort((a, b) => b - a), max = (most + next) * 1.01, { tap, anchor } = o, code = o.mode === 'code' || o.marksOnly;
 	const el = make(`<div class="board mode-${o.mode ?? 'none'} ${o.best ? 'keeps' : ''}" role="group" aria-label="${safe(d.label)}" style="--n:${n};--max:${max};--t:${t}">
 		<div class="cells">${d.list.map((v, i) => `<${tap ? `button type="button" title="Add ${v} ${safe(d.unit)}"` : 'div'} class="tile">${code ? `<span class="at" aria-hidden="true">${i}</span>` : ''}<b>${v}</b></${tap ? 'button' : 'div'}>`).join('')}</div>
-		${!tap && !o.bare ? rail() : ''}
+		${!tap && !o.bare ? rail(d.marks) : ''}
 		${anchor ? `<div class="rail" aria-hidden="true">${mark(anchor.name, anchor.at)}</div>` : ''}
 		${code ? '' : `<div class="road" aria-hidden="true"><div class="lane"><svg viewBox="0 0 32 20" width="32" height="20"><path d="M3 14V9.5Q3 8 4.5 7.7L8 7l3.2-3.9Q12 2 13.4 2h6.2q1.3 0 2.1 1L24.5 7l3.2.8Q29.5 8.3 29.5 10v4Z" fill="var(--text-2)"/><path d="M11.3 6.8 13.5 4H16v2.8zM17.7 4H19.8l2.2 2.8H17.7z" fill="var(--void)"/><circle cx="9" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/><circle cx="23.5" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/></svg></div><div class="ep one none"></div><div class="ep two none"></div><div class="past"></div><div class="goal-line"></div><div class="goal-name">${safe(d.goal)}</div>${o.best ? '<div class="best ' + tone('best') + '" hidden><span></span></div>' : ''}</div>
 		${o.bare || o.marks ? '' : `<div class="sum"><span class="eq"></span></div><div class="notes"><span class="count"></span><span class="gap"></span></div>${anchor ? '<div class="fan" aria-hidden="true"></div>' : ''}`}`}
@@ -1432,7 +1565,7 @@ BOARDS.road = (d, o = {}) => {
 		const met = !!v.met && !v.bad, [i, j] = met ? v.best.pair : [v.l, v.r], x = d.list[i], y = d.list[j], sum = x + y, hit = met || (!!v.found && sum === t), held = v.bad ? v.from : v;
 		el.classList.toggle('bad', !!v.bad); el.classList.toggle('pair', hit); el.classList.toggle('near', met); setMarks(el, v);
 		// While a wrong move is shown nothing is ruled out by it, so its old place stays open.
-		tiles.forEach((b, k) => { const m = markAt(v, k); b.className = `tile ${hit && (k === i || k === j) ? 'pair' : m && !met ? tone(m) : met || k < held.l || k > held.r ? 'out' : ''}`; });
+		tiles.forEach((b, k) => { const m = markAt(v, k, d.marks); b.className = `tile ${v.lost?.includes(k) ? 'miss' : hit && (k === i || k === j) ? 'pair' : m && !met ? tone(m) : met || k < held.l || k > held.r ? 'out' : ''}`; });
 		if (code) return;
 		lay(x, y, hit ? ['', ''] : [tone('l'), tone('r')]);
 		if (o.best) {
@@ -1598,6 +1731,73 @@ BOARDS.pile = (d, o = {}) => {
 	} };
 };
 
+
+/**
+ * A sheet with one box for every length from 20 to 49. The episodes come one at a time, and one that went by is only left on the sheet.
+ * draw(v) gets i (the episode on the road; all before it are noted), found, and from, move, bad, waiting as on every board.
+ * `put` is one more note [box, position], `lengths` a wrong answer in lengths, `ring` a box to mark. A box says a tick with `d.ticks`, else a position.
+ */
+BOARDS.sheet = (d, o = {}) => {
+	const n = d.list.length, T = d.target, code = o.mode === 'code' || !!o.marksOnly, lane = !code && o.mode !== 'still', tap = o.tap, B = tap ? 'button type="button"' : 'div role="img"', LOW = 20;
+	const el = make(`<div class="board sheet mode-${o.mode ?? 'none'} ${code ? 'named' : ''} ${tap ? 'taps' : ''} ${d.ticks ? 'ticks' : 'places'}" role="group" aria-label="${safe(d.label)}" style="--n:${n};--max:${T};--t:${T}">
+		<div class="cells">${d.list.map((_, k) => `<div class="tile">${d.ticks ? '' : `<span class="at" aria-hidden="true">${k}</span>`}<b></b></div>`).join('')}</div>
+		${rail(['i'])}
+		${lane ? `<div class="road" aria-hidden="true"><div class="lane"></div><div class="ep one"></div><div class="ep two open"></div><div class="goal-line"></div><div class="goal-name">${safe(d.goal)}</div></div>
+		<div class="sum" ${['turn', 'solo'].includes(o.mode) ? 'role="status"' : ''}><span class="eq"></span><span class="before"></span></div>` : ''}
+		${code ? '' : '<div class="sheet-top"><span>Your notes</span><b></b></div>'}
+		<div class="bxs">${Array.from({ length: 30 }, (_, k) => `<${B} class="bx"><b>${k + LOW}</b></${tap ? 'button' : 'div'}>`).join('')}</div>
+		<p class="sr told"></p>
+	</div>`);
+	const $$ = (q) => el.querySelector(q), tiles = [...$$('.cells').children], all = [...$$('.bxs').children], box = (x) => all[x - LOW]; let last = {};
+	const can = (x) => !last.over && !last.tried?.has(x);
+	if (tap) feel($$('.bxs'), all, (k) => tap(k + LOW), (k) => can(k + LOW));
+	/** A number on its way, from one place on the board to another. */
+	const puff = (a, to, text, from, till) => {
+		const z = to?.getBoundingClientRect(); if (calm() || !a?.width || !z?.width) return;
+		const p = make(`<div class="flying puff" aria-hidden="true">${text}</div>`), at = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` }); document.body.append(p);
+		p.animate([{ ...at(a), backgroundColor: `var(${from})` }, { ...at(z), backgroundColor: `var(${till})` }], { duration: 260, easing: 'cubic-bezier(.2, 0, 0, 1)' }).finished.catch(() => {}).finally(() => p.remove());
+	};
+	return { el, ring: (x) => (x === null ? [$$('.road'), $$('.sum')].find((q) => q?.checkVisibility()) : box(x)), draw(v) {
+		if (o.anchor) v = { ...o.view, ...v }; last = v;
+		const bad = !!v.bad, on = bad || v.waiting ? v.from.i : v.i, x = d.list[on], need = T - x, won = !!v.found && !bad, tapped = v.picked?.[1] ?? null, open = o.mode === 'solo' && !bad && !won, stop = bad && !!v.found;
+		const notes = new Map(d.list.slice(0, v.i).map((q, k) => [q, k])), held = new Map(d.list.slice(0, on).map((q, k) => [q, k])); if (v.put) notes.set(...v.put);
+		const mate = held.has(need) ? held.get(need) : null, missed = bad && mate !== null && !v.lengths && !(v.put?.[0] === need), step = v.from && !bad && v.move, was = step === 'note' && [tiles[v.from.i], $$('.ep.one')].map((q) => q?.getBoundingClientRect());
+		el.classList.toggle('bad', bad); el.classList.toggle('pair', won); setMarks(el, { i: bad && !v.found ? Math.min(v.i, n - 1) : on });
+		tiles.forEach((t, k) => {
+			const pair = won && (k === on || k === mate), gone = k < on || (k === on && bad && v.i > on), shown = code || pair || (k === on && !gone);
+			t.className = `tile ${pair ? 'pair' : v.lengths && (k === on || k === mate) ? 'miss' : gone ? 'been' : k === on ? tone('i') : code ? '' : 'unseen'}`; t.querySelector('b').textContent = shown ? d.list[k] : '';
+		});
+		all.forEach((q, k) => {
+			const name = k + LOW, full = notes.has(name), says = full && notes.get(name), hit = (won && name === need) || (v.over && name === tapped), lost = (!v.over && name === tapped) || (stop && mate === null && name === need) || (missed && name === need) || (bad && v.put && v.put[0] === name && name !== x);
+			q.className = `bx ${full ? 'full' : ''} ${hit ? 'got' : lost ? 'lost' : v.tried?.has(name) ? 'tried' : ''} ${(o.mode === 'guided' && name === need && !won && !lost) || v.ring === name ? 'want' : ''}`;
+			q.innerHTML = `<b>${name}</b>${full ? (d.ticks ? ICON.check : `<em>${says}</em>`) : ''}`; q.setAttribute('aria-label', `Box ${name}, ${full ? (d.ticks ? 'ticked' : `position ${says}`) : 'empty'}`);
+			if (tap) { const yes = can(name); q.setAttribute('aria-disabled', !yes); q.title = yes ? 'Look in this box' : ''; }
+		});
+		$$('.told').textContent = `${x} is ${won ? 'the last episode' : 'on the road'}, after ${count(on, 'other')}.`;
+		if (!code) { const k = won && mate !== null ? mate : v.i - 1, q = d.list[k]; $$('.sheet-top b').textContent = k < 0 ? 'empty so far' : `box ${q}: ${d.ticks ? 'ticked' : `position ${k}`}`; }
+		if (lane) {
+			const road = $$('.road'), two = $$('.ep.two'), a = $$('.ep.one'); road.style.setProperty('--x', x); road.style.setProperty('--y', need);
+			a.innerHTML = `<b>${x}</b>`; a.className = `ep one ${won ? '' : tone('now')}`; two.className = `ep two ${won ? '' : 'open'} ${stop ? 'silent' : ''}`; two.innerHTML = `<b>${won ? need : stop ? `${need} silent` : `${open ? '?' : need} open`}</b>`;
+			$$('.eq').innerHTML = won ? `<span>${x}</span><i> + </i><span>${need}</span><i> = </i><span class="total">${T}</span>` : `<span class="goal">${T}</span><i> - </i><span class="${tone('now')}">${x}</span><i> = </i><span class="${tone('need')}">${open ? '?' : need}</span>`;
+			$$('.before').textContent = open && v.i ? `Before: ${T} - ${d.list[v.i - 1]} = ${T - d.list[v.i - 1]}` : '';
+		}
+		// The episode, its block on the road and its note are one thing: they move into the box together. A partner comes back out of its box.
+		if (step === 'note' || (bad && v.move === 'note')) (was || [tiles[v.from.i].getBoundingClientRect()]).forEach((r) => puff(r, box(x), x, '--a', '--b'));
+		if (step === 'found' && mate !== null) puff(box(need).getBoundingClientRect(), $$('.ep.two') ?? tiles[mate], need, '--b', '--accent');
+	} };
+};
+/** Tap a box, or press and slide over the sheet: the box under the finger lights up, and letting go chooses it. Letting go beside the sheet chooses nothing. The arrow keys go from box to box. */
+function feel(grid, all, tap, can) {
+	let aim = null, id = null, up = -1e6;
+	const under = (e) => { const far = all.map((b, i) => { const r = b.getBoundingClientRect(); return [Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)), i]; }).sort((a, z) => a[0] - z[0])[0]; return far[0] < 12 && can(far[1]) ? far[1] : null; };
+	const point = (i) => { aim = i; all.forEach((b, k) => b.classList.toggle('up', k === i)); };
+	grid.addEventListener('pointerdown', (e) => { if (e.button || performance.now() - ui.main.dataset.born < SETTLE) return; id = e.pointerId; point(under(e)); try { grid.setPointerCapture(id); } catch {} });
+	grid.addEventListener('pointermove', (e) => { if (e.pointerId === id) point(under(e)); });
+	grid.addEventListener('pointerup', (e) => { if (e.pointerId !== id) return; const i = aim; id = null; up = performance.now(); point(null); if (i !== null) tap(i); });
+	grid.addEventListener('pointercancel', () => { id = null; point(null); });
+	// Enter, Space and a screen reader press the box itself. The click that follows a finger is already dealt with.
+	all.forEach((b, i) => { b.addEventListener('click', () => { if (performance.now() - up > 700 && can(i)) tap(i); }); b.addEventListener('keydown', (e) => { const to = i + ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.key] ?? NaN); if (all[to]) { e.preventDefault(); all[to].focus(); } }); });
+}
 
 /** Two drivers look for the same house on one long street, stop for stop. One goes from door to door, the other always halfway. */
 const race = ({ n, at, slow, fast }) => {
@@ -2371,6 +2571,248 @@ LESSONS['binary-search'] = {
 		},
 		{ id: 'street-card', type: 'card', name: 'Your pattern card' },
 		{ id: 'street-done', type: 'done', name: 'The end', title: 'Binary search, half a street at a time', lead: 'You found it by hand, by halves and in Python.' }
+	]
+};
+
+/* ==================================================================================================
+ * LESSON: hash maps. The drive of the first lesson, but the list is in no order, so the learner keeps a sheet of notes. First a box holds a tick, then a position.
+ * ================================================================================================== */
+const HASH_CODE = `def fill_drive(minutes, target):
+    notes = {}
+    for i, now in enumerate(minutes):
+        need = target - now
+        if need in notes:
+            return notes[need], i
+        notes[now] = i
+    return None`;
+const HASH_TICKS = `def can_fill(minutes, target):
+    notes = set()
+    for now in minutes:
+        need = target - now
+        if need in notes:
+            return True
+        notes.add(now)
+    return False`;
+ICON.tray = svg('<path d="M12 3v11M7 9.5l5 5 5-5M4 15v4a1.500 1.500 0 0 0 1.500 1.500h13a1.500 1.500 0 0 0 1.500-1.500v-4"/>', 'stroke-width="2.5"');
+
+const hashNow = (s, d) => d.list[s.i], hashNeed = (s, d) => d.target - d.list[s.i];
+/** The position in the box that is needed, or -1 while it is empty. A later note replaces an earlier one. */
+const hashSays = (s, d) => d.list.slice(0, s.i).lastIndexOf(hashNeed(s, d));
+/** Look in the box of the partner, then stop or leave a note. A box holds a tick, or in the second puzzle a position. */
+const hashTicks = {
+	board: 'sheet',
+	start: () => ({ i: 0, found: false }),
+	moves: () => [
+		{ id: 'note', keys: ['ArrowRight', 'n'], key: '\u2192', tip: 'Write this episode on the sheet and drive on', label: 'Note it', html: `<span class="chip ${tone('notes')}">${ICON.tray}</span><span>Note it</span>` },
+		{ id: 'found', keys: ['f', ' '], key: 'F', tip: 'Stop here: the partner went by', label: 'Found it', html: `${ICON.check}<span>Found it</span>` }
+	],
+	right: (s, d) => (hashSays(s, d) < 0 ? 'note' : 'found'),
+	apply: (s, id) => (id === 'found' ? { ...s, found: true } : { ...s, i: s.i + 1 }),
+	done: (s) => s.found,
+	prompt: (s, d) => `${hashNow(s, d)} needs ${hashNeed(s, d)}. Look in box ${hashNeed(s, d)}.`,
+	did: (b, id, s, d) => (id === 'found' ? null : `Box ${hashNeed(b, d)} was empty, so box ${hashNow(b, d)} ${d.ticks ? 'gets a tick' : `now says ${b.i}`}.`),
+	/** Each reason is true for every wrong move of its kind and false for every right one, before and after it is undone. */
+	wrong(s, id, d) {
+		const now = hashNow(s, d), need = hashNeed(s, d);
+		if (id === 'note') return `Box ${need} ${d.ticks ? 'is ticked' : `says ${hashSays(s, d)}`}: ${need} + ${now} is ${d.target}, and you drove past the pair.`;
+		return need === now ? `Box ${need} is empty. This is the first ${now}, and one episode cannot be both halves.` : `Box ${need} is empty, so no ${need} has come by. ${now} alone leaves ${need} silent minutes.`;
+	},
+	slip: (s, id, d) => (id === 'note' ? `Noted ${hashNow(s, d)} while box ${hashNeed(s, d)} was ${d.ticks ? 'ticked' : 'filled'}` : `Stopped while box ${hashNeed(s, d)} was empty`),
+	hint(s, d, level) {
+		const need = hashNeed(s, d), says = hashSays(s, d);
+		if (level === 1) return `The drive is ${d.target} and ${hashNow(s, d)} is on the road, so ${need} minutes are open. Look at box ${need} only.`;
+		return says < 0 ? `Box ${need} is empty. Tap Note it.` : `Box ${need} ${d.ticks ? 'is ticked' : `says ${says}`}. Tap Found it.`;
+	},
+	solved: (s, d, past) => ({ text: d.ticks ? `${past.length} looks, one for each episode you heard. There are ${d.list.length * (d.list.length - 1) / 2} pairs.` : `Positions ${hashSays(s, d)} and ${s.i}. Box ${hashNeed(s, d)} knew where ${hashNeed(s, d)} was.` }),
+	why: (d, past) => ({ title: 'No going back', text: 'Every episode took one look in one box. The list was never read twice.', el: make(`<table class="rules looks"><thead><tr><th scope="col">Episode</th><th scope="col">Its one look</th></tr></thead><tbody>${past.map((p) => { const says = hashSays(p, d); return `<tr><th scope="row">${hashNow(p, d)}</th><td>box ${hashNeed(p, d)}, ${says < 0 ? 'empty' : d.ticks ? 'ticked' : `position ${says}`}</td></tr>`; }).join('')}</tbody></table>`) })
+};
+const hashPlaces = { ...hashTicks };
+/** The two markers of the first lesson on this list. The old rule is played to the moment when it has dropped one half of the pair. */
+const hashEnds = {
+	board: 'road', sum: drive.sum,
+	start: (d) => ({ l: 0, r: d.list.length - 1, looks: 1 }),
+	moves: () => drive.moves().filter((m) => m.id !== 'found').map((m) => ({ ...m, tip: `Move ${m.id} to the next episode` })),
+	right: drive.right, apply: (s, id, d) => { const n = drive.apply(s, id); return { ...n, lost: d.pair.some((k) => k < n.l || k > n.r) ? d.pair : null }; },
+	done: (s) => !!s.lost,
+	prompt: (s, d) => `${drive.sum(s, d)} is ${drive.sum(s, d) - d.target} over. Which marker should bring it down?`,
+	did: (b, id, s, d) => `\`r\` moved from ${d.list[b.r]} to ${d.list[s.r]}, and the sum went up from ${drive.sum(b, d)} to ${drive.sum(s, d)}.`,
+	wrong: (s, id, d) => `${drive.sum(s, d)} is over ${d.target}, so the old rule moves \`r\`. Play it, and watch the sum.`,
+	slip: () => 'Moved `l` when the old rule said `r`',
+	hint: (s, d, level) => (level === 1 ? `${drive.sum(s, d)} is over ${d.target}. Which marker brought the sum down on a sorted list?` : 'Too long, so the old rule moves `r`.'),
+	solved: (s, d) => { const [a, b] = d.pair.map((k) => d.list[k]); return { title: 'Two markers need an order', text: `First \`r\` made the sum bigger. Then it dropped ${b}, and ${a} + ${b} was the pair. Without an order, no move is safe.` }; },
+	why: () => null
+};
+/** By hand: any two episodes, as in the first lesson. */
+const hashHand = { board: 'road', fits: drive.fits, byHand: drive.byHand, handHint: drive.handHint };
+
+const hashDrive = (list, target, more) => ({ list, target, goal: `${target} min drive`, unit: 'minutes', exact: 'fills the drive', label: `${list.length} episodes in the order they came out, and a drive of ${target} minutes`, ...more });
+const HASH_HAND = [41, 23, 45, 28, 34, 31, 38, 26], HASH_RUN = hashDrive([28, 24, 40, 36, 43, 35, 20, 26], 67), HASH_LINES = hashDrive([26, 41, 37, 30, 43], 63);
+/** The looks take 5, 7, 6, 8, 5 and 7 episodes, so the count of the last list never helps. One button, or two in turn, never gets through. */
+const HASH_ALONE = [[[32, 41, 33, 43, 25, 29, 39, 36, 22], 66], [[41, 21, 35, 25, 44, 48, 35, 27, 46], 70], [[44, 34, 42, 35, 29, 34, 46, 32, 41], 68], [[31, 28, 39, 46, 38, 44, 32, 29, 37], 73], [[34, 40, 36, 45, 33, 28, 37, 25, 43], 69], [[47, 41, 36, 24, 46, 27, 31, 44, 32], 72]].map(([list, target]) => hashDrive(list, target));
+/** Why a tapped box is not the one to look in. */
+const hashNotThis = (d, x) => { const now = d.list[d.at], went = d.list.indexOf(x), T = d.target; return x === now ? `Box ${x} belongs to the episode on the road. Which length does the road still need?` : `${went >= 0 && went < d.at ? `Box ${x} says that ${x} went by.` : `Box ${x} is empty: no ${x} has come by.`} But ${x} + ${now} is ${x + now}. Which length makes ${T} with ${now}?`; };
+const hashAsked = (d, x) => `Asked box ${x} about a partner for ${d.list[d.at]}`;
+const hashVars = (i, d, more = []) => [['i', i], ['now', d.list[i]], ['need', d.target - d.list[i]], ...more];
+/** The dict as Python prints it: in the order of the notes. */
+const hashDict = (i, d) => `{${[...new Map(d.list.slice(0, i).map((x, k) => [x, k]))].map(([x, k]) => `${x}: ${k}`).join(', ')}}`;
+const hashIn = (s, d) => `\`${hashNeed(s, d)} in notes\``;
+
+LESSONS['hash-map'] = {
+	name: 'Hash maps', markers: { i: 'a' }, tones: { now: 'a', notes: 'b', need: 'c', l: 'a', r: 'b' }, puzzles: { hand: hashHand, ends: hashEnds, ticks: hashTicks, places: hashPlaces },
+	card: {
+		title: 'Hash map', rule: 'Leave a note in the box of everything you pass. Then one look tells you if its partner went by.', picture: ['off', 'off', 'lit', 'off', 'off', 'i', '', ''],
+		table: [['What you see', 'Just yes or no?', 'Which two?'], ['box `need` empty', 'tick box `now`', 'write `i` in box `now`'], ['box `need` filled', '`True`, stop', '`notes[need]` and `i`'], ['no episode left', '`False`', '`None`']],
+		signs: ['The order says nothing about the size', 'Each value has one exact partner', 'The question is: was it here, or where was it?', 'Going back every time takes too long'],
+		prompt: { text: '`steps` lists the step count of up to [100,000 days], [by date]. Return [the positions of two different days] whose steps add up to [exactly] `goal`.', why: 'For each day, look in the box of `goal - steps[i]`, then note the day. One pass is enough.' },
+		always: 'At each look, every value that `i` has passed is noted, and no other. So the second half of a pair always finds the first.',
+		codes: [
+			{ name: 'Where is the pair?', code: HASH_CODE, note: 'Returns the two positions, or `None` if there is no pair.' },
+			{ name: 'Is there a pair?', code: HASH_TICKS, marks: [1, 2, 5, 6, 7], note: 'A set only ticks boxes. The marked lines differ.' }
+		],
+		cost: [['O(n) time', 'One look and one note for each value. On average neither takes longer when the sheet is fuller.'], ['O(n) memory', 'This is the price: up to one note for every value.']],
+		breaks: 'A box answers only for one exact length. It cannot say which note comes closest. And on a sorted list you can leave the sheet at home: `l` and `r` find the pair without notes.'
+	},
+	steps: [
+		{ id: 'hash-story', type: 'story', name: 'Two episodes, no order', puzzle: 'hand', data: hashDrive(HASH_HAND, 66), show: { bare: true }, title: 'Two episodes, no order', lead: 'Your drive takes 66 minutes. Which two episodes fill it exactly? They are listed in the order they came out, not by length.', button: 'Start' },
+		{ id: 'hash-hand', type: 'pick', name: 'Search by hand', puzzle: 'hand', data: hashDrive(HASH_HAND, 66), title: 'Search by hand', lead: 'Tap two episodes. Together they must last 66 minutes.', after: 'For every episode, only one length will do.' },
+		{ id: 'hash-ends', type: 'walk', mode: 'guided', name: 'Would two markers do?', puzzle: 'ends', data: hashDrive(HASH_HAND, 66, { marks: ['l', 'r'], pair: [3, 6] }), title: 'Would two markers do?', lead: 'Try the old rule on this list. Too long: move `r`. Too short: move `l`.' },
+		{
+			id: 'hash-box', type: 'chance', name: 'One box to check', puzzle: 'ticks', data: hashDrive([43, 36, 25, 27, 29, 40, 35, 22], 64, { ticks: true, at: 4 }), anchor: { name: 'i', at: 4 }, view: { i: 4 }, answer: 35, title: 'One box to check', lead: 'Episodes that went by are gone, but your sheet ticked them. 29 is on the road. Tap the one box you need to check.',
+			wrong: hashNotThis, slip: hashAsked, hints: ['29 is on the road. How much of the 64 minutes is still open?', '64 - 29 = 35, so box 35 is the one to look at.'],
+			good: 'No 35 so far, and one look told you', because: 'Four episodes went by, but you opened only box 35. Every length has its own box.',
+			again: {
+				name: 'One box, once more', data: hashDrive([33, 28, 45, 26, 42, 21, 38, 36], 70, { ticks: true, at: 4 }), answer: 28, won: [{ i: 4, found: true }], title: 'One box, once more', lead: 'Another drive, 70 minutes. 42 is on the road now. Tap the one box you need to check.',
+				hints: ['42 is on the road. How much of the 70 minutes is still open?', '70 - 42 = 28, so box 28 is the one to look at.'],
+				good: 'Yes, 28 went by, and one look told you', because: 'Four episodes went by, but you opened only box 28. Every length has its own box.'
+			}
+		},
+		{ id: 'hash-guided', type: 'walk', mode: 'guided', both: true, name: 'Look, then note', puzzle: 'ticks', data: hashDrive([40, 37, 27, 44, 30, 41, 46, 29], 68, { ticks: true }), title: 'Look, then note', lead: 'Look in the box your episode needs. Empty: Note it. Ticked: Found it.' },
+		{
+			id: 'hash-later', type: 'ask', name: 'The partner comes later', puzzle: 'ticks', data: hashDrive([33, 40, 37, 21, 42, 25, 28, 36], 62, { ticks: true }), view: { i: 3 }, won: { i: 5, found: true }, title: 'The partner comes later', stem: '37 and 25 would fill this 62 minute drive. 37 has gone by. How do you catch the pair?',
+			options: [
+				{ text: 'Go back for 37.', note: '37 is out of sight, but noted. Which box still tells you about it?' },
+				{ text: 'When 25 comes, look in box 37.', right: true },
+				{ text: 'When 25 comes, look in box 25.', note: 'Box 25 only tells whether a 25 went by. What does 25 need?' },
+				{ text: 'Too late: box 25 was empty.', note: '25 gets its own look when it comes. Which length will it need?' }
+			],
+			hints: ['When 25 is on the road, how many minutes are still open?', '62 - 25 = 37. Has box 37 been ticked?'],
+			good: 'Right. The second one finds the first', because: 'Whichever of the two comes later, its partner is noted by then. So you never go back.',
+			again: {
+				name: 'The partner came first', data: hashDrive([30, 45, 34, 26, 43, 36, 27, 40], 73, { ticks: true }), view: { i: 4 }, won: { found: true }, title: 'The partner came first', stem: 'The drive is 73 minutes and 43 is on the road. What do you do?',
+				options: [
+					{ text: 'Look in box 43.', note: 'Box 43 belongs to 43 itself. What does 43 need to make 73?' },
+					{ text: 'Go through every ticked box.', note: 'That is four looks. Which of the four boxes can hold the answer?' },
+					{ text: 'Go back through the list.', note: 'Every episode that went by left a tick. Which box do you need?' },
+					{ text: 'Look in box 30.', right: true }
+				],
+				hints: ['43 is on the road. How much of the 73 minutes is still open?', '73 - 43 = 30, and every length has its own box.'],
+				good: 'Right. Box 30 was filled when 30 went by', because: '43 looks once, and it does not matter how long ago 30 was.'
+			}
+		},
+		{ id: 'hash-where', type: 'walk', mode: 'turn', name: 'Where was it?', puzzle: 'places', data: hashDrive([46, 26, 31, 47, 39, 44, 32, 41, 49], 71), growth: { title: 'Looks with 100 episodes', slow: ['every pair', 4950], fast: ['one look each, at most', 100] }, title: 'Where was it?', lead: 'A tick does not say where an episode was. So a box now holds its position, the small number on the tile.' },
+		{
+			id: 'hash-twin', type: 'ask', name: '35 needs another 35', puzzle: 'places', data: hashDrive([48, 26, 35, 41, 24, 35, 30, 39], 70), view: { i: 2, ring: 35 }, won: { i: 5, found: true, ring: null }, title: '35 needs another 35', stem: 'The drive is 70 minutes. This 35 needs a second 35, and box 35 is still empty. What do you do?',
+			options: [
+				{ text: 'Note this 35, then look in box 35.', note: 'Then box 35 is filled, but only by this episode. Did a second 35 come by?' },
+				{ text: 'Look in box 35, then note this 35.', right: true },
+				{ text: 'Tap Found it, because 35 + 35 is 70.', note: 'Box 35 is empty. How many 35s have come by so far?' },
+				{ text: 'Skip 35. It can never be in a pair.', note: 'Another episode can last 35 minutes too. What would tell you about this one then?' }
+			],
+			hints: ['Is there anything in box 35 before you note this episode?', 'Nothing yet. If you note first, the look finds this same episode.'],
+			good: 'Right. Look first, then note', because: 'That way a look finds only earlier episodes. A second 35 will find this one.',
+			again: {
+				name: 'The second 32', data: hashDrive([44, 32, 27, 41, 32, 29, 42, 38], 64), view: { i: 4 }, won: { found: true }, title: 'The second 32', stem: 'The drive is 64 minutes. A second 32 is on the road, and box 32 says 1. What now?',
+				options: [
+					{ text: 'Found it: positions 1 and 4.', right: true },
+					{ text: 'Note it, so that box 32 says 4.', note: 'Then the first 32 is forgotten. What do the two of them add up to?' },
+					{ text: 'Skip it. The same length cannot count twice.', note: 'These are two different episodes. How long are they together?' },
+					{ text: 'Drive on and look for two different lengths.', note: 'The drive only asks for 64 minutes. What do these two add up to?' }
+				],
+				hints: ['64 - 32 = 32. What does box 32 say?', 'Box 32 says 1, so an earlier 32 went by at position 1.'],
+				good: 'Right. Two episodes, one length', because: 'Box 32 was filled by the first one, before the second one looked.'
+			}
+		},
+		{ id: 'hash-solo', type: 'walk', mode: 'solo', name: 'The next drive, alone', puzzle: 'places', deals: HASH_ALONE, slipsAllowed: 0, sentBack: 'One slip, so you get another list.', sentBackNamed: 'The hint named the move, so you get another list.', nextOne: 'Next list', more: 'Play a new list', title: 'The next drive, alone', lead: (d) => `The drive takes ${d.target} minutes. Work out what each episode needs, and find the pair without a wrong move.` },
+		{ id: 'hash-python', type: 'story', name: 'The sheet in Python', puzzle: 'places', data: HASH_RUN, show: { marksOnly: true }, view: { i: 0, put: [28, 0] }, vars: hashVars(0, HASH_RUN), title: 'The sheet in Python', lead: 'Python calls your sheet a dict, and interviews say hash map. Ours is `notes`. This length is `now`, the open minutes `need`.', names: [['notes[28] = 0', 'writes *0* in box 28'], ['28 in notes', 'is box 28 filled? `True`'], ['notes[28]', 'what box 28 says, *0*']], button: 'Continue' },
+		{
+			id: 'hash-lines', type: 'lines', name: 'Your moves as lines', puzzle: 'places', data: HASH_LINES, title: 'Your moves as lines', lead: 'The drive is 63 minutes. `return` stops with an answer. Tap the line that does what the lit button does.',
+			pieces: ['partner', 'found', 'lengths', 'note'], vars: (s, d) => hashVars(s.i, d),
+			lines: {
+				note: {
+					code: 'notes[now] = i', play: (s, id, d) => ({ ...s, put: [hashNow(s, d), s.i] }), did: (s, d) => `\`notes[now] = i\` wrote ${s.i} in box ${hashNow(s, d)}.`,
+					does: (s, d) => `This line fills box ${hashNow(s, d)} and goes on. It drives past the pair ${hashNeed(s, d)} + ${hashNow(s, d)}.`, hint: ['Note it fills the box of the episode on the road. Which name holds that length?', '`now` picks the box, and `i` is the position that goes in.']
+				},
+				found: { code: 'return notes[need], i', does: (s, d) => `This line ends the search, but box ${hashNeed(s, d)} is empty. There is no position to hand back.`, hint: ['Found it hands back two positions. Which box holds the first one?', 'Box `need` holds the first position, and `i` is the second.'] },
+				partner: { code: 'notes[need] = i', play: (s, id, d) => ({ ...s, put: [hashNeed(s, d), s.i] }), does: (s, d) => (hashSays(s, d) < 0 ? `This line fills box ${hashNeed(s, d)}, but no ${hashNeed(s, d)} has come by. Whose box should say ${s.i}?` : `This line writes ${s.i} over the ${hashSays(s, d)} in box ${hashNeed(s, d)}. The first position is lost.`) },
+				lengths: { code: 'return need, now', play: (s) => ({ ...s, found: true, lengths: true }), does: (s, d) => (hashSays(s, d) < 0 ? `This line ends the search, but no ${hashNeed(s, d)} has come by.` : `This line hands back ${hashNeed(s, d)} and ${hashNow(s, d)}. Those are lengths, and you want positions.`) }
+			},
+			good: 'Two moves, two lines', because: 'The other two lines used the wrong box, or gave lengths instead of positions.'
+		},
+		{
+			id: 'hash-run', type: 'run', wide: true, name: 'Run the loop', puzzle: 'places', data: HASH_RUN, title: 'Run the loop', lead: 'Line 3 takes the next episode: `i` is its position, `now` its length. Tap the marked line that runs next, until the search stops.',
+			code: {
+				text: HASH_CODE, lines: { found: 5, note: 6 }, calc: 3,
+				vars: (now, from, d) => hashVars(from.i, d, [['notes', hashDict(now.i, d)]]),
+				others: { 0: 'This line names the function and the two things it needs.', 1: 'That ran once, at the start. It made an empty sheet.', 2: 'Python does this without you. It takes the next episode and sets `i` and `now`.', 3: 'Python subtracts without you. You choose the line that runs after the question.', 4: 'This line only asks. Which marked line does the answer lead to?', 7: 'This one waits until every episode has gone by. Here one is still on the road.' },
+				did: (b, id, s, d) => `${hashIn(b, d)} is \`False\`, so line 7 ran. Box ${hashNow(b, d)} says ${b.i}.`,
+				wrong: (id, s, d) => (id === 'found' ? `Line 6 runs only if \`need in notes\`. Box ${hashNeed(s, d)} is empty, so ${hashIn(s, d)} is \`False\`.` : `Box ${hashNeed(s, d)} says ${hashSays(s, d)}, so ${hashIn(s, d)} is \`True\`. Then the line under the \`if\` runs, and nothing after it.`),
+				slip: (id, s, d) => (id === 'found' ? `Ran \`return\` when box ${hashNeed(s, d)} was empty` : `Ran \`notes[now] = i\` when box ${hashNeed(s, d)} was filled`),
+				hint: (s, d, level) => (level === 1 ? `\`need\` is ${hashNeed(s, d)}. Is there a ${hashNeed(s, d)} in \`notes\`?` : hashSays(s, d) < 0 ? `${hashIn(s, d)} is \`False\`, so Python skips line 6. Line 7 runs.` : `${hashIn(s, d)} is \`True\`, so line 6 runs.`),
+				returns: (s, d) => `The answer is \`${hashSays(s, d)}, ${s.i}\``, meaning: (s, d) => `Positions ${hashSays(s, d)} and ${s.i} hold ${hashNeed(s, d)} and ${hashNow(s, d)} minutes. If no pair ever came by, line 8 would return \`None\`.`
+			}
+		},
+		{
+			id: 'hash-fill', type: 'fill', wide: true, name: 'Which box?', puzzle: 'places', data: hashDrive([31, 44, 26, 38, 40, 23, 36, 29], 66), view: { i: 2 }, vars: [['i', 2], ['now', 26], ['need', 40], ['target', 66]], title: 'Which box?', lead: 'Two gaps, two boxes. In one you look for the partner, in the other you note this episode.',
+			fill: {
+				text: HASH_CODE.replace('if need in', 'if {look} in').replace('notes[now]', 'notes[{own}]'), pieces: ['now', 'i', 'need', 'target'],
+				won: { i: 4, found: true }, vars: [['i', 4], ['now', 40], ['need', 26], ['target', 66]],
+				gaps: {
+					look: {
+						name: 'the `if` line', right: 'need', hint: ['The question is about the partner. Which name holds its length?', '66 - 26 = 40, and line 4 calls that `need`.'],
+						wrong: { now: 'asks for a second episode of this same length. Which length does the road still need?', i: 'is a position, but the boxes are named after lengths. Which length do you look for?', target: 'is the whole drive. Part of it is already filled. How much is still open?' }
+					},
+					own: {
+						name: 'the last line of the loop', right: 'now', hint: ['A later episode will look for this one. In which box will it look?', 'In box 26, and 26 is `now`.'],
+						wrong: { need: 'fills the box of an episode that has not come by. Whose position is `i`?', i: 'is a position, but the boxes are named after lengths. Which length stands at `i`?', target: 'is the whole drive, and no episode is that long. Which length stands at `i`?' },
+						play: { need: { bad: true, put: [40, 2] } }
+					}
+				},
+				good: 'Look for the partner, note yourself', because: '`need` asks the question, and `now` leaves the note.'
+			}
+		},
+		{
+			id: 'hash-order', type: 'order', wide: true, name: 'Build the loop', title: 'Build the loop', lead: 'These four lines are inside the loop. Tap them into place, first to last.',
+			order: {
+				text: HASH_CODE, open: [3, 4, 5, 6], pieces: ['notes[now] = i', 'if need in notes:', 'need = target - now', 'return notes[need], i'],
+				reasons: {
+					'4 if need in notes:': 'asks for `need`, which has no value yet. Which line gives it one?',
+					'4 return notes[need], i': 'is an answer, and nothing was asked yet. What must you know before you can ask?',
+					'4 notes[now] = i': 'fills the box before anyone has looked. On a drive of 70, a 35 would then find itself. What must you work out first?',
+					'5 return notes[need], i': 'is an answer, and nothing was asked yet. Which line asks the sheet?',
+					'5 notes[now] = i': 'fills the box before anyone has looked. On a drive of 70, a 35 would then find itself. Which line looks?',
+					'6 notes[now] = i': 'stands where the answer belongs. What should happen when the box is filled?'
+				},
+				/** These two orders run to the end in Python. The keys are the pieces from the top. */
+				runs: { '0213': 'With 26, 35, 29, 43, 28, 41 it returns `1, 1`: one episode, twice.', '2013': 'With 26, 35, 29, 43, 28, 41 it returns `1, 1`: one episode, twice.' },
+				hints: [['You cannot look yet. Which line works out what to look for?', '`need = target - now` comes first.'], ['You know what you need. Which line asks the sheet?', '`if need in notes:` is the look.'], ['The box is filled. Which line hands back the pair?', '`return notes[need], i` stands under the `if`.'], ['The box was empty. What do you leave for later episodes?', '`notes[now] = i` is the note, and it comes last.']]
+			},
+			good: 'Look first, then note', because: 'On a drive of 70, a lone 35 finds box 35 empty, so it cannot pair with itself. A second 35 would find the first.'
+		},
+		{
+			id: 'hash-clues', type: 'clues', name: 'Would notes help here?', title: 'Would notes help here?', lead: 'Tap each detail that says yes.',
+			parts: [
+				{ text: 'The scarf will be red', note: 'No weight depends on the colour.' }, ' and needs two balls of wool that weigh ',
+				{ text: 'exactly 100 g together', clue: true, ask: 'A ball weighs 37 g. How many weights can its partner have?', note: 'So each ball needs one certain weight, and that is one box.' }, '. The basket came ',
+				{ text: 'from a neighbour', note: 'Who gave it changes no weight.' }, ', with a list of all the weights ',
+				{ text: 'in no order', clue: true, ask: 'Could two markers know which way to move?', note: 'So two markers cannot tell which way to go.' }, '. You may read the list ',
+				{ text: 'only once', clue: true, ask: 'What must you do with a weight before the next one comes?', note: 'So note each weight as it goes by.' }, '. ',
+				{ text: 'Every ball is soft', note: 'Soft or not, it weighs the same.' }, '. Name ',
+				{ text: 'the numbers of the two lines', clue: true, ask: 'What should a box hold, a tick or something more?', note: 'So a box holds the line, not just a tick.' }, '.'
+			],
+			good: 'Notes fit', because: 'For each weight, look in the box of `100 - weight`. Empty: write the line number in its own box. Filled: that is the pair.'
+		},
+		{ id: 'hash-card', type: 'card', name: 'Your pattern card' },
+		{ id: 'hash-done', type: 'done', name: 'The end', title: 'Hash maps, one look each', lead: 'You found it by hand, with notes and in Python.' }
 	]
 };
 
