@@ -153,6 +153,12 @@ describe('deckSchema', () => {
 		}
 	});
 
+	it("rejects a right option's explanation that repeats a follow-up answer", () => {
+		const deck = validDeck();
+		choice(deck).options[0].explanation = 'Right, and Reason X shows it.';
+		expect(issuesFor(deck)).toContain('explanation repeats the follow-up answer for "wrong-a"');
+	});
+
 	it('accepts an explicit choice format and still rejects tap fields on a choice question', () => {
 		const deck = validDeck();
 		choice(deck).format = 'choice';
@@ -422,6 +428,16 @@ describe('step-trace questions', () => {
 		expect(issues).toContain('line 9 is past the end of the code (3 lines)');
 		expect(issues).toContain('"r" is not a pointer in start');
 		expect(issues).toContain('the correct index 1 must not have a miss');
+	});
+
+	it('rejects a right cell off the sequence, and another pointer that is unknown or moves off it', () => {
+		const deck = traceDeck();
+		deck.questions[0].steps[0]!.correct = 9;
+		deck.questions[0].steps[0]!.also = [{ name: 'ghost', at: 0 }, { name: 'l', at: 9 }];
+		const issues = issuesFor(deck);
+		expect(issues).toContain('correct index 9 is outside the sequence');
+		expect(issues).toContain('"ghost" is not a pointer in start');
+		expect(issues).toContain('"l" moves outside the sequence');
 	});
 
 	it('rejects a choice step whose correct id is not an option, and repeated options', () => {
