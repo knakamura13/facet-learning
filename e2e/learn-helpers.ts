@@ -8,6 +8,7 @@ import {
 	isStepTraceQuestion,
 	isTapCellQuestion,
 	type ChoiceQuestion,
+	type Deck,
 	type DragPointersQuestion,
 	type Question,
 	type StepTraceQuestion,
@@ -132,27 +133,39 @@ export async function onScreen(page: Page, pool: Question[] = shown): Promise<Qu
 }
 
 /**
- * Saves an old answer to every question of `deck`. A lesson plays a deck's unanswered questions in
- * file order (#95), so a spec that reloads until a given question leads needs the deck answered
- * in full, which shuffles it. Takes effect on the next load.
+ * Saves an old answer to every question of a deck, except that `open` ends up with none. A lesson
+ * plays a deck's unanswered questions first, in file order (#95), so `open` then leads; with no
+ * `open`, the deck is answered in full, which shuffles it. Takes effect on the next load.
  */
-export async function answeredWholeDeck(page: Page) {
+async function answerDeck(page: Page, { id: deckId, questions: all }: Deck, open?: string) {
 	await page.evaluate(
-		([key, entries]) => localStorage.setItem(key, JSON.stringify([...JSON.parse(localStorage.getItem(key) ?? '[]'), ...entries])),
+		([key, entries, deckId, open]) => {
+			const held = (JSON.parse(localStorage.getItem(key) ?? '[]') as { deckId?: string; questionId?: string }[]).filter(
+				(one) => one.deckId !== deckId || one.questionId !== open
+			);
+			localStorage.setItem(key, JSON.stringify([...held, ...entries]));
+		},
 		[
 			ATTEMPTS_KEY,
-			deck.questions.map((question) => ({
-				id: `answered-${question.id}`,
-				at: '2026-01-01T12:00:00.000Z',
-				day: '2026-01-01',
-				deckId: deck.id,
-				questionId: question.id,
-				pickedId: 'seen',
-				correct: true
-			}))
+			all
+				.filter((question) => question.id !== open)
+				.map((question) => ({
+					id: `answered-${deckId}-${question.id}`,
+					at: '2026-01-01T12:00:00.000Z',
+					day: '2026-01-01',
+					deckId,
+					questionId: question.id,
+					pickedId: 'seen',
+					correct: true
+				})),
+			deckId,
+			open
 		] as const
 	);
 }
+
+/** Answers `deck` in full, for a spec that reloads until a given question leads. */
+export const answeredWholeDeck = (page: Page) => answerDeck(page, deck);
 
 /** A multiple-choice question first: with the deck answered in full the order is random, so reload until one leads. */
 export async function firstChoice(page: Page): Promise<ChoiceQuestion> {
@@ -254,16 +267,19 @@ export async function answerWrong(page: Page, question: Question, followUpRight 
 	await next(page);
 }
 
-/** Opens a deck and answers right until the given question is on screen. */
+/**
+ * Opens a deck on the given question, by marking every other question answered. The cards after it
+ * come in random order.
+ */
 export async function reach(page: Page, deckId: string, questionId: string): Promise<Question> {
-	const pool = decks.find((candidate) => candidate.id === deckId)!.questions;
+	const wanted = decks.find((candidate) => candidate.id === deckId)!;
+	// Storage needs a page of the app, and one that is not a lesson saves nothing when it is left.
+	await page.goto('/settings');
+	await answerDeck(page, wanted, questionId);
 	await page.goto(`/play/${deckId}`);
-	for (let step = 0; step < pool.length; step++) {
-		const question = await onScreen(page, pool);
-		if (question.id === questionId) return question;
-		await answerRight(page, question);
-	}
-	throw new Error(`${questionId} never came up in ${deckId}`);
+	const question = await onScreen(page, wanted.questions);
+	expect(question.id).toBe(questionId);
+	return question;
 }
 
 /** The summary's heading, the first-time score. */

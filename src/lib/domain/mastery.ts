@@ -29,10 +29,8 @@ import { cardKey, countedByQuestion, dueCards, replay, type CountedLog } from '.
  * until an attempt on its own drills is logged after the skip: from then on the attempts decide
  * (`standing`). Starting a skipped primer is the whole undo.
  *
- * The evidence is an attempt the log can count. Today that attempt is a
- * multiple-choice question. A richer lesson (#18) can feed `skillState` once
- * it writes an attempt, or replace the drill list here, without `examGate`
- * learning the lesson format.
+ * The evidence is an attempt the log can count. Every question format writes
+ * the same kind of attempt, so nothing here depends on the format.
  *
  * Decay is by recent miss only. Decay by time alone (a drill left unreviewed
  * far past its interval) is not decided. A skill that leaves the mastered set

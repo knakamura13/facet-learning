@@ -211,3 +211,13 @@ it('names a follow-up by the pick that opened it, without the backticks of its c
 	expect(lesson.flagLabel).toBe('The follow-up shown after picking "nums[-1]"');
 	vi.unstubAllGlobals();
 });
+
+it('saves a flag on a follow-up with the wrong option that opened it', async () => {
+	vi.stubGlobal('localStorage', memoryStorage());
+	const { createLessonController } = await load();
+	const lesson = createLessonController({ create: () => createLesson(deck) }, () => 0);
+	lesson.select('wrong', true);
+	lesson.advance();
+	expect(lesson.flag('note')).toMatchObject({ ...q1, stage: 'followUp', optionId: 'wrong' });
+	vi.unstubAllGlobals();
+});

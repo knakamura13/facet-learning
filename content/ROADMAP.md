@@ -20,7 +20,7 @@ Where every topic in the `py-coding-challenges` repo stands as a deck. The order
 | Phase 0b | The solve routine (restate, examples, brute force, pattern, trace) | `problem-solving-routine`, `hidden-work`, `method-selection` | done |
 | Phase 1, 1 | Hash maps and prefix sums | `hash-lookups`, `prefix-counts` | done |
 | Phase 1, 2 | Sorting and interval sweeps | `sort-order`, `interval-merging`, `event-sweeps`, `greedy-scheduling` | done |
-| Phase 1, 3 | BFS and DFS on grids and graphs | `reachability`, `traversal-layers` | partial |
+| Phase 1, 3 | BFS and DFS on grids and graphs | `reachability`, `traversal-layers`, `connectivity`, `dependency-order` | done |
 | Phase 1, 4 | Binary search, including on the answer | `exact-search`, `boundary-search`, `feasible-limits` | done |
 | Phase 1, 5 | Monotonic stack | `monotonic-stack` | done |
 | Phase 1, 6 | One-dimensional dynamic programming | `repeated-states`, `one-dimensional-tables`, `dp-storage`, `method-selection` | done |
@@ -31,10 +31,10 @@ Where every topic in the `py-coding-challenges` repo stands as a deck. The order
 | Phase 2, 11 | Graphs: topological sort, union-find, Dijkstra | `dependency-order`, `connectivity`, `weighted-paths` | done |
 | Phase 2, 12 | Recursion and backtracking | `recursive-calls`, `search-state`, `enumerating-choices` | done |
 | Phase 2, 13 | Two-dimensional DP and greedy | `grid-tables`, `subsequence-tables`, `dp-storage`, `greedy-choices` | done |
-| Phase 3 | Python practical coding (LRU cache, rate limiter, aggregation, asyncio) | `python-records`, `python-records-review`, `python-records-checkpoint` | partial |
+| Phase 3 | Python practical coding (LRU cache, rate limiter, aggregation, asyncio) | `python-records`, `python-records-review`, `python-records-checkpoint`, `design-structures` | partial |
 | Phase 3 | AI-role topics (ML fundamentals, embeddings, LLM system design) | – | planned |
 
-Topic 3 is partial because the deck covers grids. Graph traversal on adjacency lists (cloning, cycle detection) comes with topic 11. Python practical coding is partial because the Practical Python path covers aggregation (splitting records, totaling and ranking by key, nested JSON). The LRU cache, the rate limiter and asyncio have no deck yet.
+In topic 3, `reachability` and `traversal-layers` cover grids, `connectivity` clones a graph, and `dependency-order` finds cycles. Python practical coding is partial because asyncio has no deck yet. `python-records` covers aggregation (splitting records, totaling and ranking by key, nested JSON). `design-structures` covers the LRU cache and, at the `deep` level only, the rate limiter.
 
 ## Decks that are not one curriculum topic
 

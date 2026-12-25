@@ -257,6 +257,9 @@ A pass is worked out from the answers each time. So a sitting has to be judged b
 - A step-trace question has two to five steps. A cell step names a pointer from `start`, has no miss on its right cell, and an `elsewhere` fallback. A choice step has a `correct` id that is one of its options. `line` is inside the snippet.
 - A drag-pointers question has pointers and markers with unique names on real cells, at least one pointer that has to move, no miss on a pointer's right cell, and an `elsewhere` explanation for every pointer.
 - `correct` ids exist in their option lists. Option ids and option texts are unique within a question or follow-up.
+- No explanation gives a follow-up away. The follow-up's right answer must not appear in the explanation of the wrong option that opens it, nor in the right option's explanation: the whole answer when it is under 6 words, otherwise any 6 words in a row.
+- Length limits, in characters: deck title 60, deck description 200, heading 80, prompt 800 (a follow-up's 300), code 800, worked example 800, option 90, follow-up option 140, explanation 600, a trace step's `ask` 160, a sequence's `name` 24 and a cell 12.
+- A tap-cell sequence has at most 12 cells. A drag-pointers or step-trace sequence has at most 8.
 - Ids are lowercase kebab-case. Unknown keys are rejected, so typos do not pass silently.
 
 ## What makes a good follow-up

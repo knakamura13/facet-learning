@@ -53,7 +53,7 @@ const optionSchema = z
 	.object({
 		id,
 		text: text(90),
-		/** Shown from Why? before a follow-up, or inline when this option is the correct answer. */
+		/** Shown in the feedback panel when this option is picked. */
 		explanation: text(600)
 	})
 	.strict();

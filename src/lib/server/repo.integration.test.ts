@@ -401,3 +401,13 @@ describe('postgres', () => {
 
 	contract('sql', async () => repo);
 });
+
+// The SQL half runs on one connection, where two syncs can never overlap. This pins the statement, not the race.
+it('sends the lock for one sync per user before any other statement', async () => {
+	const sent: string[] = [];
+	const tx = Object.assign(async (parts: TemplateStringsArray) => (sent.push(parts.join('?')), []), { json: (value: unknown) => value });
+	const sql = { begin: (run: (tx: unknown) => unknown) => run(tx) } as unknown as Sql;
+	await createRepo(sql).sync(1, { cursor: 0, attempts: [attempt('a')], flags: [], saves: [] });
+	expect(sent.length).toBeGreaterThan(1);
+	expect(sent[0]).toContain('pg_advisory_xact_lock');
+});

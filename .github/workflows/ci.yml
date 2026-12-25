@@ -24,7 +24,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm audit --prod --audit-level=high
+      # Vite bundles the dev dependencies into the app, so `--prod` would skip the packages it ships.
+      - run: pnpm audit --audit-level=high
       - run: pnpm audit
         continue-on-error: true
       # Unit tests also validate every deck and evaluate .railway/railway.ts.

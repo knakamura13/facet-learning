@@ -39,6 +39,7 @@
 	import type { TreeView } from '#lib/domain/mastery.ts';
 	import type { SkipTarget } from '#lib/storage/types.ts';
 	import { APP_NAME } from '#lib/config.ts';
+	import { DOUBLE_TAP_MS } from './doubleTap.ts';
 	import { closeLayer, layer, openLayer, selectRow } from '#lib/nav/layers.svelte.ts';
 	import { status } from '#lib/nav/status.svelte.ts';
 	import HomeNotices from './HomeNotices.svelte';
@@ -299,8 +300,7 @@
 		fly(zoomAt(flyingTo ?? camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
 	}
 
-	/** A second tap this soon is the end of a double tap. Safari counts it as a click of its own. */
-	const DOUBLE_TAP_MS = 400;
+	// A second tap this soon is the end of a double tap. Safari counts it as a click of its own.
 	let openedAt = -DOUBLE_TAP_MS;
 
 	function select(node: TreeNode) {
