@@ -427,13 +427,17 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 .running:has(.nights) .code li:is(:nth-child(6), :nth-child(7)) .no { color: var(--text-2); }
 .legend.by-line { display: grid; max-width: 22rem; margin-inline: auto; } .legend.by-line i { flex: none; }
 .nights ~ .vars.hit span:nth-child(3) b { color: var(--text); }
+/* Very large text: names and tabs wrap. */
+.nights ~ .names { grid-template-columns: fit-content(50%) minmax(0, 1fr); } .nights ~ .names code { white-space: normal; } .tabs { flex-wrap: wrap; }
 .gapbox.still { pointer-events: none; } .gapbox.still::after { content: none; }
 .moving .code .ln { min-height: 2.5rem; } .moving .code { margin-top: 1rem; }
 .pict .slab.in { background: var(--accent); }
 .pict .cells:has(.in) { position: relative; } .pict .cells:has(.in)::after { content: ''; position: absolute; inset: -.3125rem; left: calc(2 * (100% + var(--gap)) / 8 - .3125rem); right: calc(2 * (100% + var(--gap)) / 8 - .3125rem); border: 2px solid var(--frost); border-left-color: var(--a); border-right-color: var(--b); border-radius: .5rem; }
 @media (hover: hover) { .running .code:has(li:is(:nth-child(6), :nth-child(7)) .ln:not(.ran, .no-run):hover) li:is(:nth-child(6), :nth-child(7)) .ln:not(.ran, .no-run) { background: var(--hover); } }
 @media (min-width: 43.75em) { .nights { --gap: .5rem; --tile-h: 3.5rem; --mark: 2rem; } .nights .tile { font-size: 1.1875rem; } .night { font-size: 1rem; } .nights .rail.both .mark span { min-width: 2rem; } }
-@media (max-width: 43.6875em) { .filling .nights { --tile-h: 2.75rem; --mark: 1.5rem; } .filling .nights .kept { height: 1.375rem; margin-top: .125rem; } .filling .nights .cap { margin-bottom: .25rem; } .code .tag .wordy { display: none; } .running:has(.nights) { --code-size: .8125rem; } .running:has(.nights) .ln .tag { padding: 0 .5rem; font-size: .75rem; } }
+@media (min-width: 43.75em) and (min-height: 43.8125em) { .asking .nights { --tile-h: 3rem; --mark: 1.75rem; --bill-h: 2.25rem; margin-top: .5rem; } .asking .nights + .stem { margin-top: .75rem; } }
+@media (max-width: 59.9375em) { .filling .nights { --tile-h: 2.75rem; --mark: 1.5rem; } .filling .nights .kept { height: 1.375rem; margin-top: .125rem; } .filling .nights .cap { margin-bottom: .25rem; } }
+@media (max-width: 43.6875em) { .code .tag .wordy { display: none; } .running:has(.nights) { --code-size: .8125rem; } .running:has(.nights) .ln .tag { padding: 0 .5rem; font-size: .75rem; } }
 /* A short window: the comparison and the notes share a line, and a question also gives up the notes. */
 @media (max-height: 43.75em) {
 	.nights { --tile-h: 2.5rem; --mark: 1.5rem; --bill-h: 2rem; } .nights .cap { margin-bottom: .25rem; line-height: 1rem; } .nights .rail { height: calc(var(--mark) + .5rem); } .kept { height: 1.375rem; margin-top: .125rem; } .bill { margin-top: .125rem; }
@@ -448,7 +452,7 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 /* A phone on its side. */
 @media (max-height: 30em) and (min-width: 40em) {
 	.app:has(.nights) .acts:has(> :nth-child(3)) .move { font-size: .8125rem; } .app:has(.nights) .acts:has(> :nth-child(3)) .chip { min-width: 1.25rem; height: 1.25rem; font-size: .8125rem; }
-	.running .nights, .naming .nights { margin-top: .25rem; } .code .tag .wordy { display: none; } .moving .code .ln { min-height: 1.625rem; }
+	.nights .rail.both .mark span { min-width: 1.375rem; } .running .nights, .naming .nights { margin-top: .25rem; } .naming .nights.mode-code { --tile-h: 2.5rem; } .naming .nights ~ .vars { margin-top: .125rem; line-height: 1.375rem; } .code .tag .wordy { display: none; } .moving .code .ln { min-height: 1.625rem; }
 	.naming .nights ~ .matches { gap: .25rem; margin-top: .25rem; } .naming .nights ~ .matches :is(.move-name, .line-slot) { min-height: 1.875rem; } .naming .nights ~ .matches .line-slot { line-height: .875rem; }
 	.filling .nights { display: none; } .filling .nights ~ .vars { display: flex; gap: 0 .875rem; line-height: 1.25rem; } .filling .nights ~ .vars span:nth-child(5) { display: inline; } .split .nights ~ .dock:has(.tray:not([hidden])) { display: flex; align-items: stretch; gap: .375rem; margin-top: .125rem; } .split .nights ~ .dock .tray { gap: .375rem; } .split .nights ~ .dock .tray .piece { padding: 0 .375rem; }
 }
@@ -872,8 +876,8 @@ function hint() {
 	if (!live?.hint || $('hint').ariaDisabled === 'true') return;
 	let h = live.hint(hintAt + 1); if (!h) return;
 	if (hintAt === 0 && ui.told.has(h.text) && !h.warn) { hintAt = 1; h = live.hint(2) ?? h; }
-	const first = !ui.told.has(h.text);
-	hintAt++; if (first) { ui.told.add(h.text); ui.hints++; const e = entry(); e.hints++; e.clean = false; keep(); ui.tally(); }
+	const key = h.key ?? h.text, first = !ui.told.has(key);
+	hintAt++; if (first) { ui.told.add(key); ui.hints++; const e = entry(); e.hints++; e.clean = false; keep(); ui.tally(); }
 	$('hint').classList.remove('call'); ui.say({ hint: h.warn ? `${h.text} ${h.warn}` : h.text }); ui.ring(h.ring); off($('hint'), hintAt >= 2); bulb(); live.see?.();
 	// Where the learner is on their own, a hint that names the move is a slip.
 	if (h.costs && first) { ui.slip(h.costs); $('hint').classList.remove('call'); h.then(); }
@@ -1037,7 +1041,7 @@ STEPS.walk = (step) => {
 		hint(level) {
 			if (over) return null;
 			settle();
-			const own = step.mode !== 'solo' ? {} : level === 1 ? { warn: 'The next hint names the move and counts as a slip.' } : { costs: 'A hint named the move, which counted as a slip', then: () => { if (ui.slips > limit) redeal(true); } };
+			const own = step.mode !== 'solo' ? {} : level === 1 ? { warn: 'The next hint names the move and counts as a slip.' } : { key: `move ${past.length}`, costs: 'A hint named the move, which counted as a slip', then: () => { if (ui.slips > limit) redeal(true); } };
 			return { ...own, text: P.hint(s, d, level), ring: level === 1 ? b.el.querySelector('.sum') : row.querySelector(`[data-move="${P.right(s, d)}"]`) };
 		}
 	};
