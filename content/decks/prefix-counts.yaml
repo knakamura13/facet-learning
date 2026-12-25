@@ -463,8 +463,8 @@ questions:
       - id: five
         text: '5'
         explanation: >-
-          That looks for `k` itself. A subarray after a prefix sum of 5 sums to 8 - 5, which
-          is 3.
+          That looks for `k` itself. The scan needs the earlier prefix sum that leaves `k` when it
+          is taken away from `p`.
       - id: minus-three
         text: '-3'
         explanation: >-

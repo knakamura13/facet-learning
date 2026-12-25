@@ -350,15 +350,15 @@ questions:
         prompt: The target is about n + m steps. How many passes over `ids` does that leave room for?
         options:
           - id: one-pass
-            text: One pass, as long as each pass costs about one step
+            text: One pass, as long as each id costs about one step
           - id: none
             text: None, so the loop must go
           - id: m-passes
             text: About `m` passes, one per known id
         correct: one-pass
         explanation: >-
-          Every id has to be checked, so `n` passes are needed. What each pass costs decides the
-          total, and here each pass runs a test on a list.
+          Every id has to be checked, so the one pass makes `n` checks. What each check costs decides
+          the total, and here each one is a test on a list.
       add-line:
         prompt: On a list of `n` ids, how many steps can line 6 take in all?
         options:

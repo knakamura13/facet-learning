@@ -85,7 +85,8 @@ async function probe(): Promise<void> {
 
 export async function syncNow(): Promise<void> {
 	await initSync();
-	if (account.status === 'unknown') await probe();
+	// 'unavailable' can be a server that was still starting, so a returning tab or connection asks again.
+	if (account.status === 'unknown' || account.status === 'unavailable') await probe();
 	if (account.status !== 'signedIn') return;
 	if (running) {
 		again = true;
@@ -183,13 +184,21 @@ export function firstSyncOrTimeout(ms = FIRST_SYNC_WAIT_MS): Promise<void> {
 	return Promise.race([firstSync(), waited]).finally(() => clearTimeout(timer));
 }
 
-export async function signOut(): Promise<void> {
+/**
+ * Signs out on the server, then here. Returns false, and stays signed in, when the server could not
+ * be reached or failed: only it can end the session, so the next page load would be signed in again.
+ */
+export async function signOut(): Promise<boolean> {
 	clearTimeout(timer);
-	await api.signOut();
+	if (!(await api.signOut())) {
+		syncSoon();
+		return false;
+	}
 	getRepository().resetSync();
 	account.status = 'signedOut';
 	account.user = null;
 	account.failed = false;
 	account.failures = 0;
 	writeHint(null);
+	return true;
 }

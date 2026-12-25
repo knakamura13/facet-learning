@@ -167,8 +167,9 @@ questions:
       - id: leaf-edge
         text: '`S-A 5`, `S-B 1`, `S-C 2`, `B-C 4`'
         explanation: >-
-          `B` pops at 1, `C` at 2 and `A` at 5, each by its own edge from `S`. `B-C 4` would give
-          `C` 1 + 4 = 5, more than 2. The call returns 8, and the minimum tree also weighs 8.
+          `B` pops at 1, `C` at 2 and `A` at 5, each by its own edge from `S`. The entry for `C`
+          that `B` pushes is larger than the one from `S`, so it is skipped later. The call returns
+          8, and the minimum tree also weighs 8.
     correct: off-start
     followUps:
       triangle:

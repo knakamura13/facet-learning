@@ -277,30 +277,30 @@ questions:
       - id: below-all
         text: "`contains(a, 2)`"
         explanation: >-
-          Every value is at least 2, so `bisect_left` returns 0. `a[0]` is 4, not 2, so the call
-          returns `False`, which is right.
+          This call gives the right answer. Which cell does the last line read when `x` is smaller
+          than every value?
       - id: between
         text: "`contains(a, 12)`"
         explanation: >-
-          The first value that is at least 12 is 15, at index 2. 15 is not 12, so the call returns
-          `False`, which is right.
+          This call gives the right answer. Which cell does the last line read when `x` is missing but
+          a larger value is in `a`?
       - id: last-value
         text: "`contains(a, 22)`"
         explanation: >-
-          The first value that is at least 22 is the 22 itself, at index 3, the last cell. The call
-          returns `True`, which is right.
+          The first value that is at least 22 is the 22 itself, so the call returns `True`, which is
+          right.
     correct: above-all
     followUps:
       below-all:
-        prompt: For `contains(a, 2)`, which index does `bisect_left` return, and what happens next?
+        prompt: What does `bisect_left(a, 2)` return?
         options:
-          - id: zero-false
-            text: Index 0, and `a[0]` is 4, so it returns `False`
+          - id: zero
+            text: 0, since the first value is already at least 2
           - id: minus-one
-            text: Index -1, so it raises an error
-          - id: zero-true
-            text: Index 0, and it returns `True`
-        correct: zero-false
+            text: -1, since 2 comes before every value
+          - id: past-end
+            text: 4, which is `len(a)`, since 2 is not in `a`
+        correct: zero
         explanation: >-
           `bisect_left` never returns less than 0. An `x` smaller than every value gives the first
           cell, a real cell, so comparing it is safe.
@@ -874,18 +874,17 @@ questions:
       - id: unrotated
         text: "`[2, 5, 6, 7, 9]`"
         explanation: >-
-          Moving no values is allowed, so the sorted list itself is a rotation. It has no drop, so
-          its whole range is in order.
+          Read the definition again. Does it ask for at least one value to move?
       - id: drop-first
         text: "`[9, 2, 5, 6, 7]`"
         explanation: >-
-          Moving the first four values of `[2, 5, 6, 7, 9]` to the back gives this list. Its drop
-          comes right after the first value.
+          A rotation can start on any value, even the largest. Here the other values follow the 9 in
+          sorted order, so this is one.
       - id: drop-last
         text: "`[5, 6, 7, 9, 2]`"
         explanation: >-
-          Moving the first value of `[2, 5, 6, 7, 9]` to the back gives this list. Its drop comes
-          just before the last value.
+          A rotation can end on any value, even the smallest. Here the values before the 2 are in
+          sorted order, so this is one.
     correct: ends-high
     followUps:
       unrotated:

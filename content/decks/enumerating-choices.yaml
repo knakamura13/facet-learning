@@ -347,8 +347,8 @@ questions:
     explanation: >-
       The top loop takes the 4 with `i = 1`, and the call passes `i`, not `i + 1`, so the call
       below is `explore(1, 7)`. Its loop starts on the 4 just taken, and 4 fits in 7, giving
-      `path == [4, 4]` with 3 left, where nothing fits. The loop later records `[4, 7]`. In all,
-      the search records `[2, 2, 2, 5]`, `[2, 2, 7]`, `[2, 4, 5]` and `[4, 7]`.
+      `path == [4, 4]` with 3 left, too little for the 4, the 5 or the 7. The loop later records
+      `[4, 7]`. In all, the search records `[2, 2, 2, 5]`, `[2, 2, 7]`, `[2, 4, 5]` and `[4, 7]`.
     misses:
       - index: 0
         explanation: >-
@@ -413,8 +413,8 @@ questions:
       - id: seven
         text: "7"
         explanation: >-
-          Two lists repeat, not one. `[2]` repeats, and so does `[1, 2]`, which is the same
-          choice with the 1 added.
+          7 drops only one repeat from the 8. Count the repeats both with the 1 taken and with it
+          skipped.
     correct: six
     followUps:
       eight:

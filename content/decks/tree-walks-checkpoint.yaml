@@ -306,8 +306,8 @@ questions:
       - id: with-root
         text: "`[4, 7, 2, 5, 3]`"
         explanation: >-
-          The call starts at `root.right`, which is 5. Node 3 is the parent of 5, outside its subtree, so
-          this call never records it.
+          That list ends with the root, 3. A call reaches only the node it receives and the nodes below
+          it. Check which node `walk(root.right, out)` receives.
       - id: one-child
         text: "`[7, 4, 2, 5]`"
         explanation: >-

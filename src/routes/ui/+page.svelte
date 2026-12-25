@@ -88,7 +88,7 @@
 
 	<section aria-labelledby="offline">
 		<h2 id="offline">Offline notice</h2>
-		<p class="note">Shown only while offline or after two failed syncs: a strip on a phone, a box elsewhere. The top bar above holds the ghost button.</p>
+		<p class="note">Shown only while offline, after two failed syncs, or when storage is full: a strip on a phone, a box elsewhere. The top bar above holds the ghost button.</p>
 		<div class="stack">
 			<OfflineNotice />
 		</div>

@@ -1,8 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { PREFERENCES_KEY } from '../src/lib/preferences/preferences.ts';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { cellQuestions, cellsDeck, deck, decks, optionLabel, panel, pick, primary, tiles, violations } from './learn-helpers.ts';
-import { seed } from './seed.ts';
+import { forgetAnswers, seed } from './seed.ts';
 
 // Check on tap and the first-time hints (#214).
 
@@ -139,6 +139,7 @@ test.describe('Check on tap on', () => {
 		await tiles(page).first().click();
 		await expect(panel(page)).toBeVisible();
 		await expect(hint(page, TAP)).toHaveCount(0);
+		await forgetAnswers(page);
 		await page.goto(lessonUrl);
 		await expect(tiles(page).first()).toBeVisible();
 		await expect(footer(page)).toHaveCount(0);
@@ -172,6 +173,7 @@ test.describe('the follow-up hint', () => {
 		expect(await violations(page)).toEqual([]);
 		expect((await saved(page)).hintsSeen).toContain('followUpChecksWhy');
 
+		await forgetAnswers(page);
 		await page.goto(lessonUrl);
 		await pick(page, optionLabel(question, wrong.id));
 		await primary(page).click();

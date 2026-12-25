@@ -476,13 +476,13 @@ questions:
       - id: one-palindrome
         text: "`abcba`"
         explanation: >-
-          Only the middle grows all the way. The other centers stop at their first pair that
-          differs, for 13 in all, against 15 for `aaaaa`.
+          A string that reads the same both ways can still hold neighbors that differ. Every gap here
+          stops after one comparison, for 13 in all, against 15 for `aaaaa`.
       - id: all-different
         text: "`abcde`"
         explanation: >-
-          Every center stops at its first pair that differs, so this string makes 12, the fewest
-          of the four.
+          All five characters differ, so each index center compares at most twice and each gap
+          once. This string makes 12, the fewest of the four.
     correct: all-same
     followUps:
       alternating:

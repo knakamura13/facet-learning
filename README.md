@@ -38,8 +38,8 @@ Every question you answer enters a schedule, and the tree's header shows a **Rev
 
 The app is a PWA. `static/manifest.webmanifest` makes it installable (with a Review shortcut), and `src/service-worker.ts` caches the build, the static files, the prerendered pages, and the pages that render only in the browser (a lesson, an exam, review, practice). Decks are compiled into the JavaScript, so every lesson works with no connection, and answers are saved on the device first and sync when the connection returns.
 
-- Page loads go to the network first (4 second timeout) and fall back to the cache, so a deploy shows up on the next load. `/api/*` is never cached.
-- A new version takes over immediately (`skipWaiting` and `clients.claim`) and the page reloads when the worker changes, so a deploy during a lesson can reload the page. Answered questions are already saved.
+- Page loads go to the network first (4 second timeout) and fall back to the cache, also when the server answers with an error, so a deploy shows up on the next load. `/api/*` is never cached.
+- A new version takes over immediately (`skipWaiting` and `clients.claim`) and the page reloads when the worker changes, so a deploy during a lesson can reload the page. Answered questions are already saved. A checkpoint exam is the exception: a reload would end the sitting, so the page waits until the learner leaves it.
 - The service worker is registered only in production builds (`src/lib/pwa/register.ts`), because in development it would cache stale modules.
 - On Android, Chromium offers its own install prompt. On iPhone, Safari installs through Share, then Add to Home Screen.
 
@@ -50,7 +50,7 @@ Signed out, the app is fully local: attempts and flags live in `localStorage`. S
 - **Append-only attempt log.** Each answer is an event with a unique id. Devices exchange events and take the union, so two devices can never conflict, and a retried request stores nothing twice. Attempts recorded before signing in are uploaded on first sync.
 - **Flags** merge by id, newest edit wins, and deletions sync as tombstones.
 - **The server only stores events** (Postgres). It never computes schedules.
-- **Access is one allow-listed Google account.** `ALLOWED_EMAILS` holds the comma-separated addresses that may sign in, and an empty value allows nobody. Sessions are opaque random tokens whose SHA-256 is stored, in an httpOnly cookie. The OAuth flow is authorization code with PKCE, written by hand in `src/lib/server/googleOauth.ts`.
+- **Access is one allow-listed Google account.** `ALLOWED_EMAILS` holds the comma-separated addresses that may sign in, and an empty value allows nobody. Every API request checks the list, so removing an address ends its access. Sessions are opaque random tokens whose SHA-256 is stored, in an httpOnly cookie. The OAuth flow is authorization code with PKCE, written by hand in `src/lib/server/googleOauth.ts`.
 - **Without `DATABASE_URL`** every `/api/*` route answers "unavailable" and the app stays local-only.
 
 ### Setting it up
@@ -82,7 +82,7 @@ pnpm dev      # http://localhost:5173, also reachable on your LAN for phone test
 | `pnpm build` / `pnpm start`  | production build, then the Node server on `$PORT`                       |
 | `pnpm pilot:report <export.json>` | the pilot report (#9): each day's answers, each skill's misses and days to mastery, every exam sitting, the most-missed questions and open flags, read from an export of a learner's browser storage at the level it holds (days played at another level are approximate). `scripts/pilot-report.mjs` has the export snippet. Keep exports in `.reference/`, never in the repo |
 
-`pnpm test:e2e` runs desktop and Android (Chromium) and iPhone (WebKit) projects. Install the browsers with `pnpm exec playwright install chromium webkit`. With Chrome installed, `PW_CHANNEL=chrome pnpm test:e2e` reuses it for the Chromium projects.
+`pnpm test:e2e` runs desktop and Android (Chromium) and iPhone (WebKit) projects. Install the browsers with `pnpm exec playwright install chromium webkit`. With Chrome installed, `PW_CHANNEL=chrome pnpm test:e2e` reuses it for the Chromium projects. A whole run waits until no other whole run is going on on the computer (`scripts/e2e.mjs`). A run of some specs, such as `pnpm test:e2e e2e/lesson.spec.ts`, starts at once.
 
 ## Decks
 

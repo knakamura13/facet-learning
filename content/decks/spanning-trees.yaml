@@ -108,8 +108,8 @@ questions:
       - id: three-cheapest
         text: '`A-B`, `B-C`, `A-C`'
         explanation: >-
-          These are the three cheapest edges, for 9, but they close a cycle among `A`, `B` and `C`
-          and leave `S` out. They are not a spanning tree at all.
+          These are the three cheapest edges, for 9, but they are not a spanning tree at all. The
+          least total counts only among spanning trees.
     correct: least-total
     followUps:
       routes-from-s:
@@ -127,7 +127,7 @@ questions:
         prompt: Why can `A-B`, `B-C` and `A-C` not be a spanning tree here?
         options:
           - { id: cycle, text: 'They form a cycle, and no edge among them reaches `S`' }
-          - { id: too-cheap, text: 'Their total, 9, is below what a tree can cost' }
+          - { id: too-cheap, text: '`A-C` is the heaviest of the three, so no spanning tree may use it' }
           - { id: too-few, text: Three edges are too few for four nodes }
         correct: cycle
         explanation: >-
@@ -327,8 +327,8 @@ questions:
         text: O(E × V)
         explanation: >-
           That is the cost if each `find` could walk about V links, as on a long chain of plain
-          unions. Union by size keeps every walk to at most log2 V links, and path compression
-          brings the average near constant, so the calls grow about as fast as E.
+          unions. This union-find uses union by size and path compression, which keep the walks
+          short, so the calls grow about as fast as E.
       - id: linear
         text: O(E)
         explanation: >-

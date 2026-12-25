@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { isChoiceQuestion, type TapCellQuestion } from '../src/lib/content/schema.ts';
+import { expect, test, type Page } from './fixtures';
+import { isCellStep, isChoiceQuestion, type ChoiceQuestion, type StepTraceQuestion, type TapCellQuestion } from '../src/lib/content/schema.ts';
 import { cellLabel } from '../src/lib/domain/tap.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { markdownParts } from './helpers.ts';
@@ -23,6 +23,7 @@ import {
 	panel,
 	pick,
 	placePointer,
+	pointersTaken,
 	questions,
 	reach,
 	primary,
@@ -107,6 +108,34 @@ test('a wrong answer: rose pick, right answer marked, then its follow-up', async
 	await expect(recap).toHaveAttribute('open', '');
 	await expect(primary(page)).toHaveText('Check');
 	expect(await violations(page)).toEqual([]);
+
+	// With an answer picked, Enter on the recap still only folds it: the answer waits for Check.
+	await page.getByRole('radio').first().check();
+	await recap.locator('summary').focus();
+	await page.keyboard.press('Enter');
+	await expect(recap).not.toHaveAttribute('open');
+	await expect(primary(page)).toHaveText('Check');
+});
+
+test('a heading that holds code shows it as code, and as plain words in names and the flag sheet', async ({ page }) => {
+	const question = (await reach(page, 'feasible-limits', 'upper-bound')) as ChoiceQuestion;
+	expect(question.heading).toBe('Which `hi` is safe?');
+	const heading = page.getByRole('heading', { level: 1 });
+	await expect(heading).toHaveText('Which hi is safe?');
+	await expect(heading.locator('code')).toHaveText('hi');
+	await expect(page.getByRole('group', { name: 'Which hi is safe?' })).toBeVisible();
+	await page.getByRole('button', { name: 'More options' }).click();
+	await page.getByRole('menuitem', { name: 'Flag this question' }).click();
+	const flag = page.getByRole('dialog', { name: 'Flag this question' });
+	await expect(flag.getByText('Which hi is safe?', { exact: true })).toBeVisible();
+	await flag.getByRole('button', { name: 'Cancel' }).click();
+
+	const wrong = question.options.find((option) => option.id !== question.correct)!;
+	await pick(page, plainText(wrong.text, 1000));
+	await primary(page).click();
+	await primary(page).click();
+	await expect(page.locator('details .question code')).toHaveText('hi');
+	await expect(page.locator('main')).not.toContainText('`');
 });
 
 test('answers are a radio group: arrow keys move the pick', async ({ page, browserName }) => {
@@ -597,6 +626,26 @@ test.describe('tap the cell', () => {
 		expect(await slot.evaluate((node) => getComputedStyle(node).borderStyle)).toBe('dashed');
 	});
 
+	test('each step of a wide trace opens with the pointer it is about in sight', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		const trace = (await reach(page, 'greedy-scheduling', 'sched-trace-earliest-finish')) as StepTraceQuestion;
+		const scroller = page.locator('main .scroller');
+		expect(await scroller.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeGreaterThan(100);
+		for (const [index, step] of trace.steps.entries()) {
+			await expect(stepCount(page)).toHaveText(`Step ${index + 1} of ${trace.steps.length}`);
+			const about = page.locator('main .layer .tab', { hasText: isCellStep(step) ? step.pointer : /^i$/ });
+			await expect.poll(async () => {
+				const box = (await about.boundingBox())!;
+				return box.x >= 0 && box.x + box.width <= 390;
+			}).toBe(true);
+			if (index === trace.steps.length - 1) break;
+			if (!isCellStep(step)) throw new Error('only the last step asks for a value');
+			await cell(page, step.correct).click();
+			await page.getByRole('button', { name: 'Next step' }).click();
+		}
+		expect(await scroller.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+	});
+
 	test('a strip wider than a phone scrolls inside itself, not the page', async ({ page }) => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		const wide = decks.find((candidate) => candidate.id === 'dp-storage-review')!;
@@ -743,6 +792,7 @@ test.describe('motion (lesson Round 7)', () => {
 			// The branch node travels furthest between the curve and the flat row.
 			const nodeY = () => page.evaluate(() => document.querySelector('circle.hollow')!.getBoundingClientRect().y);
 			if (full) {
+				await pointersTaken(page);
 				const before = await nodeY();
 				const box = (await handle.boundingBox())!;
 				await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -805,6 +855,7 @@ test.describe('drag the pointers', () => {
 		// Raw mouse input only reaches what is on screen and not under the sticky footer, which can
 		// cover the board on a short phone: center the tabs first.
 		await tab(page, 'hi').evaluate((node) => node.scrollIntoView({ block: 'center' }));
+		await pointersTaken(page);
 		const from = (await tab(page, 'hi').boundingBox())!;
 		const to = (await cellButton(page, 3).boundingBox())!;
 		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -813,6 +864,31 @@ test.describe('drag the pointers', () => {
 		await page.mouse.up();
 		await expect(tab(page, 'hi')).toHaveAccessibleName('hi pointer, at index 3');
 		await expect(tab(page, 'hi')).toBeFocused();
+	});
+
+	test('a tab dragged to the edge stays under the finger while the strip scrolls', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await reach(page, 'greedy-scheduling', 'sched-drag-two-kept');
+		const second = tab(page, 'second');
+		await second.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+		await pointersTaken(page);
+		const scroller = page.locator('main .scroller');
+		const from = (await second.boundingBox())!;
+		const y = from.y + from.height / 2;
+		await page.mouse.move(from.x + from.width / 2, y);
+		await page.mouse.down();
+		await page.mouse.move(350, y, { steps: 6 });
+		for (let step = 0; step < 40; step++) await page.mouse.move(355 + (step % 2) * 5, y);
+		// The strip has scrolled to its end, and no further.
+		const { left, max } = await scroller.evaluate((node) => ({
+			left: node.scrollLeft,
+			max: node.firstElementChild!.clientWidth + 8 - node.clientWidth
+		}));
+		expect(max).toBeGreaterThan(100);
+		expect(Math.abs(left - max)).toBeLessThanOrEqual(1);
+		expect(Math.abs((await center(second)) - 360)).toBeLessThan(3);
+		await page.mouse.up();
+		await expect(second).toHaveAccessibleName('second pointer, at index 7');
 	});
 
 	test('a wrong pointer turns rose, explains itself by name, and a ghost shows where it belonged', async ({ page }) => {

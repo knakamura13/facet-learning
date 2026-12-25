@@ -254,8 +254,8 @@ questions:
       - id: a-b
         text: '`A-B`'
         explanation: >-
-          `A-B` is in the minimum spanning tree but not in Dijkstra's tree. No cheapest route from
-          `S` arrives by it: `A` is reached for 3 by `S-A`, and `B` for 4 by `S-B`.
+          No cheapest route from `S` arrives by `A-B`: `A` is reached for 3 by `S-A`, and `B` for 4
+          by `S-B`. The question asks for an edge that Dijkstra's tree does keep.
       - id: b-c
         text: '`B-C`'
         explanation: >-

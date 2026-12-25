@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Tap the line, three options | Facet Learning prototype</title>
+<style>
+/* Values copied from src/lib/ui/tokens.css (branch: sequences-and-search). */
+:root {
+	color-scheme: dark;
+	--page: #08080A; --card: #141517; --hover: #1E1F21; --pressed: #2A2B2E; --inset: #040405;
+	--line: #2A2B2E; --line-strong: #424244; --muted: #68696B; --quiet: #8A8B8F; --text-2: #A4A4A7; --frost: #D7D7D9; --text: #F1F2F4;
+	--accent: #F3B957; --accent-tint: #2F291F; --accent-border: #624E2D; --accent-ambient: #110F0D;
+	--rose: #F87584; --rose-tint: #2A1B1E;
+	--sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+	--ease: cubic-bezier(.2, 0, 0, 1);
+	--state: 150ms; --slide: 220ms; --shift: 1;
+	--side: 1rem;
+	/* A tappable line is a 44px target around a 36px slab, so two slabs are never closer than 8px. */
+	--row: 2.75rem; --flat: 1.5rem; --loose: 2rem; --indent: 1rem; --code: .875rem; --code-line: 1.125rem; --out: .75rem; --out-line: .875rem;
+	--cell: 3rem; --lane: 1.25rem; --gap: .25rem;
+}
+@media (prefers-reduced-motion: reduce) { :root { --slide: 0ms; --shift: 0; } }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+body {
+	min-height: 100dvh; color: var(--text); font: 400 1rem/1.5rem var(--sans); -webkit-font-smoothing: antialiased; text-wrap: balance;
+	background: radial-gradient(120% 60% at 50% 0%, var(--accent-ambient) 0%, var(--page) 70%) no-repeat, var(--page);
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: start; -webkit-tap-highlight-color: transparent; }
+button:disabled, button[aria-disabled='true'] { cursor: default; }
+ol { list-style: none; }
+code { font-family: var(--mono); font-variant-ligatures: none; }
+.prose code { padding: 1px .3125rem; border-radius: .25rem; background: var(--pressed); font-weight: 500; font-size: .9375em; display: inline-block; max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+.hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- Frame. Upright: code above the board. On its side or on a wide screen: code beside it. */
+.app {
+	display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'bar' 'goal' 'code' 'board' 'note' 'act'; align-content: start;
+	width: 100%; max-width: 34rem; margin: 0 auto;
+	padding: env(safe-area-inset-top) max(var(--side), env(safe-area-inset-right)) max(.25rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left));
+}
+.bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; min-height: 2.75rem; margin: 0 -.5rem; }
+.bar button { flex: none; min-width: 2.75rem; min-height: 2.75rem; padding: 0 .4375rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; color: var(--text-2); font-size: .8125rem; line-height: 1.25rem; transition: color var(--state) var(--ease), background-color var(--state) var(--ease); }
+.bar [aria-pressed='true'] { color: var(--text); font-weight: 600; text-decoration: underline 2px var(--text-2); text-underline-offset: .3125rem; }
+.bar :focus-visible { outline-offset: -.25rem; }
+.bar #restart { display: grid; place-items: center; padding: 0; }
+.bar svg { width: 1.25rem; height: 1.25rem; }
+.segments { flex: 1; display: flex; justify-content: flex-end; gap: .25rem; padding: 0 .375rem; }
+.segments span { flex: 0 1 2rem; height: .25rem; border-radius: 2px; background: var(--line); transition: background-color var(--state) var(--ease); }
+.segments .done { background: var(--accent); }
+#goal { grid-area: goal; display: grid; align-items: center; min-height: 3rem; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; text-align: center; }
+
+/* ---- Code. The well and its flat lines are read-only code. A slab standing on the well is a control. */
+#code {
+	grid-area: code; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--tall) + 2px);
+	border: 1px solid var(--line); border-radius: .5rem; background: var(--inset); font: 400 var(--code)/var(--code-line) var(--mono); font-variant-ligatures: none;
+}
+.line { display: flex; min-height: var(--row); transition: min-height var(--slide) var(--ease); }
+.line.flat { min-height: var(--loose); }
+.tight .line.flat { min-height: var(--flat); }
+.row { align-self: stretch; display: flex; align-items: center; gap: .5rem; width: 100%; min-width: 0; padding: 0 .375rem 0 .25rem; border-radius: .5rem; font: inherit; }
+.line:not(.flat) .row { padding-block: .25rem; }
+.row:focus-visible { outline-offset: -2px; }
+.no { flex: none; width: 1.25rem; text-align: end; color: var(--text-2); font-size: .75rem; user-select: none; -webkit-user-select: none; }
+.slab {
+	position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .375rem; min-height: calc(var(--row) - .5rem); margin-left: min(calc(var(--in) * var(--indent)), calc(var(--in) * 5vw)); padding: 0 .5rem;
+	border: 1px solid transparent; border-radius: .375rem; color: var(--frost);
+	transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), box-shadow var(--state) var(--ease), translate var(--state) var(--ease), min-height var(--slide) var(--ease);
+}
+.flat .slab { min-height: var(--flat); }
+.slab > span { min-width: 0; }
+.slab b { font-weight: 600; color: var(--text); }
+/* A line too long for its slab goes on below, set in, and the slab grows. */
+.src, .out { display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 2ch; text-indent: -2ch; }
+.out { display: none; color: var(--text); font-size: var(--out); line-height: var(--out-line); }
+.out.on { display: block; animation: enter var(--state) var(--ease); }
+.slab svg { flex: none; width: 1rem; height: 1rem; color: var(--text-2); }
+/* The raised look: a lit top edge and a thick lower edge, which the press takes away. */
+.can .slab { border-color: var(--line-strong); background: var(--hover); box-shadow: 0 2px 0 var(--line-strong); }
+/* The running line, as in the step trace: a band with an edge in the branch colour. */
+.on .slab { background: var(--pressed); }
+.on .slab::before { content: ''; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 3px; border-radius: .375rem 0 0 .375rem; background: var(--accent); }
+.bad .slab { border-color: var(--rose); background: var(--rose-tint); }
+.minus .slab { border-color: var(--line-strong); background: var(--card); }
+.plus .slab { border-color: var(--accent-border); background: var(--accent-tint); }
+/* The line that is being replaced: read-only and struck out, so it is not one more choice. */
+.old .src, .old .src b { color: var(--quiet); text-decoration: line-through; }
+.old .slab { min-height: calc(var(--code-line) + var(--out-line) + .5rem); padding-bottom: .25rem; }
+.sign { color: var(--text); font-weight: 600; font-size: .875rem; }
+.plus .sign { color: var(--accent); }
+mark { background: none; color: var(--text); font-weight: 600; text-decoration: underline 2px var(--text-2); text-underline-offset: .1875rem; }
+.plus mark { color: var(--accent); text-decoration-color: var(--accent); }
+.shake { animation: shake 240ms var(--ease); }
+@keyframes shake { 25% { translate: calc(-.25rem * var(--shift)) 0; } 60% { translate: calc(.25rem * var(--shift)) 0; } }
+
+/* ---- Board: the list, where the variables point, and the numbers that are not places in the list. */
+#board { grid-area: board; margin-top: .75rem; user-select: none; -webkit-user-select: none; }
+.vars { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .875rem; min-height: 1.375rem; font-size: .875rem; line-height: 1.375rem; white-space: nowrap; color: var(--text-2); }
+.var b { display: inline-block; min-width: 1.25rem; padding: 0 .1875rem; border-radius: .25rem; font: 600 1em/1.25rem var(--mono); color: var(--text); text-align: center; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+.var.hot b, .pin.hot, .past .hot { background: var(--frost); color: var(--page); }
+.var.blank { visibility: hidden; }
+.got svg { width: .875rem; height: .875rem; margin-left: .125rem; vertical-align: -.125rem; }
+.got.same, .got.same b { color: var(--accent); }
+/* The last column holds pointers that ran past the list. It is there only in a run that needs it. */
+.strip { container-type: inline-size; }
+.grid { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .5rem; }
+.grid.wide { grid-template-columns: auto minmax(0, 1fr) auto; }
+.names { grid-area: 2 / 1; align-self: center; display: grid; font: 500 min(.8125rem, 3.8cqi)/1.375rem var(--mono); color: var(--text-2); }
+.names i { font: 400 min(.75rem, 3.5cqi)/.875rem var(--mono); }
+.track { grid-column: 2; position: relative; }
+.lane { height: var(--lane); }
+.want { position: absolute; bottom: .125rem; height: calc(var(--lane) - .125rem); left: calc(var(--i) * (100% + var(--gap)) / var(--n)); width: calc((var(--j) - var(--i) + 1) * (100% + var(--gap)) / var(--n) - var(--gap)); border-bottom: 2px solid var(--accent); color: var(--accent); font-size: .8125rem; line-height: calc(var(--lane) - .25rem); }
+.want span { position: absolute; left: 50%; translate: -50% 0; white-space: nowrap; }
+.want b { font-family: var(--mono); font-weight: 600; }
+.cells { grid-row: 2; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
+.cell { position: relative; display: grid; height: var(--cell); font-family: var(--mono); }
+.face { display: grid; align-content: center; justify-items: center; height: var(--cell); border: 1px solid var(--line-strong); border-radius: .375rem; background: var(--card); transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), box-shadow var(--state) var(--ease), color var(--state) var(--ease), translate var(--state) var(--ease); }
+.cell b { font-size: min(1.125rem, 5.4cqi); line-height: 1.375rem; font-weight: 500; }
+.cell i { font: 400 min(.75rem, 3.5cqi)/.875rem var(--mono); color: var(--text-2); }
+.cell .end { font: 400 min(.75rem, 3.5cqi)/1.375rem var(--sans); color: var(--text-2); }
+.cell.off .face { border-color: transparent; background: none; color: var(--quiet); }
+.cell.lit .face { border-color: var(--frost); background: var(--frost); color: var(--page); }
+.cell.lit :is(i, .end) { color: var(--page); }
+.past { grid-area: 2 / 3; align-self: stretch; display: grid; align-content: center; gap: .125rem; padding-left: .5rem; border-left: 3px solid var(--text-2); font: 600 min(.8125rem, 3.8cqi)/1.125rem var(--mono); white-space: nowrap; }
+.past span { padding: 0 .1875rem; border-radius: .25rem; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+.pins { grid-row: 3; position: relative; height: var(--lane); }
+.pin { position: absolute; top: .1875rem; left: 0; padding: 0 .1875rem; border-radius: .25rem; font: 600 min(.8125rem, 3.8cqi)/1rem var(--mono); white-space: nowrap; transition: transform var(--slide) var(--ease), background-color var(--state) var(--ease), color var(--state) var(--ease); }
+/* Three that share one narrow cell. */
+.pin.slim { padding: 0; font-size: min(.6875rem, 3.2cqi); }
+/* The cells as controls. A target runs 4px past its fill, so two fills are never closer than 8px. */
+.ask { --gap: .5rem; }
+.ask .strip { margin: 0 -.25rem; padding: 0 .25rem; }
+.ask .lane:first-child { height: calc(var(--lane) - .3125rem); }
+.ask .pins { margin-top: .3125rem; }
+.hit { display: block; margin: -.25rem; padding: .25rem; min-height: 2.75rem; border-radius: .5rem; font: inherit; text-align: center; }
+.hit:focus-visible { outline-offset: -1px; }
+.cell.can .face { border-color: var(--line-strong); background: var(--hover); box-shadow: 0 2px 0 var(--line-strong); }
+.ask .var.blank { display: none; }
+.cell.right .face { border-color: var(--accent); }
+.cell.wrong .face { border-color: var(--rose); background: var(--rose-tint); color: var(--text); }
+
+/* ---- One line of words, then the controls. */
+#note { grid-area: note; display: grid; align-items: center; min-height: 3.5rem; font-size: .9375rem; line-height: 1.375rem; text-align: center; }
+#note > * { animation: enter var(--state) var(--ease); }
+#note em { font-style: normal; color: var(--text-2); }
+@keyframes enter { from { opacity: 0; translate: 0 calc(.25rem * var(--shift)); } }
+#act { grid-area: act; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; min-height: 2.75rem; }
+#act button { min-height: 2.75rem; border-radius: .5rem; line-height: 1.25rem; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), scale var(--state) var(--ease); }
+.go { min-width: 8rem; padding: 0 1.25rem; background: var(--text); color: var(--page); font-weight: 600; text-align: center; }
+.go[aria-disabled='true'] { background: var(--pressed); color: var(--text-2); }
+.side { min-width: 2.75rem; padding: 0 .875rem; border: 1px solid var(--line-strong) !important; background: var(--card); font-weight: 500; text-align: center; }
+.side.icon { display: grid; place-items: center; padding: 0; }
+.side svg { width: 1rem; height: 1rem; }
+.side[aria-disabled='true'] { border-color: var(--line) !important; color: var(--muted); }
+.count { min-width: 5.25rem; text-align: center; font-size: .875rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tries { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; width: 100%; max-width: 26rem; }
+.try { display: grid; align-content: center; justify-items: center; height: 2.75rem; border: 1px solid var(--line-strong); border-radius: .5rem; font: 600 1rem/1.25rem var(--mono); }
+button.try { background: var(--card); }
+.try span { font: 400 .8125rem/1rem var(--sans); color: var(--text-2); }
+.try.done { border-color: transparent; }
+.try.now { border-color: var(--text-2); background: var(--pressed); }
+.try.breaks { border-color: var(--accent-border); background: var(--accent-tint); color: var(--accent); }
+.try.breaks span { color: inherit; }
+
+#end { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 26rem; padding-top: 4dvh; text-align: center; }
+#end h1 { margin-bottom: 1.25rem; font-size: 1.5rem; line-height: 2rem; font-weight: 600; letter-spacing: -.01em; }
+#end ol { font: 400 var(--code)/var(--code-line) var(--mono); text-align: start; }
+#end .line { min-height: 2.25rem; }
+#end .slab { min-height: 1.875rem; }
+#end p { margin: .25rem 0 1.125rem; font-size: .9375rem; line-height: 1.375rem; }
+#end .go { min-height: 3rem; border-radius: .5rem; transition: background-color var(--state) var(--ease); }
+
+/* ---- Hover, then pressed. */
+@media (hover: hover) {
+	.bar button:hover { background-color: var(--hover); color: var(--text); }
+	.can:hover .slab, .cell.can:hover .face { background: var(--pressed); border-color: var(--text-2); box-shadow: 0 2px 0 var(--text-2); }
+	.go:not([aria-disabled='true']):hover { background: var(--frost); }
+	.side:not([aria-disabled='true']):hover, button.try:hover { background: var(--pressed); border-color: var(--text-2) !important; }
+}
+.bar button:active { background-color: var(--line-strong); color: var(--text); }
+.can:active .slab, .cell.can:active .face { background: var(--line-strong); border-color: var(--text); box-shadow: none; translate: 0 calc(2px * var(--shift)); }
+.go:not([aria-disabled='true']):active { background: var(--text-2); scale: calc(1 - .02 * var(--shift)); }
+.side:not([aria-disabled='true']):active, button.try:active { background: var(--line-strong); border-color: var(--text) !important; scale: calc(1 - .02 * var(--shift)); }
+@media (forced-colors: active) {
+	.can :is(.slab, .face) { border: 2px solid ButtonText; }
+	.on .slab, .plus .slab, .cell.lit .face, .cell.right .face { border: 3px solid Highlight; }
+	.bad .slab, .cell.wrong .face { border: 3px dashed CanvasText; }
+}
+
+/* A narrow phone, then a short one. */
+@media (max-width: 23.4375em) { :root { --side: .5rem; --indent: .875rem; } #goal { font-size: .9375rem; } .vars { column-gap: .625rem; } .bar { margin: 0; } .go { min-width: 7rem; } }
+@media (max-width: 37.4375em) and (max-height: 47.5em) {
+	:root { --cell: 2.25rem; --lane: 1.125rem; --loose: 1.5rem; }
+	#goal { min-height: 1.75rem; line-height: 1.25rem; }
+	#board { margin-top: .25rem; }
+	.vars { min-height: 1.25rem; line-height: 1.25rem; font-size: .8125rem; }
+	.cell b { font-size: min(.9375rem, 5cqi); line-height: 1.125rem; }
+	.names { line-height: 1.125rem; }
+	.cell i, .cell .end, .names i { line-height: .75rem; font-size: min(.6875rem, 3.5cqi); }
+	#note { min-height: 2.5rem; font-size: .875rem; line-height: 1.1875rem; }
+	#act { margin-top: .3125rem; }
+}
+/* A tall phone. */
+@media (max-width: 37.4375em) and (min-height: 50em) { :root { --cell: 3.5rem; --lane: 1.375rem; } #goal { min-height: 4.5rem; } #board { margin-top: 1.25rem; } #note { min-height: 5rem; } }
+/* Upright with room to spare. */
+@media (max-width: 59.9375em) and (min-height: 60em) { :root { --row: 3.25rem; --flat: 1.75rem; --code: 1rem; --code-line: 1.25rem; --out: .8125rem; --out-line: 1rem; --indent: 1.5rem; --cell: 3.5rem; } .app { padding-top: 2rem; } #goal { min-height: 4rem; font-size: 1.25rem; } #board { margin-top: 1.5rem; } }
+/* Code beside the board. */
+@media (min-width: 60em), (min-width: 37.5em) and (max-height: 37.5em) {
+	.app { max-width: 60rem; min-height: 100dvh; column-gap: 1.5rem; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-areas: 'code bar' 'code goal' 'code board' 'code note' 'code act'; padding-top: max(.25rem, env(safe-area-inset-top)); align-content: center; }
+	#code { align-self: center; }
+	#end { align-self: center; padding-top: 1rem; }
+	.ended .bar { grid-column: 1 / -1; }
+}
+@media (min-width: 37.5em) and (max-height: 37.5em) {
+	#end { max-width: 52rem; padding-top: 0; } #end h1 { margin-bottom: .5rem; }
+	#end .met { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); column-gap: 1.5rem; } #end .go { min-height: 2.75rem; }
+}
+/* A narrow window on its side, as 1280x800 zoomed to 200% is. */
+@media (min-width: 37.5em) and (max-width: 47em) and (max-height: 37.5em) { :root { --code: .75rem; --indent: .75rem; } .app { column-gap: 1rem; } .slab { padding: 0 .375rem; } .go { min-width: 6rem; padding: 0 .75rem; } .count { min-width: 4.75rem; } }
+/* A phone with the browser's bars showing: shorter lines, and what a line worked out stands beside it. */
+@media (max-width: 37.4375em) and (max-height: 37.5em), (min-width: 37.5em) and (max-height: 23.9em) {
+	:root { --row: 2rem; --flat: 1.25rem; --loose: 1.5rem; --cell: 2rem; --lane: 1.0625rem; --code: .8125rem; }
+	.slab > span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .75rem; }
+	#goal { min-height: 1.5rem; } #note { min-height: 2.375rem; }
+	#act:empty { display: none; }
+}
+@media (max-width: 21em) { :root { --code: .75rem; } .pin.slim { font-size: 3cqi; } .go { min-width: 6rem; padding: 0 .75rem; } .count { min-width: 4.75rem; } }
+@media (min-width: 37.5em) and (max-height: 23.9em) { :root { --cell: 2.75rem; --lane: 1.25rem; } }
+@media (min-width: 60em) and (min-height: 37.5625em) {
+	:root { --row: 3.25rem; --flat: 1.75rem; --code: 1rem; --code-line: 1.25rem; --out: .8125rem; --out-line: 1rem; --indent: 1.75rem; --cell: 3.75rem; --lane: 1.5rem; }
+	.app { column-gap: 3rem; }
+	#goal { min-height: 5rem; font-size: 1.25rem; line-height: 1.75rem; }
+	#note { min-height: 5rem; font-size: 1rem; line-height: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<main class="app" id="app">
+	<nav class="bar" aria-label="Prototype: choose an option">
+		<button type="button" data-opt="a" title="Option A: run the code to the line that goes wrong">A Run it</button>
+		<button type="button" data-opt="b" title="Option B: find the input that breaks the code first">B Break it</button>
+		<button type="button" data-opt="c" title="Option C: tap lines to see what they do">C Tap it</button>
+		<div class="segments" id="progress" role="progressbar" aria-label="Problems solved" aria-valuemin="0" aria-valuemax="2"><span></span><span></span></div>
+		<button type="button" id="restart" aria-label="Start over" title="Start over"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 7.5 A6.5 6.5 0 1 1 3.5 10.5 M4 3.5 V7.7 H8.2"/></svg></button>
+	</nav>
+	<h1 class="prose" id="goal"></h1>
+	<ol id="code" aria-label="Code"></ol>
+	<div id="board" role="img" aria-label="nums"></div>
+	<div class="prose" id="note"></div>
+	<div id="act"></div>
+	<p class="hidden-text" id="say" role="status"></p>
+</main>
+
+<!-- Written by hand. `code` is the right function. A bug swaps one line of it, and only one.
+     `input` is the run that A and C look at, and B's `tries` hold it as the only input that fails.
+     Each option starts on another bug, and a lost bug is not asked again until every bug has been seen. -->
+<script type="application/json" id="problems">
+[
+	{
+		"kind": "search", "fn": "first_at_least", "arg": "target", "goal": "First index where `nums[i] >= target`",
+		"code": ["def first_at_least(nums, target):", "    lo, hi = 0, len(nums)", "    while lo < hi:", "        mid = (lo + hi) // 2", "        if nums[mid] < target:", "            lo = mid + 1", "        else:", "            hi = mid", "    return lo"],
+		"bugs": [
+			{ "line": 8, "wrong": "hi = mid - 1", "nums": [2, 5, 8, 11, 14], "input": 12, "tries": [3, 9, 12, 15], "found": "`14 >= 12`, yet `hi` drops it.", "rule": "`mid` may be the answer, so `hi` keeps it.",
+				"fixes": [["hi = mid + 1", "`hi` stays at 5, so the loop never ends."], ["hi = mid", "`hi` keeps 14: it may be the answer."], ["hi = nums[mid]", "14 is a value, not an index."]] },
+			{ "line": 5, "wrong": "if nums[mid] <= target:", "nums": [2, 5, 8, 11, 14], "input": 8, "tries": [3, 8, 12, 15], "found": "8 is the answer, yet `lo` will skip it.", "rule": "An equal value may be the answer, so keep it.",
+				"fixes": [["if nums[mid] > target:", "5 is too small, yet `hi` moves to it."], ["if nums[mid] == target:", "8 equals 8, so `lo` still skips it."], ["if nums[mid] < target:", "`8 < 8` is False, so `hi` keeps 8."]] },
+			{ "line": 2, "wrong": "lo, hi = 0, len(nums) - 1", "nums": [2, 5, 8, 11, 14], "input": 15, "tries": [3, 9, 12, 15], "found": "`hi` starts at 4, so 5 is out of reach.", "rule": "The answer can be one past the last value.",
+				"fixes": [["lo, hi = 0, len(nums)", "`hi` starts at 5, so the end can be the answer."], ["lo, hi = 0, nums[-1]", "14 is a value, not an index."], ["lo, hi = 1, len(nums) - 1", "`hi` still starts at 4."]] }
+		]
+	},
+	{
+		"kind": "window", "fn": "longest", "arg": "limit", "goal": "Longest subarray with `sum <= limit`",
+		"code": ["def longest(nums, limit):", "    total = best = l = 0", "    for r in range(len(nums)):", "        total += nums[r]", "        while total > limit:", "            total -= nums[l]", "            l += 1", "        best = max(best, r - l + 1)", "    return best"],
+		"bugs": [
+			{ "line": 5, "wrong": "while total >= limit:", "nums": [3, 4, 6, 5], "input": 7, "tries": [5, 7, 10, 14], "found": "7 is allowed, yet the window shrinks.", "rule": "A total equal to `limit` is allowed.",
+				"fixes": [["while total < limit:", "It shrinks a window that still has room."], ["if total >= limit:", "7 is allowed, and it still shrinks."], ["while total > limit:", "A total of exactly 7 can stay."]] },
+			{ "line": 6, "wrong": "total -= nums[r]", "nums": [5, 4, 1, 3], "input": 8, "tries": [3, 6, 8, 11], "found": "5 leaves the window, yet 4 comes off.", "rule": "The value that leaves is the one at `l`.",
+				"fixes": [["total -= nums[l]", "5 leaves, and 5 comes off."], ["total += nums[l]", "5 is added again, not taken off."], ["total -= 1", "5 leaves, yet only 1 comes off."]] },
+			{ "line": 3, "wrong": "for r in range(len(nums) - 1):", "nums": [2, 4, 3, 1], "input": 8, "tries": [3, 6, 8, 9], "found": "1, the last value, never joins the window.", "rule": "`r` has to reach the last value.",
+				"fixes": [["for r in nums:", "That gives values, not indexes."], ["for r in range(len(nums)):", "`r` reaches the last value."], ["for r in range(len(nums) + 1):", "Index 4 is past the end."]] },
+			{ "line": 8, "wrong": "best = r - l + 1", "nums": [1, 2, 6, 1], "input": 6, "tries": [2, 6, 8, 10], "found": "A window of 2 fitted, yet `best` drops to 1.", "rule": "`best` keeps the longest window, not the latest.",
+				"fixes": [["best = min(best, r - l + 1)", "`min` keeps the shortest, so `best` stays 0."], ["best = max(best, r - l + 1)", "`best` keeps 2, the longest so far."], ["best = max(best, r - l)", "`r - l` counts one value too few."]] },
+			{ "line": 4, "wrong": "total += r", "nums": [3, 1, 4, 2], "input": 5, "tries": [5, 10, 12, 15], "found": "3 joins the window, yet 0 goes in.", "rule": "`total` adds the value, not its index.",
+				"fixes": [["total += nums[l]", "It adds 3 again, not the new 1."], ["total = nums[r]", "It forgets the 3 already in."], ["total += nums[r]", "3 joins, and 3 goes in."]] }
+		]
+	}
+]
+</script>
+<!-- Written by `node check.mjs --write`: every run in this lesson, recorded from Python line by line.
+     Key: problem.bug.line that ran in its place.input. Steps: [line, what it worked out, variables after it]. -->
+<script type="application/json" id="runs">
+{
+"0.0.hi = mid - 1.3": {"line":"hi = mid - 1","want":1,"got":1,"spot":[1,1],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 3 → False",{"lo":0,"hi":5,"mid":2}],[8,"2 - 1 → 1",{"lo":0,"hi":1,"mid":2}],[3,"0 < 1 → True",{"lo":0,"hi":1,"mid":2}],[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"2 < 3 → True",{"lo":0,"hi":1,"mid":0}],[6,"0 + 1 → 1",{"lo":1,"hi":1,"mid":0}],[3,"1 < 1 → False",{"lo":1,"hi":1,"mid":0}],[9,"1",{"lo":1,"hi":1,"mid":0}]]},
+"0.0.hi = mid - 1.9": {"line":"hi = mid - 1","want":3,"got":3,"spot":[3,3],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 9 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 9 → False",{"lo":3,"hi":5,"mid":4}],[8,"4 - 1 → 3",{"lo":3,"hi":3,"mid":4}],[3,"3 < 3 → False",{"lo":3,"hi":3,"mid":4}],[9,"3",{"lo":3,"hi":3,"mid":4}]]},
+"0.0.hi = mid - 1.12": {"line":"hi = mid - 1","want":4,"got":3,"spot":[4,4],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 12 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 12 → False",{"lo":3,"hi":5,"mid":4}],[8,"4 - 1 → 3",{"lo":3,"hi":3,"mid":4}],[3,"3 < 3 → False",{"lo":3,"hi":3,"mid":4}],[9,"3",{"lo":3,"hi":3,"mid":4}]],"breaks":8},
+"0.0.hi = mid - 1.15": {"line":"hi = mid - 1","want":5,"got":5,"spot":[5,5],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 15 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 15 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}],[3,"5 < 5 → False",{"lo":5,"hi":5,"mid":4}],[9,"5",{"lo":5,"hi":5,"mid":4}]]},
+"0.0.hi = mid + 1.12": {"line":"hi = mid + 1","want":4,"got":"never ends","spot":[4,4],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 12 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 12 → False",{"lo":3,"hi":5,"mid":4}],[8,"4 + 1 → 5",{"lo":3,"hi":5,"mid":4}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":4}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 12 → False",{"lo":3,"hi":5,"mid":4}],[8,"4 + 1 → 5",{"lo":3,"hi":5,"mid":4}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":4}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 12 → False",{"lo":3,"hi":5,"mid":4}]],"breaks":8},
+"0.0.hi = mid.12": {"line":"hi = mid","want":4,"got":4,"spot":[4,4],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 12 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 12 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}],[3,"3 < 4 → True",{"lo":3,"hi":4,"mid":4}],[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"11 < 12 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}],[3,"4 < 4 → False",{"lo":4,"hi":4,"mid":3}],[9,"4",{"lo":4,"hi":4,"mid":3}]],"breaks":8},
+"0.0.hi = nums[mid].12": {"line":"hi = nums[mid]","want":4,"got":"IndexError","spot":[4,4],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 12 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 12 → False",{"lo":3,"hi":5,"mid":4}],[8,"14",{"lo":3,"hi":14,"mid":4}],[3,"3 < 14 → True",{"lo":3,"hi":14,"mid":4}],[4,"(3 + 14) // 2 → 8",{"lo":3,"hi":14,"mid":8}],[5,"nums[8] < 12 is out of range",{"lo":3,"hi":14,"mid":8}]],"breaks":8},
+"0.1.if nums[mid] <= target:.3": {"line":"if nums[mid] <= target:","want":1,"got":1,"spot":[1,1],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 <= 3 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}],[3,"0 < 2 → True",{"lo":0,"hi":2,"mid":2}],[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"5 <= 3 → False",{"lo":0,"hi":2,"mid":1}],[8,"1",{"lo":0,"hi":1,"mid":1}],[3,"0 < 1 → True",{"lo":0,"hi":1,"mid":1}],[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"2 <= 3 → True",{"lo":0,"hi":1,"mid":0}],[6,"0 + 1 → 1",{"lo":1,"hi":1,"mid":0}],[3,"1 < 1 → False",{"lo":1,"hi":1,"mid":0}],[9,"1",{"lo":1,"hi":1,"mid":0}]]},
+"0.1.if nums[mid] <= target:.8": {"line":"if nums[mid] <= target:","want":2,"got":3,"spot":[2,2],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 <= 8 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 <= 8 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}],[3,"3 < 4 → True",{"lo":3,"hi":4,"mid":4}],[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"11 <= 8 → False",{"lo":3,"hi":4,"mid":3}],[8,"3",{"lo":3,"hi":3,"mid":3}],[3,"3 < 3 → False",{"lo":3,"hi":3,"mid":3}],[9,"3",{"lo":3,"hi":3,"mid":3}]],"breaks":3},
+"0.1.if nums[mid] <= target:.12": {"line":"if nums[mid] <= target:","want":4,"got":4,"spot":[4,4],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 <= 12 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 <= 12 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}],[3,"3 < 4 → True",{"lo":3,"hi":4,"mid":4}],[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"11 <= 12 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}],[3,"4 < 4 → False",{"lo":4,"hi":4,"mid":3}],[9,"4",{"lo":4,"hi":4,"mid":3}]]},
+"0.1.if nums[mid] <= target:.15": {"line":"if nums[mid] <= target:","want":5,"got":5,"spot":[5,5],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 <= 15 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 <= 15 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}],[3,"5 < 5 → False",{"lo":5,"hi":5,"mid":4}],[9,"5",{"lo":5,"hi":5,"mid":4}]]},
+"0.1.if nums[mid] > target:.8": {"line":"if nums[mid] > target:","want":2,"got":0,"spot":[2,2],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 > 8 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}],[3,"0 < 2 → True",{"lo":0,"hi":2,"mid":2}],[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"5 > 8 → False",{"lo":0,"hi":2,"mid":1}],[8,"1",{"lo":0,"hi":1,"mid":1}],[3,"0 < 1 → True",{"lo":0,"hi":1,"mid":1}],[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"2 > 8 → False",{"lo":0,"hi":1,"mid":0}],[8,"0",{"lo":0,"hi":0,"mid":0}],[3,"0 < 0 → False",{"lo":0,"hi":0,"mid":0}],[9,"0",{"lo":0,"hi":0,"mid":0}]],"breaks":7},
+"0.1.if nums[mid] == target:.8": {"line":"if nums[mid] == target:","want":2,"got":3,"spot":[2,2],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 == 8 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 == 8 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}],[3,"3 < 4 → True",{"lo":3,"hi":4,"mid":4}],[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"11 == 8 → False",{"lo":3,"hi":4,"mid":3}],[8,"3",{"lo":3,"hi":3,"mid":3}],[3,"3 < 3 → False",{"lo":3,"hi":3,"mid":3}],[9,"3",{"lo":3,"hi":3,"mid":3}]],"breaks":3},
+"0.1.if nums[mid] < target:.8": {"line":"if nums[mid] < target:","want":2,"got":2,"spot":[2,2],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 8 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}],[3,"0 < 2 → True",{"lo":0,"hi":2,"mid":2}],[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"5 < 8 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}],[3,"2 < 2 → False",{"lo":2,"hi":2,"mid":1}],[9,"2",{"lo":2,"hi":2,"mid":1}]],"breaks":3},
+"0.2.lo, hi = 0, len(nums) - 1.3": {"line":"lo, hi = 0, len(nums) - 1","want":1,"got":1,"spot":[1,1],"steps":[[2,"0, 5 - 1 → 0, 4",{"lo":0,"hi":4}],[3,"0 < 4 → True",{"lo":0,"hi":4}],[4,"(0 + 4) // 2 → 2",{"lo":0,"hi":4,"mid":2}],[5,"8 < 3 → False",{"lo":0,"hi":4,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}],[3,"0 < 2 → True",{"lo":0,"hi":2,"mid":2}],[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"5 < 3 → False",{"lo":0,"hi":2,"mid":1}],[8,"1",{"lo":0,"hi":1,"mid":1}],[3,"0 < 1 → True",{"lo":0,"hi":1,"mid":1}],[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"2 < 3 → True",{"lo":0,"hi":1,"mid":0}],[6,"0 + 1 → 1",{"lo":1,"hi":1,"mid":0}],[3,"1 < 1 → False",{"lo":1,"hi":1,"mid":0}],[9,"1",{"lo":1,"hi":1,"mid":0}]]},
+"0.2.lo, hi = 0, len(nums) - 1.9": {"line":"lo, hi = 0, len(nums) - 1","want":3,"got":3,"spot":[3,3],"steps":[[2,"0, 5 - 1 → 0, 4",{"lo":0,"hi":4}],[3,"0 < 4 → True",{"lo":0,"hi":4}],[4,"(0 + 4) // 2 → 2",{"lo":0,"hi":4,"mid":2}],[5,"8 < 9 → True",{"lo":0,"hi":4,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":4,"mid":2}],[3,"3 < 4 → True",{"lo":3,"hi":4,"mid":2}],[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"11 < 9 → False",{"lo":3,"hi":4,"mid":3}],[8,"3",{"lo":3,"hi":3,"mid":3}],[3,"3 < 3 → False",{"lo":3,"hi":3,"mid":3}],[9,"3",{"lo":3,"hi":3,"mid":3}]]},
+"0.2.lo, hi = 0, len(nums) - 1.12": {"line":"lo, hi = 0, len(nums) - 1","want":4,"got":4,"spot":[4,4],"steps":[[2,"0, 5 - 1 → 0, 4",{"lo":0,"hi":4}],[3,"0 < 4 → True",{"lo":0,"hi":4}],[4,"(0 + 4) // 2 → 2",{"lo":0,"hi":4,"mid":2}],[5,"8 < 12 → True",{"lo":0,"hi":4,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":4,"mid":2}],[3,"3 < 4 → True",{"lo":3,"hi":4,"mid":2}],[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"11 < 12 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}],[3,"4 < 4 → False",{"lo":4,"hi":4,"mid":3}],[9,"4",{"lo":4,"hi":4,"mid":3}]]},
+"0.2.lo, hi = 0, len(nums) - 1.15": {"line":"lo, hi = 0, len(nums) - 1","want":5,"got":4,"spot":[5,5],"steps":[[2,"0, 5 - 1 → 0, 4",{"lo":0,"hi":4}],[3,"0 < 4 → True",{"lo":0,"hi":4}],[4,"(0 + 4) // 2 → 2",{"lo":0,"hi":4,"mid":2}],[5,"8 < 15 → True",{"lo":0,"hi":4,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":4,"mid":2}],[3,"3 < 4 → True",{"lo":3,"hi":4,"mid":2}],[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"11 < 15 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}],[3,"4 < 4 → False",{"lo":4,"hi":4,"mid":3}],[9,"4",{"lo":4,"hi":4,"mid":3}]],"breaks":0},
+"0.2.lo, hi = 0, len(nums).15": {"line":"lo, hi = 0, len(nums)","want":5,"got":5,"spot":[5,5],"steps":[[2,"0, 5",{"lo":0,"hi":5}],[3,"0 < 5 → True",{"lo":0,"hi":5}],[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 15 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}],[3,"3 < 5 → True",{"lo":3,"hi":5,"mid":2}],[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"14 < 15 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}],[3,"5 < 5 → False",{"lo":5,"hi":5,"mid":4}],[9,"5",{"lo":5,"hi":5,"mid":4}]],"breaks":0},
+"0.2.lo, hi = 0, nums[-1].15": {"line":"lo, hi = 0, nums[-1]","want":5,"got":"IndexError","spot":[5,5],"steps":[[2,"0, 14",{"lo":0,"hi":14}],[3,"0 < 14 → True",{"lo":0,"hi":14}],[4,"(0 + 14) // 2 → 7",{"lo":0,"hi":14,"mid":7}],[5,"nums[7] < 15 is out of range",{"lo":0,"hi":14,"mid":7}]],"breaks":0},
+"0.2.lo, hi = 1, len(nums) - 1.15": {"line":"lo, hi = 1, len(nums) - 1","want":5,"got":4,"spot":[5,5],"steps":[[2,"1, 5 - 1 → 1, 4",{"lo":1,"hi":4}],[3,"1 < 4 → True",{"lo":1,"hi":4}],[4,"(1 + 4) // 2 → 2",{"lo":1,"hi":4,"mid":2}],[5,"8 < 15 → True",{"lo":1,"hi":4,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":4,"mid":2}],[3,"3 < 4 → True",{"lo":3,"hi":4,"mid":2}],[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"11 < 15 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}],[3,"4 < 4 → False",{"lo":4,"hi":4,"mid":3}],[9,"4",{"lo":4,"hi":4,"mid":3}]],"breaks":0},
+"1.0.while total >= limit:.5": {"line":"while total >= limit:","want":1,"got":1,"spot":[0,0],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 >= 5 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"3 + 4 → 7",{"total":7,"best":1,"l":0,"r":1}],[5,"7 >= 5 → True",{"total":7,"best":1,"l":0,"r":1}],[6,"7 - 3 → 4",{"total":4,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":4,"best":1,"l":1,"r":1}],[5,"4 >= 5 → False",{"total":4,"best":1,"l":1,"r":1}],[8,"max(1, 1 - 1 + 1) → 1",{"total":4,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":4,"best":1,"l":1,"r":2}],[4,"4 + 6 → 10",{"total":10,"best":1,"l":1,"r":2}],[5,"10 >= 5 → True",{"total":10,"best":1,"l":1,"r":2}],[6,"10 - 4 → 6",{"total":6,"best":1,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":1,"l":2,"r":2}],[5,"6 >= 5 → True",{"total":6,"best":1,"l":2,"r":2}],[6,"6 - 6 → 0",{"total":0,"best":1,"l":2,"r":2}],[7,"2 + 1 → 3",{"total":0,"best":1,"l":3,"r":2}],[5,"0 >= 5 → False",{"total":0,"best":1,"l":3,"r":2}],[8,"max(1, 2 - 3 + 1) → 1",{"total":0,"best":1,"l":3,"r":2}],[3,"r → 3",{"total":0,"best":1,"l":3,"r":3}],[4,"0 + 5 → 5",{"total":5,"best":1,"l":3,"r":3}],[5,"5 >= 5 → True",{"total":5,"best":1,"l":3,"r":3}],[6,"5 - 5 → 0",{"total":0,"best":1,"l":3,"r":3}],[7,"3 + 1 → 4",{"total":0,"best":1,"l":4,"r":3}],[5,"0 >= 5 → False",{"total":0,"best":1,"l":4,"r":3}],[8,"max(1, 3 - 4 + 1) → 1",{"total":0,"best":1,"l":4,"r":3}],[3,"loop ends",{"total":0,"best":1,"l":4,"r":3}],[9,"1",{"total":0,"best":1,"l":4,"r":3}]]},
+"1.0.while total >= limit:.7": {"line":"while total >= limit:","want":2,"got":1,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 >= 7 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"3 + 4 → 7",{"total":7,"best":1,"l":0,"r":1}],[5,"7 >= 7 → True",{"total":7,"best":1,"l":0,"r":1}],[6,"7 - 3 → 4",{"total":4,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":4,"best":1,"l":1,"r":1}],[5,"4 >= 7 → False",{"total":4,"best":1,"l":1,"r":1}],[8,"max(1, 1 - 1 + 1) → 1",{"total":4,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":4,"best":1,"l":1,"r":2}],[4,"4 + 6 → 10",{"total":10,"best":1,"l":1,"r":2}],[5,"10 >= 7 → True",{"total":10,"best":1,"l":1,"r":2}],[6,"10 - 4 → 6",{"total":6,"best":1,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":1,"l":2,"r":2}],[5,"6 >= 7 → False",{"total":6,"best":1,"l":2,"r":2}],[8,"max(1, 2 - 2 + 1) → 1",{"total":6,"best":1,"l":2,"r":2}],[3,"r → 3",{"total":6,"best":1,"l":2,"r":3}],[4,"6 + 5 → 11",{"total":11,"best":1,"l":2,"r":3}],[5,"11 >= 7 → True",{"total":11,"best":1,"l":2,"r":3}],[6,"11 - 6 → 5",{"total":5,"best":1,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":5,"best":1,"l":3,"r":3}],[5,"5 >= 7 → False",{"total":5,"best":1,"l":3,"r":3}],[8,"max(1, 3 - 3 + 1) → 1",{"total":5,"best":1,"l":3,"r":3}],[3,"loop ends",{"total":5,"best":1,"l":3,"r":3}],[9,"1",{"total":5,"best":1,"l":3,"r":3}]],"breaks":7},
+"1.0.while total >= limit:.10": {"line":"while total >= limit:","want":2,"got":2,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 >= 10 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"3 + 4 → 7",{"total":7,"best":1,"l":0,"r":1}],[5,"7 >= 10 → False",{"total":7,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":7,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":7,"best":2,"l":0,"r":2}],[4,"7 + 6 → 13",{"total":13,"best":2,"l":0,"r":2}],[5,"13 >= 10 → True",{"total":13,"best":2,"l":0,"r":2}],[6,"13 - 3 → 10",{"total":10,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":10,"best":2,"l":1,"r":2}],[5,"10 >= 10 → True",{"total":10,"best":2,"l":1,"r":2}],[6,"10 - 4 → 6",{"total":6,"best":2,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":2,"l":2,"r":2}],[5,"6 >= 10 → False",{"total":6,"best":2,"l":2,"r":2}],[8,"max(2, 2 - 2 + 1) → 2",{"total":6,"best":2,"l":2,"r":2}],[3,"r → 3",{"total":6,"best":2,"l":2,"r":3}],[4,"6 + 5 → 11",{"total":11,"best":2,"l":2,"r":3}],[5,"11 >= 10 → True",{"total":11,"best":2,"l":2,"r":3}],[6,"11 - 6 → 5",{"total":5,"best":2,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":5,"best":2,"l":3,"r":3}],[5,"5 >= 10 → False",{"total":5,"best":2,"l":3,"r":3}],[8,"max(2, 3 - 3 + 1) → 2",{"total":5,"best":2,"l":3,"r":3}],[3,"loop ends",{"total":5,"best":2,"l":3,"r":3}],[9,"2",{"total":5,"best":2,"l":3,"r":3}]]},
+"1.0.while total >= limit:.14": {"line":"while total >= limit:","want":3,"got":3,"spot":[0,2],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 >= 14 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"3 + 4 → 7",{"total":7,"best":1,"l":0,"r":1}],[5,"7 >= 14 → False",{"total":7,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":7,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":7,"best":2,"l":0,"r":2}],[4,"7 + 6 → 13",{"total":13,"best":2,"l":0,"r":2}],[5,"13 >= 14 → False",{"total":13,"best":2,"l":0,"r":2}],[8,"max(2, 2 - 0 + 1) → 3",{"total":13,"best":3,"l":0,"r":2}],[3,"r → 3",{"total":13,"best":3,"l":0,"r":3}],[4,"13 + 5 → 18",{"total":18,"best":3,"l":0,"r":3}],[5,"18 >= 14 → True",{"total":18,"best":3,"l":0,"r":3}],[6,"18 - 3 → 15",{"total":15,"best":3,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":15,"best":3,"l":1,"r":3}],[5,"15 >= 14 → True",{"total":15,"best":3,"l":1,"r":3}],[6,"15 - 4 → 11",{"total":11,"best":3,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":11,"best":3,"l":2,"r":3}],[5,"11 >= 14 → False",{"total":11,"best":3,"l":2,"r":3}],[8,"max(3, 3 - 2 + 1) → 3",{"total":11,"best":3,"l":2,"r":3}],[3,"loop ends",{"total":11,"best":3,"l":2,"r":3}],[9,"3",{"total":11,"best":3,"l":2,"r":3}]]},
+"1.0.while total < limit:.7": {"line":"while total < limit:","want":2,"got":"IndexError","spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 < 7 → True",{"total":3,"best":0,"l":0,"r":0}],[6,"3 - 3 → 0",{"total":0,"best":0,"l":0,"r":0}],[7,"0 + 1 → 1",{"total":0,"best":0,"l":1,"r":0}],[5,"0 < 7 → True",{"total":0,"best":0,"l":1,"r":0}],[6,"0 - 4 → -4",{"total":-4,"best":0,"l":1,"r":0}],[7,"1 + 1 → 2",{"total":-4,"best":0,"l":2,"r":0}],[5,"-4 < 7 → True",{"total":-4,"best":0,"l":2,"r":0}],[6,"-4 - 6 → -10",{"total":-10,"best":0,"l":2,"r":0}],[7,"2 + 1 → 3",{"total":-10,"best":0,"l":3,"r":0}],[5,"-10 < 7 → True",{"total":-10,"best":0,"l":3,"r":0}],[6,"-10 - 5 → -15",{"total":-15,"best":0,"l":3,"r":0}],[7,"3 + 1 → 4",{"total":-15,"best":0,"l":4,"r":0}],[5,"-15 < 7 → True",{"total":-15,"best":0,"l":4,"r":0}],[6,"-15 - nums[4] is out of range",{"total":-15,"best":0,"l":4,"r":0}]],"breaks":3},
+"1.0.if total >= limit:.7": {"line":"if total >= limit:","want":2,"got":1,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 >= 7 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"3 + 4 → 7",{"total":7,"best":1,"l":0,"r":1}],[5,"7 >= 7 → True",{"total":7,"best":1,"l":0,"r":1}],[6,"7 - 3 → 4",{"total":4,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":4,"best":1,"l":1,"r":1}],[8,"max(1, 1 - 1 + 1) → 1",{"total":4,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":4,"best":1,"l":1,"r":2}],[4,"4 + 6 → 10",{"total":10,"best":1,"l":1,"r":2}],[5,"10 >= 7 → True",{"total":10,"best":1,"l":1,"r":2}],[6,"10 - 4 → 6",{"total":6,"best":1,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":1,"l":2,"r":2}],[8,"max(1, 2 - 2 + 1) → 1",{"total":6,"best":1,"l":2,"r":2}],[3,"r → 3",{"total":6,"best":1,"l":2,"r":3}],[4,"6 + 5 → 11",{"total":11,"best":1,"l":2,"r":3}],[5,"11 >= 7 → True",{"total":11,"best":1,"l":2,"r":3}],[6,"11 - 6 → 5",{"total":5,"best":1,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":5,"best":1,"l":3,"r":3}],[8,"max(1, 3 - 3 + 1) → 1",{"total":5,"best":1,"l":3,"r":3}],[3,"loop ends",{"total":5,"best":1,"l":3,"r":3}],[9,"1",{"total":5,"best":1,"l":3,"r":3}]],"breaks":7},
+"1.0.while total > limit:.7": {"line":"while total > limit:","want":2,"got":2,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 > 7 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"3 + 4 → 7",{"total":7,"best":1,"l":0,"r":1}],[5,"7 > 7 → False",{"total":7,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":7,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":7,"best":2,"l":0,"r":2}],[4,"7 + 6 → 13",{"total":13,"best":2,"l":0,"r":2}],[5,"13 > 7 → True",{"total":13,"best":2,"l":0,"r":2}],[6,"13 - 3 → 10",{"total":10,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":10,"best":2,"l":1,"r":2}],[5,"10 > 7 → True",{"total":10,"best":2,"l":1,"r":2}],[6,"10 - 4 → 6",{"total":6,"best":2,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":2,"l":2,"r":2}],[5,"6 > 7 → False",{"total":6,"best":2,"l":2,"r":2}],[8,"max(2, 2 - 2 + 1) → 2",{"total":6,"best":2,"l":2,"r":2}],[3,"r → 3",{"total":6,"best":2,"l":2,"r":3}],[4,"6 + 5 → 11",{"total":11,"best":2,"l":2,"r":3}],[5,"11 > 7 → True",{"total":11,"best":2,"l":2,"r":3}],[6,"11 - 6 → 5",{"total":5,"best":2,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":5,"best":2,"l":3,"r":3}],[5,"5 > 7 → False",{"total":5,"best":2,"l":3,"r":3}],[8,"max(2, 3 - 3 + 1) → 2",{"total":5,"best":2,"l":3,"r":3}],[3,"loop ends",{"total":5,"best":2,"l":3,"r":3}],[9,"2",{"total":5,"best":2,"l":3,"r":3}]],"breaks":7},
+"1.1.total -= nums[r].3": {"line":"total -= nums[r]","want":1,"got":1,"spot":[2,2],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 5 → 5",{"total":5,"best":0,"l":0,"r":0}],[5,"5 > 3 → True",{"total":5,"best":0,"l":0,"r":0}],[6,"5 - 5 → 0",{"total":0,"best":0,"l":0,"r":0}],[7,"0 + 1 → 1",{"total":0,"best":0,"l":1,"r":0}],[5,"0 > 3 → False",{"total":0,"best":0,"l":1,"r":0}],[8,"max(0, 0 - 1 + 1) → 0",{"total":0,"best":0,"l":1,"r":0}],[3,"r → 1",{"total":0,"best":0,"l":1,"r":1}],[4,"0 + 4 → 4",{"total":4,"best":0,"l":1,"r":1}],[5,"4 > 3 → True",{"total":4,"best":0,"l":1,"r":1}],[6,"4 - 4 → 0",{"total":0,"best":0,"l":1,"r":1}],[7,"1 + 1 → 2",{"total":0,"best":0,"l":2,"r":1}],[5,"0 > 3 → False",{"total":0,"best":0,"l":2,"r":1}],[8,"max(0, 1 - 2 + 1) → 0",{"total":0,"best":0,"l":2,"r":1}],[3,"r → 2",{"total":0,"best":0,"l":2,"r":2}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":2,"r":2}],[5,"1 > 3 → False",{"total":1,"best":0,"l":2,"r":2}],[8,"max(0, 2 - 2 + 1) → 1",{"total":1,"best":1,"l":2,"r":2}],[3,"r → 3",{"total":1,"best":1,"l":2,"r":3}],[4,"1 + 3 → 4",{"total":4,"best":1,"l":2,"r":3}],[5,"4 > 3 → True",{"total":4,"best":1,"l":2,"r":3}],[6,"4 - 3 → 1",{"total":1,"best":1,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":1,"best":1,"l":3,"r":3}],[5,"1 > 3 → False",{"total":1,"best":1,"l":3,"r":3}],[8,"max(1, 3 - 3 + 1) → 1",{"total":1,"best":1,"l":3,"r":3}],[3,"loop ends",{"total":1,"best":1,"l":3,"r":3}],[9,"1",{"total":1,"best":1,"l":3,"r":3}]]},
+"1.1.total -= nums[r].6": {"line":"total -= nums[r]","want":2,"got":2,"spot":[1,2],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 5 → 5",{"total":5,"best":0,"l":0,"r":0}],[5,"5 > 6 → False",{"total":5,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":5,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":5,"best":1,"l":0,"r":1}],[4,"5 + 4 → 9",{"total":9,"best":1,"l":0,"r":1}],[5,"9 > 6 → True",{"total":9,"best":1,"l":0,"r":1}],[6,"9 - 4 → 5",{"total":5,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":5,"best":1,"l":1,"r":1}],[5,"5 > 6 → False",{"total":5,"best":1,"l":1,"r":1}],[8,"max(1, 1 - 1 + 1) → 1",{"total":5,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":5,"best":1,"l":1,"r":2}],[4,"5 + 1 → 6",{"total":6,"best":1,"l":1,"r":2}],[5,"6 > 6 → False",{"total":6,"best":1,"l":1,"r":2}],[8,"max(1, 2 - 1 + 1) → 2",{"total":6,"best":2,"l":1,"r":2}],[3,"r → 3",{"total":6,"best":2,"l":1,"r":3}],[4,"6 + 3 → 9",{"total":9,"best":2,"l":1,"r":3}],[5,"9 > 6 → True",{"total":9,"best":2,"l":1,"r":3}],[6,"9 - 3 → 6",{"total":6,"best":2,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":6,"best":2,"l":2,"r":3}],[5,"6 > 6 → False",{"total":6,"best":2,"l":2,"r":3}],[8,"max(2, 3 - 2 + 1) → 2",{"total":6,"best":2,"l":2,"r":3}],[3,"loop ends",{"total":6,"best":2,"l":2,"r":3}],[9,"2",{"total":6,"best":2,"l":2,"r":3}]]},
+"1.1.total -= nums[r].8": {"line":"total -= nums[r]","want":3,"got":2,"spot":[1,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 5 → 5",{"total":5,"best":0,"l":0,"r":0}],[5,"5 > 8 → False",{"total":5,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":5,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":5,"best":1,"l":0,"r":1}],[4,"5 + 4 → 9",{"total":9,"best":1,"l":0,"r":1}],[5,"9 > 8 → True",{"total":9,"best":1,"l":0,"r":1}],[6,"9 - 4 → 5",{"total":5,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":5,"best":1,"l":1,"r":1}],[5,"5 > 8 → False",{"total":5,"best":1,"l":1,"r":1}],[8,"max(1, 1 - 1 + 1) → 1",{"total":5,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":5,"best":1,"l":1,"r":2}],[4,"5 + 1 → 6",{"total":6,"best":1,"l":1,"r":2}],[5,"6 > 8 → False",{"total":6,"best":1,"l":1,"r":2}],[8,"max(1, 2 - 1 + 1) → 2",{"total":6,"best":2,"l":1,"r":2}],[3,"r → 3",{"total":6,"best":2,"l":1,"r":3}],[4,"6 + 3 → 9",{"total":9,"best":2,"l":1,"r":3}],[5,"9 > 8 → True",{"total":9,"best":2,"l":1,"r":3}],[6,"9 - 3 → 6",{"total":6,"best":2,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":6,"best":2,"l":2,"r":3}],[5,"6 > 8 → False",{"total":6,"best":2,"l":2,"r":3}],[8,"max(2, 3 - 2 + 1) → 2",{"total":6,"best":2,"l":2,"r":3}],[3,"loop ends",{"total":6,"best":2,"l":2,"r":3}],[9,"2",{"total":6,"best":2,"l":2,"r":3}]],"breaks":8},
+"1.1.total -= nums[r].11": {"line":"total -= nums[r]","want":3,"got":3,"spot":[0,2],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 5 → 5",{"total":5,"best":0,"l":0,"r":0}],[5,"5 > 11 → False",{"total":5,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":5,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":5,"best":1,"l":0,"r":1}],[4,"5 + 4 → 9",{"total":9,"best":1,"l":0,"r":1}],[5,"9 > 11 → False",{"total":9,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":9,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":9,"best":2,"l":0,"r":2}],[4,"9 + 1 → 10",{"total":10,"best":2,"l":0,"r":2}],[5,"10 > 11 → False",{"total":10,"best":2,"l":0,"r":2}],[8,"max(2, 2 - 0 + 1) → 3",{"total":10,"best":3,"l":0,"r":2}],[3,"r → 3",{"total":10,"best":3,"l":0,"r":3}],[4,"10 + 3 → 13",{"total":13,"best":3,"l":0,"r":3}],[5,"13 > 11 → True",{"total":13,"best":3,"l":0,"r":3}],[6,"13 - 3 → 10",{"total":10,"best":3,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":10,"best":3,"l":1,"r":3}],[5,"10 > 11 → False",{"total":10,"best":3,"l":1,"r":3}],[8,"max(3, 3 - 1 + 1) → 3",{"total":10,"best":3,"l":1,"r":3}],[3,"loop ends",{"total":10,"best":3,"l":1,"r":3}],[9,"3",{"total":10,"best":3,"l":1,"r":3}]]},
+"1.1.total -= nums[l].8": {"line":"total -= nums[l]","want":3,"got":3,"spot":[1,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 5 → 5",{"total":5,"best":0,"l":0,"r":0}],[5,"5 > 8 → False",{"total":5,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":5,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":5,"best":1,"l":0,"r":1}],[4,"5 + 4 → 9",{"total":9,"best":1,"l":0,"r":1}],[5,"9 > 8 → True",{"total":9,"best":1,"l":0,"r":1}],[6,"9 - 5 → 4",{"total":4,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":4,"best":1,"l":1,"r":1}],[5,"4 > 8 → False",{"total":4,"best":1,"l":1,"r":1}],[8,"max(1, 1 - 1 + 1) → 1",{"total":4,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":4,"best":1,"l":1,"r":2}],[4,"4 + 1 → 5",{"total":5,"best":1,"l":1,"r":2}],[5,"5 > 8 → False",{"total":5,"best":1,"l":1,"r":2}],[8,"max(1, 2 - 1 + 1) → 2",{"total":5,"best":2,"l":1,"r":2}],[3,"r → 3",{"total":5,"best":2,"l":1,"r":3}],[4,"5 + 3 → 8",{"total":8,"best":2,"l":1,"r":3}],[5,"8 > 8 → False",{"total":8,"best":2,"l":1,"r":3}],[8,"max(2, 3 - 1 + 1) → 3",{"total":8,"best":3,"l":1,"r":3}],[3,"loop ends",{"total":8,"best":3,"l":1,"r":3}],[9,"3",{"total":8,"best":3,"l":1,"r":3}]],"breaks":8},
+"1.1.total += nums[l].8": {"line":"total += nums[l]","want":3,"got":"IndexError","spot":[1,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 5 → 5",{"total":5,"best":0,"l":0,"r":0}],[5,"5 > 8 → False",{"total":5,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":5,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":5,"best":1,"l":0,"r":1}],[4,"5 + 4 → 9",{"total":9,"best":1,"l":0,"r":1}],[5,"9 > 8 → True",{"total":9,"best":1,"l":0,"r":1}],[6,"9 + 5 → 14",{"total":14,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":14,"best":1,"l":1,"r":1}],[5,"14 > 8 → True",{"total":14,"best":1,"l":1,"r":1}],[6,"14 + 4 → 18",{"total":18,"best":1,"l":1,"r":1}],[7,"1 + 1 → 2",{"total":18,"best":1,"l":2,"r":1}],[5,"18 > 8 → True",{"total":18,"best":1,"l":2,"r":1}],[6,"18 + 1 → 19",{"total":19,"best":1,"l":2,"r":1}],[7,"2 + 1 → 3",{"total":19,"best":1,"l":3,"r":1}],[5,"19 > 8 → True",{"total":19,"best":1,"l":3,"r":1}],[6,"19 + 3 → 22",{"total":22,"best":1,"l":3,"r":1}],[7,"3 + 1 → 4",{"total":22,"best":1,"l":4,"r":1}],[5,"22 > 8 → True",{"total":22,"best":1,"l":4,"r":1}],[6,"22 + nums[4] is out of range",{"total":22,"best":1,"l":4,"r":1}]],"breaks":8},
+"1.1.total -= 1.8": {"line":"total -= 1","want":3,"got":1,"spot":[1,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 5 → 5",{"total":5,"best":0,"l":0,"r":0}],[5,"5 > 8 → False",{"total":5,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":5,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":5,"best":1,"l":0,"r":1}],[4,"5 + 4 → 9",{"total":9,"best":1,"l":0,"r":1}],[5,"9 > 8 → True",{"total":9,"best":1,"l":0,"r":1}],[6,"9 - 1 → 8",{"total":8,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":8,"best":1,"l":1,"r":1}],[5,"8 > 8 → False",{"total":8,"best":1,"l":1,"r":1}],[8,"max(1, 1 - 1 + 1) → 1",{"total":8,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":8,"best":1,"l":1,"r":2}],[4,"8 + 1 → 9",{"total":9,"best":1,"l":1,"r":2}],[5,"9 > 8 → True",{"total":9,"best":1,"l":1,"r":2}],[6,"9 - 1 → 8",{"total":8,"best":1,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":8,"best":1,"l":2,"r":2}],[5,"8 > 8 → False",{"total":8,"best":1,"l":2,"r":2}],[8,"max(1, 2 - 2 + 1) → 1",{"total":8,"best":1,"l":2,"r":2}],[3,"r → 3",{"total":8,"best":1,"l":2,"r":3}],[4,"8 + 3 → 11",{"total":11,"best":1,"l":2,"r":3}],[5,"11 > 8 → True",{"total":11,"best":1,"l":2,"r":3}],[6,"11 - 1 → 10",{"total":10,"best":1,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":10,"best":1,"l":3,"r":3}],[5,"10 > 8 → True",{"total":10,"best":1,"l":3,"r":3}],[6,"10 - 1 → 9",{"total":9,"best":1,"l":3,"r":3}],[7,"3 + 1 → 4",{"total":9,"best":1,"l":4,"r":3}],[5,"9 > 8 → True",{"total":9,"best":1,"l":4,"r":3}],[6,"9 - 1 → 8",{"total":8,"best":1,"l":4,"r":3}],[7,"4 + 1 → 5",{"total":8,"best":1,"l":5,"r":3}],[5,"8 > 8 → False",{"total":8,"best":1,"l":5,"r":3}],[8,"max(1, 3 - 5 + 1) → 1",{"total":8,"best":1,"l":5,"r":3}],[3,"loop ends",{"total":8,"best":1,"l":5,"r":3}],[9,"1",{"total":8,"best":1,"l":5,"r":3}]],"breaks":8},
+"1.2.for r in range(len(nums) - 1):.3": {"line":"for r in range(len(nums) - 1):","want":1,"got":1,"spot":[0,0],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 2 → 2",{"total":2,"best":0,"l":0,"r":0}],[5,"2 > 3 → False",{"total":2,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":2,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":2,"best":1,"l":0,"r":1}],[4,"2 + 4 → 6",{"total":6,"best":1,"l":0,"r":1}],[5,"6 > 3 → True",{"total":6,"best":1,"l":0,"r":1}],[6,"6 - 2 → 4",{"total":4,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":4,"best":1,"l":1,"r":1}],[5,"4 > 3 → True",{"total":4,"best":1,"l":1,"r":1}],[6,"4 - 4 → 0",{"total":0,"best":1,"l":1,"r":1}],[7,"1 + 1 → 2",{"total":0,"best":1,"l":2,"r":1}],[5,"0 > 3 → False",{"total":0,"best":1,"l":2,"r":1}],[8,"max(1, 1 - 2 + 1) → 1",{"total":0,"best":1,"l":2,"r":1}],[3,"r → 2",{"total":0,"best":1,"l":2,"r":2}],[4,"0 + 3 → 3",{"total":3,"best":1,"l":2,"r":2}],[5,"3 > 3 → False",{"total":3,"best":1,"l":2,"r":2}],[8,"max(1, 2 - 2 + 1) → 1",{"total":3,"best":1,"l":2,"r":2}],[3,"loop ends",{"total":3,"best":1,"l":2,"r":2}],[9,"1",{"total":3,"best":1,"l":2,"r":2}]]},
+"1.2.for r in range(len(nums) - 1):.6": {"line":"for r in range(len(nums) - 1):","want":2,"got":2,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 2 → 2",{"total":2,"best":0,"l":0,"r":0}],[5,"2 > 6 → False",{"total":2,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":2,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":2,"best":1,"l":0,"r":1}],[4,"2 + 4 → 6",{"total":6,"best":1,"l":0,"r":1}],[5,"6 > 6 → False",{"total":6,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":6,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":6,"best":2,"l":0,"r":2}],[4,"6 + 3 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 6 → True",{"total":9,"best":2,"l":0,"r":2}],[6,"9 - 2 → 7",{"total":7,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":7,"best":2,"l":1,"r":2}],[5,"7 > 6 → True",{"total":7,"best":2,"l":1,"r":2}],[6,"7 - 4 → 3",{"total":3,"best":2,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":3,"best":2,"l":2,"r":2}],[5,"3 > 6 → False",{"total":3,"best":2,"l":2,"r":2}],[8,"max(2, 2 - 2 + 1) → 2",{"total":3,"best":2,"l":2,"r":2}],[3,"loop ends",{"total":3,"best":2,"l":2,"r":2}],[9,"2",{"total":3,"best":2,"l":2,"r":2}]]},
+"1.2.for r in range(len(nums) - 1):.8": {"line":"for r in range(len(nums) - 1):","want":3,"got":2,"spot":[1,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 2 → 2",{"total":2,"best":0,"l":0,"r":0}],[5,"2 > 8 → False",{"total":2,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":2,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":2,"best":1,"l":0,"r":1}],[4,"2 + 4 → 6",{"total":6,"best":1,"l":0,"r":1}],[5,"6 > 8 → False",{"total":6,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":6,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":6,"best":2,"l":0,"r":2}],[4,"6 + 3 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 8 → True",{"total":9,"best":2,"l":0,"r":2}],[6,"9 - 2 → 7",{"total":7,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":7,"best":2,"l":1,"r":2}],[5,"7 > 8 → False",{"total":7,"best":2,"l":1,"r":2}],[8,"max(2, 2 - 1 + 1) → 2",{"total":7,"best":2,"l":1,"r":2}],[3,"loop ends",{"total":7,"best":2,"l":1,"r":2}],[9,"2",{"total":7,"best":2,"l":1,"r":2}]],"breaks":16},
+"1.2.for r in range(len(nums) - 1):.9": {"line":"for r in range(len(nums) - 1):","want":3,"got":3,"spot":[0,2],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 2 → 2",{"total":2,"best":0,"l":0,"r":0}],[5,"2 > 9 → False",{"total":2,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":2,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":2,"best":1,"l":0,"r":1}],[4,"2 + 4 → 6",{"total":6,"best":1,"l":0,"r":1}],[5,"6 > 9 → False",{"total":6,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":6,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":6,"best":2,"l":0,"r":2}],[4,"6 + 3 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 9 → False",{"total":9,"best":2,"l":0,"r":2}],[8,"max(2, 2 - 0 + 1) → 3",{"total":9,"best":3,"l":0,"r":2}],[3,"loop ends",{"total":9,"best":3,"l":0,"r":2}],[9,"3",{"total":9,"best":3,"l":0,"r":2}]]},
+"1.2.for r in nums:.8": {"line":"for r in nums:","want":3,"got":"IndexError","spot":[1,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 2",{"total":0,"best":0,"l":0,"r":2}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":2}],[5,"3 > 8 → False",{"total":3,"best":0,"l":0,"r":2}],[8,"max(0, 2 - 0 + 1) → 3",{"total":3,"best":3,"l":0,"r":2}],[3,"r → 4",{"total":3,"best":3,"l":0,"r":4}],[4,"3 + nums[4] is out of range",{"total":3,"best":3,"l":0,"r":4}]],"breaks":1},
+"1.2.for r in range(len(nums)):.8": {"line":"for r in range(len(nums)):","want":3,"got":3,"spot":[1,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 2 → 2",{"total":2,"best":0,"l":0,"r":0}],[5,"2 > 8 → False",{"total":2,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":2,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":2,"best":1,"l":0,"r":1}],[4,"2 + 4 → 6",{"total":6,"best":1,"l":0,"r":1}],[5,"6 > 8 → False",{"total":6,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":6,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":6,"best":2,"l":0,"r":2}],[4,"6 + 3 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 8 → True",{"total":9,"best":2,"l":0,"r":2}],[6,"9 - 2 → 7",{"total":7,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":7,"best":2,"l":1,"r":2}],[5,"7 > 8 → False",{"total":7,"best":2,"l":1,"r":2}],[8,"max(2, 2 - 1 + 1) → 2",{"total":7,"best":2,"l":1,"r":2}],[3,"r → 3",{"total":7,"best":2,"l":1,"r":3}],[4,"7 + 1 → 8",{"total":8,"best":2,"l":1,"r":3}],[5,"8 > 8 → False",{"total":8,"best":2,"l":1,"r":3}],[8,"max(2, 3 - 1 + 1) → 3",{"total":8,"best":3,"l":1,"r":3}],[3,"loop ends",{"total":8,"best":3,"l":1,"r":3}],[9,"3",{"total":8,"best":3,"l":1,"r":3}]],"breaks":16},
+"1.2.for r in range(len(nums) + 1):.8": {"line":"for r in range(len(nums) + 1):","want":3,"got":"IndexError","spot":[1,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 2 → 2",{"total":2,"best":0,"l":0,"r":0}],[5,"2 > 8 → False",{"total":2,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":2,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":2,"best":1,"l":0,"r":1}],[4,"2 + 4 → 6",{"total":6,"best":1,"l":0,"r":1}],[5,"6 > 8 → False",{"total":6,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":6,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":6,"best":2,"l":0,"r":2}],[4,"6 + 3 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 8 → True",{"total":9,"best":2,"l":0,"r":2}],[6,"9 - 2 → 7",{"total":7,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":7,"best":2,"l":1,"r":2}],[5,"7 > 8 → False",{"total":7,"best":2,"l":1,"r":2}],[8,"max(2, 2 - 1 + 1) → 2",{"total":7,"best":2,"l":1,"r":2}],[3,"r → 3",{"total":7,"best":2,"l":1,"r":3}],[4,"7 + 1 → 8",{"total":8,"best":2,"l":1,"r":3}],[5,"8 > 8 → False",{"total":8,"best":2,"l":1,"r":3}],[8,"max(2, 3 - 1 + 1) → 3",{"total":8,"best":3,"l":1,"r":3}],[3,"r → 4",{"total":8,"best":3,"l":1,"r":4}],[4,"8 + nums[4] is out of range",{"total":8,"best":3,"l":1,"r":4}]],"breaks":20},
+"1.3.best = r - l + 1.2": {"line":"best = r - l + 1","want":1,"got":1,"spot":[0,0],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":0,"r":0}],[5,"1 > 2 → False",{"total":1,"best":0,"l":0,"r":0}],[8,"0 - 0 + 1 → 1",{"total":1,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":1,"best":1,"l":0,"r":1}],[4,"1 + 2 → 3",{"total":3,"best":1,"l":0,"r":1}],[5,"3 > 2 → True",{"total":3,"best":1,"l":0,"r":1}],[6,"3 - 1 → 2",{"total":2,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":2,"best":1,"l":1,"r":1}],[5,"2 > 2 → False",{"total":2,"best":1,"l":1,"r":1}],[8,"1 - 1 + 1 → 1",{"total":2,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":2,"best":1,"l":1,"r":2}],[4,"2 + 6 → 8",{"total":8,"best":1,"l":1,"r":2}],[5,"8 > 2 → True",{"total":8,"best":1,"l":1,"r":2}],[6,"8 - 2 → 6",{"total":6,"best":1,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":1,"l":2,"r":2}],[5,"6 > 2 → True",{"total":6,"best":1,"l":2,"r":2}],[6,"6 - 6 → 0",{"total":0,"best":1,"l":2,"r":2}],[7,"2 + 1 → 3",{"total":0,"best":1,"l":3,"r":2}],[5,"0 > 2 → False",{"total":0,"best":1,"l":3,"r":2}],[8,"2 - 3 + 1 → 0",{"total":0,"best":0,"l":3,"r":2}],[3,"r → 3",{"total":0,"best":0,"l":3,"r":3}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":3,"r":3}],[5,"1 > 2 → False",{"total":1,"best":0,"l":3,"r":3}],[8,"3 - 3 + 1 → 1",{"total":1,"best":1,"l":3,"r":3}],[3,"loop ends",{"total":1,"best":1,"l":3,"r":3}],[9,"1",{"total":1,"best":1,"l":3,"r":3}]]},
+"1.3.best = r - l + 1.6": {"line":"best = r - l + 1","want":2,"got":1,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":0,"r":0}],[5,"1 > 6 → False",{"total":1,"best":0,"l":0,"r":0}],[8,"0 - 0 + 1 → 1",{"total":1,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":1,"best":1,"l":0,"r":1}],[4,"1 + 2 → 3",{"total":3,"best":1,"l":0,"r":1}],[5,"3 > 6 → False",{"total":3,"best":1,"l":0,"r":1}],[8,"1 - 0 + 1 → 2",{"total":3,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":3,"best":2,"l":0,"r":2}],[4,"3 + 6 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 6 → True",{"total":9,"best":2,"l":0,"r":2}],[6,"9 - 1 → 8",{"total":8,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":8,"best":2,"l":1,"r":2}],[5,"8 > 6 → True",{"total":8,"best":2,"l":1,"r":2}],[6,"8 - 2 → 6",{"total":6,"best":2,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":2,"l":2,"r":2}],[5,"6 > 6 → False",{"total":6,"best":2,"l":2,"r":2}],[8,"2 - 2 + 1 → 1",{"total":6,"best":1,"l":2,"r":2}],[3,"r → 3",{"total":6,"best":1,"l":2,"r":3}],[4,"6 + 1 → 7",{"total":7,"best":1,"l":2,"r":3}],[5,"7 > 6 → True",{"total":7,"best":1,"l":2,"r":3}],[6,"7 - 6 → 1",{"total":1,"best":1,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":1,"best":1,"l":3,"r":3}],[5,"1 > 6 → False",{"total":1,"best":1,"l":3,"r":3}],[8,"3 - 3 + 1 → 1",{"total":1,"best":1,"l":3,"r":3}],[3,"loop ends",{"total":1,"best":1,"l":3,"r":3}],[9,"1",{"total":1,"best":1,"l":3,"r":3}]],"breaks":18},
+"1.3.best = r - l + 1.8": {"line":"best = r - l + 1","want":2,"got":2,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":0,"r":0}],[5,"1 > 8 → False",{"total":1,"best":0,"l":0,"r":0}],[8,"0 - 0 + 1 → 1",{"total":1,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":1,"best":1,"l":0,"r":1}],[4,"1 + 2 → 3",{"total":3,"best":1,"l":0,"r":1}],[5,"3 > 8 → False",{"total":3,"best":1,"l":0,"r":1}],[8,"1 - 0 + 1 → 2",{"total":3,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":3,"best":2,"l":0,"r":2}],[4,"3 + 6 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 8 → True",{"total":9,"best":2,"l":0,"r":2}],[6,"9 - 1 → 8",{"total":8,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":8,"best":2,"l":1,"r":2}],[5,"8 > 8 → False",{"total":8,"best":2,"l":1,"r":2}],[8,"2 - 1 + 1 → 2",{"total":8,"best":2,"l":1,"r":2}],[3,"r → 3",{"total":8,"best":2,"l":1,"r":3}],[4,"8 + 1 → 9",{"total":9,"best":2,"l":1,"r":3}],[5,"9 > 8 → True",{"total":9,"best":2,"l":1,"r":3}],[6,"9 - 2 → 7",{"total":7,"best":2,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":7,"best":2,"l":2,"r":3}],[5,"7 > 8 → False",{"total":7,"best":2,"l":2,"r":3}],[8,"3 - 2 + 1 → 2",{"total":7,"best":2,"l":2,"r":3}],[3,"loop ends",{"total":7,"best":2,"l":2,"r":3}],[9,"2",{"total":7,"best":2,"l":2,"r":3}]]},
+"1.3.best = r - l + 1.10": {"line":"best = r - l + 1","want":4,"got":4,"spot":[0,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":0,"r":0}],[5,"1 > 10 → False",{"total":1,"best":0,"l":0,"r":0}],[8,"0 - 0 + 1 → 1",{"total":1,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":1,"best":1,"l":0,"r":1}],[4,"1 + 2 → 3",{"total":3,"best":1,"l":0,"r":1}],[5,"3 > 10 → False",{"total":3,"best":1,"l":0,"r":1}],[8,"1 - 0 + 1 → 2",{"total":3,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":3,"best":2,"l":0,"r":2}],[4,"3 + 6 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 10 → False",{"total":9,"best":2,"l":0,"r":2}],[8,"2 - 0 + 1 → 3",{"total":9,"best":3,"l":0,"r":2}],[3,"r → 3",{"total":9,"best":3,"l":0,"r":3}],[4,"9 + 1 → 10",{"total":10,"best":3,"l":0,"r":3}],[5,"10 > 10 → False",{"total":10,"best":3,"l":0,"r":3}],[8,"3 - 0 + 1 → 4",{"total":10,"best":4,"l":0,"r":3}],[3,"loop ends",{"total":10,"best":4,"l":0,"r":3}],[9,"4",{"total":10,"best":4,"l":0,"r":3}]]},
+"1.3.best = min(best, r - l + 1).6": {"line":"best = min(best, r - l + 1)","want":2,"got":0,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":0,"r":0}],[5,"1 > 6 → False",{"total":1,"best":0,"l":0,"r":0}],[8,"min(0, 0 - 0 + 1) → 0",{"total":1,"best":0,"l":0,"r":0}],[3,"r → 1",{"total":1,"best":0,"l":0,"r":1}],[4,"1 + 2 → 3",{"total":3,"best":0,"l":0,"r":1}],[5,"3 > 6 → False",{"total":3,"best":0,"l":0,"r":1}],[8,"min(0, 1 - 0 + 1) → 0",{"total":3,"best":0,"l":0,"r":1}],[3,"r → 2",{"total":3,"best":0,"l":0,"r":2}],[4,"3 + 6 → 9",{"total":9,"best":0,"l":0,"r":2}],[5,"9 > 6 → True",{"total":9,"best":0,"l":0,"r":2}],[6,"9 - 1 → 8",{"total":8,"best":0,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":8,"best":0,"l":1,"r":2}],[5,"8 > 6 → True",{"total":8,"best":0,"l":1,"r":2}],[6,"8 - 2 → 6",{"total":6,"best":0,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":0,"l":2,"r":2}],[5,"6 > 6 → False",{"total":6,"best":0,"l":2,"r":2}],[8,"min(0, 2 - 2 + 1) → 0",{"total":6,"best":0,"l":2,"r":2}],[3,"r → 3",{"total":6,"best":0,"l":2,"r":3}],[4,"6 + 1 → 7",{"total":7,"best":0,"l":2,"r":3}],[5,"7 > 6 → True",{"total":7,"best":0,"l":2,"r":3}],[6,"7 - 6 → 1",{"total":1,"best":0,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":1,"best":0,"l":3,"r":3}],[5,"1 > 6 → False",{"total":1,"best":0,"l":3,"r":3}],[8,"min(0, 3 - 3 + 1) → 0",{"total":1,"best":0,"l":3,"r":3}],[3,"loop ends",{"total":1,"best":0,"l":3,"r":3}],[9,"0",{"total":1,"best":0,"l":3,"r":3}]],"breaks":4},
+"1.3.best = max(best, r - l + 1).6": {"line":"best = max(best, r - l + 1)","want":2,"got":2,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":0,"r":0}],[5,"1 > 6 → False",{"total":1,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":1,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":1,"best":1,"l":0,"r":1}],[4,"1 + 2 → 3",{"total":3,"best":1,"l":0,"r":1}],[5,"3 > 6 → False",{"total":3,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":3,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":3,"best":2,"l":0,"r":2}],[4,"3 + 6 → 9",{"total":9,"best":2,"l":0,"r":2}],[5,"9 > 6 → True",{"total":9,"best":2,"l":0,"r":2}],[6,"9 - 1 → 8",{"total":8,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":8,"best":2,"l":1,"r":2}],[5,"8 > 6 → True",{"total":8,"best":2,"l":1,"r":2}],[6,"8 - 2 → 6",{"total":6,"best":2,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":2,"l":2,"r":2}],[5,"6 > 6 → False",{"total":6,"best":2,"l":2,"r":2}],[8,"max(2, 2 - 2 + 1) → 2",{"total":6,"best":2,"l":2,"r":2}],[3,"r → 3",{"total":6,"best":2,"l":2,"r":3}],[4,"6 + 1 → 7",{"total":7,"best":2,"l":2,"r":3}],[5,"7 > 6 → True",{"total":7,"best":2,"l":2,"r":3}],[6,"7 - 6 → 1",{"total":1,"best":2,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":1,"best":2,"l":3,"r":3}],[5,"1 > 6 → False",{"total":1,"best":2,"l":3,"r":3}],[8,"max(2, 3 - 3 + 1) → 2",{"total":1,"best":2,"l":3,"r":3}],[3,"loop ends",{"total":1,"best":2,"l":3,"r":3}],[9,"2",{"total":1,"best":2,"l":3,"r":3}]],"breaks":18},
+"1.3.best = max(best, r - l).6": {"line":"best = max(best, r - l)","want":2,"got":1,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 1 → 1",{"total":1,"best":0,"l":0,"r":0}],[5,"1 > 6 → False",{"total":1,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0) → 0",{"total":1,"best":0,"l":0,"r":0}],[3,"r → 1",{"total":1,"best":0,"l":0,"r":1}],[4,"1 + 2 → 3",{"total":3,"best":0,"l":0,"r":1}],[5,"3 > 6 → False",{"total":3,"best":0,"l":0,"r":1}],[8,"max(0, 1 - 0) → 1",{"total":3,"best":1,"l":0,"r":1}],[3,"r → 2",{"total":3,"best":1,"l":0,"r":2}],[4,"3 + 6 → 9",{"total":9,"best":1,"l":0,"r":2}],[5,"9 > 6 → True",{"total":9,"best":1,"l":0,"r":2}],[6,"9 - 1 → 8",{"total":8,"best":1,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":8,"best":1,"l":1,"r":2}],[5,"8 > 6 → True",{"total":8,"best":1,"l":1,"r":2}],[6,"8 - 2 → 6",{"total":6,"best":1,"l":1,"r":2}],[7,"1 + 1 → 2",{"total":6,"best":1,"l":2,"r":2}],[5,"6 > 6 → False",{"total":6,"best":1,"l":2,"r":2}],[8,"max(1, 2 - 2) → 1",{"total":6,"best":1,"l":2,"r":2}],[3,"r → 3",{"total":6,"best":1,"l":2,"r":3}],[4,"6 + 1 → 7",{"total":7,"best":1,"l":2,"r":3}],[5,"7 > 6 → True",{"total":7,"best":1,"l":2,"r":3}],[6,"7 - 6 → 1",{"total":1,"best":1,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":1,"best":1,"l":3,"r":3}],[5,"1 > 6 → False",{"total":1,"best":1,"l":3,"r":3}],[8,"max(1, 3 - 3) → 1",{"total":1,"best":1,"l":3,"r":3}],[3,"loop ends",{"total":1,"best":1,"l":3,"r":3}],[9,"1",{"total":1,"best":1,"l":3,"r":3}]],"breaks":4},
+"1.4.total += r.5": {"line":"total += r","want":2,"got":3,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 0 → 0",{"total":0,"best":0,"l":0,"r":0}],[5,"0 > 5 → False",{"total":0,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":0,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":0,"best":1,"l":0,"r":1}],[4,"0 + 1 → 1",{"total":1,"best":1,"l":0,"r":1}],[5,"1 > 5 → False",{"total":1,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":1,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":1,"best":2,"l":0,"r":2}],[4,"1 + 2 → 3",{"total":3,"best":2,"l":0,"r":2}],[5,"3 > 5 → False",{"total":3,"best":2,"l":0,"r":2}],[8,"max(2, 2 - 0 + 1) → 3",{"total":3,"best":3,"l":0,"r":2}],[3,"r → 3",{"total":3,"best":3,"l":0,"r":3}],[4,"3 + 3 → 6",{"total":6,"best":3,"l":0,"r":3}],[5,"6 > 5 → True",{"total":6,"best":3,"l":0,"r":3}],[6,"6 - 3 → 3",{"total":3,"best":3,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":3,"best":3,"l":1,"r":3}],[5,"3 > 5 → False",{"total":3,"best":3,"l":1,"r":3}],[8,"max(3, 3 - 1 + 1) → 3",{"total":3,"best":3,"l":1,"r":3}],[3,"loop ends",{"total":3,"best":3,"l":1,"r":3}],[9,"3",{"total":3,"best":3,"l":1,"r":3}]],"breaks":2},
+"1.4.total += r.10": {"line":"total += r","want":4,"got":4,"spot":[0,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 0 → 0",{"total":0,"best":0,"l":0,"r":0}],[5,"0 > 10 → False",{"total":0,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":0,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":0,"best":1,"l":0,"r":1}],[4,"0 + 1 → 1",{"total":1,"best":1,"l":0,"r":1}],[5,"1 > 10 → False",{"total":1,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":1,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":1,"best":2,"l":0,"r":2}],[4,"1 + 2 → 3",{"total":3,"best":2,"l":0,"r":2}],[5,"3 > 10 → False",{"total":3,"best":2,"l":0,"r":2}],[8,"max(2, 2 - 0 + 1) → 3",{"total":3,"best":3,"l":0,"r":2}],[3,"r → 3",{"total":3,"best":3,"l":0,"r":3}],[4,"3 + 3 → 6",{"total":6,"best":3,"l":0,"r":3}],[5,"6 > 10 → False",{"total":6,"best":3,"l":0,"r":3}],[8,"max(3, 3 - 0 + 1) → 4",{"total":6,"best":4,"l":0,"r":3}],[3,"loop ends",{"total":6,"best":4,"l":0,"r":3}],[9,"4",{"total":6,"best":4,"l":0,"r":3}]]},
+"1.4.total += r.12": {"line":"total += r","want":4,"got":4,"spot":[0,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 0 → 0",{"total":0,"best":0,"l":0,"r":0}],[5,"0 > 12 → False",{"total":0,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":0,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":0,"best":1,"l":0,"r":1}],[4,"0 + 1 → 1",{"total":1,"best":1,"l":0,"r":1}],[5,"1 > 12 → False",{"total":1,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":1,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":1,"best":2,"l":0,"r":2}],[4,"1 + 2 → 3",{"total":3,"best":2,"l":0,"r":2}],[5,"3 > 12 → False",{"total":3,"best":2,"l":0,"r":2}],[8,"max(2, 2 - 0 + 1) → 3",{"total":3,"best":3,"l":0,"r":2}],[3,"r → 3",{"total":3,"best":3,"l":0,"r":3}],[4,"3 + 3 → 6",{"total":6,"best":3,"l":0,"r":3}],[5,"6 > 12 → False",{"total":6,"best":3,"l":0,"r":3}],[8,"max(3, 3 - 0 + 1) → 4",{"total":6,"best":4,"l":0,"r":3}],[3,"loop ends",{"total":6,"best":4,"l":0,"r":3}],[9,"4",{"total":6,"best":4,"l":0,"r":3}]]},
+"1.4.total += r.15": {"line":"total += r","want":4,"got":4,"spot":[0,3],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 0 → 0",{"total":0,"best":0,"l":0,"r":0}],[5,"0 > 15 → False",{"total":0,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":0,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":0,"best":1,"l":0,"r":1}],[4,"0 + 1 → 1",{"total":1,"best":1,"l":0,"r":1}],[5,"1 > 15 → False",{"total":1,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":1,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":1,"best":2,"l":0,"r":2}],[4,"1 + 2 → 3",{"total":3,"best":2,"l":0,"r":2}],[5,"3 > 15 → False",{"total":3,"best":2,"l":0,"r":2}],[8,"max(2, 2 - 0 + 1) → 3",{"total":3,"best":3,"l":0,"r":2}],[3,"r → 3",{"total":3,"best":3,"l":0,"r":3}],[4,"3 + 3 → 6",{"total":6,"best":3,"l":0,"r":3}],[5,"6 > 15 → False",{"total":6,"best":3,"l":0,"r":3}],[8,"max(3, 3 - 0 + 1) → 4",{"total":6,"best":4,"l":0,"r":3}],[3,"loop ends",{"total":6,"best":4,"l":0,"r":3}],[9,"4",{"total":6,"best":4,"l":0,"r":3}]]},
+"1.4.total += nums[l].5": {"line":"total += nums[l]","want":2,"got":3,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 > 5 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"3 + 3 → 6",{"total":6,"best":1,"l":0,"r":1}],[5,"6 > 5 → True",{"total":6,"best":1,"l":0,"r":1}],[6,"6 - 3 → 3",{"total":3,"best":1,"l":0,"r":1}],[7,"0 + 1 → 1",{"total":3,"best":1,"l":1,"r":1}],[5,"3 > 5 → False",{"total":3,"best":1,"l":1,"r":1}],[8,"max(1, 1 - 1 + 1) → 1",{"total":3,"best":1,"l":1,"r":1}],[3,"r → 2",{"total":3,"best":1,"l":1,"r":2}],[4,"3 + 1 → 4",{"total":4,"best":1,"l":1,"r":2}],[5,"4 > 5 → False",{"total":4,"best":1,"l":1,"r":2}],[8,"max(1, 2 - 1 + 1) → 2",{"total":4,"best":2,"l":1,"r":2}],[3,"r → 3",{"total":4,"best":2,"l":1,"r":3}],[4,"4 + 1 → 5",{"total":5,"best":2,"l":1,"r":3}],[5,"5 > 5 → False",{"total":5,"best":2,"l":1,"r":3}],[8,"max(2, 3 - 1 + 1) → 3",{"total":5,"best":3,"l":1,"r":3}],[3,"loop ends",{"total":5,"best":3,"l":1,"r":3}],[9,"3",{"total":5,"best":3,"l":1,"r":3}]],"breaks":6},
+"1.4.total = nums[r].5": {"line":"total = nums[r]","want":2,"got":4,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 > 5 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"1",{"total":1,"best":1,"l":0,"r":1}],[5,"1 > 5 → False",{"total":1,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":1,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":1,"best":2,"l":0,"r":2}],[4,"4",{"total":4,"best":2,"l":0,"r":2}],[5,"4 > 5 → False",{"total":4,"best":2,"l":0,"r":2}],[8,"max(2, 2 - 0 + 1) → 3",{"total":4,"best":3,"l":0,"r":2}],[3,"r → 3",{"total":4,"best":3,"l":0,"r":3}],[4,"2",{"total":2,"best":3,"l":0,"r":3}],[5,"2 > 5 → False",{"total":2,"best":3,"l":0,"r":3}],[8,"max(3, 3 - 0 + 1) → 4",{"total":2,"best":4,"l":0,"r":3}],[3,"loop ends",{"total":2,"best":4,"l":0,"r":3}],[9,"4",{"total":2,"best":4,"l":0,"r":3}]],"breaks":6},
+"1.4.total += nums[r].5": {"line":"total += nums[r]","want":2,"got":2,"spot":[0,1],"steps":[[2,"0",{"total":0,"best":0,"l":0}],[3,"r → 0",{"total":0,"best":0,"l":0,"r":0}],[4,"0 + 3 → 3",{"total":3,"best":0,"l":0,"r":0}],[5,"3 > 5 → False",{"total":3,"best":0,"l":0,"r":0}],[8,"max(0, 0 - 0 + 1) → 1",{"total":3,"best":1,"l":0,"r":0}],[3,"r → 1",{"total":3,"best":1,"l":0,"r":1}],[4,"3 + 1 → 4",{"total":4,"best":1,"l":0,"r":1}],[5,"4 > 5 → False",{"total":4,"best":1,"l":0,"r":1}],[8,"max(1, 1 - 0 + 1) → 2",{"total":4,"best":2,"l":0,"r":1}],[3,"r → 2",{"total":4,"best":2,"l":0,"r":2}],[4,"4 + 4 → 8",{"total":8,"best":2,"l":0,"r":2}],[5,"8 > 5 → True",{"total":8,"best":2,"l":0,"r":2}],[6,"8 - 3 → 5",{"total":5,"best":2,"l":0,"r":2}],[7,"0 + 1 → 1",{"total":5,"best":2,"l":1,"r":2}],[5,"5 > 5 → False",{"total":5,"best":2,"l":1,"r":2}],[8,"max(2, 2 - 1 + 1) → 2",{"total":5,"best":2,"l":1,"r":2}],[3,"r → 3",{"total":5,"best":2,"l":1,"r":3}],[4,"5 + 2 → 7",{"total":7,"best":2,"l":1,"r":3}],[5,"7 > 5 → True",{"total":7,"best":2,"l":1,"r":3}],[6,"7 - 1 → 6",{"total":6,"best":2,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":6,"best":2,"l":2,"r":3}],[5,"6 > 5 → True",{"total":6,"best":2,"l":2,"r":3}],[6,"6 - 4 → 2",{"total":2,"best":2,"l":2,"r":3}],[7,"2 + 1 → 3",{"total":2,"best":2,"l":3,"r":3}],[5,"2 > 5 → False",{"total":2,"best":2,"l":3,"r":3}],[8,"max(2, 3 - 3 + 1) → 2",{"total":2,"best":2,"l":3,"r":3}],[3,"loop ends",{"total":2,"best":2,"l":3,"r":3}],[9,"2",{"total":2,"best":2,"l":3,"r":3}]],"breaks":2}
+}
+</script>
+<!-- Written by `node check.mjs --write`: the new lists that a learner answers for once the code is fixed.
+     The first step is the moment the question is asked at. `to` is where the pointers go next. -->
+<script type="application/json" id="cases">
+{
+"search": [
+{"is":"left","nums":[3,8,14,18,20],"arg":18,"to":{"lo":3,"hi":4},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"20 < 18 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}]]},
+{"is":"left","nums":[7,11,14,16,20],"arg":15,"to":{"lo":3,"hi":3},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"16 < 15 → False",{"lo":3,"hi":4,"mid":3}],[8,"3",{"lo":3,"hi":3,"mid":3}]]},
+{"is":"left","nums":[6,8,10,12,15],"arg":8,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"10 < 8 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[2,4,7,13,16],"arg":3,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"7 < 3 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[2,4,6,11,15],"arg":4,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"6 < 4 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[7,9,12,16,20],"arg":15,"to":{"lo":3,"hi":3},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"16 < 15 → False",{"lo":3,"hi":4,"mid":3}],[8,"3",{"lo":3,"hi":3,"mid":3}]]},
+{"is":"left","nums":[1,5,6,18,20],"arg":19,"to":{"lo":3,"hi":4},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"20 < 19 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}]]},
+{"is":"left","nums":[2,5,9,14,18],"arg":12,"to":{"lo":3,"hi":4},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"18 < 12 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}]]},
+{"is":"left","nums":[5,7,14,15,18],"arg":4,"to":{"lo":0,"hi":1},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"7 < 4 → False",{"lo":0,"hi":2,"mid":1}],[8,"1",{"lo":0,"hi":1,"mid":1}]]},
+{"is":"left","nums":[4,5,10,12,18],"arg":9,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"10 < 9 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[3,7,11,12,19],"arg":1,"to":{"lo":0,"hi":1},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"7 < 1 → False",{"lo":0,"hi":2,"mid":1}],[8,"1",{"lo":0,"hi":1,"mid":1}]]},
+{"is":"left","nums":[3,4,10,17,20],"arg":8,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"10 < 8 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[2,4,8,19,20],"arg":19,"to":{"lo":3,"hi":3},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"19 < 19 → False",{"lo":3,"hi":4,"mid":3}],[8,"3",{"lo":3,"hi":3,"mid":3}]]},
+{"is":"left","nums":[4,5,6,10,18],"arg":4,"to":{"lo":0,"hi":0},"steps":[[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"4 < 4 → False",{"lo":0,"hi":1,"mid":0}],[8,"0",{"lo":0,"hi":0,"mid":0}]]},
+{"is":"left","nums":[3,5,6,8,19],"arg":8,"to":{"lo":3,"hi":3},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"8 < 8 → False",{"lo":3,"hi":4,"mid":3}],[8,"3",{"lo":3,"hi":3,"mid":3}]]},
+{"is":"left","nums":[5,11,12,14,18],"arg":5,"to":{"lo":0,"hi":0},"steps":[[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"5 < 5 → False",{"lo":0,"hi":1,"mid":0}],[8,"0",{"lo":0,"hi":0,"mid":0}]]},
+{"is":"left","nums":[2,13,15,17,20],"arg":13,"to":{"lo":0,"hi":1},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"13 < 13 → False",{"lo":0,"hi":2,"mid":1}],[8,"1",{"lo":0,"hi":1,"mid":1}]]},
+{"is":"left","nums":[7,8,11,17,18],"arg":8,"to":{"lo":0,"hi":1},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"8 < 8 → False",{"lo":0,"hi":2,"mid":1}],[8,"1",{"lo":0,"hi":1,"mid":1}]]},
+{"is":"left","nums":[1,7,11,16,20],"arg":16,"to":{"lo":3,"hi":3},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"16 < 16 → False",{"lo":3,"hi":4,"mid":3}],[8,"3",{"lo":3,"hi":3,"mid":3}]]},
+{"is":"left","nums":[3,11,13,14,15],"arg":13,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"13 < 13 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[4,5,7,14,17],"arg":7,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"7 < 7 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[8,9,15,16,17],"arg":17,"to":{"lo":3,"hi":4},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"17 < 17 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}]]},
+{"is":"left","nums":[3,8,9,18,20],"arg":9,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"9 < 9 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[1,6,9,12,17],"arg":9,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"9 < 9 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[1,7,8,9,13],"arg":1,"to":{"lo":0,"hi":0},"steps":[[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"1 < 1 → False",{"lo":0,"hi":1,"mid":0}],[8,"0",{"lo":0,"hi":0,"mid":0}]]},
+{"is":"left","nums":[7,8,10,15,20],"arg":8,"to":{"lo":0,"hi":1},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"8 < 8 → False",{"lo":0,"hi":2,"mid":1}],[8,"1",{"lo":0,"hi":1,"mid":1}]]},
+{"is":"left","nums":[4,6,8,10,16],"arg":16,"to":{"lo":3,"hi":4},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"16 < 16 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}]]},
+{"is":"left","nums":[2,3,7,9,20],"arg":20,"to":{"lo":3,"hi":4},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"20 < 20 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}]]},
+{"is":"left","nums":[6,7,11,13,20],"arg":11,"to":{"lo":0,"hi":2},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"11 < 11 → False",{"lo":0,"hi":5,"mid":2}],[8,"2",{"lo":0,"hi":2,"mid":2}]]},
+{"is":"left","nums":[2,3,5,18,19],"arg":19,"to":{"lo":3,"hi":4},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"19 < 19 → False",{"lo":3,"hi":5,"mid":4}],[8,"4",{"lo":3,"hi":4,"mid":4}]]},
+{"is":"right","nums":[10,11,16,17,19],"arg":15,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"11 < 15 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[3,4,14,17,20],"arg":6,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"4 < 6 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[2,3,5,14,16],"arg":18,"to":{"lo":5,"hi":5},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"16 < 18 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}]]},
+{"is":"right","nums":[5,9,14,18,19],"arg":12,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"9 < 12 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[1,6,8,9,16],"arg":10,"to":{"lo":3,"hi":5},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"8 < 10 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}]]},
+{"is":"right","nums":[3,5,7,9,13],"arg":12,"to":{"lo":4,"hi":4},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"9 < 12 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}]]},
+{"is":"right","nums":[4,12,16,18,19],"arg":15,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"12 < 15 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[3,4,5,10,16],"arg":11,"to":{"lo":4,"hi":4},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"10 < 11 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}]]},
+{"is":"right","nums":[1,6,9,16,17],"arg":7,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"6 < 7 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[6,9,12,17,18],"arg":8,"to":{"lo":1,"hi":1},"steps":[[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"6 < 8 → True",{"lo":0,"hi":1,"mid":0}],[6,"0 + 1 → 1",{"lo":1,"hi":1,"mid":0}]]},
+{"is":"right","nums":[3,4,8,12,20],"arg":8,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"4 < 8 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[7,8,9,10,17],"arg":19,"to":{"lo":5,"hi":5},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"17 < 19 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}]]},
+{"is":"right","nums":[5,14,17,19,20],"arg":18,"to":{"lo":3,"hi":5},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"17 < 18 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}]]},
+{"is":"right","nums":[1,6,15,17,20],"arg":20,"to":{"lo":3,"hi":5},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"15 < 20 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}]]},
+{"is":"right","nums":[4,11,16,17,19],"arg":18,"to":{"lo":3,"hi":5},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"16 < 18 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}]]},
+{"is":"right","nums":[4,8,13,15,16],"arg":6,"to":{"lo":1,"hi":1},"steps":[[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"4 < 6 → True",{"lo":0,"hi":1,"mid":0}],[6,"0 + 1 → 1",{"lo":1,"hi":1,"mid":0}]]},
+{"is":"right","nums":[6,8,13,14,17],"arg":11,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"8 < 11 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[2,3,6,9,19],"arg":9,"to":{"lo":3,"hi":5},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"6 < 9 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}]]},
+{"is":"right","nums":[2,3,6,9,14],"arg":9,"to":{"lo":3,"hi":5},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"6 < 9 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}]]},
+{"is":"right","nums":[2,4,6,8,17],"arg":9,"to":{"lo":3,"hi":5},"steps":[[4,"(0 + 5) // 2 → 2",{"lo":0,"hi":5,"mid":2}],[5,"6 < 9 → True",{"lo":0,"hi":5,"mid":2}],[6,"2 + 1 → 3",{"lo":3,"hi":5,"mid":2}]]},
+{"is":"right","nums":[6,7,10,18,19],"arg":10,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"7 < 10 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[1,7,16,17,20],"arg":8,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"7 < 8 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[1,6,9,15,20],"arg":9,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"6 < 9 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[3,5,8,10,17],"arg":20,"to":{"lo":5,"hi":5},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"17 < 20 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}]]},
+{"is":"right","nums":[1,5,14,17,20],"arg":19,"to":{"lo":4,"hi":4},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"17 < 19 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}]]},
+{"is":"right","nums":[2,3,5,7,10],"arg":11,"to":{"lo":5,"hi":5},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"10 < 11 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}]]},
+{"is":"right","nums":[4,7,9,10,16],"arg":17,"to":{"lo":5,"hi":5},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"16 < 17 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}]]},
+{"is":"right","nums":[1,3,10,15,16],"arg":17,"to":{"lo":5,"hi":5},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"16 < 17 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}]]},
+{"is":"right","nums":[5,9,12,17,20],"arg":20,"to":{"lo":4,"hi":4},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"17 < 20 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}]]},
+{"is":"right","nums":[1,3,9,10,12],"arg":13,"to":{"lo":5,"hi":5},"steps":[[4,"(3 + 5) // 2 → 4",{"lo":3,"hi":5,"mid":4}],[5,"12 < 13 → True",{"lo":3,"hi":5,"mid":4}],[6,"4 + 1 → 5",{"lo":5,"hi":5,"mid":4}]]},
+{"is":"right","nums":[5,6,11,14,16],"arg":10,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"6 < 10 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[8,9,10,13,20],"arg":16,"to":{"lo":4,"hi":4},"steps":[[4,"(3 + 4) // 2 → 3",{"lo":3,"hi":4,"mid":3}],[5,"13 < 16 → True",{"lo":3,"hi":4,"mid":3}],[6,"3 + 1 → 4",{"lo":4,"hi":4,"mid":3}]]},
+{"is":"right","nums":[8,11,15,16,18],"arg":15,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"11 < 15 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[3,5,7,8,18],"arg":6,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"5 < 6 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[1,7,13,14,19],"arg":13,"to":{"lo":2,"hi":2},"steps":[[4,"(0 + 2) // 2 → 1",{"lo":0,"hi":2,"mid":1}],[5,"7 < 13 → True",{"lo":0,"hi":2,"mid":1}],[6,"1 + 1 → 2",{"lo":2,"hi":2,"mid":1}]]},
+{"is":"right","nums":[2,9,11,12,16],"arg":5,"to":{"lo":1,"hi":1},"steps":[[4,"(0 + 1) // 2 → 0",{"lo":0,"hi":1,"mid":0}],[5,"2 < 5 → True",{"lo":0,"hi":1,"mid":0}],[6,"0 + 1 → 1",{"lo":1,"hi":1,"mid":0}]]}
+],
+"window": [
+{"is":"stay","nums":[9,6,3,4,6],"arg":9,"to":{"l":1},"steps":[[4,"6 + 3 → 9",{"total":9,"l":1,"r":2}],[5,"9 > 9 → False",{"total":9,"l":1,"r":2}]]},
+{"is":"stay","nums":[8,9,4,3,6],"arg":16,"to":{"l":1},"steps":[[4,"13 + 3 → 16",{"total":16,"l":1,"r":3}],[5,"16 > 16 → False",{"total":16,"l":1,"r":3}]]},
+{"is":"stay","nums":[2,5,9,8,8],"arg":16,"to":{"l":0},"steps":[[4,"7 + 9 → 16",{"total":16,"l":0,"r":2}],[5,"16 > 16 → False",{"total":16,"l":0,"r":2}]]},
+{"is":"stay","nums":[2,7,5,5,3],"arg":13,"to":{"l":2},"steps":[[4,"10 + 3 → 13",{"total":13,"l":2,"r":4}],[5,"13 > 13 → False",{"total":13,"l":2,"r":4}]]},
+{"is":"stay","nums":[6,1,3,5,7],"arg":9,"to":{"l":1},"steps":[[4,"4 + 5 → 9",{"total":9,"l":1,"r":3}],[5,"9 > 9 → False",{"total":9,"l":1,"r":3}]]},
+{"is":"stay","nums":[5,3,3,5,9],"arg":16,"to":{"l":0},"steps":[[4,"11 + 5 → 16",{"total":16,"l":0,"r":3}],[5,"16 > 16 → False",{"total":16,"l":0,"r":3}]]},
+{"is":"stay","nums":[2,9,7,1,9],"arg":18,"to":{"l":0},"steps":[[4,"11 + 7 → 18",{"total":18,"l":0,"r":2}],[5,"18 > 18 → False",{"total":18,"l":0,"r":2}]]},
+{"is":"stay","nums":[6,4,7,1,6],"arg":7,"to":{"l":3},"steps":[[4,"1 + 6 → 7",{"total":7,"l":3,"r":4}],[5,"7 > 7 → False",{"total":7,"l":3,"r":4}]]},
+{"is":"stay","nums":[8,7,3,7,5],"arg":15,"to":{"l":2},"steps":[[4,"10 + 5 → 15",{"total":15,"l":2,"r":4}],[5,"15 > 15 → False",{"total":15,"l":2,"r":4}]]},
+{"is":"stay","nums":[2,7,8,8,5],"arg":17,"to":{"l":0},"steps":[[4,"9 + 8 → 17",{"total":17,"l":0,"r":2}],[5,"17 > 17 → False",{"total":17,"l":0,"r":2}]]},
+{"is":"stay","nums":[6,2,5,9,3],"arg":7,"to":{"l":1},"steps":[[4,"2 + 5 → 7",{"total":7,"l":1,"r":2}],[5,"7 > 7 → False",{"total":7,"l":1,"r":2}]]},
+{"is":"stay","nums":[5,7,6,1,2],"arg":18,"to":{"l":0},"steps":[[4,"12 + 6 → 18",{"total":18,"l":0,"r":2}],[5,"18 > 18 → False",{"total":18,"l":0,"r":2}]]},
+{"is":"stay","nums":[1,1,5,5,4],"arg":7,"to":{"l":0},"steps":[[4,"2 + 5 → 7",{"total":7,"l":0,"r":2}],[5,"7 > 7 → False",{"total":7,"l":0,"r":2}]]},
+{"is":"stay","nums":[3,3,7,5,1],"arg":13,"to":{"l":2},"steps":[[4,"12 + 1 → 13",{"total":13,"l":2,"r":4}],[5,"13 > 13 → False",{"total":13,"l":2,"r":4}]]},
+{"is":"stay","nums":[4,5,3,1,4],"arg":8,"to":{"l":1},"steps":[[4,"5 + 3 → 8",{"total":8,"l":1,"r":2}],[5,"8 > 8 → False",{"total":8,"l":1,"r":2}]]},
+{"is":"stay","nums":[6,3,3,4,1],"arg":16,"to":{"l":0},"steps":[[4,"12 + 4 → 16",{"total":16,"l":0,"r":3}],[5,"16 > 16 → False",{"total":16,"l":0,"r":3}]]},
+{"is":"stay","nums":[3,9,9,2,9],"arg":11,"to":{"l":2},"steps":[[4,"9 + 2 → 11",{"total":11,"l":2,"r":3}],[5,"11 > 11 → False",{"total":11,"l":2,"r":3}]]},
+{"is":"stay","nums":[2,1,1,7,9],"arg":11,"to":{"l":0},"steps":[[4,"4 + 7 → 11",{"total":11,"l":0,"r":3}],[5,"11 > 11 → False",{"total":11,"l":0,"r":3}]]},
+{"is":"stay","nums":[6,2,7,9,5],"arg":15,"to":{"l":0},"steps":[[4,"8 + 7 → 15",{"total":15,"l":0,"r":2}],[5,"15 > 15 → False",{"total":15,"l":0,"r":2}]]},
+{"is":"stay","nums":[1,6,1,9,2],"arg":12,"to":{"l":2},"steps":[[4,"10 + 2 → 12",{"total":12,"l":2,"r":4}],[5,"12 > 12 → False",{"total":12,"l":2,"r":4}]]},
+{"is":"stay","nums":[4,3,5,6,2],"arg":18,"to":{"l":0},"steps":[[4,"12 + 6 → 18",{"total":18,"l":0,"r":3}],[5,"18 > 18 → False",{"total":18,"l":0,"r":3}]]},
+{"is":"stay","nums":[4,4,8,9,4],"arg":13,"to":{"l":3},"steps":[[4,"9 + 4 → 13",{"total":13,"l":3,"r":4}],[5,"13 > 13 → False",{"total":13,"l":3,"r":4}]]},
+{"is":"stay","nums":[8,1,9,6,3],"arg":9,"to":{"l":3},"steps":[[4,"6 + 3 → 9",{"total":9,"l":3,"r":4}],[5,"9 > 9 → False",{"total":9,"l":3,"r":4}]]},
+{"is":"stay","nums":[2,2,6,5,5],"arg":10,"to":{"l":0},"steps":[[4,"4 + 6 → 10",{"total":10,"l":0,"r":2}],[5,"10 > 10 → False",{"total":10,"l":0,"r":2}]]},
+{"is":"stay","nums":[9,2,4,3,5],"arg":18,"to":{"l":0},"steps":[[4,"15 + 3 → 18",{"total":18,"l":0,"r":3}],[5,"18 > 18 → False",{"total":18,"l":0,"r":3}]]},
+{"is":"stay","nums":[9,1,4,9,3],"arg":14,"to":{"l":0},"steps":[[4,"10 + 4 → 14",{"total":14,"l":0,"r":2}],[5,"14 > 14 → False",{"total":14,"l":0,"r":2}]]},
+{"is":"stay","nums":[4,5,2,1,9],"arg":8,"to":{"l":1},"steps":[[4,"7 + 1 → 8",{"total":8,"l":1,"r":3}],[5,"8 > 8 → False",{"total":8,"l":1,"r":3}]]},
+{"is":"stay","nums":[2,5,3,5,2],"arg":7,"to":{"l":3},"steps":[[4,"5 + 2 → 7",{"total":7,"l":3,"r":4}],[5,"7 > 7 → False",{"total":7,"l":3,"r":4}]]},
+{"is":"stay","nums":[3,4,9,1,3],"arg":17,"to":{"l":0},"steps":[[4,"16 + 1 → 17",{"total":17,"l":0,"r":3}],[5,"17 > 17 → False",{"total":17,"l":0,"r":3}]]},
+{"is":"stay","nums":[1,1,8,6,9],"arg":16,"to":{"l":0},"steps":[[4,"10 + 6 → 16",{"total":16,"l":0,"r":3}],[5,"16 > 16 → False",{"total":16,"l":0,"r":3}]]},
+{"is":"go","nums":[5,7,1,4,7],"arg":17,"to":{"l":2},"steps":[[4,"17 + 7 → 24",{"total":24,"l":0,"r":4}],[5,"24 > 17 → True",{"total":24,"l":0,"r":4}],[6,"24 - 5 → 19",{"total":19,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":19,"l":1,"r":4}],[5,"19 > 17 → True",{"total":19,"l":1,"r":4}],[6,"19 - 7 → 12",{"total":12,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":12,"l":2,"r":4}],[5,"12 > 17 → False",{"total":12,"l":2,"r":4}]]},
+{"is":"go","nums":[1,1,4,2,5],"arg":10,"to":{"l":3},"steps":[[4,"8 + 5 → 13",{"total":13,"l":0,"r":4}],[5,"13 > 10 → True",{"total":13,"l":0,"r":4}],[6,"13 - 1 → 12",{"total":12,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":12,"l":1,"r":4}],[5,"12 > 10 → True",{"total":12,"l":1,"r":4}],[6,"12 - 1 → 11",{"total":11,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":11,"l":2,"r":4}],[5,"11 > 10 → True",{"total":11,"l":2,"r":4}],[6,"11 - 4 → 7",{"total":7,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":7,"l":3,"r":4}],[5,"7 > 10 → False",{"total":7,"l":3,"r":4}]]},
+{"is":"go","nums":[3,1,5,2,8],"arg":13,"to":{"l":3},"steps":[[4,"11 + 8 → 19",{"total":19,"l":0,"r":4}],[5,"19 > 13 → True",{"total":19,"l":0,"r":4}],[6,"19 - 3 → 16",{"total":16,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":16,"l":1,"r":4}],[5,"16 > 13 → True",{"total":16,"l":1,"r":4}],[6,"16 - 1 → 15",{"total":15,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":15,"l":2,"r":4}],[5,"15 > 13 → True",{"total":15,"l":2,"r":4}],[6,"15 - 5 → 10",{"total":10,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":10,"l":3,"r":4}],[5,"10 > 13 → False",{"total":10,"l":3,"r":4}]]},
+{"is":"go","nums":[7,1,6,3,4],"arg":11,"to":{"l":3},"steps":[[4,"10 + 4 → 14",{"total":14,"l":1,"r":4}],[5,"14 > 11 → True",{"total":14,"l":1,"r":4}],[6,"14 - 1 → 13",{"total":13,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":13,"l":2,"r":4}],[5,"13 > 11 → True",{"total":13,"l":2,"r":4}],[6,"13 - 6 → 7",{"total":7,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":7,"l":3,"r":4}],[5,"7 > 11 → False",{"total":7,"l":3,"r":4}]]},
+{"is":"go","nums":[1,6,6,7,1],"arg":16,"to":{"l":2},"steps":[[4,"13 + 7 → 20",{"total":20,"l":0,"r":3}],[5,"20 > 16 → True",{"total":20,"l":0,"r":3}],[6,"20 - 1 → 19",{"total":19,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":19,"l":1,"r":3}],[5,"19 > 16 → True",{"total":19,"l":1,"r":3}],[6,"19 - 6 → 13",{"total":13,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":13,"l":2,"r":3}],[5,"13 > 16 → False",{"total":13,"l":2,"r":3}]]},
+{"is":"go","nums":[8,4,9,2,9],"arg":15,"to":{"l":3},"steps":[[4,"15 + 9 → 24",{"total":24,"l":1,"r":4}],[5,"24 > 15 → True",{"total":24,"l":1,"r":4}],[6,"24 - 4 → 20",{"total":20,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":20,"l":2,"r":4}],[5,"20 > 15 → True",{"total":20,"l":2,"r":4}],[6,"20 - 9 → 11",{"total":11,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":11,"l":3,"r":4}],[5,"11 > 15 → False",{"total":11,"l":3,"r":4}]]},
+{"is":"go","nums":[1,5,2,4,6],"arg":14,"to":{"l":2},"steps":[[4,"12 + 6 → 18",{"total":18,"l":0,"r":4}],[5,"18 > 14 → True",{"total":18,"l":0,"r":4}],[6,"18 - 1 → 17",{"total":17,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":17,"l":1,"r":4}],[5,"17 > 14 → True",{"total":17,"l":1,"r":4}],[6,"17 - 5 → 12",{"total":12,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":12,"l":2,"r":4}],[5,"12 > 14 → False",{"total":12,"l":2,"r":4}]]},
+{"is":"go","nums":[2,5,3,3,9],"arg":10,"to":{"l":2},"steps":[[4,"10 + 3 → 13",{"total":13,"l":0,"r":3}],[5,"13 > 10 → True",{"total":13,"l":0,"r":3}],[6,"13 - 2 → 11",{"total":11,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":11,"l":1,"r":3}],[5,"11 > 10 → True",{"total":11,"l":1,"r":3}],[6,"11 - 5 → 6",{"total":6,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":6,"l":2,"r":3}],[5,"6 > 10 → False",{"total":6,"l":2,"r":3}]]},
+{"is":"go","nums":[2,3,7,8,3],"arg":17,"to":{"l":2},"steps":[[4,"12 + 8 → 20",{"total":20,"l":0,"r":3}],[5,"20 > 17 → True",{"total":20,"l":0,"r":3}],[6,"20 - 2 → 18",{"total":18,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":18,"l":1,"r":3}],[5,"18 > 17 → True",{"total":18,"l":1,"r":3}],[6,"18 - 3 → 15",{"total":15,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":15,"l":2,"r":3}],[5,"15 > 17 → False",{"total":15,"l":2,"r":3}]]},
+{"is":"go","nums":[1,8,4,3,6],"arg":16,"to":{"l":2},"steps":[[4,"16 + 6 → 22",{"total":22,"l":0,"r":4}],[5,"22 > 16 → True",{"total":22,"l":0,"r":4}],[6,"22 - 1 → 21",{"total":21,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":21,"l":1,"r":4}],[5,"21 > 16 → True",{"total":21,"l":1,"r":4}],[6,"21 - 8 → 13",{"total":13,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":13,"l":2,"r":4}],[5,"13 > 16 → False",{"total":13,"l":2,"r":4}]]},
+{"is":"go","nums":[5,4,5,8,2],"arg":14,"to":{"l":2},"steps":[[4,"14 + 8 → 22",{"total":22,"l":0,"r":3}],[5,"22 > 14 → True",{"total":22,"l":0,"r":3}],[6,"22 - 5 → 17",{"total":17,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":17,"l":1,"r":3}],[5,"17 > 14 → True",{"total":17,"l":1,"r":3}],[6,"17 - 4 → 13",{"total":13,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":13,"l":2,"r":3}],[5,"13 > 14 → False",{"total":13,"l":2,"r":3}]]},
+{"is":"go","nums":[3,6,6,4,8],"arg":17,"to":{"l":3},"steps":[[4,"16 + 8 → 24",{"total":24,"l":1,"r":4}],[5,"24 > 17 → True",{"total":24,"l":1,"r":4}],[6,"24 - 6 → 18",{"total":18,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":18,"l":2,"r":4}],[5,"18 > 17 → True",{"total":18,"l":2,"r":4}],[6,"18 - 6 → 12",{"total":12,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":12,"l":3,"r":4}],[5,"12 > 17 → False",{"total":12,"l":3,"r":4}]]},
+{"is":"go","nums":[5,1,8,3,7],"arg":12,"to":{"l":3},"steps":[[4,"12 + 7 → 19",{"total":19,"l":1,"r":4}],[5,"19 > 12 → True",{"total":19,"l":1,"r":4}],[6,"19 - 1 → 18",{"total":18,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":18,"l":2,"r":4}],[5,"18 > 12 → True",{"total":18,"l":2,"r":4}],[6,"18 - 8 → 10",{"total":10,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":10,"l":3,"r":4}],[5,"10 > 12 → False",{"total":10,"l":3,"r":4}]]},
+{"is":"go","nums":[2,5,2,2,7],"arg":12,"to":{"l":2},"steps":[[4,"11 + 7 → 18",{"total":18,"l":0,"r":4}],[5,"18 > 12 → True",{"total":18,"l":0,"r":4}],[6,"18 - 2 → 16",{"total":16,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":16,"l":1,"r":4}],[5,"16 > 12 → True",{"total":16,"l":1,"r":4}],[6,"16 - 5 → 11",{"total":11,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":11,"l":2,"r":4}],[5,"11 > 12 → False",{"total":11,"l":2,"r":4}]]},
+{"is":"go","nums":[5,1,5,3,6],"arg":11,"to":{"l":3},"steps":[[4,"9 + 6 → 15",{"total":15,"l":1,"r":4}],[5,"15 > 11 → True",{"total":15,"l":1,"r":4}],[6,"15 - 1 → 14",{"total":14,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":14,"l":2,"r":4}],[5,"14 > 11 → True",{"total":14,"l":2,"r":4}],[6,"14 - 5 → 9",{"total":9,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":9,"l":3,"r":4}],[5,"9 > 11 → False",{"total":9,"l":3,"r":4}]]},
+{"is":"go","nums":[1,5,2,5,3],"arg":8,"to":{"l":2},"steps":[[4,"8 + 5 → 13",{"total":13,"l":0,"r":3}],[5,"13 > 8 → True",{"total":13,"l":0,"r":3}],[6,"13 - 1 → 12",{"total":12,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":12,"l":1,"r":3}],[5,"12 > 8 → True",{"total":12,"l":1,"r":3}],[6,"12 - 5 → 7",{"total":7,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":7,"l":2,"r":3}],[5,"7 > 8 → False",{"total":7,"l":2,"r":3}]]},
+{"is":"go","nums":[1,8,4,6,1],"arg":13,"to":{"l":2},"steps":[[4,"13 + 6 → 19",{"total":19,"l":0,"r":3}],[5,"19 > 13 → True",{"total":19,"l":0,"r":3}],[6,"19 - 1 → 18",{"total":18,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":18,"l":1,"r":3}],[5,"18 > 13 → True",{"total":18,"l":1,"r":3}],[6,"18 - 8 → 10",{"total":10,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":10,"l":2,"r":3}],[5,"10 > 13 → False",{"total":10,"l":2,"r":3}]]},
+{"is":"go","nums":[8,1,5,2,6],"arg":12,"to":{"l":3},"steps":[[4,"8 + 6 → 14",{"total":14,"l":1,"r":4}],[5,"14 > 12 → True",{"total":14,"l":1,"r":4}],[6,"14 - 1 → 13",{"total":13,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":13,"l":2,"r":4}],[5,"13 > 12 → True",{"total":13,"l":2,"r":4}],[6,"13 - 5 → 8",{"total":8,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":8,"l":3,"r":4}],[5,"8 > 12 → False",{"total":8,"l":3,"r":4}]]},
+{"is":"go","nums":[4,1,3,3,5],"arg":10,"to":{"l":3},"steps":[[4,"7 + 5 → 12",{"total":12,"l":1,"r":4}],[5,"12 > 10 → True",{"total":12,"l":1,"r":4}],[6,"12 - 1 → 11",{"total":11,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":11,"l":2,"r":4}],[5,"11 > 10 → True",{"total":11,"l":2,"r":4}],[6,"11 - 3 → 8",{"total":8,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":8,"l":3,"r":4}],[5,"8 > 10 → False",{"total":8,"l":3,"r":4}]]},
+{"is":"go","nums":[5,6,2,9,2],"arg":13,"to":{"l":2},"steps":[[4,"13 + 9 → 22",{"total":22,"l":0,"r":3}],[5,"22 > 13 → True",{"total":22,"l":0,"r":3}],[6,"22 - 5 → 17",{"total":17,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":17,"l":1,"r":3}],[5,"17 > 13 → True",{"total":17,"l":1,"r":3}],[6,"17 - 6 → 11",{"total":11,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":11,"l":2,"r":3}],[5,"11 > 13 → False",{"total":11,"l":2,"r":3}]]},
+{"is":"go","nums":[7,1,4,4,4],"arg":11,"to":{"l":3},"steps":[[4,"9 + 4 → 13",{"total":13,"l":1,"r":4}],[5,"13 > 11 → True",{"total":13,"l":1,"r":4}],[6,"13 - 1 → 12",{"total":12,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":12,"l":2,"r":4}],[5,"12 > 11 → True",{"total":12,"l":2,"r":4}],[6,"12 - 4 → 8",{"total":8,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":8,"l":3,"r":4}],[5,"8 > 11 → False",{"total":8,"l":3,"r":4}]]},
+{"is":"go","nums":[5,5,4,7,4],"arg":14,"to":{"l":2},"steps":[[4,"14 + 7 → 21",{"total":21,"l":0,"r":3}],[5,"21 > 14 → True",{"total":21,"l":0,"r":3}],[6,"21 - 5 → 16",{"total":16,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":16,"l":1,"r":3}],[5,"16 > 14 → True",{"total":16,"l":1,"r":3}],[6,"16 - 5 → 11",{"total":11,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":11,"l":2,"r":3}],[5,"11 > 14 → False",{"total":11,"l":2,"r":3}]]},
+{"is":"go","nums":[5,3,7,8,8],"arg":18,"to":{"l":3},"steps":[[4,"18 + 8 → 26",{"total":26,"l":1,"r":4}],[5,"26 > 18 → True",{"total":26,"l":1,"r":4}],[6,"26 - 3 → 23",{"total":23,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":23,"l":2,"r":4}],[5,"23 > 18 → True",{"total":23,"l":2,"r":4}],[6,"23 - 7 → 16",{"total":16,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":16,"l":3,"r":4}],[5,"16 > 18 → False",{"total":16,"l":3,"r":4}]]},
+{"is":"go","nums":[8,2,6,5,7],"arg":15,"to":{"l":3},"steps":[[4,"13 + 7 → 20",{"total":20,"l":1,"r":4}],[5,"20 > 15 → True",{"total":20,"l":1,"r":4}],[6,"20 - 2 → 18",{"total":18,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":18,"l":2,"r":4}],[5,"18 > 15 → True",{"total":18,"l":2,"r":4}],[6,"18 - 6 → 12",{"total":12,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":12,"l":3,"r":4}],[5,"12 > 15 → False",{"total":12,"l":3,"r":4}]]},
+{"is":"go","nums":[2,1,6,5,7],"arg":11,"to":{"l":2},"steps":[[4,"9 + 5 → 14",{"total":14,"l":0,"r":3}],[5,"14 > 11 → True",{"total":14,"l":0,"r":3}],[6,"14 - 2 → 12",{"total":12,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":12,"l":1,"r":3}],[5,"12 > 11 → True",{"total":12,"l":1,"r":3}],[6,"12 - 1 → 11",{"total":11,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":11,"l":2,"r":3}],[5,"11 > 11 → False",{"total":11,"l":2,"r":3}]]},
+{"is":"go","nums":[3,1,4,9,6],"arg":13,"to":{"l":2},"steps":[[4,"8 + 9 → 17",{"total":17,"l":0,"r":3}],[5,"17 > 13 → True",{"total":17,"l":0,"r":3}],[6,"17 - 3 → 14",{"total":14,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":14,"l":1,"r":3}],[5,"14 > 13 → True",{"total":14,"l":1,"r":3}],[6,"14 - 1 → 13",{"total":13,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":13,"l":2,"r":3}],[5,"13 > 13 → False",{"total":13,"l":2,"r":3}]]},
+{"is":"go","nums":[1,2,4,9,7],"arg":13,"to":{"l":2},"steps":[[4,"7 + 9 → 16",{"total":16,"l":0,"r":3}],[5,"16 > 13 → True",{"total":16,"l":0,"r":3}],[6,"16 - 1 → 15",{"total":15,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":15,"l":1,"r":3}],[5,"15 > 13 → True",{"total":15,"l":1,"r":3}],[6,"15 - 2 → 13",{"total":13,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":13,"l":2,"r":3}],[5,"13 > 13 → False",{"total":13,"l":2,"r":3}]]},
+{"is":"go","nums":[3,4,2,8,4],"arg":10,"to":{"l":2},"steps":[[4,"9 + 8 → 17",{"total":17,"l":0,"r":3}],[5,"17 > 10 → True",{"total":17,"l":0,"r":3}],[6,"17 - 3 → 14",{"total":14,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":14,"l":1,"r":3}],[5,"14 > 10 → True",{"total":14,"l":1,"r":3}],[6,"14 - 4 → 10",{"total":10,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":10,"l":2,"r":3}],[5,"10 > 10 → False",{"total":10,"l":2,"r":3}]]},
+{"is":"go","nums":[2,1,1,6,3],"arg":7,"to":{"l":2},"steps":[[4,"4 + 6 → 10",{"total":10,"l":0,"r":3}],[5,"10 > 7 → True",{"total":10,"l":0,"r":3}],[6,"10 - 2 → 8",{"total":8,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":8,"l":1,"r":3}],[5,"8 > 7 → True",{"total":8,"l":1,"r":3}],[6,"8 - 1 → 7",{"total":7,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":7,"l":2,"r":3}],[5,"7 > 7 → False",{"total":7,"l":2,"r":3}]]},
+{"is":"go","nums":[2,3,4,8,1],"arg":12,"to":{"l":2},"steps":[[4,"9 + 8 → 17",{"total":17,"l":0,"r":3}],[5,"17 > 12 → True",{"total":17,"l":0,"r":3}],[6,"17 - 2 → 15",{"total":15,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":15,"l":1,"r":3}],[5,"15 > 12 → True",{"total":15,"l":1,"r":3}],[6,"15 - 3 → 12",{"total":12,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":12,"l":2,"r":3}],[5,"12 > 12 → False",{"total":12,"l":2,"r":3}]]},
+{"is":"go","nums":[6,6,3,1,9],"arg":10,"to":{"l":3},"steps":[[4,"10 + 9 → 19",{"total":19,"l":1,"r":4}],[5,"19 > 10 → True",{"total":19,"l":1,"r":4}],[6,"19 - 6 → 13",{"total":13,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":13,"l":2,"r":4}],[5,"13 > 10 → True",{"total":13,"l":2,"r":4}],[6,"13 - 3 → 10",{"total":10,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":10,"l":3,"r":4}],[5,"10 > 10 → False",{"total":10,"l":3,"r":4}]]},
+{"is":"go","nums":[5,2,2,8,7],"arg":15,"to":{"l":3},"steps":[[4,"12 + 7 → 19",{"total":19,"l":1,"r":4}],[5,"19 > 15 → True",{"total":19,"l":1,"r":4}],[6,"19 - 2 → 17",{"total":17,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":17,"l":2,"r":4}],[5,"17 > 15 → True",{"total":17,"l":2,"r":4}],[6,"17 - 2 → 15",{"total":15,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":15,"l":3,"r":4}],[5,"15 > 15 → False",{"total":15,"l":3,"r":4}]]},
+{"is":"go","nums":[8,1,7,6,9],"arg":15,"to":{"l":3},"steps":[[4,"14 + 9 → 23",{"total":23,"l":1,"r":4}],[5,"23 > 15 → True",{"total":23,"l":1,"r":4}],[6,"23 - 1 → 22",{"total":22,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":22,"l":2,"r":4}],[5,"22 > 15 → True",{"total":22,"l":2,"r":4}],[6,"22 - 7 → 15",{"total":15,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":15,"l":3,"r":4}],[5,"15 > 15 → False",{"total":15,"l":3,"r":4}]]},
+{"is":"go","nums":[6,2,2,9,9],"arg":18,"to":{"l":3},"steps":[[4,"13 + 9 → 22",{"total":22,"l":1,"r":4}],[5,"22 > 18 → True",{"total":22,"l":1,"r":4}],[6,"22 - 2 → 20",{"total":20,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":20,"l":2,"r":4}],[5,"20 > 18 → True",{"total":20,"l":2,"r":4}],[6,"20 - 2 → 18",{"total":18,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":18,"l":3,"r":4}],[5,"18 > 18 → False",{"total":18,"l":3,"r":4}]]},
+{"is":"go","nums":[3,1,2,1,9],"arg":12,"to":{"l":2},"steps":[[4,"7 + 9 → 16",{"total":16,"l":0,"r":4}],[5,"16 > 12 → True",{"total":16,"l":0,"r":4}],[6,"16 - 3 → 13",{"total":13,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":13,"l":1,"r":4}],[5,"13 > 12 → True",{"total":13,"l":1,"r":4}],[6,"13 - 1 → 12",{"total":12,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":12,"l":2,"r":4}],[5,"12 > 12 → False",{"total":12,"l":2,"r":4}]]},
+{"is":"go","nums":[6,3,3,5,6],"arg":11,"to":{"l":3},"steps":[[4,"11 + 6 → 17",{"total":17,"l":1,"r":4}],[5,"17 > 11 → True",{"total":17,"l":1,"r":4}],[6,"17 - 3 → 14",{"total":14,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":14,"l":2,"r":4}],[5,"14 > 11 → True",{"total":14,"l":2,"r":4}],[6,"14 - 3 → 11",{"total":11,"l":2,"r":4}],[7,"2 + 1 → 3",{"total":11,"l":3,"r":4}],[5,"11 > 11 → False",{"total":11,"l":3,"r":4}]]},
+{"is":"go","nums":[4,1,3,2,9],"arg":14,"to":{"l":2},"steps":[[4,"10 + 9 → 19",{"total":19,"l":0,"r":4}],[5,"19 > 14 → True",{"total":19,"l":0,"r":4}],[6,"19 - 4 → 15",{"total":15,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":15,"l":1,"r":4}],[5,"15 > 14 → True",{"total":15,"l":1,"r":4}],[6,"15 - 1 → 14",{"total":14,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":14,"l":2,"r":4}],[5,"14 > 14 → False",{"total":14,"l":2,"r":4}]]},
+{"is":"go","nums":[2,3,3,5,8],"arg":16,"to":{"l":2},"steps":[[4,"13 + 8 → 21",{"total":21,"l":0,"r":4}],[5,"21 > 16 → True",{"total":21,"l":0,"r":4}],[6,"21 - 2 → 19",{"total":19,"l":0,"r":4}],[7,"0 + 1 → 1",{"total":19,"l":1,"r":4}],[5,"19 > 16 → True",{"total":19,"l":1,"r":4}],[6,"19 - 3 → 16",{"total":16,"l":1,"r":4}],[7,"1 + 1 → 2",{"total":16,"l":2,"r":4}],[5,"16 > 16 → False",{"total":16,"l":2,"r":4}]]},
+{"is":"go","nums":[3,1,8,8,8],"arg":16,"to":{"l":2},"steps":[[4,"12 + 8 → 20",{"total":20,"l":0,"r":3}],[5,"20 > 16 → True",{"total":20,"l":0,"r":3}],[6,"20 - 3 → 17",{"total":17,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":17,"l":1,"r":3}],[5,"17 > 16 → True",{"total":17,"l":1,"r":3}],[6,"17 - 1 → 16",{"total":16,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":16,"l":2,"r":3}],[5,"16 > 16 → False",{"total":16,"l":2,"r":3}]]},
+{"is":"go","nums":[2,2,6,6,4],"arg":12,"to":{"l":2},"steps":[[4,"10 + 6 → 16",{"total":16,"l":0,"r":3}],[5,"16 > 12 → True",{"total":16,"l":0,"r":3}],[6,"16 - 2 → 14",{"total":14,"l":0,"r":3}],[7,"0 + 1 → 1",{"total":14,"l":1,"r":3}],[5,"14 > 12 → True",{"total":14,"l":1,"r":3}],[6,"14 - 2 → 12",{"total":12,"l":1,"r":3}],[7,"1 + 1 → 2",{"total":12,"l":2,"r":3}],[5,"12 > 12 → False",{"total":12,"l":2,"r":3}]]}
+]
+}
+</script>
+<script>
+'use strict';
+const read = (id) => JSON.parse(document.getElementById(id).textContent);
+const PROBLEMS = read('problems');
+const RUNS = read('runs');
+const CASES = read('cases');
+const $ = (id) => document.getElementById(id);
+const BEAT = 260;
+const LONGEST = 2400; // ms that a run takes to play back, however many steps it has
+const GUARD = 400; // ms after the controls change in which a press is taken for the end of a double tap
+const LIMIT = 2; // misses on the last problem before the bug changes
+const ICON = {
+	tick: '<path d="M3.5 8.5 L6.5 11.5 L12.5 4.5"/>', left: '<path d="M10 3 L5 8 L10 13"/>', right: '<path d="M6 3 L11 8 L6 13"/>'
+};
+const icon = (name) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
+const safe = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const prose = (text) => safe(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+const paint = (code) => safe(code).replace(/\b(def|while|if|else|for|in|return)\b/g, '<b>$1</b>');
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---- What is remembered. One saved place for each option, and which bugs and lists have been used in any of them. */
+let all = { places: {}, bugs: {}, cases: {} };
+let kept = null;
+try { kept = JSON.parse(sessionStorage.getItem('tap-the-line')); } catch { /* storage is off */ }
+// A browser can reload a page before its storage is written, or keep none for a file. The history entry holds a copy.
+if ((history.state?.at ?? 0) > (kept?.at ?? 0)) kept = history.state;
+all = { ...all, ...kept };
+function save() {
+	all.places[S.opt] = S;
+	all.at = Date.now();
+	try { history.replaceState(JSON.parse(JSON.stringify(all)), ''); } catch { /* too many in a row */ }
+	try { sessionStorage.setItem('tap-the-line', JSON.stringify(all)); } catch { /* storage is off */ }
+}
+/** Takes the one of `list` that has been used least, the first of them on a tie, and counts it as used. */
+function take(uses, list) {
+	const least = Math.min(...list.map((i) => uses[i] ?? 0));
+	const pick = list.find((i) => (uses[i] ?? 0) === least);
+	uses[pick] = least + 1;
+	return pick;
+}
+const shuffled = (list) => list.map((one) => [Math.random(), one]).sort((a, b) => a[0] - b[0]).map(([, one]) => one);
+/** The next bug of problem p. Options A, B and C start on different ones, so that one does not give the next away. */
+function nextBug(p, opt) {
+	const count = PROBLEMS[p].bugs.length;
+	return take(all.bugs[p] ??= {}, Array.from({ length: count }, (_, i) => (i + 'abc'.indexOf(opt)) % count));
+}
+/** The next new list. Two in a row are of different kinds, so no one habit answers both. */
+function nextCase(not) {
+	const list = CASES[problem().kind];
+	const fits = [...list.keys()].filter((i) => !not || (list[i].is !== not.is && JSON.stringify(list[i].to) !== JSON.stringify(not.to)));
+	return take(all.cases[S.p] ??= {}, shuffled(fits));
+}
+
+/* ---- The state. All of it is plain data, so a saved place comes back exactly.
+   phase: input (B: which input breaks it), find (which line), fix (which new line), done, lost, ask (a new list), told, end. */
+let S;
+let timer = 0;
+let ending = null; // finishes the playback under way
+let playing = false; // a whole run is playing, so its words wait
+const problem = () => PROBLEMS[S.p];
+const bug = () => problem().bugs[S.bug];
+const rightLine = () => problem().code[bug().line - 1].trim();
+const keyOf = (line, input = bug().input) => `${S.p}.${S.bug}.${line}.${input}`;
+const bugRun = () => RUNS[keyOf(bug().wrong)];
+const asked = () => CASES[problem().kind][S.case];
+const asking = () => S.phase === 'ask' || S.phase === 'told';
+const textOf = (n) => (n === bug().line && !asking() ? bug().wrong : problem().code[n - 1].trim());
+const indentOf = (n) => (problem().code[n - 1].length - problem().code[n - 1].trimStart().length) / 4;
+const tappable = (n) => n > 1 && textOf(n) !== 'else:';
+const strict = () => S.p === PROBLEMS.length - 1;
+/** Every step of the failing run at which line n ran. */
+const runsAt = (n) => bugRun().steps.flatMap(([line], k) => (line === n ? [k] : []));
+/** The run of line n worth showing: its last one up to the moment that things go wrong. */
+const telling = (n) => { const all = runsAt(n); return all.filter((k) => k <= bugRun().breaks).at(-1) ?? all[0] ?? null; };
+
+/* ---- What a right line did, said with the values of that run. check.mjs tests each one against Python's record. */
+const WHY = {
+	search: {
+		2: () => '`lo` to `hi` covers every index.',
+		3: ({ lo, hi }) => (lo < hi ? '`lo` and `hi` are apart, so it loops.' : '`lo` and `hi` met, so it stops.'),
+		4: ({ lo, hi, mid }) => `${mid} is halfway${(lo + hi) % 2 ? ', rounded down' : ` from ${lo} to ${hi}`}.`,
+		5: ({ mid }, nums, arg) => (nums[mid] < arg ? `${nums[mid]} is below ${arg}, so go right.` : `${nums[mid]} is not below ${arg}, so go left.`),
+		6: ({ mid }, nums) => `\`lo\` moves past ${nums[mid]}.`,
+		8: ({ mid }, nums) => `\`hi\` moves to ${nums[mid]} and keeps it.`,
+		9: () => 'It returns where `lo` and `hi` met.'
+	},
+	window: {
+		2: () => 'Nothing is counted yet.',
+		3: ({ r }, nums, arg, says) => (says === 'loop ends' ? 'Every value had its turn.' : `\`r\` brings in ${nums[r]}.`),
+		4: ({ r }, nums) => `\`total\` takes in the new value, ${nums[r]}.`,
+		5: ({ total }, nums, arg) => (total > arg ? `${total} is over ${arg}, so it shrinks.` : `${total} is within ${arg}, so nothing leaves.`),
+		6: ({ l }, nums) => `${nums[l]} leaves, so it comes off.`,
+		7: ({ l }, nums) => `\`l\` moves past ${nums[l - 1]}.`,
+		8: ({ l, r, best }) => { const size = r - l + 1; return `${size} value${size === 1 ? ' is' : 's are'} in, ${size < best ? 'and `best` stays' : 'so `best` is'} ${best}.`; },
+		9: () => 'It returns the `best` it counted.'
+	}
+};
+const answer = (n, k) => (k === null ? `Line ${n} never runs here, so it is not the cause.` : `Line ${n} works. ${WHY[problem().kind][n](bugRun().steps[k][2], bug().nums, bug().input, bugRun().steps[k][1])}`);
+/** What the fixed code did on a new list, from the moment of the question. */
+const TOLD = {
+	search: ({ nums, arg, steps }) => { const value = nums[steps[0][2].mid]; return value < arg ? `${value} is below ${arg}, so \`lo\` moves past it.` : `${value} is not below ${arg}, so \`hi\` moves to it.`; },
+	window: ({ nums, arg, steps, to }) => { const gone = nums.slice(steps[0][2].l, to.l); const total = steps.at(-1)[2].total; return gone.length ? `${gone.join(' and ')} leave${gone.length > 1 ? '' : 's'}. ${total} is within ${arg}.` : `${total} is within ${arg}, so nothing leaves.`; }
+};
+
+/* ---- Code */
+function lineHtml(n) {
+	const row = `<span class="no" aria-hidden="true">${n}</span><span class="slab"><span><span class="src">${paint(textOf(n))}</span><span class="out"></span></span></span>`;
+	return `<li class="line" data-n="${n}" style="--in:${indentOf(n)}">${S.phase !== 'fix' && !asking() && tappable(n) ? `<button type="button" class="row" data-line="${n}">${row}</button>` : `<div class="row">${row}</div>`}</li>`;
+}
+/** Marks the pieces that differ, so the wrong line and its fix can be read one above the other. */
+function differ(a, b) {
+	const cut = (text) => text.match(/\s+|\w+|[<>=+-]+|[^\s\w]/g);
+	const [x, y] = [cut(a), cut(b)];
+	let from = 0, to = 0;
+	while (from < Math.min(x.length, y.length) && x[from] === y[from]) from++;
+	while (to < Math.min(x.length, y.length) - from && x.at(-1 - to) === y.at(-1 - to)) to++;
+	const wrap = (parts) => { const mid = parts.slice(from, parts.length - to).join(''); return paint(parts.slice(0, from).join('')) + (mid.trim() ? `${mid.match(/^\s*/)[0]}<mark>${safe(mid.trim())}</mark>${mid.match(/\s*$/)[0]}` : mid) + paint(parts.slice(parts.length - to).join('')); };
+	return [wrap(x), wrap(y)];
+}
+function pairHtml(wrong, right, depth, n) {
+	return differ(wrong, right).map((html, k) => `<li class="line ${k ? 'plus' : 'minus'}"${k && n ? ` data-n="${n}"` : ''} style="--in:${depth}"><div class="row"><span class="no sign" aria-hidden="true">${k ? '+' : '\u2212'}</span><span class="slab"><span><span class="hidden-text">${k ? 'Fixed: ' : 'Wrong: '}</span><span class="src">${html}</span></span></span></div></li>`).join('');
+}
+function fixHtml(n) {
+	const [, says] = bugRun().steps[bugRun().breaks];
+	return `<li class="line old flat" style="--in:${indentOf(n)}"><div class="row"><span class="no" aria-hidden="true">${n}</span><span class="slab"><span><span class="hidden-text">Wrong: </span><span class="src">${paint(bug().wrong)}</span><span class="out on">${safe(says)}</span></span></span></div></li>`
+		+ S.order.map((f) => `<li class="line" data-fix="${f}" style="--in:${indentOf(n)}"><button type="button" class="row" data-fix="${f}"><span class="no"></span><span class="slab"><span><span class="src">${paint(bug().fixes[f][0])}</span><span class="out"></span></span></span></button></li>`).join('');
+}
+let coded = '';
+function drawCode() {
+	const { code } = problem();
+	const kind = S.phase === 'fix' ? 'fix' : S.phase === 'done' || S.phase === 'lost' ? 'pair' : asking() ? 'fixed' : 'find';
+	const now = `${S.opt} ${S.p} ${S.bug} ${kind} ${S.order} ${S.go}`;
+	if (now === coded) return;
+	coded = now;
+	$('code').classList.toggle('tight', kind === 'fix');
+	$('code').innerHTML = code.map((_, i) => (i + 1 !== bug().line ? lineHtml(i + 1) : kind === 'fix' ? fixHtml(i + 1) : kind === 'pair' ? pairHtml(bug().wrong, rightLine(), indentOf(i + 1), i + 1) : lineHtml(i + 1))).join('');
+	// One height for the whole problem, so the board under the code never moves.
+	const taps = code.filter((text, i) => i && text.trim() !== 'else:').length;
+	$('code').style.setProperty('--tall', `max(${taps} * var(--row) + ${code.length - taps} * var(--loose), 3 * var(--row) + ${code.length - 1} * var(--flat) + var(--code-line) + var(--out-line) + .5rem)`);
+}
+/** Sets how each line looks: read-only, tappable, running, or cleared. `running` is the line of the step on show. */
+function markCode(running = null) {
+	const finding = S.phase === 'find' && !playing;
+	const { steps } = bugRun();
+	for (const li of $('code').querySelectorAll('[data-n]')) {
+		const n = +li.dataset.n;
+		const button = li.querySelector('button');
+		const slab = li.querySelector('.slab');
+		const here = finding ? S.look === n : running === n && !S.trying;
+		li.classList.toggle('flat', !li.matches('.plus') && !(finding && tappable(n)));
+		li.classList.toggle('on', here);
+		if (!button) continue;
+		button.classList.toggle('can', finding && !S.over);
+		button.disabled = !finding || S.over;
+		button.title = finding && !S.over ? (S.opt === 'a' ? `Run to line ${n}` : `Show what line ${n} does`) : '';
+		const works = S.cleared.includes(n) && runsAt(n).length > 0;
+		if (works && finding && !slab.querySelector('svg')) slab.insertAdjacentHTML('beforeend', icon('tick') + '<span class="hidden-text">, works</span>');
+		const out = li.querySelector('.out');
+		const says = !finding || !here ? '' : S.view === null ? 'never runs' : steps[S.view][1];
+		out.textContent = says;
+		out.classList.toggle('on', Boolean(says));
+	}
+	for (const li of $('code').querySelectorAll('li[data-fix]')) {
+		const f = +li.dataset.fix;
+		const button = li.firstElementChild;
+		const failed = S.failed.includes(f);
+		const run = RUNS[keyOf(bug().fixes[f][0])];
+		const says = failed && !(playing && S.trying === f + 1) ? (typeof run.got === 'number' ? `returns ${run.got}` : run.got) : '';
+		li.classList.toggle('on', S.trying === f + 1 && running === bug().line);
+		button.classList.toggle('can', !failed && !S.over);
+		button.title = failed ? 'This line does not fix it' : S.over ? '' : 'Run the code with this line';
+		if (failed) button.setAttribute('aria-disabled', 'true');
+		button.disabled = S.over && !failed;
+		const out = li.querySelector('.out');
+		out.textContent = says;
+		out.classList.toggle('on', Boolean(says));
+	}
+	rove('#code');
+}
+/** One tab stop for a set of controls. The arrow keys move inside it. */
+function rove(box, to) {
+	const all = [...document.querySelectorAll(`${box} button:not(:disabled)`)];
+	const at = to ?? all.find((node) => node === document.activeElement) ?? all.find((node) => node.tabIndex === 0 && node.getAttribute('aria-disabled') !== 'true') ?? all[0];
+	for (const node of all) node.tabIndex = node === at ? 0 : -1;
+}
+
+/* ---- Board */
+const track = (shown) => (shown.key === 'case' ? { ...asked(), input: asked().arg } : { ...RUNS[shown.key], input: Number(shown.key.split('.').at(-1)), nums: bug().nums });
+let boarded = '';
+let frameNow = {};
+function drawBoard() {
+	const { kind, arg } = problem();
+	const { nums } = asking() ? asked() : bug();
+	const now = `${S.p} ${asking() ? `case ${S.case}` : S.bug}`;
+	if (now === boarded) return;
+	boarded = now;
+	const slots = kind === 'search' ? [...nums, null] : nums;
+	const vars = kind === 'search' ? [arg] : ['total', arg, 'best'];
+	$('board').classList.toggle('ask', asking());
+	$('board').setAttribute('role', asking() ? 'group' : 'img');
+	$('board').innerHTML = `<div class="vars">${vars.map((name) => `<span class="var" data-var="${name}"><code>${name}</code> <b></b></span>`).join('')}<span class="var got" id="got"></span></div>
+		<div class="strip"><div class="grid" id="grid" style="--n:${slots.length}"><div class="track lane"><div class="want" id="want"><span>want <b></b></span></div></div>
+		<div class="names" aria-hidden="true"><span>nums</span><i>index</i></div><ol class="cells track">${slots.map((value, i) => {
+			const face = `<span class="face">${value === null ? '<span class="end">end</span>' : `<b>${value}</b>`}<i><span class="hidden-text">, index </span>${i}</i></span>`;
+			return `<li class="cell">${asking() ? `<button type="button" class="hit" data-cell="${i}">${face}</button>` : face}</li>`;
+		}).join('')}</ol><div class="past" id="past" hidden></div>
+		<div class="track pins" id="pins">${(kind === 'search' ? ['lo', 'mid', 'hi'] : ['l', 'r']).map((name) => `<span class="pin" data-pin="${name}"></span>`).join('')}</div></div></div>`;
+}
+/** Shows one moment of a run: S.shown, or another step of it while it plays. */
+function showBoard(frame = {}) {
+	frameNow = frame;
+	const { step, still, got, fresh, blank } = { ...S.shown, ...frame };
+	const { kind, arg, code } = problem();
+	const run = blank ? null : track(S.shown);
+	const now = run?.steps[step]?.[2] ?? {};
+	const before = run?.steps[step - 1]?.[2] ?? {};
+	const line = run && step >= 0 && !still ? (run.steps[step][0] === bug().line && run.line ? run.line : code[run.steps[step][0] - 1].trim()) : '';
+	const reads = /^(while|if)/.test(line) ? line.match(/\w+/g) : [];
+	const hot = (name) => Boolean(line) && (now[name] !== before[name] || reads.includes(name));
+	for (const node of $('board').querySelectorAll('[data-var]')) {
+		const name = node.dataset.var;
+		const value = name === arg ? run?.input : now[name];
+		node.querySelector('b').textContent = value ?? '';
+		node.classList.toggle('blank', value === undefined);
+		node.classList.toggle('hot', name === arg ? reads.includes(name) || Boolean(fresh) : hot(name));
+	}
+	const back = run && got ? run.got : undefined;
+	const same = back !== undefined && back === run.want;
+	$('got').classList.toggle('blank', back === undefined);
+	$('got').classList.toggle('same', same);
+	$('got').innerHTML = typeof back === 'string' ? `<b>${back}</b>` : `returns <b>${back ?? ''}</b>${same ? icon('tick') : ''}`;
+	$('want').hidden = run?.want === undefined;
+	if (!$('want').hidden) {
+		$('want').querySelector('b').textContent = run.want;
+		$('want').style.setProperty('--i', run.spot[0]);
+		$('want').style.setProperty('--j', run.spot[1]);
+		const label = $('want').firstElementChild;
+		label.style.translate = '';
+		const over = label.getBoundingClientRect().right - $('grid').getBoundingClientRect().right;
+		if (over > 0) label.style.translate = `calc(-50% - ${over}px) 0`;
+	}
+	const [from, to] = kind === 'search' ? [now.lo, now.hi] : [now.l, now.r];
+	const seen = line.match(/nums\[(\w+)\]/)?.[1];
+	const cells = [...$('board').querySelectorAll('.cell')];
+	const place = S.phase === 'ask' && Object.keys(asked().to).find((name) => !(name in S.place));
+	cells.forEach((cell, i) => {
+		cell.classList.toggle('off', from !== undefined && to !== undefined && (i < from || i > to));
+		cell.classList.toggle('lit', seen !== undefined && (seen in before ? before[seen] : now[seen]) === i);
+		const tapped = S.phase === 'told' && S.tap?.at === i;
+		cell.classList.toggle('right', tapped && S.tap.ok);
+		cell.classList.toggle('wrong', tapped && !S.tap.ok);
+		cell.classList.toggle('can', Boolean(place));
+		const hit = cell.querySelector('.hit');
+		if (hit) { hit.disabled = !place; hit.title = place ? `Put ${place} here` : ''; }
+	});
+	if (asking()) rove('#board');
+	// A pointer past the list is not under any cell. It stands outside, beyond the edge.
+	const reach = cells.length - 1;
+	const names = kind === 'search' ? ['lo', 'mid', 'hi'] : ['l', 'r'];
+	const beyond = (state) => names.filter((name) => state[name] > reach);
+	$('past').hidden = !run?.steps.some(([, , state]) => beyond(state).length);
+	$('grid').classList.toggle('wide', !$('past').hidden);
+	$('past').innerHTML = beyond(now).map((name) => `<span data-past="${name}" class="${Boolean(line) && now[name] !== before[name] ? 'hot' : ''}">${name} ${now[name]} \u2192</span>`).join('');
+	if (!$('past').hidden) $('past').style.minWidth = `${Math.max(...run.steps.flatMap(([, , state]) => beyond(state).map((name) => `${name} ${state[name]} >`.length)), 0) + 2}ch`;
+	// Pointers under their cells. Those that share a cell stand side by side.
+	const width = $('pins').clientWidth;
+	const gap = parseFloat(getComputedStyle(cells[0].parentElement).columnGap);
+	const slot = (width + gap) / cells.length;
+	const groups = new Map();
+	$('pins').style.height = '';
+	for (const pin of $('pins').children) {
+		const name = pin.dataset.pin;
+		const value = S.phase === 'ask' ? S.place[name] ?? now[name] : now[name];
+		pin.hidden = value === undefined || value > reach;
+		if (pin.hidden) continue;
+		pin.textContent = name;
+		pin.classList.toggle('hot', S.phase === 'ask' ? name in S.place : Boolean(line) && value !== before[name]);
+		groups.set(value, [...(groups.get(value) ?? []), pin]);
+	}
+	for (const [at, pins] of groups) {
+		const wide = () => pins.map((pin) => pin.offsetWidth);
+		const sum = (list) => list.reduce((total, one) => total + one, 2 * (pins.length - 1));
+		for (const pin of pins) pin.classList.remove('slim');
+		if (sum(wide()) > slot) for (const pin of pins) pin.classList.add('slim');
+		const widths = wide();
+		const all = sum(widths);
+		if (all > slot - gap + 8) {
+			// Very large letters: one under the other.
+			const high = pins[0].offsetHeight;
+			pins.forEach((pin, i) => { pin.style.transform = `translate(${Math.round(Math.max(0, Math.min((at + .5) * slot - gap / 2 - widths[i] / 2, width - widths[i])))}px, ${i * high}px)`; });
+			$('pins').style.height = `${pins.length * high + 6}px`;
+			continue;
+		}
+		let left = Math.max(0, Math.min((at + .5) * slot - gap / 2 - all / 2, width - all));
+		pins.forEach((pin, i) => { pin.style.transform = `translateX(${Math.round(left)}px)`; left += widths[i] + 2; });
+	}
+	const { nums } = asking() ? asked() : bug();
+	const values = Object.entries(now).map(([name, value]) => `${name} is ${value}`);
+	$('board').ariaLabel = [`nums is ${nums.join(', ')}.`, run ? `${arg} is ${run.input}.` : '', values.length ? `${values.join(', ')}.` : '', run?.want === undefined ? '' : `Want ${run.want}.`, back === undefined ? '' : typeof back === 'number' ? `Returns ${back}.` : back === 'never ends' ? 'It never ends.' : `Raises ${back}.`].filter(Boolean).join(' ');
+}
+
+/* ---- Words and controls */
+function drawNote() {
+	const [text, quiet = ''] = playing ? [''] : S.note;
+	const html = text ? `<p>${prose(text)}${quiet ? ` <em>${prose(quiet)}</em>` : ''}</p>` : '';
+	if ($('note').dataset.now === html) return;
+	$('note').dataset.now = html;
+	$('note').innerHTML = html;
+	$('say').textContent = `${text} ${quiet}`.replace(/`/g, '').trim();
+}
+const button = (id, label, title, kind = 'go', off = false) => `<button type="button" id="${id}" class="${kind}" title="${title}"${kind.includes('icon') ? ` aria-label="${title}"` : ''}${off ? ' aria-disabled="true"' : ''}>${label}</button>`;
+function drawAct() {
+	const held = document.activeElement?.id;
+	const { phase, opt } = S;
+	const fixer = (kind) => button('accuse', `Fix line ${S.look}`, `Say that line ${S.look} is the wrong one`, kind, S.cleared.includes(S.look));
+	let html = '';
+	if (S.over && !playing) html = button('show', 'Show', 'Show the bug and its fix');
+	else if (phase === 'input' || (playing && S.trying === 'input')) {
+		html = `<div class="tries">${bug().tries.map((input) => {
+			const run = RUNS[keyOf(bug().wrong, input)];
+			const now = playing && S.tried.at(-1) === input;
+			const word = S.tried.includes(input) && !now ? (run.got === run.want ? 'works' : 'breaks') : '';
+			const inside = `${input}${word ? `<span>${word}</span>` : ''}`;
+			return S.tried.includes(input) ? `<div class="try done ${now ? 'now' : word}">${inside}</div>` : `<button type="button" class="try" data-try="${input}" title="Run it with ${problem().arg} ${input}" aria-label="${problem().arg} ${input}">${inside}</button>`;
+		}).join('')}</div>`;
+	} else if (playing) html = '';
+	else if (opt === 'a' && phase === 'find') html = button('back', icon('left'), 'Go back one line', 'side icon', S.pos === 0) + button('step', 'Step', 'Run the next line', 'go', S.pos === bugRun().steps.length - 1) + fixer('side');
+	else if (phase === 'find' && S.look) {
+		const all = runsAt(S.look);
+		const i = all.indexOf(S.view);
+		html = (all.length > 1 ? button('back', icon('left'), 'Show the pass before', 'side icon', i === 0) + `<span class="count">pass ${i + 1} of ${all.length}</span>` + button('step', icon('right'), 'Show the next pass', 'side icon', i === all.length - 1) : '') + fixer('go');
+	} else if (phase === 'done') html = button('next', 'Next', 'Try the fixed code on a new list');
+	else if (phase === 'told') html = button('next', 'Next', S.streak < 2 ? 'Try another new list' : S.p + 1 < PROBLEMS.length ? 'Go to the next problem' : 'Finish');
+	else if (phase === 'lost') html = button('retry', 'Retry', 'Same function, new bug');
+	$('act').innerHTML = html;
+	if (held && $(held) && $('act').contains($(held))) $(held).focus({ preventScroll: true });
+}
+function progress() {
+	const done = S.phase === 'end' ? 2 : S.p + (S.streak === 2 && !playing ? 1 : 0);
+	[...$('progress').children].forEach((node, i) => node.classList.toggle('done', i < done));
+	$('progress').ariaValueNow = done;
+}
+const allowed = () => (!strict() ? '' : S.misses ? 'Next miss ends it.' : 'You can miss once.');
+/** What to do now, while a line is being looked for. */
+function prompt() {
+	if (S.phase === 'input') return [`Which \`${problem().arg}\` breaks it?`, allowed()];
+	if (S.opt === 'a') return S.pos === bugRun().steps.length - 1 ? ['The run is over. Tap the wrong line.', S.misses ? allowed() : ''] : ['One line is wrong. Step to it.', allowed()];
+	return S.look ? ['If this line is wrong, fix it.', S.misses ? allowed() : ''] : ['One line is wrong. Tap one to see it run.', allowed()];
+}
+
+/* ---- Drawing. S always holds the end of a move. A run that plays is drawn on the way there. */
+let controls = '';
+let quiet = 0;
+/** Draws S. `aim` is what gets the focus, when the control that had it is gone. */
+function refresh(aim) {
+	const ended = S.phase === 'end';
+	$('app').classList.toggle('ended', ended);
+	for (const id of ['goal', 'code', 'board', 'note', 'act']) $(id).hidden = ended;
+	$('end')?.remove();
+	if (ended) drawEnd();
+	else {
+		const goal = `<span>${prose(problem().goal)}</span>`;
+		if ($('goal').innerHTML !== goal) $('goal').innerHTML = goal;
+		drawCode(); drawBoard(); markCode(); drawAct(); drawNote();
+		if (!playing) showBoard();
+	}
+	progress();
+	const now = [S.opt, S.phase, S.p, S.bug, S.over, S.case, Object.keys(S.place).length, S.tried.length, playing].join();
+	if (now !== controls) {
+		// New controls stand where the pressed one was, so the second half of a double tap must not reach them.
+		controls = now;
+		quiet = performance.now() + GUARD;
+	}
+	const lost = document.activeElement === document.body || !document.activeElement?.checkVisibility();
+	if (aim && lost && !playing) document.querySelector(aim)?.focus({ preventScroll: true });
+}
+const AIM = '#act .go:not([aria-disabled]), #act button, #code .can, #board .can button, #end h1';
+function stop() { clearTimeout(timer); ending = null; playing = false; delete document.body.dataset.busy; }
+/** Ends the playback under way at once. */
+function skip() { ending?.(); }
+/** Shows the board one step back, then as it is, so that what the line did can be seen. */
+function peek() {
+	stop();
+	refresh(AIM);
+	if (calm() || !(S.shown.step > 0)) return;
+	showBoard({ step: S.shown.step - 1, still: true });
+	document.body.dataset.busy = '';
+	ending = () => { stop(); showBoard(); };
+	timer = setTimeout(ending, BEAT);
+}
+/** Plays the run on show from step `k` to where S.shown stands, and only then says what came of it. */
+function play(k, after) {
+	stop();
+	const done = () => { stop(); S.trying = 0; refresh(AIM); after?.(); };
+	const last = S.shown.step;
+	if (calm()) return done();
+	const { steps } = track(S.shown);
+	const beat = Math.min(BEAT, LONGEST / (last - k + 1));
+	playing = true;
+	refresh();
+	document.body.dataset.busy = '';
+	ending = done;
+	const tick = () => {
+		if (k > last) return done();
+		showBoard({ step: k, still: false, got: false });
+		markCode(steps[k][0]);
+		k++;
+		timer = setTimeout(tick, beat);
+	};
+	tick();
+}
+const flash = (at) => { const node = document.querySelector(at); if (!node) return; const li = node.closest('li'); node.classList.remove('shake'); void node.offsetWidth; node.classList.add('shake'); li.classList.add('bad'); setTimeout(() => li.classList.remove('bad'), 900); };
+
+/* ---- The lesson */
+function open(p, isNew = false, aim = AIM) {
+	const met = S?.met && p ? S.met : [];
+	S = { opt: S.opt, p, bug: nextBug(p, S.opt), phase: S.opt === 'b' ? 'input' : 'find', order: [0, 1, 2], pos: 0, look: null, view: null, cleared: [], failed: [], tried: [], misses: 0, over: false, trying: 0, met, go: Date.now(), case: null, place: {}, tap: null, streak: 0, note: [''], shown: null };
+	S.order = shuffled(S.order);
+	S.shown = { key: keyOf(bug().wrong), step: -1, got: true, fresh: isNew };
+	if (S.opt === 'a') { S.look = bugRun().steps[0][0]; S.view = 0; S.shown.step = 0; }
+	if (S.opt === 'b') S.shown.blank = true;
+	S.note = isNew ? [S.opt === 'b' ? `New bug, new list. ${prompt()[0]}` : 'New bug, new list.', allowed()] : prompt();
+	stop();
+	refresh(aim);
+}
+/** Counts a wrong move. On the last problem the second one ends the try, once it has played out. */
+function miss(text) {
+	S.misses++;
+	S.over = strict() && S.misses >= LIMIT;
+	S.note = [text, S.over ? 'That was two misses.' : strict() ? allowed() : ''];
+}
+/** The second miss has been seen. Now the bug and its fix. */
+function lose() {
+	const found = S.phase === 'fix';
+	Object.assign(S, { phase: 'lost', over: false, look: null, view: null, met: [...S.met, [S.p, S.bug]] });
+	S.shown = { key: keyOf(bug().wrong), step: bugRun().breaks, got: true };
+	S.note = [found ? 'This is the fix.' : `The bug was line ${bug().line}.`, bug().found];
+	peek();
+}
+/** The learner says that the line on show is the wrong one. */
+function accuse() {
+	const n = S.look;
+	if (S.phase !== 'find' || S.over || S.cleared.includes(n)) return;
+	if (n === bug().line) {
+		Object.assign(S, { phase: 'fix', look: null, view: null, note: [bug().found, 'Pick the fix.'] });
+		S.shown = { key: keyOf(bug().wrong), step: bugRun().breaks, got: true };
+		return peek();
+	}
+	S.cleared.push(n);
+	miss(answer(n, S.view));
+	refresh(AIM);
+	flash(`[data-line='${n}']`);
+}
+function fix(f) {
+	if (S.phase !== 'fix' || S.over || S.failed.includes(f)) return;
+	const [text, why] = bug().fixes[f];
+	const run = RUNS[keyOf(text)];
+	S.shown = { key: keyOf(text), step: run.steps.length - 1, got: true, still: true };
+	if (text === rightLine()) {
+		Object.assign(S, { phase: 'done', met: [...S.met, [S.p, S.bug]], note: [why, S.opt === 'b' ? `All ${bug().tries.length} inputs work.` : ''] });
+		return play(run.breaks);
+	}
+	S.failed.push(f);
+	S.trying = f + 1;
+	miss(why);
+	play(run.breaks);
+	flash(`button[data-fix='${f}']`);
+}
+/** Shows line n: in A the run goes on to it, in B and C its telling pass comes up. */
+function look(n) {
+	if (S.phase !== 'find' || S.over) return;
+	S.look = n;
+	if (S.opt === 'a') {
+		const all = runsAt(n);
+		S.view = all.find((k) => k > S.pos) ?? all.filter((k) => k <= S.pos).at(-1) ?? null;
+		S.pos = S.view ?? S.pos;
+	} else S.view = telling(n);
+	settle();
+}
+function step(by) {
+	if (S.phase !== 'find' || S.over || !S.look) return;
+	if (S.opt === 'a') {
+		const to = S.pos + by;
+		if (to < 0 || to >= bugRun().steps.length) return;
+		S.pos = S.view = to;
+		S.look = bugRun().steps[to][0];
+	} else {
+		const all = runsAt(S.look);
+		const to = all[all.indexOf(S.view) + by];
+		if (to === undefined) return;
+		S.view = to;
+	}
+	settle();
+}
+function settle() {
+	S.shown = { key: keyOf(bug().wrong), step: S.view ?? (S.opt === 'a' ? S.pos : -1), got: true, still: S.view === null };
+	S.note = prompt();
+	peek();
+	const says = S.view === null ? 'never runs' : bugRun().steps[S.view][1];
+	$('say').textContent = `Line ${S.look}: ${textOf(S.look)}. ${says}. ${S.opt === 'a' ? $('board').ariaLabel : ''}`;
+}
+function tryInput(input) {
+	if (S.phase !== 'input' || S.over || S.tried.includes(input)) return;
+	const key = keyOf(bug().wrong, input);
+	const run = RUNS[key];
+	S.tried.push(input);
+	S.shown = { key, step: run.steps.length - 1, got: true, still: true };
+	if (run.got === run.want) miss(`\`${problem().arg} = ${input}\` works.`);
+	else Object.assign(S, { phase: 'find', note: [`${input} breaks it. Tap the wrong line.`] });
+	S.trying = 'input';
+	play(0);
+}
+/** A new list for the fixed code. The learner says where the pointers go next, before anything runs. */
+function ask() {
+	const last = S.streak === 1 ? asked() : null;
+	if (S.streak === 2) S.streak = 0;
+	S.case = nextCase(last);
+	Object.assign(S, { phase: 'ask', place: {}, tap: null, note: ['', `New list, ${S.streak + 1} of 2.`] });
+	S.shown = { key: 'case', step: 0, still: true };
+	stop();
+	wonder();
+}
+function wonder() {
+	const name = Object.keys(asked().to).find((one) => !(one in S.place));
+	S.note[0] = problem().kind === 'search' ? `Tap where \`${name}\` goes next.` : `Tap where \`${name}\` stops.`;
+	refresh(AIM);
+}
+function put(i) {
+	if (S.phase !== 'ask') return;
+	const { to, steps } = asked();
+	const name = Object.keys(to).find((one) => !(one in S.place));
+	S.place[name] = i;
+	const ok = to[name] === i;
+	if (ok && Object.keys(S.place).length < Object.keys(to).length) return wonder();
+	S.streak = ok ? S.streak + 1 : 0;
+	Object.assign(S, { phase: 'told', tap: { at: i, ok }, note: [TOLD[problem().kind](asked()), ok ? '' : 'Two in a row to go on.'] });
+	S.shown = { key: 'case', step: steps.length - 1 };
+	play(1);
+}
+function onward() {
+	if (S.phase === 'done' || (S.phase === 'told' && S.streak < 2)) return ask();
+	if (S.p + 1 < PROBLEMS.length) return open(S.p + 1);
+	stop();
+	S.phase = 'end';
+	refresh('#end h1');
+}
+function drawEnd() {
+	const items = S.met.filter(([p, b], i) => S.met.findIndex(([q, c]) => q === p && c === b) === i).map(([p, b]) => { const one = PROBLEMS[p]; const { wrong, line, rule } = one.bugs[b]; return `<div><ol>${pairHtml(wrong, one.code[line - 1].trim(), 0)}</ol><p class="prose">${prose(rule)}</p></div>`; });
+	$('app').insertAdjacentHTML('beforeend', `<section id="end"><h1 tabindex="-1">The bugs you met</h1><div class="met">${items.join('')}</div>${button('again', 'Restart', 'Play this option again, with new bugs')}</section>`);
+	$('say').textContent = 'The bugs you met.';
+}
+
+document.addEventListener('click', (event) => {
+	const hit = event.target.closest('button');
+	if (!hit || hit.disabled || hit.getAttribute('aria-disabled') === 'true') return;
+	if (hit.dataset.opt) { if (hit.dataset.opt !== S.opt) { location.hash = hit.dataset.opt; choose(); } return; }
+	if (hit.id !== 'restart' && event.timeStamp < quiet) return;
+	const { line, fix: f, try: input, cell } = hit.dataset;
+	const id = hit.id;
+	skip();
+	if (line) { rove('#code', hit); look(+line); }
+	else if (f) fix(+f);
+	else if (input) tryInput(+input);
+	else if (cell) put(+cell);
+	else ({ restart: () => open(0), again: () => open(0), step: () => step(1), back: () => step(-1), accuse, show: lose, next: onward, retry: () => open(S.p, true) })[id]?.();
+	save();
+});
+document.addEventListener('keydown', (event) => {
+	// A key that is held down is one press.
+	if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return event.preventDefault();
+	if (event.altKey || event.ctrlKey || event.metaKey || S.phase === 'end') return;
+	const up = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+	const along = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+	const move = (box, by) => {
+		const all = [...document.querySelectorAll(`${box} button:not(:disabled)`)];
+		if (!all.length) return false;
+		const at = all.indexOf(document.activeElement);
+		const to = at < 0 ? all.find((node) => node.tabIndex === 0) ?? all[0] : all[Math.max(0, Math.min(all.length - 1, at + by))];
+		if (box !== '.tries') rove(box, to);
+		to.focus();
+		return true;
+	};
+	if (up && move('#code', up)) event.preventDefault();
+	else if (along && !event.target.closest('.bar')) {
+		if (!move('#board', along) && !move('.tries', along)) { step(along); save(); }
+		event.preventDefault();
+	}
+});
+// The pointers are placed by measuring, so they are placed again when the board changes its size or its letters do.
+new ResizeObserver(() => { if (S.phase !== 'end') showBoard(frameNow); }).observe($('board'));
+function choose() {
+	const hash = location.hash.slice(1).toLowerCase();
+	const opt = ['a', 'b', 'c'].includes(hash) ? hash : 'a';
+	if (hash !== opt) history.replaceState(null, '', `#${opt}`);
+	if (opt === S?.opt) return;
+	for (const node of document.querySelectorAll('[data-opt]')) node.setAttribute('aria-pressed', node.dataset.opt === opt);
+	stop();
+	if (all.places[opt]) { S = all.places[opt]; S.trying = 0; refresh(); }
+	else { S = { opt }; open(0, false, ''); }
+	save();
+}
+addEventListener('hashchange', choose);
+choose();
+quiet = 0; // no press came before this
+</script>
+</body>
+</html>

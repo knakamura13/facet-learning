@@ -11,7 +11,7 @@
 	the branch tint (`lit`).
 -->
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { BoardView, OptionState, PointerView } from '#lib/domain/lesson.ts';
 	import CellStrip from './CellStrip.svelte';
 	import Icon from './Icon.svelte';
@@ -72,9 +72,20 @@
 			return box.left - origin + box.width / 2;
 		});
 	}
+	/**
+	 * A trace draws its strip afresh at each step, at the left end of its scroll. On a strip wider than
+	 * the screen, the pointer the step asks about, or else the rightmost, would open out of sight.
+	 */
+	function showPointer() {
+		const scroller = track?.parentElement;
+		const center = centers[tabs.find((tab) => tab.name === lit)?.at ?? Math.max(0, ...tabs.map((tab) => tab.at))];
+		// A cell's width of room, for the tab and the fade over the edge.
+		if (!placing && scroller && center !== undefined && center + 44 > scroller.clientWidth) scroller.scrollLeft = center - scroller.clientWidth / 2;
+	}
 	$effect(() => {
 		if (!track) return;
 		measure();
+		untrack(showPointer);
 		const observer = new ResizeObserver(measure);
 		observer.observe(track);
 		return () => observer.disconnect();
@@ -147,19 +158,24 @@
 		let moved = false;
 		suppressClick = false;
 		const scroller = track?.parentElement;
+		const startScroll = scroller?.scrollLeft ?? 0;
+		// Read before the drag: a tab held past the last cell would stretch the scroll on and on.
+		const maxScroll = scroller ? scroller.scrollWidth - scroller.clientWidth : 0;
 		const move = (next: PointerEvent) => {
 			if (next.pointerId !== id) return;
 			const dx = next.clientX - startX;
 			const dy = next.clientY - startY;
 			if (!moved && Math.hypot(dx, dy) > 6) moved = true;
 			if (!moved) return;
-			drag = { name: pointer.name, dx, dy, over: nearest(next.clientX) };
 			// Near the scroller's edge, bring the next cells into reach.
 			if (scroller) {
 				const box = scroller.getBoundingClientRect();
 				if (next.clientX < box.left + 36) scroller.scrollLeft -= 12;
-				else if (next.clientX > box.right - 36) scroller.scrollLeft += 12;
+				else if (next.clientX > box.right - 36) scroller.scrollLeft = Math.min(maxScroll, scroller.scrollLeft + 12);
 			}
+			// The tab moves with the strip as it scrolls, so that distance keeps it under the finger.
+			const scrolled = (scroller?.scrollLeft ?? 0) - startScroll;
+			drag = { name: pointer.name, dx: dx + scrolled, dy, over: nearest(next.clientX) };
 		};
 		const up = (next: PointerEvent) => {
 			if (next.pointerId !== id) return;

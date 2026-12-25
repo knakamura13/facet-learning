@@ -307,13 +307,13 @@ questions:
       - id: has-one
         text: '`[1, 4, 6]`, since any amount at all can be paid with 1s'
         explanation: >-
-          A 1 coin means every amount can be paid, not that the count is lowest. For 8, the rule
-          takes the 6 and pays the 2 left in 1s, though two 4s would do.
+          A 1 coin means every amount can be paid, not that the count is lowest. Pay 8 with the
+          rule, then look for a way that uses fewer coins.
       - id: spread
         text: '`[1, 5, 8]`, since no two coins are close in value'
         explanation: >-
-          The rule pays 10 as 8 + 1 + 1, three coins, while 5 + 5 is two. Spacing alone does not
-          make a set safe.
+          Spacing alone does not make a set safe. Pay 10 with the rule, then look for a way that
+          uses fewer coins.
       - id: common-factor
         text: '`[1, 6, 9]`, since both 6 and 9 are multiples of 3'
         explanation: >-

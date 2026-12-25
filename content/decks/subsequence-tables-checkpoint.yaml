@@ -177,8 +177,8 @@ questions:
           - { id: index-one, text: "At `t[1]`, since letters are matched index by index" }
         correct: index-two
         explanation: >-
-          A subsequence may skip letters of `t` between matches. So a mismatch passes the count
-          from the cell to the left instead of starting again.
+          A subsequence may skip letters of `t` between matches. So a mismatch copies the cell to the
+          left instead of writing `False`.
 
   - id: checkpoint-debug-match-neighbor
     heading: Which call goes wrong?

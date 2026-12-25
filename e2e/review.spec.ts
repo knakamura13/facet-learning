@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { deck } from './helpers';
 import { playThrough } from './learn-helpers';
 import { history, seed } from './seed';

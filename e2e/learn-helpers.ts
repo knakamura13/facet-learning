@@ -70,6 +70,14 @@ export async function settled(page: Page) {
 	await expect(page.locator('[data-leaving]')).toHaveCount(0);
 }
 
+/**
+ * Waits out the pause after a screen change in which the controls take no pointer, so a double tap
+ * presses nothing new. A Playwright click waits by itself; raw mouse input does not.
+ */
+export async function pointersTaken(page: Page) {
+	await expect(page.locator('.settling')).toHaveCount(0);
+}
+
 export async function current(page: Page, pool: ChoiceQuestion[] = questions): Promise<ChoiceQuestion> {
 	await settled(page);
 	await tiles(page).first().waitFor();
