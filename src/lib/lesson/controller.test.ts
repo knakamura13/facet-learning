@@ -157,6 +157,17 @@ describe('leaving a lesson partway', () => {
 		expect(repository.attempts().map((attempt) => attempt.questionId).sort()).toEqual(['q1', 'q1', 'q2']);
 	});
 
+	it('saves the answer again after Retry of a one-question lesson', async () => {
+		const { createLessonController, repository } = await load();
+		const lesson = createLessonController({ create: (rng) => createReviewLesson([entries[0]!], rng) }, () => 0);
+		for (let round = 1; round <= 2; round++) {
+			lesson.select('right', true);
+			lesson.advance();
+			expect(repository.attempts()).toHaveLength(round);
+			lesson.restart();
+		}
+	});
+
 	it('dates an answer by when it was marked, not when the learner left or moved on', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		try {
