@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CurriculumDrill } from '#lib/content/curriculum.ts';
+import type { Curriculum, CurriculumDrill } from '#lib/content/curriculum.ts';
+import { recordExams, withExamRecord } from '#lib/content/examRecord.ts';
 import { loadCurriculum } from '#lib/content/loadCurriculum.ts';
 import type { Attempt, Flag, LogEntry } from '#lib/storage/types.ts';
 import { pilotReport, readExport, renderReport } from './report';
@@ -184,6 +185,46 @@ describe('pilotReport', () => {
 		const row = sat.exams.find((candidate) => candidate.path === 'Weighted paths')!;
 		expect(row.sittings).toEqual([{ day: '2026-12-03', items: pool.length, misses: 0, passed: true }]);
 		expect(row.state).toBe('Passed');
+	});
+
+	describe('after an exam was edited', () => {
+		const other = curriculum.branches.flatMap((branch) => branch.paths).find((candidate) => candidate.id === 'growth-rates')!;
+		const otherExam = curriculum.drills.filter((drill) => drill.pathId === other.id && drill.disposition === 'exam');
+		const edit = (id: string, change: Partial<CurriculumDrill>): Curriculum => {
+			const edited = { ...curriculum, drills: curriculum.drills.map((drill) => (drill.questionId === id ? { ...drill, ...change } : drill)) };
+			return withExamRecord(edited, recordExams(edited, recordExams(curriculum, {}, '2026-12-10'), '2026-12-10'));
+		};
+		const toOther = { pathId: other.id, checkpointId: other.checkpoints[0]!.id, covers: [], tests: undefined };
+		const toFirst = { pathId: PATH, checkpointId: path.checkpoints[0]!.id, covers: [], tests: undefined };
+		const reportOf = (full: Curriculum, entries: LogEntry[]) => pilotReport(full, { log: entries, flags: [], level: 'interview', dropped: 0 });
+		const examOf = (from: ReturnType<typeof pilotReport>, title: string) => from.exams.find((candidate) => candidate.path === title);
+
+		it('reads an earlier sitting as it was, with a question retired since', () => {
+			const after = reportOf(edit(exam[0]!.questionId, { disposition: 'retire' }), log);
+			const before = reportOf(curriculum, log);
+			expect(after.exams).toEqual(before.exams);
+			expect(after.days).toEqual(before.days);
+			expect(after.missed).toEqual(before.missed);
+		});
+
+		it('gives a question that moved to the exam it was sat in', () => {
+			const full = edit(exam[0]!.questionId, toOther);
+			// Both the days around the change and long after it.
+			const later = ['2026-12-11', '2027-03-01'].flatMap((day) => [exam[0]!, ...otherExam].map((drill) => answer(drill, day, true)));
+			const after = reportOf(full, [...log, ...later]);
+			expect(examOf(after, path.title)!.sittings.map((sitting) => [sitting.day, sitting.items])).toEqual([['2026-12-04', exam.length], ['2026-12-05', exam.length]]);
+			expect(examOf(after, other.title)!.sittings.map((sitting) => [sitting.day, sitting.items])).toEqual([['2026-12-11', otherExam.length + 1], ['2027-03-01', otherExam.length + 1]]);
+		});
+
+		it('lists a missed question that moved under the exam that holds it now', () => {
+			for (const [drill, change, where] of [
+				[exam[0]!, toOther, other],
+				[otherExam[0]!, toFirst, path]
+			] as const) {
+				const { missed } = reportOf(edit(drill.questionId, change), [answer(drill, '2026-12-04', false)]);
+				expect(missed[0]!.where).toBe(`${where.checkpoints[0]!.title} (exam)`);
+			}
+		});
 	});
 
 	it('ranks the most-missed questions by their counted misses', () => {

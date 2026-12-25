@@ -172,8 +172,9 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 	// Where each drill belongs, for the most-missed list. Lesson drills pair at the learner's level, as
 	// `projectCurriculum` pairs them. Exam pools come from the full curriculum, as `checkpointPassed`
 	// reads them: a pass at any level counts, so a sitting can hold items this level hides.
+	const keysOf = (drills: readonly QuestionRef[]) => new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
 	const whereOf = new Map<string, string>();
-	const examPools = new Map<string, QuestionRef[]>();
+	const examVersions = new Map<string, { from?: string; until?: string; keys: Set<string> }[]>();
 	const sittable = new Set<string>();
 	const examKeys = new Set<string>();
 	const teaching = new Map<string, CurriculumDrill[]>();
@@ -189,13 +190,15 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 		for (const [checkpointId, drills] of examDrills(path, full.drills)) {
 			const checkpoint = path.checkpoints.find((one) => one.id === checkpointId);
 			// An earlier sitting can hold questions the exam has since dropped.
-			const items = [...drills, ...(checkpoint?.former ?? []).flatMap((pool) => pool.items)];
-			examPools.set(checkpointId, items);
-			const title = checkpoint?.title ?? checkpointId;
-			for (const drill of items) {
-				const key = cardKey(drill.deckId, drill.questionId);
-				examKeys.add(key);
-				whereOf.set(key, `${title} (exam)`);
+			const former = (checkpoint?.former ?? []).map(({ from, until, items }) => ({ from, until, keys: keysOf(items) }));
+			const versions = [...former, { from: checkpoint?.since, until: undefined, keys: keysOf(drills) }];
+			examVersions.set(checkpointId, versions);
+			for (const { until, keys } of versions) {
+				for (const key of keys) {
+					examKeys.add(key);
+					// One that moved to another exam is listed under the exam that holds it now.
+					if (!until || !whereOf.has(key)) whereOf.set(key, `${checkpoint?.title ?? checkpointId} (exam)`);
+				}
 			}
 		}
 	}
@@ -218,7 +221,6 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 		};
 	});
 
-	const keysOf = (drills: readonly QuestionRef[]) => new Set(drills.map((drill) => cardKey(drill.deckId, drill.questionId)));
 	const on = (keys: ReadonlySet<string>, list: readonly Attempt[]) => list.filter((attempt) => keys.has(cardKey(attempt.deckId, attempt.questionId)));
 
 	const skills: SkillRow[] = [];
@@ -264,11 +266,17 @@ export function pilotReport(full: Curriculum, exported: PilotExport): PilotRepor
 		for (const checkpoint of path.checkpoints) {
 			// A checkpoint with no exam item at this level cannot be sat; it counts as passed and says nothing.
 			if (!sittable.has(checkpoint.id)) continue;
-			const tries = on(keysOf(examPools.get(checkpoint.id) ?? []), counted);
+			const versions = examVersions.get(checkpoint.id) ?? [];
+			const tries = on(new Set(versions.flatMap((version) => [...version.keys])), counted);
+			// A question can move between exams, so a day with none of the questions this exam had that day is
+			// the other exam's sitting.
+			const own = (attempt: Attempt) =>
+				versions.some(({ from, until, keys }) => (!from || attempt.day >= from) && (!until || attempt.day < until) && keys.has(cardKey(attempt.deckId, attempt.questionId)));
+			const sittingDays = [...new Set(tries.filter(own).map((attempt) => attempt.day))].sort();
 			const history = examStates.get(checkpoint.id) ?? [];
 			const openedOn = firstDay(history, (entry) => entry.state !== 'locked' && !entry.skipped);
-			if (tries.length === 0 && !openedOn) continue;
-			const sittings = [...new Set(tries.map((attempt) => attempt.day))].sort().map((day): Sitting => {
+			if (sittingDays.length === 0 && !openedOn) continue;
+			const sittings = sittingDays.map((day): Sitting => {
 				const sitting = tries.filter((attempt) => attempt.day === day);
 				return { day, items: sitting.length, misses: sitting.filter((attempt) => !attempt.correct).length, passed: checkpointPassed(full, checkpoint.id, sitting) };
 			});
