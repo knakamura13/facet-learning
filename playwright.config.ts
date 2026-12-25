@@ -20,6 +20,8 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
 	reporter: process.env.CI ? 'line' : 'list',
+	// A lesson takes no tap for 400 ms after each screen change, so a test that plays whole decks needs over 30s.
+	timeout: 60_000,
 	// Mobile emulation hydrates slowly on a cold parallel run; 5s flakes.
 	expect: { timeout: 10_000 },
 	use: {

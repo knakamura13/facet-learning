@@ -2,7 +2,7 @@ import type { CurriculumDrill } from '#lib/content/curriculum.ts';
 import { compareAttempts } from '#lib/storage/guards.ts';
 import type { Attempt } from '#lib/storage/types.ts';
 import { shuffled, type Rng } from './shuffle';
-import { cardKey, countedAttempts } from './srs';
+import { cardKey, countedAttempts, countedByQuestion, type CountedLog } from './srs';
 
 /**
  * Sitting a checkpoint.
@@ -70,15 +70,15 @@ export function drawExam<T extends { covers: readonly string[] }>(
  * counts once, so a retake is a later day, and a sitting begun today is the
  * day's only one (`begunToday`).
  */
-export function examPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[]): boolean {
+export function examPassed(drills: readonly CurriculumDrill[], mix: readonly string[], attempts: readonly Attempt[] | CountedLog): boolean {
 	const needed = sittingSize(drills.length);
 	if (needed === 0) return false;
 	const byKey = new Map(drills.map((drill) => [cardKey(drill.deckId, drill.questionId), drill]));
 	const allowedMisses = Math.min(EXAM_MAX_MISSES, needed - 1);
 
+	const counted = countedByQuestion(attempts);
 	const days = new Map<string, Attempt[]>();
-	for (const attempt of countedAttempts([...attempts].sort(compareAttempts))) {
-		if (!byKey.has(cardKey(attempt.deckId, attempt.questionId))) continue;
+	for (const attempt of [...byKey.keys()].flatMap((key) => counted.get(key) ?? [])) {
 		const sitting = days.get(attempt.day) ?? [];
 		sitting.push(attempt);
 		days.set(attempt.day, sitting);

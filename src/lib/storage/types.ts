@@ -10,7 +10,7 @@ export interface QuestionRef {
 export interface Attempt extends QuestionRef {
 	/** Unique across devices. Syncing the same attempt twice stores it once. */
 	id: string;
-	/** ISO timestamp of when the answer was marked. */
+	/** ISO timestamp of when the answer was marked, or just after a later-dated event it must outrank (`Repository.recordAttempt`). */
 	at: string;
 	/** The learner's calendar day (`YYYY-MM-DD`) when it happened. Stored so every device groups attempts identically. */
 	day: string;

@@ -2,7 +2,7 @@ import { localDay } from '#lib/domain/days.ts';
 import { cardKey } from '#lib/domain/srs.ts';
 import { cleanNote, compareAttempts, parseLogEntry, parseSave, readFlag, readLogEntry } from './guards';
 import { MAX_CURSOR } from '#lib/sync/protocol.ts';
-import { isAnswer, isSkip, type Attempt, type Flag, type FlagStage, type LogEntry, type QuestionRef, type Save, type Skip, type SkipTarget } from './types';
+import { isAnswer, type Attempt, type Flag, type FlagStage, type LogEntry, type QuestionRef, type Save, type Skip, type SkipTarget } from './types';
 
 /** The slice of the Web Storage API this app uses. */
 export interface KeyValueStore {
@@ -20,8 +20,9 @@ export const KEYS = {
 /**
  * Oldest attempts are dropped beyond this, so storage cannot grow without bound.
  * Devices keep the same newest slice of the same history, so they still agree
- * on the schedule after trimming. Skips are never dropped: there are few, and
- * one lost would lock paths the learner skipped.
+ * on the schedule after trimming. Skips and answers to exam items are never
+ * dropped: there are few, and one lost would lock paths the learner skipped or
+ * opened by passing an exam.
  */
 export const MAX_ATTEMPTS = 10_000;
 
@@ -55,6 +56,17 @@ function parseJson(raw: string | null): unknown {
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Whether `held` was given after an answer that was marked at `marked` and is saved only `now`: a
+ * sync or another tab added it in between, so it must stay the later of the two. A time after `now`
+ * comes from a fast clock or was dated after one, so there the learner's day decides.
+ */
+function givenSince(held: LogEntry, marked: Date, now: Date): boolean {
+	const at = Date.parse(held.at);
+	if (at <= now.getTime()) return at > marked.getTime();
+	return isAnswer(held) && held.day > localDay(marked) && held.day <= localDay(now);
 }
 
 /** A save's id is its question's card key, so the Review queue matches it to its card. */
@@ -96,6 +108,8 @@ export class Repository {
 	readonly #now: () => Date;
 	readonly #newId: () => string;
 	readonly #onFull: (full: boolean) => void;
+	readonly #examItems: ReadonlySet<string>;
+	readonly #skipOf: Readonly<Record<string, string>>;
 	readonly #memory = new Map<string, string>();
 	/** Keys whose newest value the store did not take. It is in `#memory`, and the next write of any key tries again. */
 	readonly #unsaved = new Set<string>();
@@ -105,12 +119,18 @@ export class Repository {
 		now: () => Date = () => new Date(),
 		newId: () => string = randomId,
 		/** Told when the store starts refusing writes, and when it holds everything again. */
-		onFull: (full: boolean) => void = () => {}
+		onFull: (full: boolean) => void = () => {},
+		/** The card keys of every exam item, whose answers the cap never drops. */
+		examItems: ReadonlySet<string> = new Set(),
+		/** For the card key of each question a skip can cover: that skip, as `skill:<id>` or `path:<id>`. */
+		skipOf: Readonly<Record<string, string>> = {}
 	) {
 		this.#store = store;
 		this.#now = now;
 		this.#newId = newId;
 		this.#onFull = onFull;
+		this.#examItems = examItems;
+		this.#skipOf = skipOf;
 	}
 
 	#readStore(key: string): string | null {
@@ -195,8 +215,9 @@ export class Repository {
 
 	#writeLog(entries: LogEntry[]): void {
 		const sorted = [...entries].sort(compareAttempts);
-		const answers = sorted.filter(isAnswer).slice(-MAX_ATTEMPTS);
-		const kept = [...answers, ...sorted.filter(isSkip)].sort(compareAttempts);
+		const capped = (entry: LogEntry) => isAnswer(entry) && !this.#examItems.has(cardKey(entry.deckId, entry.questionId));
+		let excess = sorted.filter(capped).length - MAX_ATTEMPTS;
+		const kept = sorted.filter((entry) => !capped(entry) || excess-- <= 0);
 		this.#write(KEYS.attempts, kept);
 		// A pending id whose event was trimmed or dropped can never be sent, so forget it.
 		const meta = this.#readSyncMeta();
@@ -206,27 +227,55 @@ export class Repository {
 		if (pending.length !== meta.pending.length) this.#write(KEYS.sync, { ...meta, pending });
 	}
 
-	/** `answeredAt` sets the attempt's time and day, since an answer can be saved after it was given. */
+	/**
+	 * `answeredAt` sets the attempt's time and day, since an answer can be saved after it was given.
+	 * One later than now was read from a clock since set back, so now stands in for it.
+	 */
 	recordAttempt(input: Omit<Attempt, 'id' | 'at' | 'day'>, answeredAt = this.#now()): Attempt {
+		const log = this.log();
+		const now = this.#now();
+		const marked = answeredAt > now ? now : answeredAt;
+		const newest = log.findLast((held) => this.#outranks(input, held));
 		const attempt: Attempt = {
 			...input,
 			id: this.#newId(),
-			at: answeredAt.toISOString(),
-			day: localDay(answeredAt)
+			at: this.#stampAfter(newest && !givenSince(newest, marked, now) ? newest : undefined, marked),
+			day: localDay(marked)
 		};
-		this.#append(attempt);
+		this.#append(log, attempt);
 		return attempt;
+	}
+
+	/**
+	 * Whether a new answer must replay after `held`: a skip it undoes, an answer to the same question
+	 * (or to a fresh variant of it), or, for an exam item, any exam answer, since a sitting is judged on
+	 * the day of its last one. Every other answer keeps its real time: dating it after a far-future
+	 * entry would put it out of order with the answers of a device not yet synced.
+	 */
+	#outranks(input: Pick<Attempt, 'deckId' | 'questionId' | 'reviewOf'>, held: LogEntry): boolean {
+		if (!isAnswer(held)) return this.#covers(held.skip, input);
+		const keysOf = (entry: typeof input) => [entry, entry.reviewOf].flatMap((ref) => (ref ? [cardKey(ref.deckId, ref.questionId)] : []));
+		const isExamItem = (entry: typeof input) => this.#examItems.has(cardKey(entry.deckId, entry.questionId));
+		const heldKeys = keysOf(held);
+		return keysOf(input).some((key) => heldKeys.includes(key)) || (isExamItem(input) && isExamItem(held));
+	}
+
+	/** Whether an answer to the question undoes a skip of `target` (`standing` in mastery.ts). */
+	#covers(target: SkipTarget, { deckId, questionId }: QuestionRef): boolean {
+		return this.#skipOf[cardKey(deckId, questionId)] === `${target.kind}:${target.id}`;
 	}
 
 	/** 'I know this': records the skip as its own event in the log, to sync like an attempt. */
 	recordSkip(target: SkipTarget): Skip {
-		const skip: Skip = { id: this.#newId(), at: this.#now().toISOString(), skip: { kind: target.kind, id: target.id } };
-		this.#append(skip);
+		const log = this.log();
+		const newest = log.findLast((held) => isAnswer(held) && this.#covers(target, held));
+		const skip: Skip = { id: this.#newId(), at: this.#stampAfter(newest), skip: { kind: target.kind, id: target.id } };
+		this.#append(log, skip);
 		return skip;
 	}
 
-	#append(entry: LogEntry): void {
-		this.#writeLog([...this.log(), entry]);
+	#append(log: readonly LogEntry[], entry: LogEntry): void {
+		this.#writeLog([...log, entry]);
 		// Before the first sync every event counts as pending, so there is nothing to add.
 		const meta = this.#readSyncMeta();
 		if (meta) this.#write(KEYS.sync, { ...meta, pending: [...meta.pending, entry.id] });
@@ -259,12 +308,13 @@ export class Repository {
 	}
 
 	/**
-	 * A change to a flag or a save is stamped later than the copy this device holds, even when this
-	 * clock is behind the device that wrote that copy, so the learner's latest action wins the merge.
+	 * A change to a flag or a save is stamped later than the copy this device holds, a skip later than
+	 * the answers on what it skips and an answer later than what it outranks (`#outranks`), even when this
+	 * clock is behind the one that wrote it, so the learner's latest action wins the merge and the replay.
+	 * An answer's `day` stays the real one. `time` is when the change was made, if that was not now.
 	 */
-	#stampAfter(held: { at: string } | undefined): string {
-		const now = this.#now().getTime();
-		return new Date(held ? Math.max(now, Date.parse(held.at) + 1) : now).toISOString();
+	#stampAfter(held: { at: string } | undefined, time = this.#now()): string {
+		return new Date(held ? Math.max(time.getTime(), Date.parse(held.at) + 1) : time).toISOString();
 	}
 
 	/** Every flag including deletions, which sync needs. */

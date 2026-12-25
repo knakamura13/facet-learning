@@ -7,9 +7,7 @@ questions:
   - id: greedy-review-trace-budget
     format: step-trace
     heading: Predict each step
-    prompt: >-
-      The board shows `prices` after line 2 has sorted it. `budget` starts at 20. Predict each
-      step before it is shown.
+    prompt: The board shows `prices` after line 2 has sorted it. `budget` starts at 20.
     code: |
       def most_gifts(prices, budget):
           prices.sort()

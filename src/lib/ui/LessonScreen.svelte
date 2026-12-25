@@ -262,9 +262,16 @@
 		const sameQuestion = question === shownQuestion;
 		shownStep = key;
 		shownQuestion = question;
-		// In landscape a new card's question column starts at the top already, and scrolling to the
-		// heading would undo centering a trace's running line.
-		if (!first) void tick().then(() => (sameQuestion ? stepAsk : heading)?.focus({ preventScroll: !sameQuestion && landscape() }));
+		if (first) return;
+		void tick().then(() => {
+			if (sameQuestion) return stepAsk?.focus();
+			// A new card starts at the top, however far down the last one was read. Focus alone does not
+			// do it: Safari leaves the page alone when the heading is on the screen but under the top bar.
+			// In landscape the page never scrolls, and scrolling the question column to the heading would
+			// undo centering a trace's running line.
+			window.scrollTo(0, 0);
+			heading?.focus({ preventScroll: true });
+		});
 	});
 
 	// The screen can change under a finger: Continue comes up where Check was, and the next step's
