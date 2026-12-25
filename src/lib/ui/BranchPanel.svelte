@@ -91,7 +91,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
-		width: 362px;
+		/* 16px clear on each side of a window zoomed to 400 percent. */
+		width: min(362px, calc(100vw - 32px));
 		border-radius: 16px;
 		padding: 16px 16px 16px 20px;
 	}

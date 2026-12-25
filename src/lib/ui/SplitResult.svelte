@@ -197,7 +197,8 @@
 
 	/* Landscape: 16 above the button and 21 (or the safe area) below it, under the column only. */
 	.split.landscape {
-		--column: 372px;
+		/* Narrower only on a screen under 404 wide: a window zoomed to 400 percent. */
+		--column: min(372px, calc(100vw - 32px));
 		--right: calc(16px + env(safe-area-inset-right));
 		--footer: calc(69px + max(21px, env(safe-area-inset-bottom)));
 	}

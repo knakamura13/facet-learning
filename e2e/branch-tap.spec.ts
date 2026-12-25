@@ -119,6 +119,15 @@ for (const screen of SCREENS) {
 	});
 }
 
+test('at 400 percent zoom the branch card is all on screen', async ({ page }) => {
+	// A 1280x1024 window at 400 percent.
+	await page.setViewportSize({ width: 320, height: 256 });
+	await openBranch(page);
+	await expect(panel(page)).toBeInViewport({ ratio: 1 });
+	await panel(page).getByRole('button', { name: 'Close' }).click();
+	await expect(panel(page)).toHaveCount(0);
+});
+
 test('Practice opens practice across the branch', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await openBranch(page);
