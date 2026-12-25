@@ -795,6 +795,8 @@ test.describe('motion (lesson Round 7)', () => {
 		});
 
 		test(`the drawer ${full ? 'drifts the tree while dragged' : 'crossfades the tree with Reduce effects'}`, async ({ page }) => {
+			// Plays the whole deck, and the lesson takes no click for 400 ms after each screen change.
+			test.slow();
 			await page.emulateMedia({ reducedMotion: motion });
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.goto(URL);
