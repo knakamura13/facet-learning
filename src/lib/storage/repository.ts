@@ -114,6 +114,8 @@ export class Repository {
 	readonly #unsaved = new Set<string>();
 	/** While the sync state is only in memory: every copy it already covers (`#copies`), sent or pending. */
 	#covered = new Set<string>();
+	/** Records this tab added while the store refused their list, by id, until that list is stored. */
+	#unstored: { key: string; list: 'pending' | 'pendingFlags' | 'pendingSaves'; id: string }[] = [];
 
 	constructor(
 		store: KeyValueStore | null,
@@ -177,6 +179,22 @@ export class Repository {
 		this.#covered = new Set(this.#unsaved.has(KEYS.sync) ? this.#copies().map((copy) => copy.key) : []);
 		const full = this.#unsaved.size > 0;
 		if (full !== wasFull) this.#onFull(full);
+		this.#markStoredLate();
+	}
+
+	/**
+	 * A record held only in memory is stored now. Another tab may have written a sync state since that
+	 * does not know it, so it is marked for sending again.
+	 */
+	#markStoredLate(): void {
+		const late = this.#unstored.filter((record) => !this.#unsaved.has(record.key));
+		if (late.length === 0) return;
+		this.#unstored = this.#unstored.filter((record) => this.#unsaved.has(record.key));
+		const meta = this.#readSyncMeta();
+		if (!meta) return;
+		const next = { ...meta };
+		for (const { list, id } of late) if (!next[list].includes(id)) next[list] = [...next[list], id];
+		this.#write(KEYS.sync, next);
 	}
 
 	/**
@@ -297,6 +315,7 @@ export class Repository {
 
 	#append(log: readonly LogEntry[], entry: LogEntry): void {
 		this.#writeLog([...log, entry]);
+		if (this.#unsaved.has(KEYS.attempts)) this.#unstored.push({ key: KEYS.attempts, list: 'pending', id: entry.id });
 		// Before the first sync every event counts as pending, so there is nothing to add.
 		const meta = this.#readSyncMeta();
 		if (meta) this.#write(KEYS.sync, { ...meta, pending: [...meta.pending, entry.id] });
@@ -315,6 +334,7 @@ export class Repository {
 	/** Writes one record in place of any held copy with its id, and marks it for sending. */
 	#put<T extends { id: string; at: string; removed?: true }>(records: Records<T>, record: T): void {
 		this.#write(records.key, [...this.#all(records).filter((held) => held.id !== record.id), record]);
+		if (this.#unsaved.has(records.key)) this.#unstored.push({ key: records.key, list: records.pending, id: record.id });
 		// Before the first sync every record counts as pending, so there is nothing to add.
 		const meta = this.#readSyncMeta();
 		if (meta && !meta[records.pending].includes(record.id)) {

@@ -926,11 +926,14 @@ describe('when storage is full', () => {
 		});
 	});
 
-	it.each<[string, (repo: Repository) => unknown, (repo: Repository) => unknown[], (repo: Repository) => unknown[]]>([
+	/** Adds a record, lists what is stored of its kind, and lists what of it waits to be sent. */
+	const KINDS: [string, (repo: Repository) => unknown, (repo: Repository) => unknown[], (repo: Repository) => unknown[]][] = [
 		['answer', (repo) => repo.recordAttempt(attempt('q1')), (repo) => repo.attempts(), (repo) => repo.pendingAttempts(10)],
 		['flag', (repo) => repo.upsertFlag({ deckId: 'deck', questionId: 'q1', stage: 'question', note: 'a note' }), (repo) => repo.flags(), (repo) => repo.pendingFlags()],
 		['save', (repo) => repo.save({ deckId: 'deck', questionId: 'q1' }), (repo) => repo.saves(), (repo) => repo.pendingSaves()]
-	])('still sends a stored %s after a reload, whatever room was left', (_name, act, stored, pending) => {
+	];
+
+	it.each(KINDS)('still sends a stored %s after a reload, whatever room was left', (_name, act, stored, pending) => {
 		const outcomes = new Set<number>();
 		for (let free = 0; free <= 400; free++) {
 			const store = limitedStore(PLENTY);
@@ -944,6 +947,19 @@ describe('when storage is full', () => {
 		}
 		// The range covers both no room at all and room for everything.
 		expect(outcomes).toEqual(new Set([0, 1]));
+	});
+
+	it.each(KINDS)('still sends the %s that was only in memory while another tab synced', (_name, act, stored, pending) => {
+		const store = limitedStore(0);
+		const repo = new Repository(store, fixedNow, counter());
+		act(repo);
+		store.room.limit = PLENTY;
+		new Repository(store, fixedNow).adoptAccount(1);
+		// The next write of anything stores what was waiting.
+		repo.save({ deckId: 'deck', questionId: 'q2' });
+		const reloaded = new Repository(store, fixedNow);
+		expect(stored(reloaded)).not.toEqual([]);
+		expect(pending(reloaded)).toEqual(expect.arrayContaining(stored(reloaded)));
 	});
 
 	it('does not send again what the server has while the sync state has no room', () => {
