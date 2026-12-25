@@ -192,22 +192,23 @@ describe('leaving a lesson partway', () => {
 	it('dates a miss by its own mark, not by a follow-up answered after midnight', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		try {
-			vi.setSystemTime(new Date(2026, 11, 24, 23, 58));
-			const { lesson, repository } = await open();
-			lesson.select('wrong', true);
-			const markedAt = new Date().toISOString();
-			lesson.advance();
-			vi.setSystemTime(new Date(2026, 11, 25, 8));
-			lesson.select('x', true);
-			lesson.advance();
-			// The next question is an answer of the new day.
-			lesson.select('right', true);
-			lesson.advance();
-			const attempts = repository.attempts().toSorted((a, b) => a.at.localeCompare(b.at));
-			expect(attempts).toMatchObject([
-				{ correct: false, followUp: { pickedId: 'x', correct: true }, at: markedAt, day: '2026-12-24' },
-				{ correct: true, day: '2026-12-25' }
-			]);
+			for (const go of ['leave', 'advance'] as const) {
+				vi.stubGlobal('localStorage', memoryStorage());
+				vi.setSystemTime(new Date(2026, 11, 24, 23, 58));
+				const { lesson, repository } = await open();
+				lesson.select('wrong', true);
+				const markedAt = new Date().toISOString();
+				lesson.advance();
+				vi.setSystemTime(new Date(2026, 11, 25, 8));
+				lesson.select('x', true);
+				lesson[go]();
+				expect(repository.attempts()).toMatchObject([{ correct: false, followUp: { pickedId: 'x', correct: true }, at: markedAt, day: '2026-12-24' }]);
+				if (go === 'leave') lesson.advance();
+				// The next question is an answer of the new day.
+				lesson.select('right', true);
+				lesson.advance();
+				expect(repository.attempts().map((attempt) => attempt.day).sort()).toEqual(['2026-12-24', '2026-12-25']);
+			}
 		} finally {
 			vi.useRealTimers();
 		}
