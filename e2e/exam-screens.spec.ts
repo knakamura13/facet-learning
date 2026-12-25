@@ -64,7 +64,7 @@ for (const viewport of [
 			await ready(page);
 			await sit(page, (index) => index < 2);
 			await expect(resultTitle(page, 'Exam not passed')).toBeVisible();
-			await expect(page.getByRole('heading', { level: 1, name: '3 of 5 right the first time' })).toBeFocused();
+			await expect(page.getByRole('heading', { level: 1, name: 'Exam not passed 3 of 5 right the first time' })).toBeFocused();
 			await expect(misses(page)).toHaveCount(2);
 			// Each miss names the skills it tests, under its title.
 			for (const index of [0, 1]) await expect(misses(page).nth(index)).toContainText(/Read a zero-based index|Trace a scan|Read a slice/);
@@ -81,7 +81,7 @@ for (const viewport of [
 			await sit(page, (index) => index === 0);
 			if (viewport.width < viewport.height) {
 				await expect(resultTitle(page, 'Exam passed!')).toBeVisible();
-				await expect(page.getByRole('heading', { level: 1, name: '4 of 5 right the first time' })).toBeFocused();
+				await expect(page.getByRole('heading', { level: 1, name: 'Exam passed! 4 of 5 right the first time' })).toBeFocused();
 				await expect(misses(page)).toHaveCount(1);
 				await expectScoreRing(page);
 				await expectMissType(page);
