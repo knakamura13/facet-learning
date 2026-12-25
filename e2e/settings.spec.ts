@@ -520,8 +520,10 @@ test.describe('account', () => {
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);
 		const dialog = await openSettings(page);
-		await dialog.getByRole('button', { name: 'Sign out', exact: true }).click();
-		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeVisible();
+		await dialog.getByRole('button', { name: 'Sign out', exact: true }).focus();
+		await page.keyboard.press('Enter');
+		// The button is gone, so focus moves to the line that says what happened.
+		await expect(dialog.getByText('Progress is on this device only', { exact: true })).toBeFocused();
 		await expect(dialog.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 	});
 
