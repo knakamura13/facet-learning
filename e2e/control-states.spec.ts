@@ -38,14 +38,14 @@ const look = (control: Locator) =>
 
 /**
  * How far the control's fill is from the nearest text or icon outside it, in px. Only what the eye
- * sees counts: a transparent border is no part of the fill, and content under a sheet or a pinned
+ * sees counts: an icon button's fill is smaller than its target, and content under a sheet or a pinned
  * footer is not beside it. `within` limits the search, for controls that float over the drawn tree.
  */
 const clearance = (control: Locator, within: string) =>
 	control.evaluate((node, within) => {
 		const style = getComputedStyle(node);
 		const box = node.getBoundingClientRect();
-		const edge = style.backgroundClip === 'padding-box' ? parseFloat(style.borderTopWidth) : 0;
+		const edge = style.backgroundClip === 'content-box' ? parseFloat(style.paddingTop) : 0;
 		const fill = { left: box.left + edge, right: box.right - edge, top: box.top + edge, bottom: box.bottom - edge };
 		const root = node.closest(within) ?? document.body;
 		let nearest = { gap: Infinity, what: '' };
@@ -325,6 +325,8 @@ test('a worked example, cells that answer on tap, and pointers to place', async 
 });
 
 test('the result of a lesson, with its drawer of misses on a phone', async ({ page }) => {
+	// It plays a whole lesson first, to miss enough questions for the drawer.
+	test.slow();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await seenEveryDeck(page);
 	await page.goto(URL);

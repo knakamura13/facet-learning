@@ -22,7 +22,7 @@ const DENIED = "That Google account can't sync here.";
 const FAILED = "Sign-in didn't finish. Try again from Settings.";
 
 async function violations(page: Page) {
-	await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
+	await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
 	return (await new AxeBuilder({ page }).analyze()).violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(', ')}`);
 }
 
@@ -164,11 +164,10 @@ for (const screen of SCREENS) {
 			expect([ghostBox.width, ghostBox.height]).toEqual([44, 44]);
 			expect(ghostBox.y).toBe(find.y);
 			expect(find.x - (ghostBox.x + ghostBox.width)).toBe(8);
-			const style = await ghost(page).evaluate((node) => {
-				const css = getComputedStyle(node);
-				return { background: css.backgroundColor, border: css.borderTopWidth };
-			});
-			expect(style).toEqual({ background: 'rgba(0, 0, 0, 0)', border: '0px' });
+			// The ghost takes the place of the X on some screens, so the pointer moves off it first.
+			await page.mouse.move(0, 0);
+			await expect(ghost(page)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+			await expect(ghost(page)).toHaveCSS('border-top-width', '0px');
 			if (screen.layout === 'portrait') {
 				// Without the strip the tree is back at its whole-tree fit.
 				await expect.poll(async () => (await nodeCenter(page, FOUNDATIONS)).y).toBeCloseTo(before.y, 0);
