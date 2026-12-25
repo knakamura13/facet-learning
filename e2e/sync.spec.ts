@@ -51,7 +51,7 @@ test.describe('accounts and sync', () => {
 	});
 
 	test('answers made on one device show up on another with no save step', async ({ browser, page, request, baseURL }) => {
-		// Plays the deck more than once, and the lesson takes no click for 400 ms after each screen change.
+		// Plays the deck more than once.
 		test.slow();
 		const account = await createAccount(request);
 		await signIn(page.context(), account, baseURL!);

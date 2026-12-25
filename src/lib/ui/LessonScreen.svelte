@@ -47,6 +47,7 @@
 	import Sheet from './Sheet.svelte';
 	import StepTrace from './StepTrace.svelte';
 	import { applyBranch, type BranchId } from './branch';
+	import { DOUBLE_TAP_MS } from './doubleTap';
 	import { hold } from './hold.ts';
 
 	let {
@@ -270,7 +271,6 @@
 	// The screen can change under a finger: Continue comes up where Check was, and the next step's
 	// answers where Next step was. The second tap of a double tap would press what arrived, so for a
 	// moment after each change the controls take no pointer. The keyboard is never held up.
-	const DOUBLE_TAP_MS = 400;
 	let settling = $state(false);
 	// Derived, so a pick, which changes the lesson but not the screen, never starts the pause.
 	const screenKey = $derived(`${lesson.stepKey}:${Boolean(view?.verdict)}`);
