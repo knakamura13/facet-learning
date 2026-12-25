@@ -23,7 +23,7 @@ const brokenStore: KeyValueStore = {
 
 const fixedNow = () => new Date(2026, 9, 10, 12, 0, 0, 0);
 const AT = fixedNow().toISOString();
-/** The next event in the log is always dated later, even within one millisecond. */
+/** One millisecond later: a skip is always dated after everything held. */
 const NEXT = new Date(fixedNow().getTime() + 1).toISOString();
 
 /** Ids that sort in creation order, so same-instant attempts keep their order. */
@@ -53,7 +53,7 @@ describe('attempts', () => {
 			{ id: 'a000001', at: AT, day: '2026-10-10', deckId: 'deck', questionId: 'q1', pickedId: 'a', correct: true },
 			{
 				id: 'a000002',
-				at: NEXT,
+				at: AT,
 				day: '2026-10-10',
 				deckId: 'deck',
 				questionId: 'q2',
@@ -107,7 +107,7 @@ describe('attempts', () => {
 		expect(kept[5]!.questionId).toBe('q1');
 	});
 
-	it('dates an answer after everything held, when an earlier one was written with the clock ahead', () => {
+	it('dates an answer after the held one to the same question, when that was written with the clock ahead', () => {
 		let now = new Date(2027, 9, 10, 12);
 		const repo = new Repository(memoryStore(), () => now, counter());
 		const ahead = repo.recordAttempt(attempt('q1', false));
@@ -115,8 +115,33 @@ describe('attempts', () => {
 		const next = repo.recordAttempt(attempt('q1'));
 		expect(next).toMatchObject({ at: new Date(Date.parse(ahead.at) + 1).toISOString(), day: '2026-10-10' });
 		expect(repo.attempts().at(-1)).toEqual(next);
-		// Two in one millisecond keep their order too, whatever their ids.
-		expect(repo.recordAttempt(attempt('q2')).at > next.at).toBe(true);
+		// The same question through a fresh variant, in either direction.
+		const variant = repo.recordAttempt({ ...attempt('fresh'), reviewOf: { deckId: 'deck', questionId: 'q1' } });
+		expect(variant.at > next.at).toBe(true);
+		expect(repo.recordAttempt(attempt('q1')).at > variant.at).toBe(true);
+	});
+
+	it('keeps the real time on other questions, so devices that hold a future-dated answer still merge in order', () => {
+		const ahead = remote('ahead', '2027-10-10T12:00:00.000Z', 'other');
+		const device = (day: number, prefix: string) => {
+			const store = memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) });
+			return new Repository(store, () => new Date(2026, 9, day, 12), counter(prefix));
+		};
+		const laptop = device(9, 'l');
+		laptop.recordAttempt(attempt('q2'));
+		const miss = laptop.recordAttempt(attempt('q1', false));
+		const phone = device(10, 'p');
+		const right = phone.recordAttempt(attempt('q1'));
+		phone.applySync({ sentFlags: [], sent: [], cursor: 1, attempts: [miss], flags: [] });
+		expect(phone.attempts().filter((entry) => entry.questionId === 'q1')).toEqual([miss, right]);
+	});
+
+	it('dates an answer to an exam item after every held one, since a sitting is judged on the day of its last answer', () => {
+		const ahead = { ...remote('ahead', '2027-10-10T12:00:00.000Z', 'e1'), day: '2027-10-10' };
+		const store = memoryStore({ [KEYS.attempts]: JSON.stringify([ahead]) });
+		const repo = new Repository(store, fixedNow, counter(), new Set(['deck/e1', 'deck/e2']));
+		const sat = repo.recordAttempt(attempt('e2'));
+		expect(repo.attempts().at(-1)).toEqual(sat);
 	});
 
 	it('ignores corrupted JSON and malformed entries', () => {

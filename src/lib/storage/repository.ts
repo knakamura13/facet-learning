@@ -165,11 +165,25 @@ export class Repository {
 		const attempt: Attempt = {
 			...input,
 			id: this.#newId(),
-			at: this.#stampAfter(log.at(-1)),
+			at: this.#stampAfter(log.findLast((held) => this.#outranks(input, held))),
 			day: localDay(this.#now())
 		};
 		this.#append(log, attempt);
 		return attempt;
+	}
+
+	/**
+	 * Whether a new answer must replay after `held`: a skip it may undo, an answer to the same question
+	 * (or to a fresh variant of it), or, for an exam item, any exam answer, since a sitting is judged on
+	 * the day of its last one. Every other answer keeps its real time: dating it after a far-future
+	 * entry would put it out of order with the answers of a device not yet synced.
+	 */
+	#outranks(input: Pick<Attempt, 'deckId' | 'questionId' | 'reviewOf'>, held: LogEntry): boolean {
+		if (!isAnswer(held)) return true;
+		const keysOf = (entry: typeof input) => [entry, entry.reviewOf].flatMap((ref) => (ref ? [cardKey(ref.deckId, ref.questionId)] : []));
+		const isExamItem = (entry: typeof input) => this.#examItems.has(cardKey(entry.deckId, entry.questionId));
+		const heldKeys = keysOf(held);
+		return keysOf(input).some((key) => heldKeys.includes(key)) || (isExamItem(input) && isExamItem(held));
 	}
 
 	/** 'I know this': records the skip as its own event in the log, to sync like an attempt. */
@@ -210,9 +224,10 @@ export class Repository {
 	}
 
 	/**
-	 * A change to a flag or a save is stamped later than the copy this device holds, and an answer or a
-	 * skip later than the newest event in the log, even when this clock is behind the one that wrote it,
-	 * so the learner's latest action wins the merge and the replay. An answer's `day` stays the real one.
+	 * A change to a flag or a save is stamped later than the copy this device holds, a skip later than
+	 * the newest event in the log and an answer later than what it outranks (`#outranks`), even when this
+	 * clock is behind the one that wrote it, so the learner's latest action wins the merge and the replay.
+	 * An answer's `day` stays the real one.
 	 */
 	#stampAfter(held: { at: string } | undefined): string {
 		const now = this.#now().getTime();
