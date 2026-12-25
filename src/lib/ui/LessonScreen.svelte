@@ -648,6 +648,15 @@
 		grid-row: 1 / -1;
 	}
 
+	/* The stage, the footer and its feedback clip sideways too, so each leaves a focus ring the same 4px. */
+	:global([data-layout='landscape']) .playing .stage,
+	:global([data-layout='landscape']) .playing .foot,
+	:global([data-layout='landscape']) .playing .foot > :global(.slot) {
+		width: auto;
+		margin: 0 calc(-1 * var(--space-1));
+		padding: 0 var(--space-1);
+	}
+
 	/* Each column scrolls on its own. 4px each side keeps a focus ring (2px, offset 2px) inside the
 	   scroll box without moving the content. */
 	:global([data-layout='landscape']) .playing .question-pane,

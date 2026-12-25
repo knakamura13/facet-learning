@@ -231,8 +231,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-		margin: 12px 0 0;
-		padding: 0;
+		/* 4px of room for a row's focus ring, which the scroll box would clip, taken back by the margin. */
+		margin: 8px -4px -4px;
+		padding: 4px;
 		list-style: none;
 		overflow-y: auto;
 		min-height: 0;

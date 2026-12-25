@@ -4,7 +4,7 @@ import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { plainText } from '../src/lib/markdown/render.ts';
 import { isChoiceQuestion } from '../src/lib/content/schema.ts';
 import { createAccount, serverState, signIn } from './account';
-import { deck } from './helpers';
+import { cutRing, deck } from './helpers';
 import {
 	URL as LESSON_URL,
 	current,
@@ -181,6 +181,27 @@ test.describe('settings view', () => {
 	});
 
 	for (const screen of SCREENS) {
+		test(`${screen.name}: every focused control shows its whole ring`, async ({ page }) => {
+			await seedFlag(page);
+			const dialog = await openSettings(page, screen);
+			// A key press first: the ring shows only for the keyboard.
+			await page.keyboard.press('Tab');
+			for (const name of [/^Depth/, /^Flagged questions/]) {
+				await dialog.getByRole('button', { name }).focus();
+				expect(await cutRing(page), String(name)).toEqual([]);
+			}
+			await page.keyboard.press('Enter');
+			await dialog.getByRole('button', { name: new RegExp(flaggedTitle.slice(0, 20)) }).focus();
+			expect(await cutRing(page), 'the only flagged question').toEqual([]);
+			if (screen.view === 'fullscreen') return;
+			await dialog.getByRole('button', { name: 'Back' }).press('Enter');
+			await dialog.getByRole('button', { name: /^Depth/ }).press('Enter');
+			for (const control of [dialog.getByRole('radio', { name: /Interview/ }), dialog.getByRole('button', { name: 'Save' })]) {
+				await control.focus();
+				expect(await cutRing(page), 'Depth').toEqual([]);
+			}
+		});
+
 		test(`${screen.name}: Escape in a nested view goes back to Settings, every time`, async ({ page }) => {
 			await seedFlag(page);
 			const dialog = await openSettings(page, screen);

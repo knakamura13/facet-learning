@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { loadCurriculum } from '../src/lib/content/loadCurriculum.ts';
 import { addDays, localDay } from '../src/lib/domain/days.ts';
-import { pathNode } from './helpers';
+import { cutRing, pathNode } from './helpers';
 import { seed } from './seed';
 
 // The path sheet and card (UI build slice 5, #207) at the three screens the design covers.
@@ -144,6 +144,17 @@ test.describe('path sheet states', () => {
 		await expect(locked.locator('button.row')).toHaveCount(0);
 		await expect(locked.locator('.primary')).toHaveText('Continue');
 		await expect(locked.locator('.primary')).toHaveAttribute('href', `/play/${teaching[0]!.deckId}`);
+	});
+
+	test('a list that fits is not a tab stop, and its rows show their whole focus ring', async ({ page }) => {
+		await openPath(page);
+		const list = panel(page).getByRole('list');
+		await expect(list).not.toHaveAttribute('tabindex');
+		await page.keyboard.press('Tab');
+		for (const row of [list.locator('button.row').first(), list.locator('button.row').last()]) {
+			await row.focus();
+			expect(await cutRing(page)).toEqual([]);
+		}
 	});
 
 	test('tapping a row moves the highlight and the button with it', async ({ page }) => {

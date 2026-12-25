@@ -93,4 +93,6 @@
 	.view { --edge-left: max(16px, calc(var(--safe-left) - (100vw - 100%))); --edge-right: max(16px, var(--safe-right)); }
 	.flush header { padding-inline: var(--edge-left) var(--edge-right); }
 	.content { overflow: auto; overscroll-behavior: contain; }
+	/* Room for the focus ring, which the scroll box would clip. Flush rows draw theirs inside. */
+	.view:not(.flush) .content { margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) 0; padding: var(--space-1); }
 </style>
