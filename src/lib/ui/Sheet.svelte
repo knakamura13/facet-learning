@@ -45,6 +45,8 @@
 	}
 
 	function closed() {
+		// The event comes a moment after the close, and Forward may have opened the sheet again by then.
+		if (dialog.open) return;
 		open = false;
 		onclose?.();
 	}

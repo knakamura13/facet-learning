@@ -299,9 +299,15 @@
 		fly(zoomAt(flyingTo ?? camera, box, [box.w / 2, box.h / 2], factor, bounds, screen, covered));
 	}
 
+	/** A second tap this soon is the end of a double tap. Safari counts it as a click of its own. */
+	const DOUBLE_TAP_MS = 400;
+	let openedAt = -DOUBLE_TAP_MS;
+
 	function select(node: TreeNode) {
-		if (openKey === node.key) goHome();
-		else {
+		if (openKey === node.key) {
+			if (performance.now() - openedAt >= DOUBLE_TAP_MS) goHome();
+		} else {
+			openedAt = performance.now();
 			const from = restingAtHome(screen, covered) ? undefined : clampCamera(flyingTo ?? cutFly ?? camera, bounds, screen, covered);
 			void openLayer({ kind: node.kind === 'path' ? 'path' : 'branch', id: node.id, from });
 		}

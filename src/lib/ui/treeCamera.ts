@@ -28,10 +28,11 @@ const BRANCH_PADDING = 64;
 
 /**
  * The phone's offline strip (#209) covers the top of the screen, and the whole tree refits below it
- * at this share of its usual zoom. The Lesson decisions log (offline and sync failed) drew 0.88; from
- * 0.92 down, a phone has no spot left for the Foundations label.
+ * at this share of its usual zoom. The Lesson decisions log (offline and sync failed) drew 0.88, which
+ * leaves a phone no spot for the Foundations label. On a Mac the label goes between 0.95 and 0.93, on
+ * Linux above 0.95.
  */
-export const STRIP_FIT = 0.95;
+export const STRIP_FIT = 0.98;
 
 /** `covered` is the height in px the screen's top chrome takes; zero leaves the usual fit. */
 export function homeZoom(screen: ScreenLayout, covered = 0): number {

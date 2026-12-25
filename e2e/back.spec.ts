@@ -345,9 +345,11 @@ test('fast repeated Back closes each thing once and then leaves', async ({ page 
 	await gear(page).click();
 	await settings(page).getByRole('button', { name: /^Depth/ }).click();
 	await expect(page.getByRole('radio', { name: /Interview/ })).toBeVisible();
+	// Not in the same instant: Safari makes two calls at once into one step back, on any page.
 	const twice = () =>
-		page.evaluate(() => {
+		page.evaluate(async () => {
 			window.history.back();
+			await new Promise((done) => setTimeout(done, 20));
 			window.history.back();
 		});
 	await twice();
@@ -371,29 +373,48 @@ test('a double press on the gear adds one entry', async ({ page }) => {
 	await expectNextBackLeaves(page);
 });
 
+/** Back, and Forward `wait` ms after it has gone back. */
+const backThenForward = (page: Page, wait: number) =>
+	page.evaluate(
+		(ms) =>
+			new Promise<void>((resolve) => {
+				const forward = () => {
+					window.history.forward();
+					setTimeout(resolve, 500);
+				};
+				window.addEventListener('popstate', () => (ms === 0 ? forward() : setTimeout(forward, ms)), { once: true });
+				window.history.back();
+			}),
+		wait
+	);
+
+// The dialog's close event is still on its way when Forward opens it again.
 test('Forward right after Back leaves Settings open', async ({ page }) => {
 	await openTree(page);
-	// The view's close event is still on its way when Forward opens the view again.
 	for (const wait of [0, 1, 2, 4]) {
 		await gear(page).click();
 		await expect(settings(page)).toBeVisible();
-		await page.evaluate(
-			(ms) =>
-				new Promise<void>((resolve) => {
-					const forward = () => {
-						window.history.forward();
-						setTimeout(resolve, 500);
-					};
-					window.addEventListener('popstate', () => (ms === 0 ? forward() : setTimeout(forward, ms)), { once: true });
-					window.history.back();
-				}),
-			wait
-		);
+		await backThenForward(page, wait);
 		await expect(settings(page), `${wait} ms`).toBeVisible();
 		await page.goBack();
 		await expect(settings(page)).toBeHidden();
 	}
 	await expectNextBackLeaves(page);
+});
+
+test('Forward right after Back leaves the Depth sheet of a phone open', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await openTree(page);
+	await gear(page).click();
+	const depth = page.getByRole('dialog', { name: 'Depth', exact: true });
+	for (const wait of [0, 1, 2, 4]) {
+		await settings(page).getByRole('button', { name: /^Depth/ }).click();
+		await expect(depth).toBeVisible();
+		await backThenForward(page, wait);
+		await expect(depth, `${wait} ms`).toBeVisible();
+		await page.goBack();
+		await expect(depth).toBeHidden();
+	}
 });
 
 test.describe('the list view', () => {
