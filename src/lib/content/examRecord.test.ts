@@ -238,7 +238,10 @@ describe('the exam record', () => {
 	it('reads back as it was written', () => {
 		const changed = edited(['retire a question', 'add a kind to the mix'], 1);
 		const record = recordExams(changed, recordExams(changed, first, '2026-07-01'), '2026-08-01');
-		for (const one of [first, record]) expect(examRecordSchema.parse(parse(examRecordYaml(one)))).toEqual(one);
+		// The last version of an exam that lost every question has none.
+		const [id, versions] = Object.entries(record)[0]!;
+		const emptied = { ...record, [id]: [...versions, { ...versions.at(-1)!, from: '2999-01-01', mix: [], items: [] }] };
+		for (const one of [first, record, emptied]) expect(examRecordSchema.parse(parse(examRecordYaml(one)))).toEqual(one);
 	});
 
 	it('rejects versions out of order', () => {
