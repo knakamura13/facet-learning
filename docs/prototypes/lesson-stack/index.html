@@ -428,7 +428,7 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 .legend.by-line { display: grid; max-width: 22rem; margin-inline: auto; } .legend.by-line i { flex: none; }
 .nights ~ .vars.hit span:nth-child(3) b { color: var(--text); }
 /* Very large text: names and tabs wrap. */
-.nights ~ .names { grid-template-columns: fit-content(50%) minmax(0, 1fr); } .nights ~ .names code { white-space: normal; } .tabs { flex-wrap: wrap; }
+.nights ~ .names { grid-template-columns: fit-content(50%) minmax(0, 1fr); } .nights ~ .names code { display: inline-block; max-width: 100%; white-space: normal; } .tabs { flex-wrap: wrap; }
 .gapbox.still { pointer-events: none; } .gapbox.still::after { content: none; }
 .moving .code .ln { min-height: 2.5rem; } .moving .code { margin-top: 1rem; }
 .pict .slab.in { background: var(--accent); }

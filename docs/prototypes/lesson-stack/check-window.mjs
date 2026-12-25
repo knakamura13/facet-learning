@@ -265,7 +265,7 @@ async function rest(browser, name) {
 	let Axe = null; try { Axe = (await import('@axe-core/playwright')).default; } catch { console.log('axe is not installed'); }
 	if (Axe) {
 		const scan = async (what) => { await page.waitForTimeout(450); const v = (await new Axe({ page }).analyze()).violations; expect(who, `axe, ${what}`, !v.length, v.map((x) => `${x.id} ${x.nodes.map((n) => n.target).join(' ')}`).join('; ')); };
-		for (const id of STEPS) { await page.go(id); await scan(id); }
+		for (const id of STEPS) { await page.go(id); if (id === 'least-story') await page.waitForTimeout(1200); await scan(id); }
 		await page.go('stay-hand'); await page.hit(at('.tile', 0)); await page.hit(at('.tile', 3)); await scan('a stay by hand'); await page.go('stay-guided'); for (let i = 0; i < 4; i++) await page.move('add'); await scan('a wrong move'); for (const s of run(MAIN, 200, false).slice(3, -1)) await page.move(s.move); await scan('a won board'); await page.hit('.acts .quiet'); await scan('the sheet'); await page.hit('#sheet .go');
 		await page.go('stay-fair'); await page.hit(at('.tile', 5)); await scan('a wrong night'); await page.hit(at('.tile', 2)); await scan('every stay'); await page.go('least-first'); await page.hit(at('.opt', 2)); await page.hit('.acts .go'); await scan('a stay in two parts'); await page.go('nights-lines'); await page.hit('[data-line="best"]'); await scan('a wrong piece'); await page.go('nights-run'); await page.hit(at('.ln', 8)); await scan('a wrong line'); await page.go('nights-move'); await page.hit(at('.ln', 7)); await page.waitForSelector('.gapbox.still'); await scan('a moved line');
 	}
