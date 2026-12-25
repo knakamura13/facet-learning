@@ -17,16 +17,17 @@
 	color-scheme: dark;
 	--void: #040405; --page: #08080A; --card: #141517; --hover: #1E1F21; --pressed: #2A2B2E;
 	--line: #2A2B2E; --line-strong: #424244; --muted: #68696B; --quiet: #8A8B8F; --text-2: #A4A4A7; --frost: #D7D7D9; --text: #F1F2F4;
-	/* Amber is for what is won: the pair, the finished steps, the card. Nothing else is amber before that. */
-	--accent: #F3B957; --accent-hover: #FFCB74; --accent-down: #D79C3B; --accent-edge: #9A6C22; --accent-tint: #2F291F; --accent-border: #624E2D; --accent-ambient: #110F0D;
+	/* Amber is the accent of this branch: the focus ring, finished steps, and what is won on a board. It never fills a button. */
+	--accent: #F3B957; --accent-tint: #2F291F; --accent-border: #624E2D; --accent-ambient: #110F0D;
 	--rose: #F87584; --rose-tint: #2A1B1E; --rose-border: #7B4048;
 	/* One colour for each marker, wherever it shows up: marker, tile, block, number, variable, code. */
-	--a: #54DDCE; --a-tint: #15302F; --a-hover: #7FE8DC; --a-down: #3DB5A8; --a-edge: #267A71;
-	--b: #BAABFE; --b-tint: #28263B; --b-hover: #D0C5FF; --b-down: #9586D8; --b-edge: #6557A6;
-	--c: #A4D76C; --c-tint: #26301C; --c-hover: #BFE596; --c-down: #83B34F; --c-edge: #587C31;
+	--a: #54DDCE; --a-tint: #15302F;
+	--b: #BAABFE; --b-tint: #28263B;
+	--c: #A4D76C; --c-tint: #26301C;
 	--kw: #7BBFFF; --nr: #F6A6DF;
 	--sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+	--card-edge: rgba(255, 255, 255, .08); --control: .5rem; --button: 3.25rem;
 	--ease: cubic-bezier(.2, 0, 0, 1);
 	--state: 150ms; --slide: 260ms; --shift: 1;
 	--side: 1rem; --gap: .25rem; --goal: var(--frost);
@@ -34,9 +35,9 @@
 	--code-size: .875rem; --code-line: 1.75rem; --code-big: 2.75rem;
 }
 @media (prefers-reduced-motion: reduce) { :root { --slide: 1ms; --shift: 0; } }
-.tone-a { --tone: var(--a); --tone-tint: var(--a-tint); --tone-hover: var(--a-hover); --tone-down: var(--a-down); --edge: var(--a-edge); }
-.tone-b { --tone: var(--b); --tone-tint: var(--b-tint); --tone-hover: var(--b-hover); --tone-down: var(--b-down); --edge: var(--b-edge); }
-.tone-c { --tone: var(--c); --tone-tint: var(--c-tint); --tone-hover: var(--c-hover); --tone-down: var(--c-down); --edge: var(--c-edge); }
+.tone-a { --tone: var(--a); --tone-tint: var(--a-tint); }
+.tone-b { --tone: var(--b); --tone-tint: var(--b-tint); }
+.tone-c { --tone: var(--c); --tone-tint: var(--c-tint); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -55,22 +56,22 @@ code[class*='tone-'], code [class*='tone-'], .code [class*='tone-'] { color: var
 .kw { color: var(--kw); } .nr { color: var(--nr); }
 p, h1, h2, h3 { text-wrap: pretty; }
 h1 { text-wrap: balance; }
-:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 svg { display: block; flex: none; }
 
 /* ---- Prototype strip. It is not part of the lesson. */
-.proto { flex: none; display: flex; align-items: center; justify-content: center; gap: .25rem; min-height: 2.875rem; padding: 0 .5rem; border-bottom: 1px solid var(--line); background: var(--void); color: var(--text-2); font-size: .8125rem; line-height: 1.25rem; }
-.proto .pick { position: relative; min-width: 0; }
-.proto select { appearance: none; -webkit-appearance: none; width: 17rem; max-width: 100%; height: 2.75rem; padding: 0 2.25rem 0 1rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; text-overflow: ellipsis; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
+.proto { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem; min-height: 2.875rem; padding: 0 .5rem; border-bottom: 1px solid var(--line); background: var(--void); color: var(--text-2); font-size: .8125rem; line-height: 1.25rem; }
+.proto .pick { position: relative; flex: 0 1 17rem; min-width: 7.5rem; }
+.proto select { appearance: none; -webkit-appearance: none; width: 100%; height: 2.75rem; padding: 0 2.25rem 0 1rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; text-overflow: ellipsis; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
 @media (min-width: 43.75em) { .which { margin-right: .75rem; } .which button { padding: 0 .75rem; } .which span { width: auto; font-size: .8125rem; } }
-@media (max-width: 43.6875em) { .proto { gap: 0; padding: 0 .25rem; } .proto select { padding: 0 1.75rem 0 .5rem; } .proto .pick svg { right: .5rem; } }
+@media (max-width: 43.6875em) { .proto .pick { flex-basis: 8rem; flex-grow: 1; } .proto { gap: 0; padding: 0 .25rem; } .proto select { padding: 0 1.75rem 0 .5rem; } .proto .pick svg { right: .5rem; } }
 .proto option { background: var(--card); color: var(--text); }
 .which { flex: none; display: flex; }
 .which button { height: 2.75rem; padding: 0 .5rem; border: .25rem solid transparent; border-inline-width: 1px; border-radius: .75rem; background-clip: padding-box; line-height: 1rem; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
-.which span { display: block; width: min-content; padding-bottom: 1px; border-bottom: 2px solid transparent; text-align: left; font-size: .75rem; }
-.which [aria-pressed='true'] { color: var(--text); font-weight: 500; } .which [aria-pressed='true'] span { border-color: var(--text-2); }
+.which span { display: block; width: min-content; text-align: left; font-size: .75rem; }
+.which [aria-pressed='true'] { background-color: var(--hover); color: var(--text); font-weight: 500; }
 .which button:focus-visible { outline-offset: -.25rem; }
 .proto .pick svg { position: absolute; right: .875rem; top: .875rem; width: 1rem; height: 1rem; pointer-events: none; }
 
@@ -86,14 +87,16 @@ header { flex: none; display: flex; align-items: center; gap: .5rem; min-height:
 .icon.call::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--text); border-radius: .5rem; animation: call 900ms var(--ease) 2 both; }
 @keyframes call { from { opacity: 1; scale: .8; } to { opacity: 0; scale: calc(.8 + .45 * var(--shift)); } }
 .segments { flex: 1; min-width: 0; display: flex; gap: .1875rem; }
-.segments span { flex: 1; height: .5rem; border-radius: .1875rem; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100% var(--line); transition: background-size 400ms var(--ease), background-color var(--state) var(--ease); }
-.segments .now { background-color: var(--muted); }
-.segments .done { background-size: 100% 100%; }
+.segments span { position: relative; flex: 1; height: .5rem; overflow: hidden; border-radius: .1875rem; background: var(--line); transition: background-color var(--state) var(--ease); } .segments span::before { content: ''; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; transition: transform 400ms var(--ease); }
+.segments .now { background: var(--muted); }
+.segments .done::before { transform: none; }
 main { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 1.1875rem max(var(--side), env(safe-area-inset-right)) 1rem max(var(--side), env(safe-area-inset-left)); scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 main > * { animation: enter 200ms var(--ease); }
 @keyframes enter { from { opacity: 0; translate: 0 calc(.375rem * var(--shift)); } }
 .dock { flex: 0 1 auto; max-height: 56%; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; display: flex; flex-direction: column; gap: .75rem; padding: .75rem max(var(--side), env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); transition: background-color var(--slide) var(--ease); }
 .dock > * { flex: none; }
+/* Very large text: one column that scrolls, with the buttons right under the board. */
+.app.flow { display: block; overflow: hidden auto; } .flow header { position: sticky; top: 0; z-index: 5; background: var(--page); } .flow main, .flow .dock { overflow: visible; max-height: none; } .flow :is(.say, .end, .why-not) code { white-space: normal; overflow-wrap: anywhere; } .flow .acts > * { min-width: 0; } .flow .move { flex-wrap: wrap; } .flow .matches li { grid-template-columns: minmax(0, 1fr); }
 .dock:empty { display: none; }
 .dock.over { border-top: 1px solid var(--line); }
 /* Won: the dock lights up with the pair. */
@@ -107,23 +110,22 @@ h1:focus-visible, [role='heading']:focus-visible { outline: none; }
 .tally { position: absolute; top: -1.1875rem; right: 0; display: flex; gap: .75rem; color: var(--text-2); font-size: .875rem; line-height: 1.25rem; }
 .tally .slips { color: var(--rose); }
 
-/* ---- Buttons are keys: a darker lower edge, and they go down when pressed. */
-.acts { display: flex; flex-wrap: wrap; gap: .75rem .625rem; padding-bottom: 4px; }
+/* ---- Buttons, with the values of src/lib/ui/Button.svelte: flat, and a state changes nothing but colours.
+ * One primary on a screen, always neutral. Moves on a board are equal choices, so all of them are secondary, and the marker's chip says which one a move belongs to. */
+.acts { display: flex; flex-wrap: wrap; gap: .625rem; }
 .acts > * { flex: 1 1 0; min-width: min-content; }
-.go, .move, .quiet, .piece, .opt { --edge: #2A2B2E; box-shadow: 0 4px 0 var(--edge); transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), box-shadow 80ms var(--ease), translate 80ms var(--ease), opacity var(--state) var(--ease); }
-.go:not(:disabled):active, .move:active, .quiet:active, .piece:active, .opt:not(.on, .right, .wrong, .gone-out, .shut):active { translate: 0 3px; box-shadow: 0 1px 0 var(--edge); }
-.go, .move, .quiet { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3.25rem; padding: .375rem .75rem; border-radius: .75rem; font-weight: 600; line-height: 1.25rem; }
-.go { --edge: #8E8F93; background: var(--text); color: var(--page); }
-.go:disabled { --edge: var(--card); background: var(--hover); color: var(--quiet); }
-.go.won { --edge: var(--accent-edge); background: var(--accent); }
-.quiet { flex: 0 1 auto; padding: 0 1.125rem; border: 1px solid var(--line-strong); background: var(--hover); }
-.win .quiet { --edge: #1C1812; border-color: var(--accent-border); background: var(--page); }
-.move { min-height: 3.5rem; padding: .25rem .375rem; }
-.move svg { width: 1.125rem; height: 1.125rem; }
-.move code { padding: 0; background: none; color: inherit; font-weight: 700; font-size: 1.1875rem; line-height: 1.25rem; }
-.move[class*='tone-'] { --edge: var(--edge-tone); background: var(--tone); color: var(--page); }
-.move.tone-a { --edge-tone: var(--a-edge); } .move.tone-b { --edge-tone: var(--b-edge); } .move.tone-c { --edge-tone: var(--c-edge); }
-.move.stop { --edge: #6F7074; border: 2px solid var(--frost); background: var(--card); color: var(--text); }
+.go, .move, .quiet { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: var(--button); padding: 0 1rem; border: 1px solid transparent; border-radius: var(--control); font-weight: 600; line-height: 1.25rem; }
+.go, .move, .quiet, .piece, .opt, .tabs button { transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease), color var(--state) var(--ease), opacity var(--state) var(--ease); }
+.go { background: var(--text); color: var(--page); }
+.go:disabled { background: var(--hover); color: var(--text-2); }
+.move, .quiet, .piece { border: 1px solid var(--line); background: var(--hover); color: var(--text); }
+.quiet { flex: 0 1 auto; }
+.move { padding: 0 .375rem; white-space: nowrap; }
+.move svg { width: 1.125rem; height: 1.125rem; color: var(--text-2); }
+/* The same chip that stands on the board. */
+.chip { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .25rem; border-radius: .375rem; background: var(--tone); color: var(--page); font: 700 1rem/1 var(--mono); }
+.arrives { animation: arrives 320ms var(--ease) both; }
+@keyframes arrives { from { opacity: 0; scale: calc(1 - .3 * var(--shift)); } }
 .ring { outline: 3px solid var(--text) !important; outline-offset: 3px !important; animation: ring 500ms var(--ease); }
 @keyframes ring { from { outline-offset: calc(3px + 9px * var(--shift)); outline-color: transparent; } }
 kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem; padding: 0 .3125rem; border: 1px solid currentColor; border-radius: .25rem; font: 500 .75rem/1rem var(--mono); opacity: .65; }
@@ -138,7 +140,7 @@ kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem;
 .say .did { color: var(--text-2); font-size: .9375rem; line-height: 1.375rem; }
 .say .ask + .did { padding-top: .5rem; border-top: 1px solid var(--line); }
 .say .did svg { color: var(--frost); }
-.say.slip { border-color: var(--rose-border); background: var(--rose-tint); }
+.say.slip { border-color: var(--rose-border); }
 .say.slip svg { color: var(--rose); }
 .after { text-align: center; color: var(--frost); }
 .end { display: flex; gap: .625rem; animation: enter 200ms var(--ease); }
@@ -152,19 +154,21 @@ kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem;
 .end .bit { padding: .0625rem .3125rem; border-radius: .25rem; background: var(--rose-tint); color: var(--rose); }
 
 /* ---- Board: one panel, wider than the text by its own padding, so the tiles keep the full width. */
-.board { position: relative; margin: 1rem -.5rem 0; padding: .625rem .5rem .5rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); transition: border-color var(--state) var(--ease), box-shadow var(--state) var(--ease), background-color var(--slide) var(--ease); }
-.board.bad { border-color: var(--rose); box-shadow: 0 0 0 1px var(--rose); }
+.board { position: relative; margin: 1rem -.5rem 0; padding: .625rem .5rem .5rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); transition: border-color var(--state) var(--ease), background-color var(--slide) var(--ease); }
+.board.bad { border-color: var(--rose); outline: 1px solid var(--rose); }
+/* Cards: a surface step, a border, and one light pixel along the top. No shadow. */
+.board::before, .keepsake::before { content: ''; position: absolute; z-index: 1; top: 0; left: .75rem; right: .75rem; height: 1px; background: var(--card-edge); pointer-events: none; }
 .board.pair { --goal: var(--accent); border-color: var(--accent-border); }
 .cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
 .tile {
-	position: relative; display: grid; place-items: center; width: 100%; height: var(--tile-h); border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--hover);
-	font: 500 min(var(--tile-size), calc(88vw / var(--n) / 1.4))/1.5rem var(--mono); transition: background-color var(--slide) var(--ease), border-color var(--slide) var(--ease), color var(--slide) var(--ease), translate var(--state) var(--ease), box-shadow var(--state) var(--ease);
+	position: relative; display: grid; place-items: center; width: 100%; height: var(--tile-h); border: 1px solid var(--line); border-radius: .5rem; background: var(--hover);
+	font: 500 min(var(--tile-size), calc(88vw / var(--n) / 1.4))/1.5rem var(--mono); transition: background-color var(--slide) var(--ease), border-color var(--slide) var(--ease), color var(--slide) var(--ease);
 }
 .tile[class*='tone-'] { border-color: var(--tone); background: var(--tone); color: var(--page); font-weight: 600; }
-.tile.up { border-color: var(--frost); background: var(--frost); color: var(--page); font-weight: 600; translate: 0 calc(-.25rem * var(--shift)); }
+.tile.up { border: 2px solid var(--text); font-weight: 600; }
 .tile.out { border-color: transparent; background: transparent; color: var(--quiet); text-decoration: line-through; text-decoration-thickness: 2px; }
 .tile.pair { border-color: var(--accent); background: var(--accent); color: var(--page); font-weight: 600; }
-.tile.miss { border-color: var(--rose); background: var(--rose-tint); color: var(--rose); box-shadow: 0 0 0 1px var(--rose); font-weight: 600; }
+.tile.miss { border: 2px solid var(--rose); background: var(--card); color: var(--rose); font-weight: 600; }
 .tile.pair::after, .slab.lit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: bloom 900ms var(--ease) both; }
 @keyframes bloom { from { box-shadow: 0 0 0 0 rgba(243, 185, 87, calc(.7 * var(--shift))); } to { box-shadow: 0 0 1.5rem 1.5rem rgba(243, 185, 87, 0); } }
 .tile .at { position: absolute; top: .125rem; font: 500 .6875rem/1rem var(--mono); opacity: .85; }
@@ -184,7 +188,6 @@ kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem;
 .eq [class*='tone-'] { color: var(--tone); }
 .eq small { font: 500 1rem/1 var(--sans); word-spacing: 0; color: var(--text-2); }
 .eq .goal { color: var(--goal); font-weight: 500; }
-.eq .slot { display: inline-block; width: 1.1ch; height: 1em; vertical-align: -.12em; border: 2px dashed var(--muted); border-radius: .25rem; }
 .notes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; min-height: 1.375rem; color: var(--text-2); font-size: .875rem; line-height: 1.375rem; }
 .gap { margin-left: auto; color: var(--frost); font-weight: 500; }
 :is(.bad, .miss) :is(.total, .gap) { color: var(--rose); }
@@ -217,8 +220,8 @@ kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem;
 .keeps .road { height: calc(var(--road-h) + 3rem); } .keeps :is(.lane, .ep) { bottom: 1.5rem; } .keeps .past { bottom: calc(1.5rem + 2px); } .keeps .goal-line { bottom: 1.3125rem; }
 .best { z-index: 1; bottom: 0; left: calc(var(--best) * var(--unit)); height: calc(var(--road-h) + 1.5rem); width: 0; transition: left 400ms var(--ease); animation: enter 260ms var(--ease); }
 .best::before { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; width: 4px; border-left: 2px dashed var(--void); border-right: 2px solid var(--void); background: var(--text); }
-.best::before { border: 0; width: 2px; left: -1px; box-shadow: 0 0 0 1.5px var(--card); }
-.best span { position: absolute; right: 0; bottom: 0; padding: 0 .5rem 0 .375rem; border-radius: .25rem 0 0 .25rem; background: var(--text); color: var(--page); font-size: .8125rem; line-height: 1.25rem; font-weight: 600; white-space: nowrap; }
+.best::before { border: 0; width: 3px; left: -1.5px; background: var(--tone); box-shadow: 0 0 0 1.5px var(--card); }
+.best span { position: absolute; right: 0; bottom: 0; padding: 0 .5rem 0 .375rem; border-radius: .25rem 0 0 .25rem; background: var(--tone); color: var(--page); font-size: .8125rem; line-height: 1.25rem; font-weight: 600; white-space: nowrap; }
 .pair .best::before, .pair .best span { background: var(--accent); }
 .board.near { --goal: var(--frost); }
 
@@ -235,7 +238,7 @@ kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem;
 .post::after { content: ''; position: absolute; top: 1.5625rem; left: 50%; width: .875rem; height: .4375rem; translate: -50% 0; background: var(--tone); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .post.same[data-mark='lo']::after { clip-path: polygon(0 0, 50% 0, 50% 100%); } .post.same[data-mark='hi']::after { clip-path: polygon(50% 0, 100% 0, 50% 100%); }
 .houses { position: relative; height: var(--house-h); container-type: inline-size; }
-.house { position: absolute; top: 0; left: calc(var(--i) * var(--pitch)); width: var(--pitch); height: 100%; font: 600 min(var(--tile-size), calc(100cqw / var(--n) * .58))/1 var(--mono); color: var(--quiet); transition: left var(--slide) var(--ease), width var(--slide) var(--ease), color var(--slide) var(--ease), translate var(--state) var(--ease); }
+.house { position: absolute; top: 0; left: calc(var(--i) * var(--pitch)); width: var(--pitch); height: 100%; font: 600 min(var(--tile-size), calc(100cqw / var(--n) * .58))/1 var(--mono); color: var(--quiet); transition: left var(--slide) var(--ease), width var(--slide) var(--ease), color var(--slide) var(--ease); }
 .house svg { position: absolute; left: 1.5px; top: 0; width: calc(100% - 3px); height: 100%; overflow: visible; }
 .house path { fill: #2C2E34; stroke: #565962; stroke-width: 1.5px; vector-effect: non-scaling-stroke; transition: fill var(--slide) var(--ease), stroke var(--slide) var(--ease); }
 .house i { position: absolute; left: 50%; top: 62%; width: min(.625rem, 34%); height: .625rem; translate: -50% -50%; border-radius: 1px; background: var(--frost); opacity: .8; transition: opacity var(--slide) var(--ease); }
@@ -254,13 +257,14 @@ kbd { display: none; place-items: center; min-width: 1.375rem; height: 1.375rem;
 .house.got svg { filter: drop-shadow(0 0 .75rem rgba(243, 185, 87, .6)); }
 .house.built svg { transform-origin: 50% 100%; animation: built 420ms var(--ease) 160ms both; } .house.built b { animation: enter 200ms var(--ease) 420ms both; }
 @keyframes built { from { transform: scaleY(0); opacity: 0; } }
-.house.up { translate: 0 calc(-.25rem * var(--shift)); } .house.up path { fill: #3A3C44; stroke: var(--text); }
-.scene:has(button.house) { touch-action: pan-y; cursor: pointer; } button.house[aria-disabled='true'] { cursor: default; }
+.house.up path { fill: #3A3C44; stroke: var(--text); }
+.scene:has(button.house) { touch-action: pan-y; } .scene.live { cursor: pointer; } button.house[aria-disabled='true'] { cursor: default; }
+/* A hint rings the house along its own walls. */
+.house.ring { outline: none !important; z-index: 2; animation: none; } .house.ring path { stroke: var(--text); stroke-width: 4px; }
 @media (hover: hover) { button.house[aria-disabled='false']:hover path { fill: #3A3C44; stroke: var(--text-2); } }
 button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .house:focus-visible { outline-offset: -1px; border-radius: .25rem; }
-/* Where the new house belongs, when a wrong turn has left that spot in the dark. */
-.house.plot { left: calc((var(--p) - .5) * var(--pitch)); }
-.nums { display: flex; } .nums span { width: var(--pitch); text-align: center; font: 500 min(.8125rem, 3.4vw)/1.375rem var(--mono); color: var(--quiet); }
+.house.plot { animation: enter 160ms var(--ease) 100ms both; }
+.nums { display: flex; overflow: hidden; } .nums span { flex: none; width: var(--pitch); transition: width var(--slide) var(--ease); text-align: center; font: 500 min(.8125rem, 3.4vw)/1.375rem var(--mono); color: var(--quiet); }
 .tarmac { position: relative; height: 2.75rem; margin: 0 -.5rem; padding: 0 .5rem; border-top: 1px solid var(--line-strong); background: repeating-linear-gradient(90deg, var(--line-strong) 0 .75rem, transparent .75rem 1.5rem) 0 100% / 100% 2px no-repeat, #17181C; overflow: hidden; }
 .drive { position: relative; height: 100%; }
 /* The lit stretch of road is what is left of the search. */
@@ -283,17 +287,24 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 .split .street { margin-top: .625rem; padding-block: 0 .25rem; overflow: hidden; } .split .street ~ .vars { line-height: 1.375rem; }
 @media (min-width: 60em) and (min-height: 43.8125em) { .split .street { --house-h: 4.25rem; --car: 3.75rem; } .split .street .wanted { display: block; } .split .street .scene { margin-top: .5rem; } .split .street { padding-top: .625rem; } .split .street .tarmac { height: 2.75rem; } .split .street ~ .vars { gap: 0 .875rem; font-size: .875rem; margin-top: .625rem; } }
 @media (max-height: 30em) and (min-width: 40em) {
-	.asking .street { --house-h: 2.5rem; } .asking .street :is(.wanted, .sum) { display: none; } .asking .street .scene { margin-top: 0; }
+	.asking .street { --house-h: 2.5rem; } .asking .street .sum { display: none; }
 	.split .street { --house-h: 2.25rem; margin-top: .375rem; } .split .street .posts { height: 1.9375rem; } .split .street .scene { padding-top: .1875rem; } .split .street .tarmac { height: 1.9375rem; } .split .street .car { bottom: 0; } .split .street .nums span { line-height: 1.125rem; }
 	.split .street ~ .vars { gap: 0 .75rem; font-size: .75rem; } .split:has(.street) .dock .beside:has(+ .say, + .end) { display: none; }
 }
+/* Two drivers on one long street. */
+.race { display: grid; gap: .75rem; margin-top: 1rem; }
+.race li { display: grid; grid-template-columns: 1fr max-content; color: var(--text-2); } .race b { color: var(--frost); font-weight: 600; } .race .n { font-family: var(--mono); }
+.race .row { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1px; height: 2.875rem; align-content: start; border-bottom: 2px solid var(--line-strong); }
+.race i { height: 1.125rem; background: var(--muted); clip-path: polygon(50% 0, 100% 35%, 100% 100%, 0 100%, 0 35%); transition: background-color var(--state) var(--ease); } .race i.off { background: #26272C; } .race i.stop { background: var(--text); } .race i.won { background: var(--accent); }
+.race .cab { position: absolute; bottom: 0; left: calc((var(--at, 0) + .5) * 100% / var(--n)); width: 2.25rem; translate: -50% 0; transition: left 200ms var(--ease); } .race .cab svg { width: 100%; height: auto; } .race .paint { fill: var(--text-2); }
+.race .home-now[data-lane='fast'] b { color: var(--accent); } .race .home-now[data-lane='fast'] .paint { fill: var(--accent); }
 /* The street at every stop, one row each. */
 .halves { display: grid; gap: .5rem; margin-top: 1rem; }
 .halves li { display: grid; grid-template-columns: minmax(0, 1fr) 4.25rem; gap: .75rem; align-items: center; }
 .halves b { font-weight: 500; font-size: .9375rem; color: var(--text-2); }
 .open-row { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; height: 1.75rem; }
 .open-row i { display: grid; place-items: center; border-radius: .1875rem; background: var(--muted); font: 600 min(.875rem, 3vw)/1 var(--mono); }
-.open-row .shut-off { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.open-row .shut-off { background: none; border: 1px solid var(--line); }
 .open-row .look { background: var(--tone); color: var(--page); } .open-row .hit { background: var(--accent); color: var(--page); }
 @media (forced-colors: active) { .scene, .open-row { forced-color-adjust: none; } }
 
@@ -321,17 +332,17 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 .asking { --tile-h: 3rem; --road-h: 2.5rem; --mark: 1.75rem; --eq: 1.375rem; }
 .asking .board { margin-top: .625rem; } .asking .count { display: none; }
 .stem { margin: 1rem 0 .625rem; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
-.opts { display: grid; gap: .75rem; padding-bottom: 4px; }
-.opt { position: relative; display: block; cursor: pointer; border: 1px solid var(--line-strong); border-radius: .75rem; background: var(--card); }
+.opts { display: grid; gap: .5rem; }
+.opt { position: relative; display: block; cursor: pointer; border: 1px solid var(--line); border-radius: var(--control); background: var(--card); }
 .opt input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
 .opt > span { display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .5rem .875rem .5rem .625rem; line-height: 1.375rem; }
 .opt .key { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: .375rem; background: var(--pressed); color: var(--text-2); font: 600 .875rem/1 var(--mono); }
-.opt.on { --edge: #8E8F93; border-color: var(--text); background: var(--hover); } .opt.on .key { background: var(--text); color: var(--page); }
-.opt.right { --edge: var(--accent-edge); border-color: var(--accent); background: var(--accent-tint); } .opt.right .key { background: var(--accent); color: var(--page); }
-.opt.wrong { --edge: var(--rose-border); border-color: var(--rose); background: var(--rose-tint); } .opt.wrong .key { background: var(--rose); color: var(--page); }
-.opt.gone-out { --edge: transparent; cursor: default; border-color: var(--line); background: none; color: var(--quiet); } .opt.gone-out .txt { text-decoration: line-through; } .opt.gone-out .key { background: none; color: var(--quiet); }
-.opt.shut { cursor: default; }
-.opt:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.opt.on { border-color: transparent; outline: 2px solid var(--text); outline-offset: -2px; background: var(--hover); } .opt.on .key { background: var(--text); color: var(--page); }
+.opt.right { border-color: var(--accent-border); background: var(--accent-tint); } .opt.right .key { background: none; color: var(--accent); }
+.opt.wrong { border-color: var(--rose-border); } .opt.wrong .key { background: none; color: var(--rose); }
+.opt.gone-out { cursor: default; color: var(--text-2); } .opt.gone-out .txt { text-decoration: line-through; } .opt.gone-out .key { background: none; color: var(--text-2); }
+.opt.shut { cursor: default; color: var(--text-2); }
+.opt:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .opt .key svg { width: 1rem; height: 1rem; }
 .why-not { margin: -.25rem .75rem 0; color: var(--rose); animation: enter var(--state) var(--ease); }
 
@@ -344,14 +355,15 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 .code { margin-top: .5rem; padding: .25rem 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--void); overflow: auto hidden; scrollbar-width: thin; font: 400 var(--code-size)/var(--code-line) var(--mono); font-variant-ligatures: none; color: var(--frost); }
 .code ol, .code { list-style: none; }
 .code li { position: relative; min-width: max-content; }
-.ln { display: flex; align-items: center; width: 100%; min-height: var(--code-line); padding-right: .5rem; text-align: left; white-space: pre; transition: background-color var(--state) var(--ease), box-shadow var(--state) var(--ease); }
+.ln { display: flex; align-items: center; width: 100%; min-height: var(--code-line); padding-right: .5rem; text-align: left; white-space: pre; transition: background-color var(--state) var(--ease); }
+.ln { position: relative; } .ln::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--bar, transparent); transition: background-color var(--state) var(--ease); }
 .ln.big { min-height: var(--code-big); }
 .ln .no { flex: none; width: 2.125rem; padding-right: .75rem; color: var(--quiet); font-size: .75rem; text-align: right; user-select: none; -webkit-user-select: none; }
 .ln .kw { font-weight: 500; }
-.ln.ran { background: var(--accent-tint); box-shadow: inset 3px 0 0 var(--accent); }
-.ln.by { background: var(--hover); box-shadow: inset 3px 0 0 var(--muted); }
-.ln.no-run { background: var(--rose-tint); box-shadow: inset 3px 0 0 var(--rose); }
-.ln:is(.ran, .by, .no-run) .no { color: var(--text-2); }
+.ln.ran { background: var(--accent-tint); --bar: var(--accent); }
+.ln.by { background: var(--hover); --bar: var(--muted); }
+.ln.no-run { background: var(--rose-tint); --bar: var(--rose); }
+.ln:is(.ran, .by, .no-run, .fresh-line) .no { color: var(--text-2); }
 .code .ring { outline-offset: -3px !important; animation: none; }
 .ln:focus-visible { outline-offset: -2px; }
 .gapbox { position: relative; align-self: center; display: inline-grid; place-items: center; min-width: 4.5rem; height: 1.875rem; margin: .25rem .125rem; padding: 0 .5rem; border: 2px dashed var(--muted); border-radius: .375rem; background: var(--card); font: 500 var(--code-size)/1 var(--mono); white-space: pre; transition: border-color var(--state) var(--ease), background-color var(--state) var(--ease), color var(--state) var(--ease); }
@@ -362,33 +374,47 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 .gapbox.wrong { border-style: solid; border-color: var(--rose); background: var(--rose-tint); color: var(--rose); }
 .gapbox.wrong [class] { color: inherit; }
 .end.bad ~ .beside { display: none !important; }
-.tray { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem .375rem; padding-bottom: 4px; }
-.piece { display: grid; place-items: center; min-height: 2.75rem; padding: 0 .5rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--hover); font: 500 .875rem/1 var(--mono); font-variant-ligatures: none; white-space: pre; touch-action: none; }
+.tray { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.piece { display: grid; place-items: center; min-height: 2.75rem; padding: 0 .5rem; border-radius: var(--control); font: 500 .875rem/1 var(--mono); font-variant-ligatures: none; white-space: pre; touch-action: none; }
 .piece [class*='tone-'] { color: var(--tone); }
 .piece.used { visibility: hidden; }
-.flying { position: fixed; z-index: 20; margin: 0; pointer-events: none; box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .5); }
+/* A line that the function before did not have, or had in another form. */
+.ln.fresh-line { background: var(--hover); --bar: var(--text); }
+.ln.fresh-line.moved { animation: moved 700ms var(--ease) both; }
+@keyframes moved { from { background: var(--muted); opacity: 0; min-height: 0; height: 0; } 40% { opacity: 1; background: var(--muted); } }
+/* The move beside the line that makes it. */
+.ln .tag { margin-left: auto; padding: 0 .75rem 0 1rem; display: flex; align-items: center; gap: .375rem; color: var(--text-2); font: 500 .8125rem/1.25rem var(--sans); white-space: nowrap; } .ln .tag .chip { min-width: 1.25rem; height: 1.25rem; border-radius: .25rem; font-size: .8125rem; } .ln .tag svg { display: none; } .code .ln .chip { color: var(--page); }
+/* Which line is which move. */
+.matches { display: grid; gap: .5rem; margin-top: .875rem; }
+.matches li { display: grid; grid-template-columns: 7.75rem minmax(0, 1fr); gap: .75rem; align-items: center; opacity: .5; transition: opacity var(--state) var(--ease); } .matches li.lit, .matches li:has(.full) { opacity: 1; }
+.move-name { display: flex; align-items: center; justify-content: center; gap: .375rem; min-height: 2.75rem; padding: 0 .5rem; border: 1px solid var(--line); border-radius: var(--control); color: var(--text); font-weight: 600; font-size: .9375rem; white-space: nowrap; } .move-name svg { width: 1rem; height: 1rem; color: var(--text-2); }
+.lit .move-name { border: 2px solid var(--text); background: var(--hover); }
+.line-slot { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border: 2px dashed var(--line-strong); border-radius: .5rem; font: 500 .9375rem/1 var(--mono); white-space: pre; } .lit .line-slot { border-color: var(--text); } .line-slot.full { border: 1px solid var(--line-strong); background: var(--void); }
+.line-slot [class*='tone-'] { color: var(--tone); }
+.tray.lines { gap: .5rem; } .tray.lines .piece { flex: 1 1 auto; min-height: var(--button); padding: 0 .25rem; }
+.flying { position: fixed; z-index: 20; margin: 0; pointer-events: none; }
 
 /* ---- Clue hunt. Every part that can be tapped has a dotted line. */
 .text { padding: 0 .375rem; font-size: 1.125rem; line-height: 2.75rem; text-wrap: wrap; }
-.bitt { padding: .5rem .1875rem; border-radius: .375rem; cursor: pointer; text-decoration: underline dotted var(--quiet) 2px; text-underline-offset: .3125rem; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color var(--state) var(--ease), color var(--state) var(--ease), box-shadow var(--state) var(--ease); }
+.bitt { padding: .5rem .1875rem; border-radius: .375rem; cursor: pointer; text-decoration: underline dotted var(--quiet) 2px; text-underline-offset: .3125rem; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
 .bitt.found { background: var(--pressed); text-decoration: underline solid var(--frost) 2px; cursor: default; }
 .pair .bitt.found { background: var(--accent-tint); color: var(--accent); text-decoration-color: var(--accent); }
-.bitt.wrong { background: var(--rose-tint); color: var(--rose); text-decoration-color: var(--rose); }
-.bitt.look { box-shadow: inset 0 0 0 2px var(--text); text-decoration: none; }
+.bitt.wrong { color: var(--rose); text-decoration-color: var(--rose); }
+.bitt.look { outline: 2px solid var(--text); outline-offset: -2px; text-decoration: none; }
 .found-row { display: flex; align-items: center; gap: .375rem; margin: .5rem .375rem .25rem; color: var(--text-2); }
 .found-row i { width: 1.5rem; height: .375rem; border-radius: 2px; background: var(--line-strong); transition: background-color var(--state) var(--ease); }
 .found-row i.on { background: var(--frost); } .pair .found-row i.on { background: var(--accent); }
 .found-row span { margin-left: .5rem; }
 
 /* ---- The pattern card as an object. The same tile sits on the last screen. */
-.keepsake { display: grid; gap: .75rem; width: 100%; padding: 1.25rem 1.125rem 1.125rem; border: 1px solid var(--accent-border); border-radius: 1rem; background: var(--accent-tint); box-shadow: 0 5px 0 var(--accent-edge); text-align: left; }
-.tile-name { font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; color: var(--accent); }
-.tile-rule { color: var(--frost); font-size: 1.0625rem; line-height: 1.5rem; }
+.keepsake { position: relative; display: grid; gap: .75rem; width: 100%; padding: 1.25rem 1.125rem 1.125rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--card); color: var(--text); text-align: left; }
+.tile-name { font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+.tile-rule { color: var(--text-2); font-size: 1.0625rem; line-height: 1.5rem; }
 .pict, .pict .rail { display: block; }
 .slab { position: relative; height: 2.25rem; border-radius: .375rem; background: #5B4A2C; }
-.slab.off { background: none; box-shadow: inset 0 0 0 1px var(--accent-border); }
+.slab.off { background: none; border: 1px solid var(--line-strong); }
 .slab[class*='tone-'], .slab.lit { background: var(--accent); }
-.keepsake.small { margin-top: 1rem; cursor: pointer; transition: background-color var(--state) var(--ease), translate 80ms var(--ease), box-shadow 80ms var(--ease); }
+.keepsake.small { margin-top: 1rem; cursor: pointer; transition: background-color var(--state) var(--ease), border-color var(--state) var(--ease); }
 .keepsake.small .tile-rule { color: var(--text-2); font-size: .9375rem; }
 .arriving .slab[class*='tone-'] { animation: light 500ms var(--ease) 420ms both; }
 .arriving .slab[class*='tone-']::after { content: ''; position: absolute; inset: 0; border-radius: inherit; animation: bloom 900ms var(--ease) 480ms both; }
@@ -411,6 +437,9 @@ button.house[aria-disabled='false']:active path { fill: var(--line-strong); } .h
 .true { padding-left: .875rem; border-left: 3px solid var(--accent); font-size: 1.0625rem; line-height: 1.625rem; }
 .bar { display: flex; align-items: center; justify-content: space-between; margin: 1.5rem 0 0; }
 .card .bar h2 { margin: 0; }
+.tabs { display: flex; gap: .5rem; margin: 0 0 .25rem; }
+.tabs button { min-height: 2.75rem; padding: 0 .875rem; border: 1px solid transparent; border-radius: var(--control); color: var(--text-2); font-size: .9375rem; }
+.tabs [aria-pressed='true'] { border-color: var(--line); background: var(--hover); color: var(--text); font-weight: 600; }
 .copy { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 .75rem; border: .25rem solid transparent; border-radius: .75rem; background-clip: padding-box; color: var(--text-2); font-size: .9375rem; font-weight: 500; transition: background-color var(--state) var(--ease), color var(--state) var(--ease); }
 .copy svg { width: 1.125rem; height: 1.125rem; }
 .card .code { margin-top: .25rem; }
@@ -449,35 +478,25 @@ dialog > .go { position: sticky; bottom: 0; width: 100%; margin-top: 1.25rem; }
 .spare { border: 1px dashed var(--muted); }
 .pairs .look { background: var(--tone); color: var(--page); font-weight: 600; }
 .pairs .hit { background: var(--accent); color: var(--page); font-weight: 600; }
-.pairs .h { aspect-ratio: auto; min-height: 1.5rem; }
+.pairs .h { aspect-ratio: auto; min-height: 1.5rem; color: var(--tone, inherit); }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.25rem; margin-top: .875rem; color: var(--text-2); font-size: .875rem; }
 .legend li { display: flex; align-items: center; gap: .5rem; } .legend i { width: 1.125rem; height: 1.125rem; border-radius: .25rem; }
 
-/* ---- Hover, then pressed. The order matters: a mouse that presses a control also hovers it. */
+/* ---- Hover, then pressed: one surface step up, then Twilight with the strong border. Colours only. The order matters: a mouse that presses a control also hovers it. */
 @media (hover: hover) {
-	.icon:not(:disabled, [aria-disabled='true']):hover, .copy:hover, .proto select:hover, .which button:hover { background-color: var(--hover); color: var(--text); }
-	.go:not(:disabled):hover { background: #FFF; } .go.won:hover { background: var(--accent-hover); }
-	.quiet:hover, .piece:hover, .move.stop:hover { background: var(--pressed); border-color: var(--text-2); }
-	.move[class*='tone-']:hover { background: var(--tone-hover); }
-	button.tile:not([class*='tone-'], .up, .miss, .pair, [aria-disabled='true']):hover { background: var(--line-strong); border-color: var(--text-2); }
-	button.tile.up:hover { background: var(--text); } button.tile.miss:hover { color: var(--text); }
-	.opt:not(.on, .right, .wrong, .gone-out, .shut):hover { background: var(--hover); border-color: var(--text-2); }
-	button.ln:not(.ran, .no-run):hover { background: var(--pressed); }
+	.icon:not(:disabled, [aria-disabled='true']):hover, .copy:hover, .tabs button:hover, .proto select:hover, .which button:hover { background-color: var(--hover); color: var(--text); }
+	.go:not(:disabled):hover { background: #E4E5E7; }
+	.move:hover, .quiet:hover, .piece:hover, .keepsake.small:hover, .opt:not(.on, .right, .wrong, .gone-out, .shut):hover, button.tile:not([class*='tone-'], .up, .miss, .pair, [aria-disabled='true']):hover { border-color: var(--muted); }
+	button.tile:is(.up, .miss):hover { background: var(--pressed); }
+	button.ln:not(.ran, .no-run):hover, .bitt:not(.found, .wrong):hover { background: var(--hover); }
 	button.ln:is(.no-run, .ran):hover { filter: brightness(1.2); }
-	.gapbox:not(.right, .wrong):hover { background: var(--pressed); border-color: var(--text); }
-	.bitt:not(.found, .wrong):hover { background: var(--pressed); }
-	.keepsake.small:hover { background: #3B3223; }
+	.gapbox:not(.right, .wrong):hover { background: var(--hover); border-color: var(--text); }
 }
-.icon:not(:disabled, [aria-disabled='true']):active, .copy:active, .proto select:active, .which button:active { background-color: var(--line-strong); color: var(--text); }
-.go:not(:disabled):active { background: var(--frost); } .go.won:active { background: var(--accent-down); }
-.quiet:active, .piece:active, .move.stop:active { background: var(--line-strong); }
-.move[class*='tone-']:active { background: var(--tone-down); }
-button.tile:not([class*='tone-'], .pair, [aria-disabled='true']):active { background: var(--muted); color: var(--text); }
-.opt:not(.on, .right, .wrong, .gone-out, .shut):active { background: var(--pressed); border-color: var(--text); }
-button.ln:not(.ran, .no-run):active { background: var(--line-strong); }
-.gapbox:not(.right, .wrong):active { background: var(--line-strong); }
-.bitt:not(.found):active { background: var(--line-strong); }
-.keepsake.small:active { translate: 0 4px; box-shadow: 0 1px 0 var(--accent-edge); }
+.icon:not(:disabled, [aria-disabled='true']):active, .copy:active, .tabs button:active, .proto select:active, .which button:active { background-color: var(--pressed); color: var(--text); }
+.go:not(:disabled):active { background: var(--frost); }
+.move:active, .quiet:active, .piece:active, .keepsake.small:active, button.tile:not([class*='tone-'], .pair, [aria-disabled='true']):active { background: var(--pressed); border-color: var(--line-strong); }
+.opt:not(.on, .right, .wrong, .gone-out, .shut):active { background: var(--hover); border-color: var(--line-strong); }
+button.ln:not(.ran, .no-run):active, .bitt:not(.found):active, .gapbox:not(.right, .wrong):active { background: var(--pressed); }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 43.75em) { kbd { display: inline-grid; } }
 
@@ -514,20 +533,19 @@ button.ln:not(.ran, .no-run):active { background: var(--line-strong); }
 	main { padding-block: 1rem .5rem; } .tally { top: -1rem; font-size: .8125rem; line-height: 1rem; }
 	.board { margin-top: .625rem; padding-block: .5rem .375rem; }
 	.dock { padding-block: .5rem .625rem; gap: .5rem; }
-	.move, .go, .quiet { min-height: 2.75rem; }
 	.say { padding: .4375rem .75rem; gap: .25rem; } .say .ask + .did { padding-top: .25rem; }
 	.growth { margin-top: .5rem; }
 }
 /* A phone on its side: the lead and the buttons go to the right of the board, and the board fits the height. */
 @media (max-height: 30em) and (min-width: 40em) {
-	:root { --side: 1rem; --gap: .375rem; --title: 1.125rem; --tile-h: 2.25rem; --tile-size: 1.125rem; --mark: 1.5rem; --road-h: 2rem; --eq: 1.375rem; --code-line: 1.25rem; --code-big: 2.75rem; --code-size: .8125rem; }
+	:root { --button: 2.75rem; --side: 1rem; --gap: .375rem; --title: 1.125rem; --tile-h: 2.25rem; --tile-size: 1.125rem; --mark: 1.5rem; --road-h: 2rem; --eq: 1.375rem; --code-line: 1.25rem; --code-big: 2.75rem; --code-size: .8125rem; }
 	.app { max-width: none; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 19rem; }
 	header { grid-column: 1 / -1; padding: 0 .625rem; }
 	main { padding-block: .125rem .5rem; } .tally { top: .125rem; }
 	.head .lead { display: none; } .dock .beside { display: block; font-size: .9375rem; line-height: 1.375rem; text-wrap: pretty; }
 	.dock { align-self: stretch; justify-content: flex-end; max-height: none; border: 0; padding: .25rem 1rem .75rem .5rem; } .dock.win { border: 1px solid var(--accent-border); border-radius: .75rem 0 0 0; border-right: 0; border-bottom: 0; padding: .75rem; }
 	.dock:empty { display: flex; } .dock .beside { margin-bottom: auto; }
-	kbd { display: none !important; } .acts { gap: .5rem .375rem; } .move { gap: .25rem; padding: .25rem .125rem; font-size: .9375rem; min-height: 3rem; } .move svg { width: .875rem; height: .875rem; } .move.stop svg { display: none; } .move span { white-space: nowrap; }
+	kbd { display: none !important; } .acts { gap: .5rem .375rem; } .move { gap: .25rem; padding: 0 .125rem; font-size: .9375rem; } .move svg { width: .875rem; height: .875rem; } .move span { white-space: nowrap; }
 	.board { margin: .375rem 0 0; padding: .375rem .5rem .25rem; }
 	.rail { height: calc(var(--mark) + .4375rem); } .mark { top: .375rem; } .mark span { font-size: 1rem; }
 	.road { margin-top: .25rem; height: calc(var(--road-h) + 1.25rem); } .sum { margin-top: .375rem; } .eq { line-height: 1.625rem; }
@@ -543,6 +561,25 @@ button.ln:not(.ran, .no-run):active { background: var(--line-strong); }
 	.tile[class*='tone-'], .tile.pair, .opt.on, .opt.right { border: 3px solid Highlight; }
 	.ep, .goal-line, .past, .segments span, .ray, .growth i, .slab { forced-color-adjust: none; }
 }
+/* A question on a phone on its side: the board on the left, all four answers on the right, and the button under both. */
+@media (max-height: 30em) and (min-width: 40em) {
+	.app:has(.asking) { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+	.asking { --tile-h: 1.875rem; --road-h: 1.625rem; --eq: 1.25rem; display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.25rem; align-content: start; } .asking .stem { grid-area: 2 / 1; margin: .25rem 0 0; } .asking .board { grid-area: 3 / 1; margin-top: .375rem; } .asking .notes { display: none; } .asking .opts { grid-area: 1 / 2 / 4 / 3; align-content: start; gap: .5rem; padding-top: .25rem; } .asking .opt > span { min-height: 2.5rem; padding-block: .25rem; }
+	.app:has(.asking) .dock { flex-direction: row; align-items: center; justify-content: flex-end; padding: .375rem 1rem .5rem; } .app:has(.asking) .dock:is(.win) { border-radius: 0; border-width: 1px 0 0; } .app:has(.asking) .dock .acts { flex: none; width: 15rem; } .app:has(.asking) .dock :is(.say, .end) { flex: 1; min-width: 0; }
+	.race { gap: .375rem; margin-top: .5rem; } .race .row { height: 2.375rem; }
+	.filling .street { --house-h: 2rem; } .filling .vars { display: none; }
+	.split .dock:has(.tray:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; align-items: end; gap: .375rem .5rem; } .split .dock:has(.tray) > :is(.lead, .say) { grid-column: 1 / -1; } .split .tray { justify-content: flex-start; gap: .5rem .375rem; }
+	.tray.lines .piece { min-height: 3rem; font-size: .75rem; }
+}
+/* Code under a board on a phone: the lines close up, so that the words below them hide nothing. */
+@media (max-width: 43.6875em) { .running:has(.street), .filling { --code-line: 1.4375rem; } .running .code, .filling .code { margin-top: .375rem; } .running .vars, .filling .vars { margin-top: .25rem; } .filling { --tile-h: 2.75rem; --mark: 1.75rem; } .filling .board { margin-top: .5rem; } .filling .gapbox { height: 1.625rem; margin-block: .0625rem; } .filling .code { padding-block: .125rem; } .app:has(.filling) .tray { row-gap: .5rem; } }
+/* A short window: each move stands over its line, three side by side. */
+@media (max-height: 43.75em) {
+	.naming .matches { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .5rem; } .naming .matches li { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .naming .line-slot, .naming .move-name { min-height: 2.25rem; } .naming .line-slot { justify-content: center; padding: 0 .125rem; font-size: .75rem; } .naming .move-name { padding: 0 .125rem; font-size: .875rem; }
+	.naming .street { --house-h: 2.5rem; } .naming .street .wanted { display: none; } .naming .street .scene { margin-top: 0; }
+}
+/* A small phone: a question keeps its four answers in view. */
+@media (max-height: 43.75em) and (max-width: 39.9375em) { .asking .street :is(.wanted, .sum) { display: none; } .asking .street .scene { margin-top: 0; } .asking .street { --house-h: 2.25rem; } .asking .opts { gap: .5rem; } .asking .opt > span { min-height: 2.5rem; padding-block: .25rem; } .asking .stem { margin: .5rem 0 .375rem; } .filling .board { display: none; } }
 </style>
 </head>
 <body>
@@ -562,13 +599,14 @@ button.ln:not(.ran, .no-run):active { background: var(--line-strong); }
 	<main id="main"></main>
 	<footer class="dock" id="dock"></footer>
 </div>
-<section class="home" id="home" hidden></section>
+<section class="home" id="home" role="main" hidden></section>
 <dialog id="sheet" aria-labelledby="sheet-title"></dialog>
 <script>
 /* ==================================================================================================
  * ENGINE. Knows how a lesson runs, and nothing about any one lesson.
  *
  *   LESSONS[id] = { name, markers: { l: 'a', r: 'b' }, puzzles, steps }     content, at the end of the file
+ *   (`tones` can give a colour to a name that is not a marker, such as a running best)
  *   BOARDS[name] = (data, options) => ({ el, draw(view) })                  drawings, in the middle
  *   STEPS[type]  = (step, ui) => ({ hint?, keys?, stop? })                  the kinds of step, just below
  *
@@ -589,6 +627,7 @@ const ICON = {
 	bulb: svg('<path d="M9 17.5h6M10 21h4"/><path d="M8.5 14.5a6 6 0 1 1 7 0c-.6.5-.9 1.2-.9 2v1H9.4v-1c0-.8-.3-1.5-.9-2z"/>'),
 	check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="2.5"'),
 	cross: svg('<path d="M7 7l10 10M17 7L7 17"/>', 'stroke-width="3"'),
+	miss: svg('<path d="M12 5v8.5M12 18.5v.010"/>', 'stroke-width="3"'),
 	right: svg('<path d="M4 12h16M14 6l6 6-6 6"/>', 'stroke-width="2.5"'),
 	left: svg('<path d="M20 12H4M10 6l-6 6 6 6"/>', 'stroke-width="2.5"'),
 	copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h.5"/>'),
@@ -596,7 +635,9 @@ const ICON = {
 };
 const make = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const safe = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const tone = (name) => (Object.hasOwn(lesson.markers, name) ? `tone-${lesson.markers[name]}` : '');
+const tone = (name) => { const all = { ...lesson.tones, ...lesson.markers }; return Object.hasOwn(all, name) ? `tone-${all[name]}` : ''; };
+/** A marker as it stands on the board, for use inside a button. */
+const chip = (name) => `<span class="chip ${tone(name)}">${name}</span>`;
 const KEYWORDS = new Set('def while if elif else return for in not and or None True False'.split(' '));
 /** One piece of Python. Marker names keep their own colours; keywords and numbers get theirs. */
 const python = (code) => safe(code).replace(/&\w+;|\b\w+\b/g, (w) => (w[0] === '&' ? w : KEYWORDS.has(w) ? `<span class="kw">${w}</span>` : tone(w) ? `<span class="${tone(w)}">${w}</span>` : /^\d/.test(w) ? `<span class="nr">${w}</span>` : w));
@@ -611,7 +652,7 @@ let lesson, steps, at = 0, live = null, back = null, hintAt = 0;
 /** What happened at each step: { id: { name, done, lines: [], misses, hints, tries, deal, clean } }. The last screen reads it. */
 let log = {};
 const returning = new Set();
-const keep = () => { try { sessionStorage.setItem('facet-lesson', JSON.stringify({ ...records(), [lesson.id]: { log, returning: [...returning], step: steps[at]?.id, end: at === steps.length - 1 } })); } catch {} };
+const keep = () => { try { sessionStorage.setItem('facet-lesson', JSON.stringify({ ...records(), last: lesson.id, [lesson.id]: { log, returning: [...returning], step: steps[at]?.id, back, end: at === steps.length - 1 } })); } catch {} };
 /** One record for each lesson, so that a look at the other one loses nothing. */
 const records = () => { try { return JSON.parse(sessionStorage.getItem('facet-lesson')) ?? {}; } catch { return {}; } };
 const entry = (step = steps[at]) => (log[step.id] ??= { name: plain(step.name), done: false, lines: [], misses: 0, hints: 0, clean: false });
@@ -624,7 +665,7 @@ addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key
 
 /* ---- The frame around a step. */
 const ui = {
-	main: $('main'), dock: $('dock'), timers: new Set(), slips: 0, hints: 0,
+	main: $('main'), dock: $('dock'), timers: new Set(), told: new Set(), slips: 0, hints: 0,
 	later(fn, ms) { const t = setTimeout(() => { ui.timers.delete(t); fn(); }, ms); ui.timers.add(t); return t; },
 	cancel(t) { clearTimeout(t); ui.timers.delete(t); },
 	head(title, lead) {
@@ -648,8 +689,9 @@ const ui = {
 	say({ ask, did, slip, hint, title } = {}) {
 		ui.dock.querySelector('.say')?.remove();
 		const line = (kind, icon, text) => (text ? `<p class="${kind}">${icon}<span>${rich(text)}</span></p>` : '');
-		const body = slip ? `<p>${ICON.cross}<span>${title ? `<strong>${title}</strong>` : ''}${rich(slip)}</span></p>` : line('hint', ICON.bulb, hint) + line('ask', '', ask) + line('did', ICON.check, did);
+		const body = slip ? `<p>${ICON.miss}<span>${title ? `<strong>${title}</strong>` : ''}${rich(slip)}</span></p>` : line('hint', ICON.bulb, hint) + line('ask', '', ask) + line('did', ICON.check, did);
 		if (body) { const el = make(`<div class="say ${slip ? 'slip' : ''}" role="status">${body}</div>`), lead = ui.dock.querySelector('.beside'); lead ? lead.after(el) : ui.dock.prepend(el); }
+		reach(true);
 	},
 	/** The buttons at the bottom. A new row settles first, unless it only updates the one that was there. */
 	acts(list, { same } = {}) {
@@ -668,7 +710,7 @@ const ui = {
 		const step = steps[at], e = entry(); e.done = true; if (!ui.slips && !ui.hints) e.clean = e.lines.length || e.hints ? 'again' : true; keep();
 		ui.dock.replaceChildren(make(`<div class="end" role="status">${ICON.check}<div><strong>${rich(title)}</strong>${text ? `<p>${rich(text)}</p>` : ''}</div></div>`));
 		ui.dock.classList.add('win'); off($('hint'), true); $('hint').classList.remove('call'); ui.ring(null);
-		const row = ui.acts([...(why ? [{ label: 'Why?', kind: 'quiet', tip: 'See why this works', run: () => sheet(why) }] : []), { label: back ? 'Back to the end' : 'Continue', kind: 'go won', tip: back ? 'Go back to the last screen' : 'Go to the next step', run: forward, key: 'Enter' }]);
+		const row = ui.acts([...(why ? [{ label: 'Why?', kind: 'quiet', tip: 'See why this works', run: () => sheet(why) }] : []), { label: back ? 'Back to the end' : 'Continue', tip: back ? 'Go back to the last screen' : 'Go to the next step', run: forward, key: 'Enter' }]);
 		$('bar').children[at]?.classList.add('done');
 		row.lastElementChild.focus({ preventScroll: true }); reach();
 	},
@@ -676,12 +718,13 @@ const ui = {
 	ring(el) { document.querySelectorAll('.ring').forEach((x) => x.classList.remove('ring')); el?.classList.add('ring'); }
 };
 
-/** Two hints for each state: where to look, then the move. A hint that is already on screen is not counted again. */
+/** Two hints for each state: where to look, then the move. A hint that was shown before is not counted again, and does not hold up the next one. */
 function hint() {
 	if (!live?.hint || $('hint').ariaDisabled === 'true') return;
-	const h = live.hint(hintAt + 1); if (!h) return;
-	hintAt++; ui.hints++; const e = entry(); e.hints++; e.clean = false; keep(); ui.tally(); $('hint').classList.remove('call');
-	ui.say({ hint: h.text }); ui.ring(h.ring); off($('hint'), hintAt >= 2);
+	let h = live.hint(hintAt + 1); if (!h) return;
+	if (hintAt === 0 && ui.told.has(h.text)) { hintAt = 1; h = live.hint(2) ?? h; }
+	hintAt++; if (!ui.told.has(h.text)) { ui.told.add(h.text); ui.hints++; const e = entry(); e.hints++; e.clean = false; keep(); ui.tally(); }
+	$('hint').classList.remove('call'); ui.say({ hint: h.text }); ui.ring(h.ring); off($('hint'), hintAt >= 2); live.see?.();
 }
 
 function forward() { if (back) go(back); else if (at < steps.length - 1) go(steps[at + 1].id); }
@@ -696,7 +739,7 @@ function go(id, { from = null, push = true } = {}) {
 	document.querySelector('.app').append(ui.dock); $('home').hidden = true; document.querySelector('.app').hidden = false;
 	at = Math.max(0, steps.findIndex((s) => s.id === id)); back = from;
 	const step = steps[at];
-	ui.main.replaceChildren(); ui.main.className = ''; ui.dock.replaceChildren(); ui.dock.className = 'dock'; ui.slips = 0; ui.hints = 0;
+	ui.main.replaceChildren(); ui.main.className = ''; ui.dock.replaceChildren(); ui.dock.className = 'dock'; ui.slips = 0; ui.hints = 0; ui.told.clear();
 	document.querySelector('.app').classList.toggle('wide', !!step.wide);
 	ui.fresh(); live = null; live = STEPS[step.type](step, ui) ?? {};
 	born(ui.main); $('hint').hidden = !live.hint;
@@ -707,8 +750,13 @@ function go(id, { from = null, push = true } = {}) {
 	ui.main.querySelector('h1')?.focus({ preventScroll: true });
 	reach();
 }
-/** A part that scrolls must be reachable by keyboard. */
-const reach = () => { for (const m of [ui.main, ui.dock]) { if (m.scrollHeight > m.clientHeight + 1) m.tabIndex = 0; else m.removeAttribute('tabindex'); } };
+/** A part that scrolls must be reachable by keyboard. With very large text the two parts leave each other no room: then the page scrolls as one column, with the buttons right under the board. */
+const reach = (end) => {
+	const app = document.querySelector('.app'), was = app.classList.contains('flow'), top = app.scrollTop; app.classList.remove('flow');
+	const flow = ui.dock.parentElement === app && ui.dock.offsetTop > ui.main.offsetTop && ui.main.scrollHeight > ui.main.clientHeight + 1 && ui.main.clientHeight < innerHeight * .36;
+	app.classList.toggle('flow', flow); if (flow) app.scrollTop = was && end !== true ? top : app.scrollHeight;
+	for (const m of [app, ui.main, ui.dock]) { if (m.scrollHeight > m.clientHeight + 1 && getComputedStyle(m).overflowY !== 'visible') m.tabIndex = 0; else m.removeAttribute('tabindex'); }
+};
 
 function progress() {
 	const parts = steps.filter((s) => s.type !== 'done').length, bar = $('bar');
@@ -729,7 +777,7 @@ function comeBack(id) {
 }
 /** Counts wrong answers to a question over restarts too, so that Restart is not a way around it. */
 const missed = (step) => { if (!back && entry(step).misses >= 2) comeBack(step.id); };
-const promise = (step) => (!back && steps.findIndex((s) => s.id === step.id + '-again') > at ? 'One like it comes back before the end.' : '');
+const promise = (step) => (!back && steps.findIndex((s) => s.id === step.id + '-again') > at ? 'You get one more question like this later.' : '');
 
 function sheet({ title, text, el, close = 'Got it' }) {
 	const d = $('sheet'); d.replaceChildren(...(title ? [make(`<h2 id="sheet-title">${rich(title)}</h2>`)] : []), ...(text ? [make(`<p>${rich(text)}</p>`)] : []), ...(el ? [el] : []));
@@ -781,27 +829,35 @@ STEPS.pick = (step) => {
 };
 
 /* ---- Step: move the markers. `mode` is guided (asks first), turn (explains after) or solo (does not state the rule).
+ * On a guided board Found it comes in when it is needed for the first time.
  * With `deals` the step has more than one list: `slipsAllowed` on one list, then the next list is dealt. */
 STEPS.walk = (step) => {
-	const P = lesson.puzzles[step.puzzle], e = entry(), limit = step.slipsAllowed ?? Infinity;
-	let d, s, past, last, replay = null, over, b, row;
+	const P = lesson.puzzles[step.puzzle], e = entry(), limit = step.slipsAllowed ?? Infinity, guided = step.mode === 'guided';
+	let d, s, past, last, replay = null, over, b, row, all;
 	const pick = () => { if (!step.deals) return step.data; e.deal = (e.deal ?? -1) + 1; keep(); return step.deals[e.deal % step.deals.length]; };
+	const moves = () => P.moves(d).filter((m) => all || m.id !== 'found');
+	const buttons = () => { row = ui.acts(moves().map((m) => ({ ...m, kind: 'move', run: () => choose(m.id) }))); };
 	function deal() {
-		d = pick(); s = P.start(d); past = []; last = null; over = false; ui.slips = 0; ui.hints = 0; ui.fresh();
+		d = pick(); s = P.start(d); past = []; last = null; over = false; all = !guided; ui.slips = 0; ui.hints = 0; ui.told.clear(); ui.fresh();
 		ui.main.replaceChildren(); ui.dock.replaceChildren(); ui.head(step.title, typeof step.lead === 'function' ? step.lead(d) : step.lead);
-		b = BOARDS[P.board](d, { ...P.show, mode: step.mode }); ui.main.append(b.el); b.draw({ ...s });
-		row = ui.acts(P.moves(d).map((m) => ({ ...m, kind: `move ${m.tone ?? ''}`, run: () => choose(m.id) }))); ask();
+		b = BOARDS[P.board](d, { ...P.show, mode: step.mode }); ui.main.append(b.el); b.draw({ ...s }); buttons(); ask();
 	}
-	const ask = () => ui.say({ ask: step.mode === 'guided' ? P.prompt(s, d) : null, did: last });
+	function ask() {
+		if (!all && P.right(s, d) === 'found') { all = true; buttons(); row.querySelector('[data-move="found"]').classList.add('arrives'); }
+		ui.say({ ask: guided ? P.prompt(s, d) : null, did: last });
+	}
 	/** The frame and the heading go when the move is undone. The reason stays, and is still true. */
-	const settle = () => { if (!replay) return; ui.cancel(replay); replay = null; b.draw({ ...s }); const t = ui.dock.querySelector('.say.slip strong'); if (t) t.textContent = 'Your move, undone'; };
+	const settle = () => { if (!replay) return; ui.cancel(replay); replay = null; b.draw({ ...s }); const t = ui.dock.querySelector('.say.slip strong'); if (t && t.dataset.was !== 'stop') t.textContent = 'Your move, undone'; };
 	function choose(id) {
 		if (over) return;
 		settle(); ui.fresh();
+		// The second half of a double tap on the same key does not count: the new number is not there yet.
+		const key = row.querySelector(`[data-move="${id}"]`); if (key) key.dataset.born = performance.now() - SETTLE + 350;
 		if (id !== P.right(s, d) && !P.accepts?.(s, id, d)) {
 			// The board plays the move, shows what it did, and goes back. A new tap ends the replay at once.
 			b.draw({ ...P.apply(s, id, d), from: s, move: id, bad: true }); ui.slip(P.slip(s, id, d));
-			ui.say({ slip: P.wrong(s, id, d), title: 'Your move, played out' });
+			ui.say({ slip: P.wrong(s, id, d), title: id === 'found' ? 'Not there yet' : 'Your move, played out' });
+			if (id === 'found') ui.dock.querySelector('.say.slip strong').dataset.was = 'stop';
 			replay = ui.later(settle, 1200);
 			if (ui.slips > limit) redeal();
 			return;
@@ -810,7 +866,7 @@ STEPS.walk = (step) => {
 		b.draw({ ...s, from: before, move: id });
 		if (P.done(s, d)) finish(); else ask();
 	}
-	function redeal() { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${step.sentBack ?? `${count(ui.slips, 'slip')} on one list, so this one goes back.`}</p>`)); ui.acts([{ label: step.nextOne ?? 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); }
+	function redeal() { over = true; off($('hint'), true); ui.dock.querySelector('.acts').before(make(`<p class="after">${step.sentBack ?? `${count(ui.slips, 'slip')} on one list, so this one goes back.`}</p>`)); ui.acts([{ label: step.nextOne ?? 'Next list', tip: 'Start again with a new list', run: deal, key: 'Enter' }]); reach(); }
 	function finish() {
 		over = true;
 		const w = P.solved(s, d, past);
@@ -820,7 +876,7 @@ STEPS.walk = (step) => {
 	deal();
 	return {
 		again: true,
-		keys(ev) { const m = P.moves(d).find((x) => x.keys.includes(ev.key.length === 1 ? ev.key.toLowerCase() : ev.key)); if (m && !over) { if (!ev.repeat) row.querySelector(`[data-move="${m.id}"]`).click(); return true; } },
+		keys(ev) { const m = moves().find((x) => x.keys.includes(ev.key.length === 1 ? ev.key.toLowerCase() : ev.key)); if (m && !over) { if (!ev.repeat) row.querySelector(`[data-move="${m.id}"]`).click(); return true; } },
 		hint(level) {
 			if (over) return null;
 			settle();
@@ -829,7 +885,7 @@ STEPS.walk = (step) => {
 	};
 };
 
-/* ---- Step: by hand on a street. Stop at any house, and what that stop rules out goes dark by itself. */
+/* ---- Step: by hand on a street. Stop at any house, and what that stop rules out goes dark by itself. Then two cars race on a long street. */
 STEPS.stops = (step) => {
 	const P = lesson.puzzles[step.puzzle], d = step.data; let s = P.before(d), over = false;
 	ui.head(step.title, step.lead);
@@ -839,7 +895,7 @@ STEPS.stops = (step) => {
 		ui.fresh(); ui.say();
 		if (i < s.lo || i > s.hi) return ui.say({ ask: P.settled(s, i, d) });
 		s = P.stop(s, i, d); entry().tries = s.stops; over = s.found; b.draw(s);
-		if (over) ui.finish({ title: `House ${d.target}, after ${count(s.stops, 'stop')}`, text: P.byHand(s, d) });
+		if (over) { ui.finish({ title: P.byHand(s, d), text: step.after }); if (step.race) { const el = race(step.race); ui.main.append(el); reach(); el.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); } }
 	}
 	return { again: true, hint(level) { const h = P.handHint(s, d, level); return { text: h.text, ring: b.el.querySelectorAll('.house')[h.house] ?? b.el.querySelector('.houses') }; } };
 };
@@ -856,7 +912,8 @@ STEPS.chance = (step) => {
 		if (step.shut?.(i)) { ui.fresh(); return ui.say({ ask: step.shut(i) }); }
 		if (i === step.anchor.at) return;
 		ui.fresh(); tapped = i;
-		if (i === step.answer) { over = true; draw(); return ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); }
+		// The right tap clears the wrong ones: a struck number always means one that is ruled out.
+		if (i === step.answer) { over = true; tried.clear(); draw(); return ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); }
 		tried.add(i); draw(); ui.slip(step.slip(d, i)); ui.say({ slip: step.wrong(d, i) }); missed(step);
 	}
 	return { again: true, hint: (level) => ({ text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.road, .houses') : b.el.querySelectorAll('.tile, .house')[step.answer] }) };
@@ -870,6 +927,8 @@ STEPS.ask = (step) => {
 	const box = make(`<div class="opts" role="radiogroup" aria-labelledby="stem">${step.options.map((o, i) => `<label class="opt" title="Choose answer ${'ABCD'[i]}"><input type="radio" name="opt" value="${i}"><span><span class="key">${'ABCD'[i]}</span><span class="txt">${rich(o.text)}</span></span></label>`).join('')}</div>`);
 	ui.main.append(box);
 	const opt = [...box.children], input = (i) => opt[i].querySelector('input');
+	/** Words that open below must not hide an answer: the answers move up. If they cannot all fit, the chosen one stays in view. */
+	const see = () => { const all = box.offsetHeight <= ui.main.clientHeight, el = all ? box : choice !== null ? opt[choice] : box; el.scrollIntoView({ block: all ? 'end' : 'nearest', behavior: calm() ? 'auto' : 'smooth' }); };
 	const face = (same) => ui.acts([bad === null ? { label: 'Check', off: choice === null, run: check, tip: 'Check this answer', key: 'Enter' } : { label: 'Try again', run: clear, tip: 'Strike this answer out and choose again', key: 'Enter' }], { same });
 	// Choosing is a tap somewhere else, so Check is ready at once.
 	box.addEventListener('change', (e) => { if (over) return; const i = +e.target.value; if (bad !== null) clear(); choice = i; input(i).checked = true; opt.forEach((o, k) => o.classList.toggle('on', k === i)); face(true); delete ui.dock.querySelector('.acts').dataset.born; });
@@ -881,40 +940,78 @@ STEPS.ask = (step) => {
 		if (choice === null || over) return;
 		const o = step.options[choice]; opt[choice].classList.remove('on'); ui.say(); ui.fresh();
 		if (!o.right) {
-			bad = choice; opt[choice].classList.add('wrong'); opt[choice].querySelector('.key').innerHTML = ICON.cross; ui.slip(`Chose \u201c${o.text}\u201d`); missed(step); face(); off($('hint'), true);
-			const n = make(`<p class="why-not" role="status">${rich(o.note)}</p>`); opt[choice].after(n); reach(); return n.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+			bad = choice; opt[choice].classList.add('wrong'); opt[choice].querySelector('.key').innerHTML = ICON.miss; ui.slip(`Chose \u201c${o.text}\u201d`); missed(step); face(); off($('hint'), true);
+			opt[choice].after(make(`<p class="why-not" role="status">${rich(o.note)}</p>`)); reach(); return see();
 		}
 		over = true; opt[choice].classList.add('right'); opt[choice].querySelector('.key').innerHTML = ICON.check; opt.forEach((x, k) => { if (k !== choice) { x.classList.add('shut'); input(k).disabled = true; } });
-		ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); opt[choice].scrollIntoView({ block: 'nearest' });
+		ui.finish({ title: step.good, text: [step.because, ui.slips > 1 ? promise(step) : ''].filter(Boolean).join(' ') }); see();
 	}
 	face();
-	return { again: true, hint: (level) => (bad !== null ? null : { text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.sum') : null }), keys(e) {
+	return { again: true, see, hint: (level) => (bad !== null ? null : { text: step.hints[level - 1], ring: level === 1 ? b.el.querySelector('.houses, .sum') : null }), keys(e) {
 		const i = 'abcd'.indexOf(e.key.toLowerCase()), k = i < 0 ? +e.key - 1 : i;
 		if (!over && opt[k] && !out.has(k)) { input(k).click(); input(k).focus(); return true; }
 	} };
 };
 
-/** A listing. `slot(line)` can replace the text of a line; `tap` makes each line a button, and `big` lines get a full target. */
-function listing(code, { tap, slot, big = [] } = {}) {
+/** A listing. `slot(line)` can replace the text of a line, `tap` makes each line a button, `big` lines get a full target,
+ * `tags` write a move beside the line that makes it, and `marks` are the lines that differ from the function before. */
+function listing(code, { tap, slot, big = [], tags = {}, marks = [], moved = false } = {}) {
 	const ol = make('<ol class="code"></ol>');
 	code.split('\n').forEach((raw, i) => {
-		const pad = raw.match(/^ */)[0].length / 4, text = raw.trim(), body = slot?.(text) ?? `<span>${python(text)}</span>`, kind = `ln ${big.includes(i) ? 'big' : ''}`;
-		const li = make(`<li>${tap ? `<button type="button" class="${kind}" title="Choose line ${i + 1}">` : `<div class="${kind}">`}<span class="no" aria-hidden="true">${i + 1}</span><span>${'  '.repeat(pad)}</span>${body}${tap ? '</button>' : '</div>'}</li>`);
+		const pad = raw.match(/^ */)[0].length / 4, text = raw.trim(), body = slot?.(text) ?? `<span>${python(text)}</span>`, kind = `ln ${big.includes(i) ? 'big' : ''} ${marks.includes(i) ? 'fresh-line' : ''} ${moved ? 'moved' : ''}`;
+		const li = make(`<li>${tap ? `<button type="button" class="${kind}" title="Choose line ${i + 1}">` : `<div class="${kind}">`}<span class="no" aria-hidden="true">${i + 1}</span><span>${'  '.repeat(pad)}</span>${body}${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${marks.includes(i) ? '<span class="sr"> (this line is different)</span>' : ''}${tap ? '</button>' : '</div>'}</li>`);
 		if (tap) li.firstElementChild.addEventListener('click', () => tap(i));
 		ol.append(li);
 	});
 	return { el: ol, line: (i) => ol.children[i].firstElementChild, mark(marks) { [...ol.children].forEach((li, i) => { li.firstElementChild.classList.remove('ran', 'by', 'no-run'); if (marks[i]) li.firstElementChild.classList.add(marks[i]); }); } };
 }
 const halves = () => { const split = make('<div class="split"><div></div><div></div></div>'); ui.main.append(split); return split.children; };
+/** Variables under a board. A value that changed drops in. */
+function readout(list) {
+	const el = make('<div class="vars" role="group" aria-label="Variables"></div>'), old = {};
+	return { el, show(now) { el.innerHTML = now.map(([name, value]) => { const fresh = old[name] !== undefined && old[name] !== value; old[name] = value; return `<span class="${tone(name)} ${fresh ? 'fresh' : ''}">${name} = <b>${value}</b></span>`; }).join(''); } };
+}
+/** Moves a copy of a piece to its new place, and hides the real one until it lands. */
+function glide(piece, from, to) {
+	if (calm()) return;
+	const z = to.getBoundingClientRect(), w = piece.offsetWidth, el = piece.cloneNode(true); el.className = 'piece flying'; el.style.cssText = `left:${from.left}px;top:${from.top}px;width:${w}px`; document.body.append(el);
+	to.style.opacity = 0;
+	el.animate([{}, { transform: `translate(${z.left + z.width / 2 - from.left - w / 2}px, ${z.top + z.height / 2 - from.top - 22}px) scale(.94)` }], { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' }).finished.catch(() => {}).finally(() => { el.remove(); to.style.opacity = ''; });
+}
+
+/* ---- Step: which line is which move. One button is lit, and the learner taps its line. The board plays whatever line was tapped. */
+STEPS.lines = (step) => {
+	const P = lesson.puzzles[step.puzzle], d = step.data, moves = P.moves(d), L = step.lines; let s = P.start(d), over = false, replay = null;
+	ui.head(step.title, step.lead);
+	const b = BOARDS[P.board](d, { mode: 'code' }), vars = readout(), rows = make(`<ol class="matches">${moves.map((m) => `<li data-row="${m.id}"><span class="move-name">${m.html}</span><span class="line-slot"></span></li>`).join('')}</ol>`);
+	const tray = make(`<div class="tray lines" role="group" aria-label="Lines of code">${step.pieces.map((id) => `<button type="button" class="piece" data-line="${id}" title="Choose this line"><span>${python(L[id].code)}</span></button>`).join('')}</div>`);
+	ui.main.append(b.el, vars.el, rows); ui.dock.append(tray); ui.main.classList.add('naming');
+	const row = (id) => rows.querySelector(`[data-row="${id}"]`), name = (id) => moves.find((m) => m.id === id).label;
+	const paint = () => { const want = P.right(s, d); [...rows.children].forEach((r) => r.classList.toggle('lit', !over && r.dataset.row === want)); };
+	const settle = () => { if (!replay) return; ui.cancel(replay); replay = null; b.draw({ ...s }); vars.show(step.vars(s, d)); const t = ui.dock.querySelector('.say.slip strong'); if (t) t.textContent = 'That line, undone'; };
+	b.draw({ ...s }); vars.show(step.vars(s, d)); paint();
+	tray.addEventListener('click', (e) => {
+		const el = e.target.closest('.piece'); if (!el || over) return;
+		el.dataset.born = performance.now() - SETTLE + 350; settle(); ui.fresh(); const id = el.dataset.line, want = P.right(s, d);
+		if (id !== want) {
+			const next = P.apply(s, id, d); b.draw({ ...next, from: s, move: id, bad: true }); vars.show(step.vars(id === 'found' ? s : { ...next, mid: s.mid }, d));
+			ui.slip(`Took \`${L[id].code}\` for ${plain(name(want))}`); ui.say({ slip: L[id].does(s, d), title: 'That line, played out' }); replay = ui.later(settle, 1400); return;
+		}
+		ui.say(); const slot = row(id).querySelector('.line-slot'); slot.innerHTML = `<span>${python(L[id].code)}</span>`; slot.classList.add('full'); glide(el, el.getBoundingClientRect(), slot);
+		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id }); vars.show(step.vars(s, d)); over = P.done(s, d); paint();
+		if (over) ui.finish({ title: step.good, text: step.because }); else born(tray);
+	});
+	return { again: true, hint(level) { const id = P.right(s, d); settle(); return { text: L[id].hint[level - 1], ring: level === 1 ? row(id) : tray.querySelector(`[data-line="${id}"]`) }; } };
+};
 
 /* ---- Step: run the code. The learner taps the line that acts next, and the board and the variables follow it. */
 STEPS.run = (step) => {
-	const P = lesson.puzzles[step.puzzle], d = step.data, C = step.code; let s = P.start(d), over = false, calc = null;
-	const [left, right] = halves(), b = BOARDS[P.board](d, { mode: 'code' }), vars = make('<div class="vars" role="group" aria-label="Variables"></div>'), code = listing(C.text, { tap, big: Object.values(C.lines) });
-	const old = {}, show = (now, calcFrom) => { vars.innerHTML = C.vars(now, calcFrom ?? now, d).map(([name, value]) => { const fresh = old[name] !== undefined && old[name] !== value; old[name] = value; return `<span class="${tone(name)} ${fresh ? 'fresh' : ''}">${name} = <b>${value}</b></span>`; }).join(''); };
+	const P = lesson.puzzles[step.puzzle], d = step.data, C = step.code, moves = P.moves(d); let s = P.start(d), over = false, calc = null;
+	const tags = Object.fromEntries(Object.entries(C.lines).map(([id, i]) => { const m = moves.find((x) => x.id === id); return [i, m.html]; }));
+	const [left, right] = halves(), b = BOARDS[P.board](d, { mode: 'code' }), vars = readout(), code = listing(C.text, { tap, big: Object.values(C.lines), tags }), show = (now, from) => vars.show(C.vars(now, from ?? now, d));
 	/** Where the words can cover the code, the line that was tapped comes back into view. */
-	const follow = (i) => { if (step.follow) code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); };
-	left.append(ui.head(step.title, step.lead), b.el, vars); right.append(code.el);
+	const follow = (i) => code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+	left.append(ui.head(step.title, step.lead), b.el, vars.el); right.append(code.el); ui.main.classList.add('running');
 	b.draw({ ...s }); show(s); code.mark({ [C.calc]: 'by' });
 	function tap(i) {
 		if (over) return;
@@ -923,26 +1020,36 @@ STEPS.run = (step) => {
 		const id = Object.keys(C.lines).find((k) => C.lines[k] === i), want = P.right(s, d);
 		if (!id) { code.mark({ [C.calc]: 'by' }); return ui.say({ ask: C.others[i] }); }
 		if (id !== want) { code.mark({ [C.calc]: 'by', [i]: 'no-run' }); ui.slip(C.slip(id, s, d)); ui.say({ slip: C.wrong(id, s, d) }); return follow(i); }
+		code.line(i).dataset.born = performance.now() - SETTLE + 350; // the second half of a double tap
 		const before = s; s = P.apply(s, id, d); b.draw({ ...s, from: before, move: id, waiting: !P.done(s, d) });
-		if (P.done(s, d)) { over = true; vars.classList.add('hit'); code.mark({ [i]: 'ran' }); show(s); ui.finish({ title: C.returns(s, d), text: C.meaning(s, d) }); return code.line(i).scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
-		// The marker, its variable and the line move together. The sum is the next line's work, a moment later.
+		if (P.done(s, d)) {
+			over = true; vars.el.classList.add('hit'); code.mark({ [i]: 'ran' }); show(s); ui.finish({ title: C.returns(s, d), text: C.meaning(s, d) }); follow(i);
+			// Beside the code the words can be taller than the window: the button on them must be in view.
+			if (ui.dock.parentElement === left) ui.dock.scrollIntoView({ block: 'end' });
+			return;
+		}
+		// The marker, its variable and the line move together. The sum, or the next stop, is the next line's work, a moment later.
 		code.mark({ [i]: 'ran' }); show(s, before); ui.say({ did: C.did(before, id, s, d) }); follow(i);
 		calc = ui.later(() => { calc = null; b.draw({ ...s }); show(s); code.mark({ [i]: 'ran', [C.calc]: 'by' }); }, 300);
 	}
-	return { again: true, hint: (level) => ({ text: C.hint(s, d, level), ring: level === 1 ? vars : code.line(C.lines[P.right(s, d)]) }) };
+	return { again: true, hint: (level) => ({ text: C.hint(s, d, level), ring: level === 1 ? vars.el : code.line(C.lines[P.right(s, d)]) }) };
 };
 
-/* ---- Step: fill in the code. A tap or a drag puts a piece in a gap. Each wrong piece gets its own reason and flies back. */
+/* ---- Step: fill in the code. A tap or a drag puts a piece in a gap. Each wrong piece gets its own reason and flies back.
+ * With `from` the step opens on the function before this one, and one tap changes it: the lines that differ are marked. */
 STEPS.fill = (step) => {
-	const F = step.fill, gaps = Object.keys(F.gaps), put = {}, sure = new Set(); let bad = [], over = false, dragged = false, pickGap = null;
-	const [left, right] = halves();
-	left.append(ui.head(step.title, step.lead)); if (step.names) left.append(names(step.names, 'only-wide'));
-	const code = listing(F.text, { slot: (t) => { const m = t.match(/^(.*)\{(\w+)\}(.*)$/); return m && `<span>${python(m[1])}</span><button type="button" class="gapbox" data-gap="${m[2]}"></button><span>${python(m[3])}</span>`; } });
-	right.append(code.el);
-	const gap = (g) => code.el.querySelector(`[data-gap="${g}"]`), tray = make('<div class="tray" role="group" aria-label="Pieces"></div>');
+	const F = step.fill, P = lesson.puzzles[step.puzzle], gaps = Object.keys(F.gaps), put = {}, sure = new Set(); let bad = [], over = false, dragged = false, pickGap = null, code = null;
+	const [left, right] = halves(), head = ui.head(step.title, step.from ? step.reason : step.lead); left.append(head); ui.main.classList.add('filling');
+	const b = step.view && BOARDS[P.board](step.data, { mode: 'code' }), draw = (more) => b?.draw({ ...step.view, ...more }); if (b) { left.append(b.el); draw(); }
+	if (step.vars) { const v = readout(); v.show(step.vars); left.append(v.el); }
+	const gap = (g) => code.el.querySelector(`[data-gap="${g}"]`), tray = make('<div class="tray" role="group" aria-label="Pieces"></div>'), many = gaps.length > 1;
 	F.pieces.forEach((p, i) => { const el = make(`<button type="button" class="piece" title="Put this piece in a gap"><span>${python(p)}</span></button>`); el.addEventListener('click', () => { if (dragged) { dragged = false; return; } toGap(i); }); drag(el, i); tray.append(el); });
-	gaps.forEach((g) => gap(g).addEventListener('click', () => { if (over || sure.has(g)) return; if (bad.length) return clear(); ui.fresh(); if (put[g] !== undefined) { fly(gap(g), tray.children[put[g]]); delete put[g]; } pickGap = g; paint(); }));
-	ui.dock.append(tray);
+	function start(moved) {
+		code = listing(F.text, { marks: F.marks, moved, slot: (t) => { const m = t.match(/^(.*)\{(\w+)\}(.*)$/); return m && `<span>${python(m[1])}</span><button type="button" class="gapbox" data-gap="${m[2]}"></button><span>${python(m[3])}</span>`; } });
+		right.replaceChildren(code.el);
+		gaps.forEach((g) => gap(g).addEventListener('click', () => { if (over || sure.has(g)) return; if (bad.length) return clear(); ui.fresh(); if (put[g] !== undefined) { fly(gap(g), put[g], tray.children[put[g]]); delete put[g]; } pickGap = g; paint(); }));
+		ui.dock.querySelector('.acts')?.remove(); ui.dock.append(born(tray)); paint(); off($('hint'), false); reach();
+	}
 	const free = () => (pickGap && put[pickGap] === undefined ? pickGap : gaps.find((g) => put[g] === undefined));
 	function paint() {
 		const next = free();
@@ -954,23 +1061,17 @@ STEPS.fill = (step) => {
 			el.setAttribute('aria-disabled', sure.has(g));
 		});
 		[...tray.children].forEach((el, i) => el.classList.toggle('used', Object.values(put).includes(i)));
-		if (!over && !bad.length) ui.acts([{ label: 'Check', tip: 'Check both pieces', off: !!next, run: check, key: 'Enter' }], { same: true });
+		if (next && !bad.length) gap(next).closest('.ln').scrollIntoView({ block: 'nearest' });
+		if (!over && !bad.length) ui.acts([{ label: 'Check', tip: many ? 'Check both pieces' : 'Check this piece', off: !!next, run: check, key: 'Enter' }], { same: true });
 	}
-	/** Moves a copy of a piece from one place to the other, and hides the real one until it lands. */
-	function fly(from, to, start) {
-		if (calm()) return;
-		const a = start ?? from.getBoundingClientRect(), z = to.getBoundingClientRect(), i = [...tray.children].indexOf(from.classList.contains('piece') ? from : to), w = tray.children[i].offsetWidth;
-		const el = tray.children[i].cloneNode(true); el.className = 'piece flying'; el.style.cssText = `left:${a.left}px;top:${a.top}px;width:${w}px`; document.body.append(el);
-		to.style.opacity = 0;
-		el.animate([{}, { transform: `translate(${z.left + z.width / 2 - a.left - w / 2}px, ${z.top + z.height / 2 - a.top - 22}px) scale(.94)` }], { duration: 240, easing: 'cubic-bezier(.2, 0, 0, 1)' }).finished.catch(() => {}).finally(() => { el.remove(); to.style.opacity = ''; });
-	}
+	const fly = (from, i, to) => glide(tray.children[i], from.getBoundingClientRect?.() ?? from, to);
 	function toGap(i, g, start) {
 		if (over) return;
 		if (bad.length) clear();
 		g ??= free(); if (!g || sure.has(g)) return;
 		ui.fresh(); ui.say();
-		if (put[g] !== undefined) fly(gap(g), tray.children[put[g]]);
-		put[g] = i; pickGap = null; const el = tray.children[i], box = start ?? el.getBoundingClientRect(); paint(); fly(el, gap(g), box);
+		if (put[g] !== undefined) fly(gap(g), put[g], tray.children[put[g]]);
+		put[g] = i; pickGap = null; const el = tray.children[i], box = start ?? el.getBoundingClientRect(); paint(); fly(box, i, gap(g));
 		// The piece that had the focus is gone from the tray: go on to the next one, or to Check.
 		if (document.activeElement === el) (ui.dock.querySelector('.go:not(:disabled)') ?? tray.querySelector('.piece:not(.used)'))?.focus({ preventScroll: true });
 	}
@@ -985,28 +1086,33 @@ STEPS.fill = (step) => {
 		const end = (e) => {
 			if (!ghost) { from = null; return; }
 			const r = ghost.getBoundingClientRect(), alive = ghost.isConnected && el.isConnected, g = alive && e.type === 'pointerup' ? under(e) : null; ghost.remove(); ghost = null; from = null; el.style.opacity = '';
-			if (alive) { if (g) toGap(i, g, r); else { paint(); fly(gap(gaps[0]), el, r); } }
+			if (alive) { if (g) toGap(i, g, r); else { paint(); fly(r, i, el); } }
 			setTimeout(() => { dragged = false; }, 0);
 		};
 		el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 	}
 	const under = (e) => gaps.filter((g) => !sure.has(g)).map((g) => { const r = gap(g).getBoundingClientRect(); return [g, Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom))]; }).filter(([, far]) => far < 28).sort((a, b) => a[1] - b[1])[0]?.[0];
 	function clear() {
-		const sent = bad; bad = []; ui.dock.querySelector('.end')?.remove(); tray.hidden = false; ui.fresh();
+		const sent = bad; bad = []; ui.dock.querySelector('.end')?.remove(); tray.hidden = false; ui.fresh(); draw();
 		const boxes = sent.map((g) => [put[g], gap(g).getBoundingClientRect()]); sent.forEach((g) => delete put[g]); ui.dock.querySelector('.acts')?.remove(); paint();
-		boxes.forEach(([i, r]) => fly(gap(gaps[0]), tray.children[i], r)); reach();
+		boxes.forEach(([i, r]) => fly(r, i, tray.children[i])); reach();
 	}
 	function check() {
 		if (over || bad.length || gaps.some((g) => put[g] === undefined)) return;
 		bad = gaps.filter((g) => F.pieces[put[g]] !== F.gaps[g].right); gaps.forEach((g) => { if (!bad.includes(g)) sure.add(g); });
 		ui.say(); ui.fresh();
-		if (!bad.length) { over = true; paint(); return ui.finish({ title: F.good, text: F.because }); }
+		if (!bad.length) { over = true; paint(); draw(F.won); return ui.finish({ title: F.good, text: F.because }); }
 		bad.forEach((g) => ui.slip(`Put \`${F.pieces[put[g]]}\` in ${F.gaps[g].name}`));
+		// What the wrong piece would do, on the board.
+		const shown = bad.map((g) => F.gaps[g].play?.[F.pieces[put[g]]]).find(Boolean); if (shown) draw({ ...shown, from: step.view });
 		tray.hidden = true; off($('hint'), true);
-		ui.dock.prepend(make(`<div class="end bad" role="status">${ICON.cross}<ul>${bad.map((g) => `<li><p><code class="bit">${safe(F.pieces[put[g]])}</code> ${rich(F.gaps[g].wrong[F.pieces[put[g]]])}</p></li>`).join('')}</ul></div>`));
-		paint(); ui.acts([{ label: 'Try again', tip: 'Send the wrong pieces back', run: clear, key: 'Enter' }]); reach();
+		ui.dock.prepend(make(`<div class="end bad" role="status">${ICON.miss}<ul>${bad.map((g) => `<li><p><code class="bit">${safe(F.pieces[put[g]])}</code> ${rich(F.gaps[g].wrong[F.pieces[put[g]]])}</p></li>`).join('')}</ul></div>`));
+		paint(); ui.acts([{ label: 'Try again', tip: many ? 'Send the wrong pieces back' : 'Send the piece back', run: clear, key: 'Enter' }]); reach(); if (ui.dock.parentElement === left) ui.dock.scrollIntoView({ block: 'nearest' });
 	}
-	paint();
+	if (step.from) {
+		code = listing(step.from.text, { marks: step.from.marks }); right.append(code.el); off($('hint'), true);
+		ui.acts([{ label: 'Change it', tip: 'Change this function into the next one', key: 'Enter', run() { ui.main.querySelectorAll('.head .lead').forEach((x) => { x.innerHTML = rich(step.lead); }); ui.dock.querySelectorAll('.beside').forEach((x) => { x.innerHTML = rich(step.lead); }); start(true); } }]);
+	} else start(false);
 	return { again: true, hint(level) {
 		const g = gaps.find((n) => !sure.has(n) && F.pieces[put[n]] !== F.gaps[n].right); if (!g) return null;
 		const want = F.pieces.indexOf(F.gaps[g].right), other = gaps.find((n) => put[n] === want);
@@ -1029,17 +1135,16 @@ STEPS.clues = (step) => {
 		ui.fresh(); bits.forEach(([, x]) => x.classList.remove('wrong', 'look'));
 		if (!p.clue) {
 			missedHere++; el.classList.add('wrong'); ui.slip(`Took \u201c${p.text}\u201d for a clue`);
-			// From the second miss on, the next clue is marked and asked about.
-			if (missedHere >= 2) next()[1].classList.add('look');
-			return ui.say({ slip: p.note + (missedHere >= 2 ? ` Look at the marked part. ${next()[0].ask}` : '') });
+			// The second miss marks one clue. The others stay for the learner to find.
+			if (missedHere === 2) next()[1].classList.add('look');
+			return ui.say({ slip: p.note + (missedHere === 2 ? ' One clue is marked now.' : '') });
 		}
 		found.add(p); el.classList.add('found'); el.title = 'A clue you found'; paint();
 		if (found.size === total) { ui.say(); box.classList.add('pair'); return ui.finish({ title: step.good, text: step.because }); }
-		if (missedHere >= 2) next()[1].classList.add('look');
 		ui.say({ did: p.note });
 	}
 	paint();
-	return { again: true, hint(level) { const [p, el] = next(); if (level === 2) el.classList.add('look'); return { text: level === 1 ? p.ask : `${p.ask} It is the marked part.` }; } };
+	return { again: true, hint(level) { const [p, el] = next(); if (level === 2) el.classList.add('look'); return { text: level === 1 ? p.ask : 'The answer to that is in the marked part.' }; } };
 };
 
 /* ---- The pattern card: one object, seen on its own step, on the last screen and on the door. */
@@ -1055,12 +1160,15 @@ function cardBody(c) {
 		make('<h2>How it sounds in an interview</h2>'), make(`<p class="prompt">${rich(c.prompt.text).replace(/\[([^\]]+)\]/g, '<mark>$1</mark>')}</p>`), make(`<p class="prompt-why">${rich(c.prompt.why)}</p>`),
 		make('<h2>What you can rely on</h2>'), make(`<p class="true">${rich(c.always)}</p>`));
 	const bar = make(`<div class="bar"><h2>The code</h2><button type="button" class="copy" title="Copy the code">${ICON.copy}<span>Copy</span></button></div>`);
+	const tabs = make(`<div class="tabs" role="group" aria-label="Which function">${c.codes.map((x, i) => `<button type="button" aria-pressed="${!i}" title="Show the function: ${safe(x.name)}"><span>${safe(x.name)}</span></button>`).join('')}</div>`), slot = document.createElement('div'), note = make('<p class="prompt-why"></p>'); let shown = 0;
+	const turn = (i) => { shown = i; [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); slot.replaceChildren(listing(c.codes[i].code, { marks: c.codes[i].marks }).el); note.innerHTML = rich(c.codes[i].note); };
+	[...tabs.children].forEach((b, i) => b.addEventListener('click', () => turn(i))); turn(0);
 	bar.querySelector('button').addEventListener('click', async (e) => {
 		const say = e.currentTarget.querySelector('span'); let ok = true;
-		try { await navigator.clipboard.writeText(c.code); } catch { const t = make('<textarea class="sr" aria-hidden="true"></textarea>'); t.value = c.code; box.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+		try { await navigator.clipboard.writeText(c.codes[shown].code); } catch { const t = make('<textarea class="sr" aria-hidden="true"></textarea>'); t.value = c.codes[shown].code; box.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
 		say.textContent = ok ? 'Copied' : 'Not copied'; ui.later(() => { say.textContent = 'Copy'; }, 1600);
 	});
-	box.append(bar, listing(c.code).el, make('<h2>What it costs</h2>'), make(`<dl class="cost">${c.cost.map(([k, v]) => `<dt>${safe(k)}</dt><dd>${rich(v)}</dd>`).join('')}</dl>`), make('<h2>Where it breaks</h2>'), make(`<p>${rich(c.breaks)}</p>`));
+	box.append(bar, tabs, slot, note, make('<h2>What it costs</h2>'), make(`<dl class="cost">${c.cost.map(([k, v]) => `<dt>${safe(k)}</dt><dd>${rich(v)}</dd>`).join('')}</dl>`), make('<h2>Where it breaks</h2>'), make(`<p>${rich(c.breaks)}</p>`));
 	return box;
 }
 STEPS.card = () => {
@@ -1071,8 +1179,8 @@ STEPS.card = () => {
 /* ---- The end: the card in hand, what slipped or took a hint, and the way on. Only what was really played counts. */
 STEPS.done = (step) => {
 	const box = make('<section class="done"></section>'), graded = steps.filter((s) => !['story', 'card', 'done'].includes(s.type)), played = graded.filter((s) => log[s.id]?.done), left = graded.filter((s) => !log[s.id]?.done);
-	const rough = graded.filter((s) => { const e = log[s.id]; return e && (e.lines.length || e.hints || e.clean === 'again'); });
-	const c = lesson.card, tile = make(`<button type="button" class="keepsake small arriving" title="Open your pattern card">${cardTile(c, true)}<span class="tile-rule">Your card, to keep. Tap to open it.</span></button>`);
+	const rough = graded.filter((s) => { const e = log[s.id]; return e && !e.clean && (e.lines.length || e.hints); });
+	const again = graded.some((s) => log[s.id]?.clean === 'again'), c = lesson.card, tile = make(`<button type="button" class="keepsake small arriving" title="Open your pattern card">${cardTile(c, true)}<span class="tile-rule">Your card, to keep. Tap to open it.</span></button>`);
 	tile.addEventListener('click', () => sheet({ el: cardBody(c), close: 'Close the card' }));
 	const marks = [...tile.querySelectorAll('.mark')], homeAt = marks.map((m) => m.style.getPropertyValue('--at'));
 	// The markers start at the ends and walk in, and the pair lights up once.
@@ -1080,24 +1188,24 @@ STEPS.done = (step) => {
 	const names = (list) => list.slice(0, 3).map((s) => `\u201c${plain(s.name)}\u201d`).join(', ') + (list.length > 3 ? ` and ${count(list.length - 3, 'more step')}` : '');
 	const byHand = graded.find((s) => ['pick', 'stops'].includes(s.type)), hand = log[byHand?.id];
 	const verdict = !played.length ? 'You jumped here, so there is nothing to look back on yet.'
-		: `${rough.length ? '' : `No slips and no hints ${left.length ? `on the ${count(played.length, 'step')} you played` : `on all ${played.length} steps`}. `}${hand?.done ? `By hand it took ${count(hand.tries, ...(byHand.unit ?? ['try', 'tries']))}.` : ''}${left.length ? ` Not played: ${names(left)}.` : ''}`;
+		: `${rough.length ? '' : again ? 'Every step you played is clean now. ' : `No slips and no hints ${left.length ? `on the ${count(played.length, 'step')} you played` : `on all ${played.length} steps`}. `}${hand?.done ? `By hand it took ${count(hand.tries, ...(byHand.unit ?? ['try', 'tries']))}.` : ''}${left.length ? ` Not played: ${names(left)}.` : ''}`;
 	box.append(make(`<h1 tabindex="-1">${rich(step.title)}</h1>`), make(`<p class="lead">${rich(step.lead)}</p>`), tile);
 	if (rough.length) {
 		const ul = make('<ul class="slip-list"></ul>');
 		for (const s of rough) {
-			const e = log[s.id], li = make(`<li><div><strong>${safe(e.name)}</strong>${e.clean === 'again' ? '<p class="ok">Played again with no slips and no hints.</p>' : e.lines.map((x) => `<p>${rich(x)}</p>`).join('') + (e.hints ? `<p>Took ${count(e.hints, 'hint')}</p>` : '')}</div><button type="button" class="quiet" title="Play this step again: ${safe(e.name)}" aria-label="Replay ${safe(e.name)}">Replay</button></li>`);
+			const e = log[s.id], li = make(`<li><div><strong>${safe(e.name)}</strong>${e.lines.map((x) => `<p>${rich(x)}</p>`).join('')}${e.hints ? `<p>Took ${count(e.hints, 'hint')}</p>` : ''}</div><button type="button" class="quiet" title="Play this step again: ${safe(e.name)}" aria-label="Replay ${safe(e.name)}">Replay</button></li>`);
 			li.querySelector('button').addEventListener('click', () => go(s.id, { from: step.id })); ul.append(li);
 		}
 		box.append(make('<h2>Worth another go</h2>'), ul);
 	}
 	if (verdict.trim()) box.append(make(`<p class="verdict">${rich(verdict.trim())}</p>`));
 	ui.main.append(box); ui.dock.classList.add('win');
-	ui.acts([{ label: 'Play again', kind: 'quiet', tip: 'Start the lesson over and clear the record', run: () => open(lesson.id) }, { label: 'Continue', kind: 'go won', tip: 'Go to the list of lessons', run: door, key: 'Enter' }]);
+	ui.acts([{ label: 'Play again', kind: 'quiet', tip: 'Start the lesson over and clear the record', run: () => open(lesson.id) }, { label: 'Continue', tip: 'Go to the list of lessons', run: () => door(), key: 'Enter' }]);
 	return {};
 };
 
 /* ---- The door: the list of lessons. Close leads here, and so does the end. The board waits as it was left. */
-function door() {
+function door({ push = true } = {}) {
 	const end = at === steps.length - 1, all = Object.entries(LESSONS), solo = steps.find((s) => s.deals), home = $('home'); $('sheet').close();
 	home.replaceChildren(make(`<h1 tabindex="-1">${end ? 'What next?' : 'Your place is kept'}</h1>`));
 	const ul = make('<ul class="lessons"></ul>');
@@ -1111,9 +1219,12 @@ function door() {
 	const row = make('<div class="acts"></div>'), add = (label, kind, tip, run) => { const b = make(`<button type="button" class="${kind}" title="${tip}"><span>${label}</span></button>`); b.addEventListener('click', run); row.append(b); };
 	add('Play again', 'quiet', 'Start the lesson over and clear the record', () => open(lesson.id));
 	if (end && solo) add(solo.more, 'go', 'Play the solo board with a new list', () => go(solo.id, { from: steps.at(-1).id }));
-	else add('Resume', 'go', 'Go back to the board as you left it', () => { home.hidden = true; document.querySelector('.app').hidden = false; ui.main.querySelector('h1')?.focus({ preventScroll: true }); });
+	else add('Resume', 'go', 'Go back to the board as you left it', () => (history.state?.list ? history.back() : board()));
 	home.append(ul, born(row)); document.querySelector('.app').hidden = true; home.hidden = false; home.querySelector('h1').focus({ preventScroll: true });
+	if (push && location.hash !== '#lessons') history.pushState({ list: true }, '', '#lessons');
 }
+/** From the list back to the board, as it was left. */
+function board() { $('home').hidden = true; document.querySelector('.app').hidden = false; ui.main.querySelector('h1')?.focus({ preventScroll: true }); }
 
 /** The lesson that has this step. */
 const owner = (step) => Object.keys(LESSONS).find((id) => id === step || LESSONS[id].steps.some((s) => s.id === step || s.id + '-again' === step));
@@ -1122,19 +1233,19 @@ function open(id, { step, saved, push = false } = {}) {
 	lesson = { id, ...LESSONS[id] }; steps = lesson.steps.slice(); log = saved?.log ?? {}; returning.clear(); back = null; at = 0; document.title = `${lesson.name} | Facet Learning prototype`;
 	[...$('which').children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.lesson === id));
 	for (const x of saved?.returning ?? []) comeBack(x);
-	go(steps.some((s) => s.id === step) ? step : steps[0].id, { push });
+	go(steps.some((s) => s.id === step) ? step : steps[0].id, { push, from: saved?.step === step ? saved?.back ?? null : null });
 }
 
 function boot() {
 	for (const [id, icon] of [['close', 'close'], ['again', 'again'], ['hint', 'bulb'], ['prev', 'prev'], ['next', 'next']]) $(id).innerHTML = ICON[icon];
 	$('pick').after(make(ICON.down));
 	for (const [id, l] of Object.entries(LESSONS)) { const b = make(`<button type="button" data-lesson="${id}" title="Open the lesson: ${safe(l.name)}"><span>${safe(l.name)}</span></button>`); b.addEventListener('click', () => { if (id !== lesson.id) { const saved = records()[id]; open(id, { step: saved?.step, saved, push: true }); } }); $('which').append(b); }
-	$('close').onclick = door; $('again').onclick = () => go(steps[at].id, { from: back }); $('hint').onclick = hint;
+	$('close').onclick = () => door(); $('again').onclick = () => go(steps[at].id, { from: back }); $('hint').onclick = hint;
 	$('pick').onchange = (e) => go(e.target.value); $('prev').onclick = () => go(steps[at - 1].id); $('next').onclick = () => go(steps[at + 1].id);
 	// A click outside the sheet closes it. Its own padding counts as inside.
 	$('sheet').addEventListener('click', (e) => { const r = $('sheet').getBoundingClientRect(); if (e.target === $('sheet') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $('sheet').close(); });
 	addEventListener('resize', reach); beside.addEventListener('change', () => { if (steps) place(); });
-	addEventListener('popstate', () => { const id = location.hash.slice(1); if (steps.some((s) => s.id === id)) { if (id !== steps[at].id) go(id, { push: false }); } else if (owner(id)) open(owner(id), { step: id, saved: records()[owner(id)] }); });
+	addEventListener('popstate', () => { const id = location.hash.slice(1); if (id === 'lessons') door({ push: false }); else if (steps.some((s) => s.id === id)) { if (id !== steps[at].id) go(id, { push: false }); else if (!$('home').hidden) board(); } else if (owner(id)) open(owner(id), { step: id, saved: records()[owner(id)] }); });
 	addEventListener('keydown', (e) => {
 		if (e.metaKey || e.ctrlKey || e.altKey || $('sheet').open || !$('home').hidden || e.target.closest?.('select, .proto')) return;
 		const control = e.target.closest?.('button, [role="button"]');
@@ -1143,8 +1254,8 @@ function boot() {
 		if (e.key.toLowerCase() === 'h') return hint();
 		if (e.key === 'Enter' && !control) { const b = ui.dock.querySelector('.go:not(:disabled)'); if (b) { e.preventDefault(); b.click(); } }
 	});
-	const hash = location.hash.slice(1), id = owner(hash) ?? Object.keys(LESSONS)[0];
-	open(id, { step: hash, saved: hash && !LESSONS[hash] ? records()[id] : null });
+	const hash = location.hash.slice(1), list = hash === 'lessons', id = list && LESSONS[records().last] ? records().last : owner(hash) ?? Object.keys(LESSONS)[0], saved = hash && !LESSONS[hash] ? records()[id] : null;
+	open(id, { step: list ? saved?.step : hash, saved }); if (list) door();
 }
 
 /* ==================================================================================================
@@ -1167,7 +1278,7 @@ BOARDS.road = (d, o = {}) => {
 		<div class="cells">${d.list.map((v, i) => `<${tap ? `button type="button" title="Add ${v} ${safe(d.unit)}"` : 'div'} class="tile">${code ? `<span class="at" aria-hidden="true">${i}</span>` : ''}<b>${v}</b></${tap ? 'button' : 'div'}>`).join('')}</div>
 		${!tap && !o.bare ? rail() : ''}
 		${anchor ? `<div class="rail" aria-hidden="true">${mark(anchor.name, anchor.at)}</div>` : ''}
-		${code ? '' : `<div class="road" aria-hidden="true"><div class="lane"><svg viewBox="0 0 32 20" width="32" height="20"><path d="M3 14V9.5Q3 8 4.5 7.7L8 7l3.2-3.9Q12 2 13.4 2h6.2q1.3 0 2.1 1L24.5 7l3.2.8Q29.5 8.3 29.5 10v4Z" fill="var(--text-2)"/><path d="M11.3 6.8 13.5 4H16v2.8zM17.7 4H19.8l2.2 2.8H17.7z" fill="var(--void)"/><circle cx="9" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/><circle cx="23.5" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/></svg></div><div class="ep one none"></div><div class="ep two none"></div><div class="past"></div><div class="goal-line"></div><div class="goal-name">${safe(d.goal)}</div>${o.best ? '<div class="best" hidden><span></span></div>' : ''}</div>
+		${code ? '' : `<div class="road" aria-hidden="true"><div class="lane"><svg viewBox="0 0 32 20" width="32" height="20"><path d="M3 14V9.5Q3 8 4.5 7.7L8 7l3.2-3.9Q12 2 13.4 2h6.2q1.3 0 2.1 1L24.5 7l3.2.8Q29.5 8.3 29.5 10v4Z" fill="var(--text-2)"/><path d="M11.3 6.8 13.5 4H16v2.8zM17.7 4H19.8l2.2 2.8H17.7z" fill="var(--void)"/><circle cx="9" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/><circle cx="23.5" cy="14.5" r="3.2" fill="var(--text-2)" stroke="var(--void)" stroke-width="1.6"/></svg></div><div class="ep one none"></div><div class="ep two none"></div><div class="past"></div><div class="goal-line"></div><div class="goal-name">${safe(d.goal)}</div>${o.best ? '<div class="best ' + tone('best') + '" hidden><span></span></div>' : ''}</div>
 		${o.bare || o.marks ? '' : `<div class="sum"><span class="eq"></span></div><div class="notes"><span class="count"></span><span class="gap"></span></div>${anchor ? '<div class="fan" aria-hidden="true"></div>' : ''}`}`}
 	</div>`);
 	const $$ = (q) => el.querySelector(q), tiles = [...$$('.cells').children];
@@ -1214,11 +1325,11 @@ BOARDS.road = (d, o = {}) => {
 		lay(x, y, hit ? ['', ''] : [tone('l'), tone('r')]);
 		if (o.best) {
 			const flag = $$('.best'); flag.hidden = !v.best;
-			if (v.best) { flag.style.setProperty('--best', v.best.sum); flag.firstElementChild.textContent = `${met ? 'closest' : 'best so far'}: ${v.best.pair.map((k) => d.list[k]).join(' + ')}`; }
+			if (v.best) { flag.style.setProperty('--best', v.best.sum); flag.firstElementChild.textContent = `${met ? 'closest' : 'best so far'}: ${v.best.sum}`; }
 		}
 		// The first boards write the comparison. Later its place stays open, and the learner makes it.
 		const hide = ['turn', 'solo'].includes(o.mode) && !v.bad && !hit, tones = hit ? ['', ''] : [tone('l'), tone('r')];
-		$$('.eq').innerHTML = line([x, tones[0]], [y, tones[1]], `<i> = </i><span class="total">${sum}</span>${sum === t && !hide ? '' : `<i> </i>${hide ? '<span class="slot"></span>' : `<i>${sign(sum)}</i>`}<i> </i>${goal}`}`);
+		$$('.eq').innerHTML = line([x, tones[0]], [y, tones[1]], `<i> = </i><span class="total">${sum}</span>${sum === t && !hide ? '' : `<i> </i><i>${hide ? '?' : sign(sum)}</i><i> </i>${goal}`}`);
 		const was = v.from && !v.bad && !hit ? d.list[v.from.l] + d.list[v.from.r] : null;
 		$$('.gap').innerHTML = met ? `${t - sum} short` : hit ? d.exact : hide ? (was === null ? '' : `Before: ${was} ${sign(was)} ${t}`) : o.best && sum < t ? `fits, ${off(sum)}` : off(sum);
 		$$('.count').textContent = o.mode === 'still' ? '' : `Pairs looked at: ${v.looks}`;
@@ -1241,10 +1352,10 @@ BOARDS.street = (d, o = {}) => {
 		<div class="scene">
 			${posts ? `<div class="posts" aria-hidden="true">${['lo', 'hi'].map((m) => `<div class="post ${tone(m)}" data-mark="${m}" style="--dir:${m === 'lo' ? -1 : 1}"><span>${m}</span></div>`).join('')}</div>` : ''}
 			<div class="houses">${d.list.map((_, i) => `<${tap ? 'button type="button"' : 'div aria-hidden="true"'} class="house" style="--i:${i}">${HOUSE}<i></i><b></b></${tap ? 'button' : 'div'}>`).join('')}</div>
-			${code ? `<div class="nums" aria-hidden="true">${d.list.map((_, i) => `<span>${i}</span>`).join('')}</div>` : ''}
+			${code ? `<div class="nums" aria-hidden="true">${[...d.list, 0].map((_, i) => `<span>${i}</span>`).join('')}</div>` : ''}
 			<div class="tarmac" aria-hidden="true"><div class="drive"><div class="left"></div><div class="car out ${posts ? tone('mid') : ''}">${CAR(posts ? 'mid' : '')}</div></div></div>
 		</div>
-		${still || code ? '' : `<div class="sum"><span class="eq" ${['turn', 'solo'].includes(o.mode) ? 'aria-live="polite"' : ''}></span></div><div class="notes" ${o.mode === 'still' ? 'hidden' : ''}><span class="count"></span><span class="gap"></span></div>`}
+		${still || code ? '' : `<div ${o.hand || ['turn', 'solo'].includes(o.mode) ? 'role="status"' : ''}><div class="sum"><span class="eq"></span></div><div class="notes" ${o.mode === 'still' ? 'hidden' : ''}><span class="count"></span><span class="gap"></span></div></div>`}
 	</div>`);
 	const $$ = (q) => el.querySelector(q), houses = [...$$('.houses').children], car = $$('.car'), post = [...el.querySelectorAll('.post')];
 	let where = null;
@@ -1255,25 +1366,26 @@ BOARDS.street = (d, o = {}) => {
 		const T = d.target, bad = !!v.bad, lo = v.lo ?? 0, hi = v.hi ?? n - 1, over = !!v.met && !bad;
 		// A wrong turn, and the first half of a code step, leave the car where it was.
 		const mid = bad || v.waiting ? v.from.mid : v.mid ?? null, seen = (bad ? v.from : v).seen ?? [], x = mid === null ? null : d.list[tapped ?? mid], moved = mid !== null && mid !== where && !calm();
-		const lost = bad && v.move !== 'found' && o.mode !== 'solo', at = d.list.indexOf(T), hit = !!v.found && !bad && x === T;
+		const lost = bad && v.move !== 'found' && o.mode !== 'solo', at = d.list.indexOf(T), spot = d.list.filter((q) => q < T).length, hit = !!v.found && !bad && x === T;
 		el.classList.toggle('bad', bad); el.classList.toggle('pair', hit || over || !!v.fan); el.classList.toggle('near', !!v.fan); el.classList.toggle('miss', tapped !== null && !v.fan);
-		el.style.setProperty('--n', over ? n + 1 : n); el.style.setProperty('--lo', lo); el.style.setProperty('--hi', over ? lo : hi);
-		// Once the search is over the houses move apart at `lo`, and the new one stands there.
-		const shift = (i) => (over && i >= lo ? i + 1 : i);
+		// The houses move apart where a new one stands: at `lo` once the search is over, and for a moment where a wrong turn has lost it.
+		const open = over ? lo : lost && at < 0 ? v.put ?? spot : null, shift = (i) => (open !== null && i >= open ? i + 1 : i);
+		el.style.setProperty('--n', open === null ? n : n + 1); el.style.setProperty('--lo', hit ? mid : over || lo > hi ? lo : shift(lo)); el.style.setProperty('--hi', hit ? mid : over ? lo : lo > hi ? hi : shift(hi)); el.classList.toggle('apart', open !== null);
 		el.querySelectorAll('.built, .plot').forEach((h) => h.remove());
 		if (over) $$('.houses').append(make(`<div class="house got built" style="--i:${lo}" aria-hidden="true">${HOUSE}<b>${T}</b></div>`));
-		if (lost && at < 0) $$('.houses').append(make(`<div class="house lost plot" style="--p:${d.list.filter((q) => q < T).length}" aria-hidden="true">${HOUSE}<b>${T}</b></div>`));
+		if (lost && at < 0) $$('.houses').append(make(`<div class="house lost plot" style="--i:${open}" aria-hidden="true">${HOUSE}<b>${T}</b></div>`));
 		houses.forEach((h, i) => {
-			const here = i === mid, open = i >= lo && i <= hi && !over, gone = lost && i === at && !open, read = here || seen.includes(i) || gone || i === tapped || (!!v.fan && !open);
-			const look = i === tapped ? (v.fan ? 'got' : 'lost') : here && hit ? 'got' : (here && bad && v.move === 'found') || gone ? 'lost' : here && !over ? `lit ${posts ? tone('mid') : ''}` : open ? '' : over && (i === lo || i === lo - 1) ? 'dark next' : 'dark';
+			const here = i === mid, still = i >= lo && i <= hi && !over && !hit, gone = lost && i === at && !still, read = here || seen.includes(i) || gone || i === tapped || (!!v.fan && !still);
+			const look = i === tapped ? (v.fan ? 'got' : 'lost') : here && hit ? 'got' : (here && bad && v.move === 'found') || gone ? 'lost' : here && !over ? `lit ${posts ? tone('mid') : ''}` : still ? '' : open !== null && (i === open || i === open - 1) ? 'dark next' : 'dark';
 			h.style.setProperty('--i', shift(i));
-			h.className = `house ${look} ${read ? 'read' : ''} ${here && moved ? 'soon' : ''} ${posts && open ? (i === lo ? 'end-a' : i === hi ? 'end-b' : '') : ''}`;
+			h.className = `house ${look} ${read ? 'read' : ''} ${here && moved ? 'soon' : ''} ${posts && still ? (i === lo ? 'end-a' : i === hi ? 'end-b' : '') : ''}`;
 			h.querySelector('b').textContent = read ? d.list[i] : '';
-			if (tap) { const yes = can(i); h.setAttribute('aria-disabled', !yes); h.title = yes ? o.tip : ''; h.setAttribute('aria-label', `House ${i + 1} of ${n}, ${read ? `number ${d.list[i]}` : 'number not read yet'}${open || here ? '' : ', dark'}`); }
+			if (tap) { const yes = can(i); h.setAttribute('aria-disabled', !yes); h.title = yes ? o.tip : ''; h.setAttribute('aria-label', `House ${i + 1} of ${n}, ${read ? `number ${d.list[i]}` : 'number not read yet'}${still || here ? '' : ', dark'}`); }
 		});
+		if (tap) $$('.scene').classList.toggle('live', houses.some((_, i) => can(i)));
 		for (const p of post) {
 			const me = p.dataset.mark === 'lo' ? lo : hi, same = lo === hi;
-			p.classList.toggle('same', same); p.style.setProperty('--at', Math.max(-.3, Math.min(n - .7, me)));
+			p.classList.toggle('same', same); p.style.setProperty('--at', Math.max(-.3, Math.min(n - .3, over ? me : shift(me))));
 			p.style.setProperty('--near', lo - hi === 1 ? -1 : hi - lo === 1 ? 1 : 0); p.style.setProperty('--push', same && lo === 0 ? 14 : same && lo === n - 1 ? -14 : 0);
 		}
 		const place = () => { car.classList.toggle('out', mid === null); if (mid !== null) { car.classList.toggle('back', where !== null && where >= 0 && shift(mid) < where || (where === shift(mid) && car.classList.contains('back'))); car.style.setProperty('--at', shift(mid)); where = shift(mid); } };
@@ -1282,24 +1394,39 @@ BOARDS.street = (d, o = {}) => {
 		if (code || still) return;
 		const goal = `<span class="goal">${T}</span>`, hide = ['turn', 'solo'].includes(o.mode) && !bad && !hit && !over, sign = (y) => (y > T ? '&gt;' : y < T ? '&lt;' : '='), was = v.from && !bad ? d.list[v.from.mid] : null;
 		$$('.eq').innerHTML = over ? `<span>${d.list[lo - 1] ?? ''}</span><i> &lt; </i><span class="total">${T}</span><i> &lt; </i><span>${d.list[lo] ?? ''}</span>`
-			: `<span class="${moved ? 'soon-text' : ''} ${hit || tapped !== null ? 'total' : posts ? tone('mid') : ''}">${x ?? '?'}</span>${hit ? '' : hide ? `<i> </i><span class="slot"></span><span class="sr"> compared with </span><i> </i>${goal}` : `<i class="${moved ? 'soon-text' : ''}"> ${x === null ? '=' : sign(x)} </i>${goal}`}`;
+			: `<span class="${moved ? 'soon-text' : ''} ${hit || tapped !== null ? 'total' : posts ? tone('mid') : ''}">${x ?? '?'}</span>${hit ? '' : hide ? `<i> ? </i>${goal}` : `<i class="${moved ? 'soon-text' : ''}"> ${x === null ? '=' : sign(x)} </i>${goal}`}`;
 		$$('.count').textContent = o.mode === 'still' || o.anchor ? '' : `Stops: ${(bad ? v.from : v).stops ?? 0}`;
 		$$('.gap').innerHTML = bad ? (v.move === 'found' ? `not ${T}` : `${T} went dark`) : hit ? d.found : over ? d.placed : tapped !== null ? `${Math.abs(x - T)} too ${x > T ? 'high' : 'low'}` : o.anchor || o.mode === 'still' ? '' : hide && was !== null ? `Before: ${was} ${sign(was)} ${T}` : `${count(hi - lo + 1, 'house')} left`;
 	} };
 };
-/** Tap a house or the road under it, or press and slide: the house in line with the finger lifts, and letting go stops there. A press just beside the open houses takes the nearest one, but not a press on the house where the car stands: that is the second half of a double tap. */
+/** Tap a house or the road under it, or press and slide: the house in line with the finger lifts, and letting go stops there. Sliding well above or below the street lets go without a stop. A press on the house where the car stands does nothing: it is the second half of a double tap. */
 function steer(row, houses, tap, can, stop) {
 	let aim = null, id = null, up = -1e6;
-	const nearest = (x, open) => { let best = [null, Infinity]; houses.forEach((h, i) => { if (open && !can(i)) return; const r = h.getBoundingClientRect(), far = Math.max(r.left - x, 0, x - r.right); if (far < best[1]) best = [i, far]; }); return best; };
-	const pick = (x) => { const [i, far] = nearest(x, true); return far <= 24 && nearest(x)[0] !== stop() ? i : null; }, point = (i) => { aim = i; houses.forEach((h, k) => h.classList.toggle('up', k === i)); };
-	row.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; point(pick(e.clientX)); try { row.setPointerCapture(id); } catch {} });
-	row.addEventListener('pointermove', (e) => { if (e.pointerId === id) point(pick(e.clientX)); });
-	row.addEventListener('pointerup', (e) => { if (e.pointerId !== id) return; const i = aim ?? nearest(e.clientX)[0]; id = null; up = performance.now(); point(null); if (i !== stop()) tap(i); });
+	/** The house whose column holds x. Only in the margins of the street the nearest one counts. */
+	const under = (x) => { let best = [null, 25]; houses.forEach((h, i) => { const r = h.getBoundingClientRect(), far = Math.max(r.left - x, 0, x - r.right); if (far < best[1]) best = [i, far]; }); return best[0]; };
+	const pick = (e) => { const r = row.getBoundingClientRect(), i = e.clientY < r.top - 40 || e.clientY > r.bottom + 40 ? null : under(e.clientX); return i !== null && can(i) ? i : null; }, point = (i) => { aim = i; houses.forEach((h, k) => h.classList.toggle('up', k === i)); };
+	row.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; point(pick(e)); try { row.setPointerCapture(id); } catch {} });
+	row.addEventListener('pointermove', (e) => { if (e.pointerId === id) point(pick(e)); });
+	row.addEventListener('pointerup', (e) => { if (e.pointerId !== id) return; const r = row.getBoundingClientRect(), away = e.clientY < r.top - 40 || e.clientY > r.bottom + 40, i = aim ?? (away ? null : under(e.clientX)); id = null; up = performance.now(); point(null); if (i !== null && i !== stop()) tap(i); });
 	row.addEventListener('pointercancel', () => { id = null; point(null); });
 	// Enter, Space and a screen reader press the house itself. The click that follows a finger is already dealt with.
 	houses.forEach((h, i) => h.addEventListener('click', () => { if (performance.now() - up > 700) tap(i); }));
 }
 
+
+/** Two drivers look for the same house on one long street, stop for stop. One goes from door to door, the other always halfway. */
+const race = ({ n, at, slow, fast }) => {
+	const goal = at - 1, half = []; for (let lo = 0, hi = n - 1; ;) { const m = Math.floor((lo + hi) / 2); half.push([m, lo, hi]); if (m === goal) break; if (m > goal) hi = m - 1; else lo = m + 1; }
+	const lane = (name, id) => `<li data-lane="${id}"><span>${name}</span><b><span class="n">0</span> stops</b><div class="row" aria-hidden="true">${'<i></i>'.repeat(n)}<div class="cab">${CAR('')}</div></div></li>`;
+	const el = make(`<ol class="race" style="--n:${n}" aria-label="${slow}: ${at} stops. ${fast}: ${half.length} stops.">${lane(slow, 'slow')}${lane(fast, 'fast')}</ol>`);
+	const put = (id, stop, lo, hi, k, done) => { const l = el.querySelector(`[data-lane="${id}"]`); l.style.setProperty('--at', stop); l.querySelector('.n').textContent = k; l.querySelectorAll('i').forEach((x, i) => { x.className = i === stop ? (done ? 'won' : 'stop') : i < lo || i > hi ? 'off' : ''; }); l.classList.toggle('home-now', done); };
+	const door = (k) => put('slow', k - 1, k, n - 1, k, k === at), jump = (k) => { const [m, lo, hi] = half[k - 1], [, a, z] = half[k] ?? [0, m, m]; put('fast', m, a, z, k, k === half.length); };
+	if (calm()) { door(at); jump(half.length); return el; }
+	let k = 0;
+	// Stop for stop until the second driver is there. Then the first one has the rest of the street to go, a little faster each time.
+	const tick = () => { k++; door(k); if (k <= half.length) jump(k); if (k < at) ui.later(tick, k < half.length ? 480 : Math.max(45, 480 * .8 ** (k - half.length + 1))); };
+	ui.later(tick, 500); return el;
+};
 /* ==================================================================================================
  * LESSON: two pointers. Only content from here on: rules and words of the two puzzles, then the steps.
  * ================================================================================================== */
@@ -1319,12 +1446,16 @@ const CLOSE_CODE = `def best_fit(minutes, target):
     best = 0
     while l < r:
         total = minutes[l] + minutes[r]
-        if {over}:
+        if total > target:
             r -= 1
-        else:
+        elif total < target:
             best = {keep}
             l += 1
-    return best`;
+        else:
+            return total
+    return {end}`;
+/** The lines of best_fit that fill_drive does not have. */
+const CLOSE_MARKS = [2, 8, 11, 12], written = (code, put) => code.replace(/\{(\w+)\}/g, (_, k) => put[k]);
 
 /** All pairs of a list in a square. Each move of a marker crosses out the rest of a row or a column. */
 function pairGrid(d, past, hit) {
@@ -1335,8 +1466,8 @@ function pairGrid(d, past, hit) {
 	}
 	for (const p of past) cell[`${p.l},${p.r}`] = `look ${tone(p.move)}`;
 	cell[hit.join()] = 'hit';
-	const sq = v.flatMap((a, i) => [`<div class="h">${i < n - 1 ? a : ''}</div>`, ...v.map((b, j) => { if (j <= i) return '<div></div>'; const c = cell[`${i},${j}`]; if (!c) spare++; return `<div class="${c ?? 'spare'}">${/look|hit/.test(c) ? a + b : ''}</div>`; })]).slice(0, (n - 1) * (n + 1));
-	return { spare, el: make(`<div class="pairs" style="--n:${n}" role="img" aria-label="${past.length} pairs were added up, ${n * (n - 1) / 2 - past.length - spare} were ruled out without a look${spare ? `, and ${spare} were never needed` : ''}."><div class="h"></div>${v.map((x, j) => `<div class="h">${j ? x : ''}</div>`).join('')}${sq.join('')}</div>`) };
+	const sq = v.flatMap((a, i) => [`<div class="h ${tone('l')}">${i < n - 1 ? a : ''}</div>`, ...v.map((b, j) => { if (j <= i) return '<div></div>'; const c = cell[`${i},${j}`]; if (!c) spare++; return `<div class="${c ?? 'spare'}">${/look|hit/.test(c) ? a + b : ''}</div>`; })]).slice(0, (n - 1) * (n + 1));
+	return { spare, el: make(`<div class="pairs" style="--n:${n}" role="img" aria-label="${past.length} pairs were added up, ${n * (n - 1) / 2 - past.length - spare} were ruled out without a look${spare ? `, and ${spare} were never needed` : ''}."><div class="h"></div>${v.map((x, j) => `<div class="h ${tone('r')}">${j ? x : ''}</div>`).join('')}${sq.join('')}</div>`) };
 }
 const legend = (rows) => make(`<ul class="legend">${rows.map(([kind, text]) => `<li><i class="${kind}"></i>${rich(text)}</li>`).join('')}</ul>`);
 
@@ -1346,16 +1477,16 @@ const drive = {
 	sum: (s, d) => d.list[s.l] + d.list[s.r],
 	start: (d) => ({ l: 0, r: d.list.length - 1, looks: 1, found: false }),
 	moves: () => [
-		{ id: 'l', tone: tone('l'), keys: ['ArrowRight', 'l'], key: '\u2192', tip: 'Move l to the next longer episode', label: 'Move l', html: `<span>Move <code>l</code></span>${ICON.right}` },
-		{ id: 'found', keys: ['f', ' '], key: 'F', tone: 'stop', tip: 'Stop here: this pair fits', label: 'Found it', html: `${ICON.check}<span>Found it</span>` },
-		{ id: 'r', tone: tone('r'), keys: ['ArrowLeft', 'r'], key: '\u2190', tip: 'Move r to the next shorter episode', label: 'Move r', html: `${ICON.left}<span>Move <code>r</code></span>` }
+		{ id: 'l', keys: ['ArrowRight', 'l'], key: '\u2192', tip: 'Move l to the next longer episode', label: 'Move l', html: `<span>Move</span>${chip('l')}${ICON.right}` },
+		{ id: 'found', keys: ['f', ' '], key: 'F', tip: 'Stop here: this pair fits', label: 'Found it', html: `${ICON.check}<span>Found it</span>` },
+		{ id: 'r', keys: ['ArrowLeft', 'r'], key: '\u2190', tip: 'Move r to the next shorter episode', label: 'Move r', html: `${ICON.left}<span>Move</span>${chip('r')}` }
 	],
 	right(s, d) { const x = drive.sum(s, d); return x === d.target ? 'found' : x < d.target ? 'l' : 'r'; },
 	apply: (s, id) => (id === 'found' ? { ...s, found: true } : { ...s, [id]: s[id] + (id === 'l' ? 1 : -1), looks: s.looks + 1 }),
 	done: (s) => s.found,
 	prompt(s, d) {
 		const x = drive.sum(s, d), n = Math.abs(x - d.target);
-		return x === d.target ? 'It ends just as you park. What now?' : x > d.target ? `You park with ${count(n, 'minute')} still playing. Which marker fixes that?` : `The last ${n === 1 ? 'minute is' : `${n} minutes are`} silent. Which marker fixes that?`;
+		return x === d.target ? `${x} is exactly the drive. What now?` : x > d.target ? `You park with ${count(n, 'minute')} still playing. Which marker fixes that?` : `The last ${n === 1 ? 'minute is' : `${n} minutes are`} silent. Which marker fixes that?`;
 	},
 	did(b, id, s, d, mode) {
 		const x = drive.sum(b, d), v = d.list[b[id]], n = Math.abs(x - d.target);
@@ -1375,14 +1506,14 @@ const drive = {
 	slip: (s, id, d) => (id === 'found' ? `Stopped when ${drive.when(s, d)}` : `Moved \`${id}\` when ${drive.when(s, d)}`),
 	hint(s, d, level) {
 		const x = drive.sum(s, d), T = d.target;
-		if (level === 1) return `The sum is ${x} and the drive ${T}. \`l\` can only raise the sum, \`r\` can only lower it.`;
+		if (level === 1) return x === T ? `${x} is the whole drive. Is there anything left to fix?` : x > T ? `${x} is over ${T}. Which marker can lower the sum?` : `${x} is short of ${T}. Which marker can raise the sum?`;
 		return x === T ? `${x} is the whole drive. Tap Found it.` : x > T ? `${x} must come down to ${T}. Move \`r\`.` : `${x} must go up to ${T}. Move \`l\`.`;
 	},
 	solved: (s, d, past) => ({ text: `${past.length} looks were enough. There are ${d.list.length * (d.list.length - 1) / 2} pairs.` }),
 	why(d, past) {
 		const last = past.at(-1), grid = pairGrid(d, past, [last.l, last.r]), el = document.createElement('div');
 		el.append(grid.el, legend([[`cut ${tone('l')}`, 'out when `l` moved'], [`cut ${tone('r')}`, 'out when `r` moved'], ...(grid.spare ? [['spare', 'never needed, the pair came first']] : [])]));
-		return { title: 'Why so few looks are enough', text: 'Each square is one pair, and the numbers are the sums you looked at. One move rules out the rest of a row or a column.', el };
+		return { title: 'Why so few looks are enough', text: 'Each square is one pair: `l` down the side, `r` along the top. A number is a sum you looked at. One move rules out the rest of its row or column.', el };
 	},
 	fits: (d, i, j) => d.list[i] + d.list[j] === d.target,
 	byHand: (d, i, j) => `${d.list[Math.min(i, j)]} + ${d.list[Math.max(i, j)]} fills the drive`,
@@ -1410,7 +1541,7 @@ const closest = {
 	done: (s) => s.met,
 	prompt(s, d) {
 		const x = drive.sum(s, d), n = Math.abs(x - d.target);
-		return x > d.target ? drive.prompt(s, d) : `It fits, with ${count(n, 'silent minute')}. Which marker moves on?`;
+		return x > d.target ? drive.prompt(s, d) : `It fits, with ${count(n, 'silent minute')}. Which marker can bring it closer?`;
 	},
 	did(b, id, s, d) {
 		const x = drive.sum(b, d), v = d.list[b.l], w = d.list[b.r];
@@ -1425,55 +1556,58 @@ const closest = {
 	slip: (s, id) => (id === 'l' ? 'Moved `l` when the sum ran over' : 'Moved `r` when the sum still fitted'),
 	hint(s, d, level) {
 		const x = drive.sum(s, d);
-		if (level === 1) return drive.hint(s, d, 1);
-		return x > d.target ? `${x} runs over. Only \`r\` can bring it down.` : `${x} fits. Keep it, and move \`l\` to try for more.`;
+		if (level === 1) return x > d.target ? drive.hint(s, d, 1) : `${x} fits and is remembered. Which marker can raise the sum?`;
+		return x > d.target ? `${x} runs over. Only \`r\` can bring it down.` : `${x} fits. Move \`l\` to try for more.`;
 	},
 	solved: (s, d) => ({ text: `${s.best.pair.map((k) => d.list[k]).join(' + ')} is ${s.best.sum}, the closest that fits. \`l\` and \`r\` met after ${s.looks} looks.` }),
 	why(d, past) {
 		const fits = past.map((p) => [drive.sum(p, d), [p.l, p.r]]).filter(([x]) => x <= d.target).sort((a, b) => b[0] - a[0]), grid = pairGrid(d, past, fits[0][1]), el = document.createElement('div');
 		el.append(grid.el, legend([[`cut ${tone('l')}`, '`l` moved: all of these are shorter still'], [`cut ${tone('r')}`, '`r` moved: all of these run over']]));
-		return { title: 'Why no closer pair was missed', text: 'Each square is one pair, and the numbers are the sums you looked at. Every other square was ruled out by a move.', el };
+		return { title: 'Why no closer pair was missed', text: 'Each square is one pair: `l` down the side, `r` along the top. A number is a sum you looked at. Moves ruled out all the others.', el };
 	}
 };
 
 const TO_WORK = { list: [23, 25, 27, 29, 33, 35, 38, 43], target: 64, goal: '64 min drive', unit: 'minutes', exact: 'fills the drive', label: 'Episodes from 23 to 43 minutes, and a drive of 64 minutes' };
-const TO_HOME = { list: [20, 27, 31, 34, 36, 40, 44, 46, 48], target: 78, goal: '78 min drive', unit: 'minutes', exact: 'fills the drive', label: 'Episodes from 20 to 48 minutes, and a drive of 78 minutes' };
 const road = (list, target) => ({ list, target, goal: `${target} min drive`, unit: 'minutes', exact: 'fills the drive', label: `Episodes from ${list[0]} to ${list.at(-1)} minutes, and a drive of ${target} minutes` });
+const TO_HOME = road([18, 25, 28, 33, 37, 43, 47, 49, 51], 77), THREE_LOOKS = road(TO_WORK.list, 63);
 const NO_EXACT = road([23, 25, 27, 33, 35, 38, 43, 45], 64);
 /** On every one of these lists a player who alternates, repeats or just tries the other button slips twice or more. */
 const ALONE = [road([20, 24, 26, 30, 38, 44, 49, 53, 58], 71), road([16, 22, 24, 27, 30, 36, 49, 53, 57], 82), road([23, 28, 30, 35, 40, 42, 45, 52, 54], 74), road([19, 21, 23, 25, 30, 34, 39, 43, 45], 61), road([17, 19, 25, 29, 35, 42, 47, 50, 54], 74), road([19, 21, 23, 26, 32, 35, 40, 43, 45], 57)];
 
 LESSONS['two-pointers'] = {
-	name: 'Two pointers', markers: { l: 'a', r: 'b' }, puzzles: { drive, closest },
+	name: 'Two pointers', markers: { l: 'a', r: 'b' }, tones: { best: 'c' }, puzzles: { drive, closest },
 	card: {
 		title: 'Two pointers', rule: 'Start at both ends of a sorted list. Every look settles one end for good.', picture: ['off', 'off', 'l', '', '', 'r', 'off', 'off'],
 		table: [['The sum is', 'Exact target', 'Closest that fits'], ['too small', 'move `l`', 'keep the best, move `l`'], ['too big', 'move `r`', 'move `r`'], ['a match', 'stop', 'stop']],
 		signs: ['Sorted, or free for you to sort', 'You need two things out of many', 'Together they have a target or a limit', 'Trying every pair takes too long'],
 		prompt: { text: '`times` holds the running times of up to [1,000,000 jobs], [shortest first]. Pick [two different jobs] and return the [largest total that is not over] `budget`.', why: 'Too long: move `r`. It fits: keep the best, move `l`.' },
 		always: 'Everything outside `l` and `r` is settled. No pair you skipped can be the answer.',
-		code: DRIVE_CODE,
+		codes: [
+			{ name: 'Exact target', code: DRIVE_CODE, note: 'Returns the two positions, or `None` if no pair matches.' },
+			{ name: 'Closest that fits', code: written(CLOSE_CODE, { keep: 'max(best, total)', end: 'best' }), marks: CLOSE_MARKS, note: 'Same loop. The marked lines differ: they remember the best total and return it.' }
+		],
 		cost: [['O(n) time', 'Every look settles one value, so 100 values need 99 looks at most.'], ['O(1) memory', 'Two positions and one sum. A longer list adds nothing.']],
 		breaks: 'Shuffle the list and a sum of 66 tells you nothing: the next value could be longer or shorter. If you may not sort, keep the values you have seen in a set.'
 	},
 	steps: [
 		{ id: 'drive-story', type: 'story', name: 'Two episodes, one drive', puzzle: 'drive', data: TO_WORK, show: { bare: true }, title: 'Two episodes, one drive', lead: 'Your drive takes 64 minutes. Which two podcast episodes fill it exactly?', button: 'Start' },
 		{ id: 'drive-hand', type: 'pick', name: 'Try it by hand', puzzle: 'drive', data: TO_WORK, title: 'Try it by hand', lead: 'Tap two episodes. Together they must last 64 minutes.' },
-		{ id: 'drive-guided', type: 'walk', mode: 'guided', growth: { title: 'Sums checked with 100 episodes', slow: ['every pair', 4950], fast: ['two markers, at most', 99] }, name: 'Let two markers search', puzzle: 'drive', data: TO_WORK, title: 'Let two markers search', lead: '`l` is on the shortest episode, `r` on the longest. Move one at a time until the sum is 64.' },
+		{ id: 'drive-guided', type: 'walk', mode: 'guided', name: 'Let two markers search', puzzle: 'drive', data: TO_WORK, title: 'Let two markers search', lead: 'The episodes are in order. So `l` can only raise the sum, and `r` can only lower it.' },
 		{
 			id: 'drive-why', type: 'chance', name: 'Was it fair to drop 43?', puzzle: 'drive', data: TO_WORK, anchor: { name: 'r', at: 7 }, answer: 0, title: 'Was it fair to drop 43?', lead: '`r` left 43 after a single sum. Tap the partner that gives 43 its best chance of 64.',
 			wrong: (d, i) => `${d.list[i]} + 43 is ${d.list[i] + 43}, ${d.list[i] + 43 - d.target} over. Would a shorter partner come closer?`, slip: (d, i) => `Gave 43 the partner ${d.list[i]} as its best chance`,
 			hints: ['43 is already on the road. How much room is left for a partner?', 'Only 21 minutes are left, so the shortest partner comes closest.'],
 			good: 'Yes. 23 was its best chance', because: 'Even that ran over, and every other partner runs over by more. One sum settles 43.',
 			again: {
-				name: 'Was it fair to drop 20?', data: TO_HOME, anchor: { name: 'l', at: 0 }, answer: 8, title: 'Was it fair to drop 20?', lead: '`l` left 20 after a single sum. Tap the partner that gives 20 its best chance of 78.',
-				wrong: (d, i) => `20 + ${d.list[i]} is ${20 + d.list[i]}, ${d.target - 20 - d.list[i]} short. Would a longer partner come closer?`, slip: (d, i) => `Gave 20 the partner ${d.list[i]} as its best chance`,
-				hints: ['20 is already on the road. How much is still missing?', '58 minutes are missing, so the longest partner comes closest.'],
-				good: 'Yes. 48 was its best chance', because: 'Even that fell short, and every other partner falls short by more. One sum settles 20.'
+				name: 'Was it fair to drop 18?', data: TO_HOME, anchor: { name: 'l', at: 0 }, answer: 8, title: 'Was it fair to drop 18?', lead: '`l` left 18 after a single sum. Tap the partner that gives 18 its best chance of 77.',
+				wrong: (d, i) => `18 + ${d.list[i]} is ${18 + d.list[i]}, ${d.target - 18 - d.list[i]} short. Would a longer partner come closer?`, slip: (d, i) => `Gave 18 the partner ${d.list[i]} as its best chance`,
+				hints: ['18 is already on the road. How much is still missing?', '59 minutes are missing, so the longest partner comes closest.'],
+				good: 'Yes. 51 was its best chance', because: 'Even that fell short, and every other partner falls short by more. One sum settles 18.'
 			}
 		},
-		{ id: 'drive-turn', type: 'walk', mode: 'turn', name: 'The way home: 78 minutes', puzzle: 'drive', data: TO_HOME, title: 'The way home: 78 minutes', lead: 'New episodes, same two markers. This time you do the comparing.' },
+		{ id: 'drive-turn', type: 'walk', mode: 'turn', growth: { title: 'Sums checked with 100 episodes', slow: ['every pair', 4950], fast: ['two markers, at most', 99] }, name: 'The way home: 77 minutes', puzzle: 'drive', data: TO_HOME, title: 'The way home: 77 minutes', lead: 'New episodes. Compare the sum with 77 in your head, then move.' },
 		{ id: 'close-story', type: 'story', name: 'No exact pair today', puzzle: 'closest', data: NO_EXACT, show: { marks: true }, view: { l: 0, r: 7 }, title: 'No exact pair today', lead: '29 is gone, 45 is new, and no two episodes fill the 64 minutes. Get as close as you can without running over.', button: 'Continue' },
-		{ id: 'close-guided', type: 'walk', mode: 'guided', name: 'Keep the best pair', puzzle: 'closest', data: NO_EXACT, title: 'Keep the best pair', lead: 'Too long: move `r`, as before. If it fits, the road keeps the best pair and `l` moves on.' },
+		{ id: 'close-guided', type: 'walk', mode: 'guided', name: 'Remember the best so far', puzzle: 'closest', data: NO_EXACT, title: 'Remember the best so far', lead: 'Too long? Move `r`, as before. If it fits, remember it, then move `l`.' },
 		{
 			id: 'close-why', type: 'ask', name: 'It fits. Why go on?', puzzle: 'closest', data: NO_EXACT, view: { l: 0, r: 5 }, title: 'It fits. Why go on?', stem: '23 + 38 leaves 3 silent minutes. What is the safe move?',
 			options: [
@@ -1483,7 +1617,7 @@ LESSONS['two-pointers'] = {
 				{ text: 'Move `l`. 23 cannot do better now.', right: true }
 			],
 			hints: ['One of these two episodes has already met its best partner. Which one?', 'No partner longer than 38 is left. So what is the most that 23 can reach?'],
-			good: 'Right. 38 was the longest partner left', because: 'With any other one, 23 only leaves more silence. 38 can still find a longer partner than 23.',
+			good: 'Right. 38 was the longest partner left', because: 'Any other partner leaves 23 with more silence. So `l` moves on, and 38 waits for a longer one.',
 			again: {
 				name: 'Once more: it fits', data: road([15, 17, 21, 26, 29, 33, 39, 44, 46], 57), view: { l: 0, r: 6 }, title: 'Once more: it fits', stem: '15 + 39 fits. `l` moves on and `r` stays. What is 39 waiting for?',
 				options: [
@@ -1499,34 +1633,44 @@ LESSONS['two-pointers'] = {
 		{ id: 'close-solo', type: 'walk', mode: 'solo', name: 'The closest pair, alone', puzzle: 'closest', deals: ALONE, slipsAllowed: 1, more: 'Play a new list', title: 'The closest pair, alone', lead: (d) => `The drive takes ${d.target} minutes. Find the closest pair that fits, and skip none that could be closer.` },
 		{ id: 'code-story', type: 'story', name: 'What Python sees', puzzle: 'drive', data: TO_WORK, show: { marksOnly: true }, view: { l: 0, r: 7 }, title: 'What Python sees', lead: 'The list is called `minutes`, and Python counts its positions from 0. A marker holds a position, not a length.', names: [['l', 'position 0'], ['minutes[l]', 'the episode there, *23*'], ['r', 'position 7'], ['minutes[r]', 'the episode there, *43*']], button: 'Continue' },
 		{
-			id: 'code-run', type: 'run', wide: true, name: 'Decide for the loop', puzzle: 'drive', data: TO_WORK, title: 'Decide for the loop', lead: 'Tap the line that acts next. You make three kinds of decision, and Python does the rest.',
+			id: 'code-lines', type: 'lines', name: 'Your moves as lines', puzzle: 'drive', data: THREE_LOOKS, title: 'Your moves as lines', lead: 'One button is lit, and the drive is 63 now. Tap the line that makes the same move.',
+			pieces: ['l', 'found', 'r'], vars: (s, d) => [['l', s.l], ['r', s.r], ['total', drive.sum(s, d)], ['target', d.target]],
+			lines: {
+				l: { code: 'l += 1', does: () => 'This line adds 1 to `l`. That is one episode longer.', hint: ['Which way does `l` go on the board, and what happens to its position?', '`l` goes one place up, so its position grows by 1.'] },
+				r: { code: 'r -= 1', does: () => 'This line takes 1 from `r`. That is one episode shorter.', hint: ['Which way does `r` go on the board, and what happens to its position?', '`r` goes one place down, so its position shrinks by 1.'] },
+				found: { code: 'return l, r', does: (s, d) => `This line ends the search, with ${d.list[s.l]} and ${d.list[s.r]}.`, hint: ['The pair fits. What does a function do when it has its answer?', 'It hands back both positions and stops: that is `return`.'] }
+			},
+			good: 'Three moves, three lines', because: 'Next, the same lines sit inside a loop.'
+		},
+		{
+			id: 'code-run', type: 'run', wide: true, name: 'Decide for the loop', puzzle: 'drive', data: TO_WORK, title: 'Decide for the loop', lead: 'Tap the marked line that runs next. Keep going until the function returns.',
 			code: {
 				text: DRIVE_CODE, lines: { r: 5, l: 7, found: 9 }, calc: 3,
 				vars: (now, from, d) => [['l', now.l], ['r', now.r], ['total', drive.sum(from, d)], ['target', d.target]],
-				others: { 0: 'This line names the function and the two things it needs.', 1: 'That ran once, at the start. It put `l` and `r` on the two ends.', 2: 'Python asks this before every round. `l` is still left of `r`, so the loop goes on.', 3: 'Python adds them up without you. You choose what happens to `l` and `r`.', 4: 'This line only asks. Which line acts on the answer?', 6: 'This line only asks. Which line acts on the answer?', 8: 'This line only sorts the cases. Which line acts?', 10: 'This one waits until `l` and `r` meet. Here they are still apart.' },
+				others: { 0: 'This line names the function and the two things it needs.', 1: 'That ran once, at the start. It put `l` and `r` on the two ends.', 2: 'Python asks this before every round. `l` is still left of `r`, so the loop goes on.', 3: 'Python adds them up without you. You choose what happens to `l` and `r`.', 4: 'This line only asks. Which marked line does the answer lead to?', 6: 'This line only asks. Which marked line does the answer lead to?', 8: 'This line only sorts the cases. Which marked line runs?', 10: 'This one waits until `l` and `r` meet. Here they are still apart.' },
 				did: (b, id, s, d) => { const x = drive.sum(b, d); return id === 'r' ? `${x} > ${d.target}, so \`r -= 1\` ran. ${d.list[b.r]} is out.` : `${x} < ${d.target}, so \`l += 1\` ran. ${d.list[b.l]} is out.`; },
 				wrong: (id, s, d) => { const x = drive.sum(s, d); return id === 'found' ? `\`return l, r\` runs only when \`total\` equals \`target\`. ${x} is not ${d.target}.` : id === 'l' ? `\`l += 1\` runs only if \`total < target\`. ${x} < ${d.target} is false.` : `\`r -= 1\` runs only if \`total > target\`. ${x} > ${d.target} is false.`; },
 				slip: (id, s, d) => `Ran \`${{ l: 'l += 1', r: 'r -= 1', found: 'return l, r' }[id]}\` when ${drive.when(s, d)}`,
 				hint: (s, d, level) => { const x = drive.sum(s, d); return level === 1 ? 'Compare `total` with `target`. The first test that is true decides.' : x > d.target ? `${x} > ${d.target} is true, so the line under that \`if\` acts.` : x < d.target ? `${x} < ${d.target} is true, so the line under that \`elif\` acts.` : 'Neither test is true, so the line under `else` acts.'; },
-				returns: (s) => `The answer is \`${s.l}, ${s.r}\``, meaning: (s, d) => `Positions ${s.l} and ${s.r} hold ${d.list[s.l]} and ${d.list[s.r]} minutes. Had \`l\` and \`r\` met first, no pair would match, and line 11 would return \`None\`.`
+				returns: (s) => `The answer is \`${s.l}, ${s.r}\``, meaning: (s, d) => `Positions ${s.l} and ${s.r} hold ${d.list[s.l]} and ${d.list[s.r]} minutes. Had \`l\` and \`r\` met first, line 11 would return \`None\`.`
 			}
 		},
 		{
-			id: 'code-fill', type: 'fill', wide: true, name: 'Now keep the best', title: 'Now keep the best', lead: 'Same loop, no exact pair. Fill both gaps.',
-			names: [['total', 'the two episodes together'], ['target', 'the length of the drive'], ['best', 'the closest total that fits, so far']],
+			id: 'code-fill', type: 'fill', wide: true, name: 'Now remember the best', puzzle: 'closest', data: NO_EXACT, view: { l: 2, r: 4 }, vars: [['total', 62], ['best', 63], ['target', 64]], title: 'Now remember the best',
+			from: { text: DRIVE_CODE }, reason: 'No pair is exact today. So the function must remember its best total and return that.', lead: 'The marked lines are new. Fill both gaps.',
 			fill: {
-				text: CLOSE_CODE, pieces: ['total < target', 'total', 'total > target', 'min(best, total)', 'max(best, total)'],
+				text: CLOSE_CODE, marks: CLOSE_MARKS, pieces: ['best', 'max(best, total)', 'min(best, total)', 'total'],
 				gaps: {
-					over: {
-						name: 'the `if` line', right: 'total > target', hint: ['The line under it moves `r`. When does `r` move?', '`r` moves when the pair runs over the drive.'],
-						wrong: { 'total < target': 'moves `r` while the pair still fits. When must `r` move?', total: 'is a number, not a test. When must `r` move?', 'max(best, total)': 'is a number, not a test. When must `r` move?', 'min(best, total)': 'is a number, not a test. When must `r` move?' }
-					},
 					keep: {
-						name: 'the `best` line', right: 'max(best, total)', hint: ['A new pair fits. When is it better than the one you kept?', 'Keep whichever is longer: the old best or this total.'],
-						wrong: { total: 'forgets a closer pair from earlier. On your list it ends with 62, not 63. What should survive?', 'min(best, total)': 'stays 0, because `best` starts at 0. Which of the two should survive?', 'total < target': 'is only true or false. Which number should `best` hold?', 'total > target': 'is only true or false. Which number should `best` hold?' }
+						name: 'the `best` line', right: 'max(best, total)', hint: ['On the board 62 fits, but 63 was found before. Which one should `best` hold?', 'The longer of the two: the old best or this total.'],
+						wrong: { total: 'forgets a closer pair from earlier. On this list it ends with 62, not 63. What should survive?', 'min(best, total)': 'stays 0, because `best` starts at 0. Which of the two should survive?', best: 'changes nothing, so `best` stays 0. When should it change?' }
+					},
+					end: {
+						name: 'the last line', right: 'best', hint: ['`l` and `r` have met. Which name holds what you were asked for?', 'The closest total was remembered all along, under one name.'],
+						wrong: { total: 'is only the last sum. On this list that is 68, which runs over. Which name holds the closest one?', 'max(best, total)': 'can pick the last sum, even one that runs over: here 68. What was already remembered?', 'min(best, total)': 'can pick a last sum that is worse than the best. What was already remembered?' }
 					}
 				},
-				good: 'It returns 63, the closest total', because: 'Over the drive, `r` moves. If it fits, `max(best, total)` keeps the longer one and `l` moves.'
+				good: 'It returns 63, the closest total', because: '`max` keeps the longer total that fits. An exact one cannot be beaten, so line 12 still stops there.'
 			}
 		},
 		{
@@ -1560,20 +1704,11 @@ const FIND_CODE = `def find_house(houses, target):
         else:
             return mid
     return None`;
-const SPOT_CODE = `def find_spot(houses, target):
-    lo, hi = 0, len(houses) - 1
-    while {loop}:
-        mid = (lo + hi) // 2
-        if houses[mid] > target:
-            hi = mid - 1
-        else:
-            lo = {step}
-    return lo`;
+/** The second function: only the last line is different. A house that is not there gets the place where it would stand. */
+const SPOT_CODE = FIND_CODE.replace('find_house', 'find_spot').replace('return None', 'return lo');
 
 /** The stop between two ends. With two houses in the middle it is the left one, as in Python. */
 const half = (lo, hi) => Math.floor((lo + hi) / 2);
-/** The most stops that halving ever needs for n houses. */
-const most = (n) => Math.floor(Math.log2(n)) + 1;
 
 /** Every stop as a row: the houses still open, and the one the car stopped at. */
 function halving(d, past, last) {
@@ -1587,9 +1722,9 @@ const search = {
 	at: (s, d) => d.list[s.mid],
 	start: (d) => { const hi = d.list.length - 1, mid = half(0, hi); return { lo: 0, hi, mid, stops: 1, seen: [mid], found: false }; },
 	moves: () => [
-		{ id: 'left', tone: tone('hi'), keys: ['ArrowLeft', 'l'], key: '\u2190', tip: 'Keep the houses left of the car', label: 'Go left', html: `${ICON.left}<span>Go left</span>` },
-		{ id: 'found', keys: ['f', ' '], key: 'F', tone: 'stop', tip: 'Stop here: this is the house', label: 'Found it', html: `${ICON.check}<span>Found it</span>` },
-		{ id: 'right', tone: tone('lo'), keys: ['ArrowRight', 'r'], key: '\u2192', tip: 'Keep the houses right of the car', label: 'Go right', html: `<span>Go right</span>${ICON.right}` }
+		{ id: 'left', keys: ['ArrowLeft', 'l'], key: '\u2190', tip: 'Keep the houses left of the car', label: 'Go left', html: `<span>Go left</span>${chip('hi')}` },
+		{ id: 'found', keys: ['f', ' '], key: 'F', tip: 'Stop here: this is the house', label: 'Found it', html: `${ICON.check}<span>Found it</span>` },
+		{ id: 'right', keys: ['ArrowRight', 'r'], key: '\u2192', tip: 'Keep the houses right of the car', label: 'Go right', html: `<span>Go right</span>${chip('lo')}` }
 	],
 	right(s, d) { const x = search.at(s, d); return x === d.target ? 'found' : x < d.target ? 'right' : 'left'; },
 	apply(s, id) {
@@ -1599,7 +1734,7 @@ const search = {
 		const mid = half(next.lo, next.hi); return { ...next, mid, stops: s.stops + 1, seen: [...s.seen, mid] };
 	},
 	done: (s) => s.found,
-	prompt(s, d) { const x = search.at(s, d); return x === d.target ? `The light shows ${x}. What now?` : `The light shows ${x}. Which way to ${d.target}?`; },
+	prompt(s, d) { const x = search.at(s, d); return x === d.target ? `The light shows ${x}, the house you want. What now?` : `The light shows ${x}. Which way to ${d.target}?`; },
 	/** The stop itself, and every house it rules out unread. */
 	did(b, id, s, d) {
 		const x = search.at(b, d), up = id === 'right', more = up ? b.mid - b.lo : b.hi - b.mid;
@@ -1615,16 +1750,21 @@ const search = {
 	slip(s, id, d) { const x = search.at(s, d), when = x === d.target ? 'the car was at the right house' : `the number was too ${x > d.target ? 'high' : 'low'}`; return id === 'found' ? `Stopped when ${when}` : `Went ${id} when ${when}`; },
 	hint(s, d, level) {
 		const x = search.at(s, d), T = d.target;
-		if (level === 1) return `The light shows ${x} and you need ${T}. To the right the numbers rise.`;
+		if (level === 1) return x === T ? `The light shows ${x}. Is that the house you want?` : `The light shows ${x} and you need ${T}. To the right the numbers rise.`;
 		return x === T ? `${x} is the house. Tap Found it.` : x > T ? `${x} is too high. Go left.` : `${x} is too low. Go right.`;
 	},
-	solved: (s, d) => ({ text: d.end }),
+	solved: (s, d) => ({ text: `${s.stops} stops. Each one settled at least half of what was left.` }),
 	why: (d, past) => ({ title: 'Why halfway', text: 'Each row is one stop, with the houses still open. A stop near one end can leave almost all of them. Halfway, at least half go dark every time.', el: halving(d, past) }),
 	before: (d) => ({ lo: 0, hi: d.list.length - 1, mid: null, stops: 0, seen: [], found: false }),
 	stop(s, i, d) { const x = d.list[i], n = { ...s, mid: i, stops: s.stops + 1, seen: [...s.seen, i], found: x === d.target }; return n.found ? { ...n, lo: i, hi: i } : x < d.target ? { ...n, lo: i + 1 } : { ...n, hi: i - 1 }; },
 	settled(s, i, d) { const below = i < s.lo, v = d.list[below ? s.lo - 1 : s.hi + 1]; return `That side is settled: nothing there is ${below ? 'above' : 'below'} ${v}. Tap a house with its window lit.`; },
-	byHand: (s, d) => `There is a way that never takes more than ${most(d.list.length)}, whichever house it is.`,
-	handHint(s, d, level) { const k = s.hi - s.lo + 1; return level === 1 ? { text: `${count(k, 'house is', 'houses are')} still open. Which stop would darken many of them, whatever it shows?` } : { text: 'Halfway. Then about half go dark, whatever it shows.', house: half(s.lo, s.hi) }; }
+	byHand: (s, d) => `House ${d.target}, after ${count(s.stops, 'stop')}`,
+	handHint(s, d, level) {
+		const k = s.hi - s.lo + 1, m = half(s.lo, s.hi);
+		if (k === 1) return { text: `Only one house is left, so it must be ${d.target}.`, house: m };
+		if (k === 2) return { text: 'Two houses are left. Stop at either one, and you know which it is.', house: level === 1 ? undefined : m };
+		return level === 1 ? { text: `${k} houses are still open. Which stop would darken many of them, whatever it shows?` } : { text: 'Halfway. Then about half go dark, whatever it shows.', house: m };
+	}
 };
 
 /** A number that no house has. The search ends when no house is open, and `lo` is where the new one goes. */
@@ -1638,10 +1778,11 @@ const spot = {
 	why: (d, past) => ({ title: 'Why `lo` is the spot', text: 'Each row is one stop. `lo` moves only past houses that are too low, `hi` only past houses that are too high. With none left open, the spot is between them.', el: halving(d, past, true) })
 };
 
-const MAIN = [13, 17, 24, 29, 35, 42, 46, 51, 57, 63, 70], SECOND = [16, 22, 27, 31, 39, 43, 50, 55, 62, 69, 76, 80, 88];
-const pizza = (list, target, end) => ({ list, target, goal: `Pizza for house ${target}`, found: 'delivered', end, label: `A street of ${list.length} houses with rising numbers. You look for house ${target}.` });
+const FIRST = [12, 18, 23, 31, 36, 44, 50, 56, 61, 67, 73], MAIN = [13, 17, 24, 29, 35, 42, 46, 51, 57, 63, 72], THIRD = [14, 20, 25, 32, 39, 43, 47, 51, 57, 66, 74];
+const SECOND = [16, 22, 27, 31, 39, 43, 50, 55, 62, 69, 76, 80, 88], FOURTH = [11, 19, 23, 28, 34, 41, 45, 52, 58, 64, 71, 77, 83];
+const pizza = (list, target) => ({ list, target, goal: `Pizza for house ${target}`, found: 'delivered', label: `A street of ${list.length} houses with rising numbers. You look for house ${target}.` });
 const plan = (list, target) => ({ list, target, goal: `New house ${target}`, placed: 'in its place', label: `A street of ${list.length} houses with rising numbers. House ${target} is new.` });
-const BY_HAND = pizza(MAIN, 51), GUIDED = pizza(MAIN, 35, '4 stops, and no house on this street ever takes more.'), NEXT = pizza(SECOND, 76, '4 stops for 13 houses. A street twice as long takes one stop more.'), NEW = plan(MAIN, 54);
+const BY_HAND = pizza(FIRST, 56), GUIDED = pizza(MAIN, 35), SHORT = pizza(MAIN, 29), NEW = plan(THIRD, 54);
 /** On each of these streets the turns change side and repeat one, so no fixed order of taps gets through. */
 const LONG = [
 	plan([14, 20, 25, 29, 33, 39, 46, 54, 59, 66, 71, 77, 85, 92, 95], 61), plan([11, 17, 21, 25, 33, 38, 42, 47, 55, 63, 70, 77, 80, 83, 90], 19),
@@ -1653,88 +1794,114 @@ LESSONS['binary-search'] = {
 	name: 'Binary search', markers: { lo: 'a', mid: 'c', hi: 'b' }, puzzles: { search, spot },
 	card: {
 		title: 'Binary search', rule: 'Stop halfway in a sorted list. One look, and one half of it is settled.', picture: ['off', 'off', 'lo', '', 'mid', '', '', 'hi'],
-		table: [['The middle is', 'Find a value', 'Find its spot'], ['too low', 'go right', 'go right'], ['too high', 'go left', 'go left'], ['a match', 'stop', 'not possible'], ['none left', 'not there', 'it is at `lo`']],
-		signs: ['Sorted, or a yes that turns to no only once', 'You can look at any position right away', 'You need one value, or the point where things change', 'Looking at everything takes too long'],
-		prompt: { text: '`builds` holds up to [5,000 versions of an app], [oldest first]. One of them broke it, and [every later one is broken too]. A test takes a minute. Return the [first broken version].', why: 'It works: `lo = mid + 1`. It is broken: `hi = mid - 1`. `lo` ends on the answer after 13 tests at most.' },
+		table: [['The middle is', 'Find a value', 'Find its spot'], ['too low', 'go right', 'go right'], ['too high', 'go left', 'go left'], ['a match', 'stop', 'stop'], ['none left', 'not there', 'it goes at `lo`']],
+		signs: ['Sorted', 'Everything before one point is a no, everything after it a yes', 'You can look at any position right away', 'Looking at everything takes too long'],
+		prompt: { text: '`arrivals` holds the check-in times of up to [100,000 guests], [earliest first]. For a time `t`, return its position, or [the position where it belongs].', why: '`find_spot` does both: `mid` on a match, `lo` when nothing is left. It needs 17 looks at most.' },
 		always: 'Everything before `lo` is too low. Everything after `hi` is too high.',
-		code: FIND_CODE,
+		codes: [
+			{ name: 'Find a value', code: FIND_CODE, note: 'Returns the position, or `None` if it is not there.' },
+			{ name: 'Find its spot', code: SPOT_CODE, marks: [10], note: 'Only the last line differs: with nothing left, `lo` is where the value belongs.' }
+		],
 		cost: [['O(log n) time', 'A list twice as long costs one look more. 1,000 values need 10 at most.'], ['O(1) memory', 'Three positions. A longer list adds nothing.']],
-		breaks: 'On a street in mixed order, a 42 says nothing about the houses beside it. Two slips only show at the last stops: `lo = mid` can loop forever, and `lo < hi` can skip a house.'
+		breaks: 'On a street in mixed order, the house you want can stand in the half that just went dark. In code, `lo = mid` can loop forever, and `lo < hi` can skip the last house.'
 	},
 	steps: [
-		{ id: 'street-story', type: 'story', name: 'Pizza for house 51', puzzle: 'search', data: BY_HAND, show: { bare: true }, title: 'Pizza for house 51', lead: 'The numbers rise along the street, but it is dark. You can read a number only after you stop at its house.', button: 'Drive' },
-		{ id: 'street-hand', type: 'stops', unit: ['stop', 'stops'], name: 'Find house 51', puzzle: 'search', data: BY_HAND, title: 'Find house 51', lead: 'Tap any house to stop there. Use as few stops as you can.' },
-		{ id: 'street-guided', type: 'walk', mode: 'guided', growth: { title: 'Stops on a street of 1,000 houses', slow: ['one by one, at most', 1000], fast: ['always halfway, at most', 10] }, name: 'Halfway, every time', puzzle: 'search', data: GUIDED, title: 'Halfway, every time', lead: '`lo` and `hi` stand on the ends of what is left. The car is `mid`, and stops halfway.' },
+		{ id: 'street-story', type: 'story', name: 'Pizza for house 56', puzzle: 'search', data: BY_HAND, show: { bare: true }, title: 'Pizza for house 56', lead: 'The numbers rise along the street, but it is dark. You can read a number only after you stop at its house.', button: 'Drive' },
+		{ id: 'street-hand', type: 'stops', unit: ['stop', 'stops'], race: { n: 60, at: 42, slow: 'door to door', fast: 'always halfway' }, after: 'Now two drivers look for one house on a street of 60.', name: 'Find house 56', puzzle: 'search', data: BY_HAND, title: 'Find house 56', lead: 'Tap any house to stop there. Every stop costs time.' },
+		{ id: 'street-guided', type: 'walk', mode: 'guided', name: 'Halfway, every time', puzzle: 'search', data: GUIDED, title: 'Halfway, every time', lead: 'The numbers rise, so one stop settles a whole side. `lo` and `hi` mark what is left. The car, `mid`, stops halfway.' },
 		{
 			id: 'street-why', type: 'chance', name: 'Five houses, never read', puzzle: 'search', data: GUIDED, view: { lo: 0, hi: 4 }, anchor: { name: 'mid', at: 5 }, answer: 6, tip: 'Switch this light on', title: 'Five houses, never read', lead: 'One stop at 42, and five more houses went dark. Tap the one that comes closest to 35.',
 			shut: (i) => (i < 6 ? `${i < 5 ? 'That house is still open' : 'That is the stop itself'}. Tap one of the five dark ones.` : null),
-			wrong: (d, i) => `${d.list[i]} is ${d.list[i] - d.target} too high. Would a house nearer to the car be closer?`, slip: (d, i) => `Took ${d.list[i]} for the closest dark house`,
-			hints: ['The car stands at 42. In which direction do the numbers fall?', 'They fall toward the car, so the dark house next to it is the lowest.'],
-			good: 'Yes, and even 46 is too high', because: 'Behind it the numbers only rise. That is why one stop can settle all five.',
+			wrong: (d, i) => `${d.list[i]} is ${d.list[i] - 35} above 35. Would a house nearer to the car be closer?`, slip: (d, i) => `Took ${d.list[i]} for the closest dark house`,
+			hints: ['The five dark houses are all above 42. Which of them has the smallest number?', 'The numbers rise to the right, so the first dark house after the car is the smallest.'],
+			good: 'Yes, and even 46 is too high', because: 'To the right of it the numbers only rise. That is why one stop can settle all five.',
 			again: {
-				name: 'Six houses, never read', data: NEXT, view: { lo: 7, hi: 12 }, anchor: { name: 'mid', at: 6 }, answer: 5, title: 'Six houses, never read', lead: 'One stop at 50, and six more houses went dark. Tap the one that comes closest to 76.',
+				name: 'Six houses, never read', data: pizza(SECOND, 76), view: { lo: 7, hi: 12 }, anchor: { name: 'mid', at: 6 }, answer: 5, title: 'Six houses, never read', lead: 'One stop at 50, and six more houses went dark. Tap the one that comes closest to 76.',
 				shut: (i) => (i > 5 ? `${i > 6 ? 'That house is still open' : 'That is the stop itself'}. Tap one of the six dark ones.` : null),
-				wrong: (d, i) => `${d.list[i]} is ${d.target - d.list[i]} too low. Would a house nearer to the car be closer?`, slip: (d, i) => `Took ${d.list[i]} for the closest dark house`,
-				hints: ['The car stands at 50. In which direction do the numbers rise?', 'They rise toward the car, so the dark house next to it is the highest.'],
-				good: 'Yes, and even 43 is too low', because: 'Before it the numbers only fall. That is why one stop can settle all six.'
+				wrong: (d, i) => `${d.list[i]} is ${76 - d.list[i]} below 76. Would a house nearer to the car be closer?`, slip: (d, i) => `Took ${d.list[i]} for the closest dark house`,
+				hints: ['The six dark houses are all below 50. Which of them has the largest number?', 'The numbers rise to the right, so the last dark house before the car is the largest.'],
+				good: 'Yes, and even 43 is too low', because: 'To the left of it the numbers only fall. That is why one stop can settle all six.'
 			}
 		},
-		{ id: 'street-turn', type: 'walk', mode: 'turn', name: 'Next order: house 76', puzzle: 'search', data: NEXT, title: 'Next order: house 76', lead: 'A longer street, same car. This time you do the comparing.' },
 		{ id: 'spot-story', type: 'story', name: 'House 54 is new', puzzle: 'spot', data: NEW, show: { marks: true }, view: { lo: 0, hi: 10 }, title: 'House 54 is new', lead: 'It is not on the street yet, and the numbers must keep rising. Between which two houses does it go?', button: 'Continue' },
 		{ id: 'spot-guided', type: 'walk', mode: 'guided', name: 'Find the spot for 54', puzzle: 'spot', data: NEW, title: 'Find the spot for 54', lead: 'You will not find a 54. Drive as before, until no house is left open.' },
 		{
-			id: 'spot-why', type: 'ask', name: 'One house left', puzzle: 'spot', data: NEW, view: { lo: 7, hi: 7, mid: 6, seen: [5, 8, 6] }, title: 'One house left', stem: '`lo` and `hi` stand on the same house. Do you know the spot for 54?',
+			id: 'spot-why', type: 'ask', name: 'One house left', puzzle: 'spot', data: plan(SECOND, 66), view: { lo: 8, hi: 8, mid: 7, seen: [6, 9, 7] }, title: 'One house left', stem: 'Another street. `lo` and `hi` share the last open house. Do you know the spot for 66?',
 			options: [
-				{ text: 'Yes, 54 goes before that house.', note: 'Only if its number is above 54. Has the car read it?' },
-				{ text: 'Yes, 54 goes after that house.', note: 'Only if its number is below 54. Has the car read it?' },
-				{ text: 'Not yet. The car must stop once more.', right: true },
-				{ text: 'No, and it cannot be found.', note: 'Everything dark is settled. Which house could still tell you?' }
+				{ text: 'Yes, before that house.', note: 'Only if its number is above 66. Has the car read it?' },
+				{ text: 'Yes, after that house.', note: 'Only if its number is below 66. Has the car read it?' },
+				{ text: 'Not yet. One more stop.', right: true },
+				{ text: 'No, there is no spot.', note: 'Every new house fits somewhere. Which house could still tell you?' }
 			],
-			hints: ['The light shows 46. What do you know about the house after it?', 'Its number could be above 54 or below it, and nobody has read it.'],
-			good: 'Right. The last house decides', because: 'Above 54 or below it, that is the side. After that stop no house is open, and the search is over.',
+			hints: ['The light shows 55. What has the car read about the house after it?', 'Nothing yet. Its number could be above 66 or below it.'],
+			good: 'Right. The last house decides', because: 'Above 66 or below it, that is the side. After that stop no house is open.',
 			again: {
-				name: 'Once more: the last house', data: plan(SECOND, 66), view: { lo: 8, hi: 8, mid: 8, seen: [6, 9, 7, 8] }, title: 'Once more: the last house', stem: 'The last open house shows 62, and 66 is new. What happens now?',
+				name: 'Once more: the last house', data: plan(FOURTH, 26), view: { lo: 3, hi: 3, mid: 3, seen: [6, 2, 4, 3] }, title: 'Once more: the last house', stem: 'The last open house shows 28, and 26 is new. What happens now?',
 				options: [
-					{ text: '`hi` moves before 62, and no house is open.', note: '`hi` only passes houses that are too high. Is 62 too high for 66?' },
-					{ text: '`lo` moves past 62, and no house is open.', right: true },
-					{ text: 'Nothing. `lo` and `hi` have met.', note: '62 is read, so it is settled. Can it stay open?' },
-					{ text: 'The car stops at 62 again.', note: 'Its number is known. What would a second look change?' }
+					{ text: '`lo` moves past 28.', note: '`lo` only passes houses that are too low. Is 28 too low for 26?' },
+					{ text: '`hi` moves before 28.', right: true },
+					{ text: 'Nothing, they have met.', note: '28 is read, so it is settled. Can it stay open?' },
+					{ text: 'The car stops there again.', note: 'Its number is known. What would a second look change?' }
 				],
-				hints: ['Is 62 too high or too low for 66?', '62 is too low, so the car goes right. Which marker moves then?'],
-				good: 'Right. 66 goes after 62', because: '`lo` lands on 69, and that is the spot. The new house pushes 69 one place along.'
+				hints: ['Is 28 too high or too low for 26?', '28 is too high, so the car goes left. Which marker moves then?'],
+				good: 'Right. 26 goes before 28', because: 'No house is open now. `lo` stays on 28, and that is the spot.'
 			}
 		},
-		{ id: 'spot-solo', type: 'walk', mode: 'solo', name: 'Fifteen houses, alone', puzzle: 'spot', deals: LONG, slipsAllowed: 0, sentBack: 'One wrong turn, so you get another street.', nextOne: 'Next street', more: 'Play a new street', title: 'Fifteen houses, alone', lead: (d) => `House ${d.target} is new here. Find its spot without a wrong turn.` },
-		{ id: 'street-code', type: 'story', name: 'The street in Python', puzzle: 'search', data: GUIDED, show: { marksOnly: true }, view: { lo: 0, hi: 10, mid: 5, seen: [5] }, title: 'The street in Python', lead: 'The street is a list called `houses`, and its positions count from 0. `//` divides and rounds down, so `7 // 2` is 3.', names: [['lo', 'position 0'], ['hi', 'position 10'], ['mid', '`(0 + 10) // 2`, so 5'], ['houses[mid]', 'the number there, *42*']], button: 'Continue' },
+		{ id: 'spot-solo', type: 'walk', mode: 'solo', name: 'Fifteen houses, alone', puzzle: 'spot', deals: LONG, slipsAllowed: 0, sentBack: 'One wrong turn, so you get another street.', nextOne: 'Next street', more: 'Play a new street', title: 'Fifteen houses, alone', lead: (d) => `House ${d.target} is new here. Compare in your head, and find its spot without a wrong turn.` },
+		{ id: 'street-code', type: 'story', name: 'Houses get positions', puzzle: 'search', data: GUIDED, show: { marksOnly: true }, view: { lo: 0, hi: 10, mid: 5, seen: [5] }, title: 'Houses get positions', lead: 'In Python the street is the list `houses`, counted from 0. `//` divides and rounds down, so `7 // 2` is 3.', names: [['lo', 'position 0'], ['hi', 'position 10'], ['mid', '`(0 + 10) // 2`, so 5'], ['houses[mid]', 'the number there, *42*']], button: 'Continue' },
 		{
-			id: 'street-run', type: 'run', wide: true, follow: true, name: 'Drive with the code', puzzle: 'search', data: GUIDED, title: 'Drive with the code', lead: 'Tap the line that acts after this stop.',
+			id: 'street-lines', type: 'lines', name: 'Your turns as lines', puzzle: 'search', data: SHORT, title: 'Your turns as lines', lead: 'One button is lit, and the pizza is for 29 now. Tap the line that makes the same turn.',
+			pieces: ['right', 'found', 'left'], vars: (s) => [['lo', s.lo], ['hi', s.hi], ['mid', s.mid]],
+			lines: {
+				left: { code: 'hi = mid - 1', does: () => 'This line puts `hi` just before the car. That keeps the left side.', hint: ['Go left keeps the houses before the car. Which marker has to come in?', '`hi` comes in, to the house just before `mid`.'] },
+				right: { code: 'lo = mid + 1', does: () => 'This line puts `lo` just after the car. That keeps the right side.', hint: ['Go right keeps the houses after the car. Which marker has to come in?', '`lo` comes in, to the house just after `mid`.'] },
+				found: { code: 'return mid', does: (s, d) => `This line ends the search, at ${search.at(s, d)}.`, hint: ['The car is at the right house. What does a function do when it has its answer?', 'It hands back the position of the car and stops: that is `return`.'] }
+			},
+			good: 'Three turns, three lines', because: 'Next, the same lines sit inside a loop.'
+		},
+		{
+			id: 'street-run', type: 'run', wide: true, name: 'Drive with the code', puzzle: 'search', data: GUIDED, title: 'Drive with the code', lead: 'Tap the marked line that runs next. Keep going until the function returns.',
 			code: {
 				text: FIND_CODE, lines: { left: 5, right: 7, found: 9 }, calc: 3,
 				vars: (now, from, d) => [['lo', now.lo], ['hi', now.hi], ['mid', from.mid], ['houses[mid]', search.at(from, d)], ['target', d.target]],
-				others: { 0: 'This line names the function and the two things it needs.', 1: 'That ran once, at the start. It put `lo` and `hi` on the two ends.', 2: 'Python asks this before every stop. While a house is open, the loop goes on.', 3: 'This line picked the stop. Which line acts on the number there?', 4: 'This line only asks. Which line acts on the answer?', 6: 'This line only asks. Which line acts on the answer?', 8: 'This line only sorts the cases. Which line acts?', 10: 'This one waits until no house is open. Here one still is.' },
+				others: { 0: 'This line names the function and the two things it needs.', 1: 'That ran once, at the start. It put `lo` and `hi` on the two ends.', 2: 'Python asks this before every stop. While a house is open, the loop goes on.', 3: 'This line picked the stop. Which marked line acts on the number there?', 4: 'This line only asks. Which marked line does the answer lead to?', 6: 'This line only asks. Which marked line does the answer lead to?', 8: 'This line only sorts the cases. Which marked line runs?', 10: 'This one waits until no house is open. Here one still is.' },
 				did: (b, id, s, d) => `${search.at(b, d)} ${id === 'left' ? '>' : '<'} ${d.target}, so \`${id === 'left' ? 'hi' : 'lo'}\` is ${id === 'left' ? s.hi : s.lo}. The next stop is \`(${s.lo} + ${s.hi}) // 2\`, which is ${s.mid}.`,
 				wrong: (id, s, d) => { const x = search.at(s, d); return id === 'found' ? `\`return mid\` runs only when \`houses[mid]\` equals \`target\`. ${x} is not ${d.target}.` : id === 'right' ? `\`lo = mid + 1\` runs only if \`houses[mid] < target\`. ${x} < ${d.target} is false.` : `\`hi = mid - 1\` runs only if \`houses[mid] > target\`. ${x} > ${d.target} is false.`; },
 				slip: (id, s, d) => { const x = search.at(s, d); return `Ran \`${{ left: 'hi = mid - 1', right: 'lo = mid + 1', found: 'return mid' }[id]}\` when ${x === d.target ? 'the car was at the right house' : `the number was too ${x > d.target ? 'high' : 'low'}`}`; },
 				hint: (s, d, level) => { const x = search.at(s, d), T = d.target; return level === 1 ? 'Compare `houses[mid]` with `target`. The first test that is true decides.' : x > T ? `${x} > ${T} is true, so the line under that \`if\` acts.` : x < T ? `${x} < ${T} is true, so the line under that \`elif\` acts.` : 'Neither test is true, so the line under `else` acts.'; },
-				returns: (s) => `The answer is \`${s.mid}\``, meaning: (s, d) => `House ${d.target} stands at position ${s.mid}. With no house left open, line 11 would return \`None\` instead.`
+				returns: (s) => `The answer is \`${s.mid}\``, meaning: (s, d) => `House ${d.target} stands at position ${s.mid}. With no house left open, line 11 would return \`None\`.`
 			}
 		},
 		{
-			id: 'spot-fill', type: 'fill', wide: true, name: 'Now find the spot', title: 'Now find the spot', lead: 'House 54 again: no match, only a place. Fill both gaps.',
-			names: [['houses[mid]', 'the number at the stop'], ['target', 'the number of the new house'], ['lo', 'at the end, the place for it']],
+			id: 'spot-change', type: 'fill', wide: true, name: 'One line for a new house', puzzle: 'spot', data: NEW, view: { lo: 8, hi: 7, mid: 7, seen: [5, 8, 6, 7] }, vars: [['lo', 8], ['hi', 7], ['mid', 7]], title: 'One line for a new house',
+			from: { text: FIND_CODE, marks: [10] }, reason: 'No house says 54, so no house is left open and the last line returns `None`. We want the spot.', lead: 'Only the last line changes. What should it return?',
 			fill: {
-				text: SPOT_CODE, pieces: ['mid', 'lo < hi', 'mid + 1', 'lo <= hi', 'mid - 1'],
+				text: SPOT_CODE.replace('return lo', 'return {spot}'), marks: [10], pieces: ['hi', 'lo + 1', 'lo', 'mid'], won: { met: true },
+				gaps: {
+					spot: {
+						name: 'the last line', right: 'lo', hint: ['Look at the street. Which marker stands where 54 belongs?', '`lo` has passed every house that is too low. 54 goes right there.'],
+						wrong: { hi: 'is 7, where house 51 stands. 54 would land before it. Which marker has passed 51?', mid: 'is 7, the last stop. 54 would land before 51. Which marker has passed 51?', 'lo + 1': 'is 9. 54 would land after 57. Is that one place too far?' },
+						play: { hi: { bad: true, put: 7 }, mid: { bad: true, put: 7 }, 'lo + 1': { bad: true, put: 9 } }
+					}
+				},
+				good: 'It returns 8, the spot for 54', because: 'Every house before `lo` is too low, so 54 goes right there, and 57 moves up one.'
+			}
+		},
+		{
+			id: 'spot-fill', type: 'fill', wide: true, name: 'The last house', puzzle: 'spot', data: NEW, view: { lo: 7, hi: 7, mid: 6, seen: [5, 8, 6] }, vars: [['lo', 7], ['hi', 7], ['mid', 6]], title: 'The last house', lead: 'Nobody has read the last house yet. Fill both gaps so that the car still stops there.',
+			fill: {
+				text: SPOT_CODE.replace('lo <= hi', '{loop}').replace('lo = mid + 1', 'lo = {step}'), pieces: ['mid', 'lo < hi', 'mid + 1', 'lo <= hi'],
 				gaps: {
 					loop: {
 						name: 'the `while` line', right: 'lo <= hi', hint: ['On the last open house, how do `lo` and `hi` compare?', 'There they are equal, and the car must still stop once.'],
-						wrong: { 'lo < hi': 'can leave the last house unread. Then 54 lands before 51. How do `lo` and `hi` compare on that house?', mid: 'is a position, not a test. When should the loop go on?', 'mid + 1': 'is a position, not a test. When should the loop go on?', 'mid - 1': 'is a position, not a test. When should the loop go on?' }
+						wrong: { 'lo < hi': 'can leave the last house unread. Then 54 lands before 51. How do `lo` and `hi` compare on that house?', mid: 'is a position, not a test. When should the loop go on?', 'mid + 1': 'is a position, not a test. When should the loop go on?' }
 					},
 					step: {
 						name: 'the `lo` line', right: 'mid + 1', hint: ['The house at `mid` is too low. Where do the open houses begin now?', 'At the first house after `mid`.'],
-						wrong: { mid: 'leaves the house at `mid` open, so the car can stop there forever. Which house should be the first open one?', 'mid - 1': 'opens a house that was already too low, so the loop may never end. Which way should `lo` go?', 'lo < hi': 'is only true or false. Which position does `lo` need?', 'lo <= hi': 'is only true or false. Which position does `lo` need?' }
+						wrong: { mid: 'leaves the house at `mid` open, so the car can stop there forever. Which house should be the first open one?', 'lo < hi': 'is only true or false. Which position does `lo` need?', 'lo <= hi': 'is only true or false. Which position does `lo` need?' }
 					}
 				},
-				good: 'It returns 8, the place for 54', because: '`lo <= hi` reads the last house too. `mid + 1` leaves a settled house behind, so the loop always ends.'
+				good: 'The last house is read, and the loop ends', because: '`lo <= hi` still holds on the last house. `mid + 1` leaves a settled house behind.'
 			}
 		},
 		{
